@@ -224,7 +224,7 @@ charmed_block_service.json (skill)
   -> effects: [{ type: "chance_block_service", chance: "{chance}" }]
 
 ChanceBlockServiceEffect (GDScript)
-  -> rolls randf() < 0.25
+  -> rolls GameRng.chance(GameRng.EFFECTS, 0.25)
   -> sets context.service_result["blocked"] = true
 ```
 

@@ -27,10 +27,30 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `EventBus` - Pure signal hub for decoupled communication
 - `ContentRegistry` - Loads and indexes all definitions from JSON
 
-### Non-Autoload Systems (child nodes of game scene)
+- `LevelFlowManager` - Scene flow only (start → interlude/shop → game → end screens); applies `RunProgression` and switches scenes. The game scene reports level results via `finish_level(won)`
+
+### Non-Autoload Systems (children of the level's `GameSession`)
 - `StatusEffectSystem` - Buff/debuff lifecycle (apply, tick, remove)
 - `AuraSystem` - Proximity-based status effects (see `docs/aura-system.md`)
 - `DeckSystem` - Card draw, play, and deck management
+
+### Run & Level Flow (headless, `src/game/`)
+- `RunProgression` (static) - Run rules independent of scenes: `start_run(hero, run, seed)` seeds `GameRng` and resets run state, `prepare_level()` picks each level's guest group/boss (stored on `RunState.level_plan`), `build_guest_queue()`, `complete_level(won)` grants win tokens, resets cards and advances (`Outcome.NEXT_LEVEL / VICTORY / DEFEAT`)
+- `GameSession` (Node, one per level) - Level setup (board, queue, systems, deck), card-play rules (PLAYER_ACTION only, one action at a time, DeckSystem's per-turn play limit, target validation), stall/relic/spell play, deferred choices, and turn driving (`wait_for_player_action()`, `end_turn()`, `settle()`, `teardown()`). `get_legal_actions()` lists every valid play. Emits `level_ended(won)`
+- `ChoiceProvider` - Resolves player choices from deferred effects (discover, summon_beast_choice). `UiChoiceProvider` shows the discover overlay (used by `game.gd`); `BotChoiceProvider` picks first / seeded-random / scripted options and records `history` (tests, simulator)
+- `src/game/game.gd` - HUD, input and visuals only; forwards clicks to its `GameSession`
+
+```gdscript
+RunProgression.start_run("angry_bull", "standard_run", 1234)
+var session := GameSession.new()
+session.choice_provider = BotChoiceProvider.new()
+add_child(session)
+session.setup_level()          # pass the BoardVisual for interactive play
+session.start_level()
+await session.wait_for_player_action()
+await session.play_card(card, Vector2i(1, 1))   # null target for untargeted spells
+session.end_turn()
+```
 
 ## Coding Conventions
 
@@ -40,6 +60,12 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - Use `SCREAMING_SNAKE_CASE` for constants
 - Prefer typed variables: `var count: int = 0`
 - Prefer typed arrays: `Array[String]` over `Array`
+
+### Randomness & Determinism
+- Never call global `randi()`/`randf()`/`randi_range()`, `Array.shuffle()` or `Array.pick_random()` in gameplay code. Use a `GameRng` domain stream: `GameRng.shuffle(GameRng.DECK, pile)`, `GameRng.chance(GameRng.EFFECTS, p)`, `GameRng.pick_random(...)`, `GameRng.pick_weighted(...)`. Domains: `LEVEL`, `DECK`, `SHOP`, `EFFECTS`
+- `GameRng.seed_run(seed)` (via `RunProgression.start_run`) reseeds every stream and resets `IdGenerator`, so instance ids (`guest_12`, `card_3`) are reproducible
+- Don't rely on filesystem order: `ContentRegistry` loads files sorted by name; sort any other directory listing
+- Bots/tests keep their own `RandomNumberGenerator` so they never consume game streams
 
 ### Definition Classes
 - All definitions extend `BaseDefinition` (Resource)
@@ -133,6 +159,10 @@ EventBus.guest_served.emit(guest, stall)
 ```
 
 ## Testing
+
+`bash tools/verify.sh` runs every gate: import/load check, GUT tests, data validation, gdlint (`src test tools`) and a seeded simulation smoke + determinism check. See `docs/testing.md`.
+
+Soak / balance runs: `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd -- --seeds=1..100 --policy=all --determinism --out=/tmp/sim.json`
 
 Run the project to see console output from ContentRegistry showing:
 - Number of definitions loaded per type

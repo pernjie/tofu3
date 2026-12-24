@@ -180,7 +180,7 @@ func resolve_target_entity(target_string: String, skill: SkillInstance) -> BaseI
 			if tile:
 				var guests_on_tile = BoardSystem.get_guests_at(tile.position)
 				if not guests_on_tile.is_empty():
-					return guests_on_tile.pick_random()
+					return GameRng.pick_random(GameRng.EFFECTS, guests_on_tile)
 			return null
 		_:
 			return null

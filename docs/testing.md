@@ -8,7 +8,7 @@ The architecture separates logic from visuals. All BoardSystem action methods mu
 
 ## Automated Verification (`tools/verify.sh`)
 
-`tools/verify.sh` is the Layer 1 verification entry point. It runs four gates in sequence, **never stops early** (every gate runs even if an earlier one fails), prints a summary table, and exits non-zero if any gate fails. It can be run from any directory; it `cd`s to the repo root itself.
+`tools/verify.sh` is the verification entry point. It runs five gates in sequence, **never stops early** (every gate runs even if an earlier one fails), prints a summary table, and exits non-zero if any gate fails. It can be run from any directory; it `cd`s to the repo root itself.
 
 ```bash
 bash tools/verify.sh        # or ./tools/verify.sh
@@ -16,16 +16,17 @@ bash tools/verify.sh        # or ./tools/verify.sh
 
 | Gate | Command | Fails when |
 |------|---------|------------|
-| 1 import | `godot --headless --path . --import`, then a load check that `load()`s every `.gd`/`.tscn`/`.tres` under `src/`, `test/` and `scenes/` | Either step exits non-zero/times out, or output contains `SCRIPT ERROR`, `Parse Error`, `Compile Error`, failed resource loads, etc. |
+| 1 import | `godot --headless --path . --import`, then a load check that `load()`s every `.gd`/`.tscn`/`.tres` under `src/`, `test/`, `scenes/` and `tools/` | Either step exits non-zero/times out, or output contains `SCRIPT ERROR`, `Parse Error`, `Compile Error`, failed resource loads, etc. |
 | 2 tests | `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit` (reads `.gutconfig.json`, so all of `test/integration/`) | Exit code non-zero, any failing test, zero tests ran, or script errors. Reports tests / pass / fail / pending+risky counts. |
 | 3 data | `python3 tools/validate_data.py` | The validator reports any ERROR (see below). |
-| 4 lint | `gdlint src test` (not `addons/`), rules from `.gdlintrc` | gdlint reports any problem. Prints the problem count and the most common rule violations. |
+| 4 lint | `gdlint src test tools` (not `addons/`), rules from `.gdlintrc` | gdlint reports any problem. Prints the problem count and the most common rule violations. |
+| 5 sim | `tools/sim/run_sim.gd -- --seeds=1..5 --policy=all --determinism` (see [Seeded simulation](#seeded-simulation-toolssim)) | Any run logs an error, breaks an invariant, hangs, or produces a different run hash when replayed with the same seed. ~1s. |
 
 The import step alone doesn't compile ordinary scripts. Only `class_name` scripts get scanned, so a syntax error elsewhere would pass. That's why gate 1 also runs a load check. Its helper GDScript is generated in the log directory and runs on the first frame, after autoloads are registered. Nothing is added to the project.
 
 **Exit codes:** `0` if every gate passed, `1` if any gate failed. A missing tool (godot, gdlint, python3/jsonschema) marks its gate FAIL with a message rather than aborting the run.
 
-**Logs:** every run writes one full log per gate to a fresh temp dir (`/tmp/tofu3-verify.XXXXXX/`): `1_import.log`, `2_tests.log`, `3_data.log` and `4_lint.log`. The paths are printed under the summary table. Nothing is written inside the repo except Godot's own `.godot/` cache, which is gitignored.
+**Logs:** every run writes one full log per gate to a fresh temp dir (`/tmp/tofu3-verify.XXXXXX/`): `1_import.log`, `2_tests.log`, `3_data.log`, `4_lint.log`, `5_sim.log` and the simulator's JSON report `5_sim.json`. The paths are printed under the summary table. Nothing is written inside the repo except Godot's own `.godot/` cache, which is gitignored.
 
 **Environment overrides:**
 
@@ -36,6 +37,7 @@ The import step alone doesn't compile ordinary scripts. Only `class_name` script
 | `PYTHON` | `python3` | Python interpreter used for gate 3 |
 | `VERIFY_TIMEOUT` | `600` | Per-command timeout in seconds (needs `timeout` from coreutils; `0` disables) |
 | `VERIFY_LOG_DIR` | new `mktemp -d` dir | Where gate logs are written |
+| `VERIFY_SIM_SEEDS` | `1..5` | Seeds for gate 5 (`A..B` or `A,B,C`) |
 
 ```bash
 # macOS, using the app bundle binary:
@@ -69,6 +71,96 @@ Severity: **ERROR** means genuinely broken (bad JSON, schema violation, missing 
 ### Lint (`.gdlintrc`)
 
 gdlint reads `.gdlintrc` at the repo root. It disables the style-only rules this codebase doesn't follow (`class-definitions-order`, `unused-argument`, `max-returns`, `no-elif-return`). It raises `max-line-length` to 120 (a tab counts as 1), `max-public-methods` to 50 and `max-file-lines` to 1500. Naming rules and the bug-catching rules stay on (`unused-variable`, `comparison-with-itself`, `duplicated-load`, `expression-not-assigned`, ...). `addons/` (vendored GUT) is excluded. Each rule's reason is in the file's comments.
+
+## Determinism
+
+Every gameplay random draw goes through `GameRng` (`src/utils/game_rng.gd`): one `RandomNumberGenerator` per domain, seeded from `(run seed, domain name)`.
+
+| Domain | Used for |
+|--------|----------|
+| `GameRng.LEVEL` | Guest group / boss selection (`RunProgression.prepare_level`), spawn-order shuffle |
+| `GameRng.DECK` | Draw pile shuffles |
+| `GameRng.SHOP` | Offerings, rarity rolls, price offsets, pre-enhancement rolls |
+| `GameRng.EFFECTS` | Chance effects, random targets/needs, discover/beast-choice option shuffles, `summon_from_queue` |
+
+Domains are independent: rerolling the shop doesn't change the next deck shuffle. `GameRng.seed_run(seed)` reseeds every stream and resets `IdGenerator`, so instance ids (`guest_12`, `card_3`) come out the same on every run of a seed. `RunProgression.start_run(hero, run, seed)` calls it; with no seed, the streams are seeded from entropy and the seed is printed. `ContentRegistry` loads files in sorted order, so `get_all_of_type()`, and so the shop pools, has the same order on every filesystem. Bots keep their own `RandomNumberGenerator` and never draw from game streams.
+
+Rules for new code: never call the global `randi()`/`randf()`/`randi_range()`, `Array.shuffle()` or `Array.pick_random()` in gameplay code, never iterate a directory without sorting it, and never put `get_instance_id()` or wall-clock time into game state. `TestHeadlessRuns.test_unrelated_global_rng_use_does_not_change_the_run` and gate 5 catch regressions.
+
+Tests can now seed chance-based effects: call `GameRng.seed_run(n)` in `before_each` (the turn test base does).
+
+## Headless sessions and choices
+
+`GameSession` (`src/game/game_session.gd`) is the level controller that `game.gd` uses. Tests and the simulator use it directly, with no scene. It builds the run's current level, enforces the card-play rules and drives turns:
+
+```gdscript
+RunProgression.start_run("angry_bull", "standard_run", 4242)
+var session := GameSession.new()
+session.choice_provider = BotChoiceProvider.new()   # FIRST policy
+add_child(session)
+session.setup_level()                 # no BoardVisual: headless
+session.start_level()
+await session.wait_for_player_action()
+for action in session.get_legal_actions():   # {card, target}
+    ...
+await session.play_card(card, pos)    # false if a rule blocks it
+session.end_turn()
+await session.settle()                # let in-flight turn coroutines finish
+session.teardown()
+```
+
+Card-play rules live in `GameSession` only. A card can be played when it is PLAYER_ACTION, no other action is resolving, the card is in hand, DeckSystem's per-turn play limit isn't reached (1 by default, raised by `grant_bonus_play`), and the target is valid for the card type. A rejected play changes nothing and doesn't use up the turn's play.
+
+Deferred choices (relic discover, `beast_call`) go through `session.choice_provider`. `BotChoiceProvider` has `Policy.FIRST` and `Policy.RANDOM` (with its own seed), plus `scripted_choices`: a queue of option ids picked when they are offered. It records every call in `history` (`kind`, `offered`, `chosen`, `scripted`). `test/helpers/session_test_base.gd` starts a seeded run, parks a session in the first PLAYER_ACTION, and has `give_card()`, `free_slot()` and `next_turn()` helpers.
+
+`RunProgression` (`src/game/run_progression.gd`) has the between-level rules: win tokens (5, +1 if no reputation was lost), card resets and level advancement. `complete_level(won)` returns `NEXT_LEVEL`, `VICTORY` or `DEFEAT`, so a full multi-level run can play out with no scene switching.
+
+## Seeded simulation (`tools/sim/`)
+
+`tools/sim/run_sim.gd` plays full runs headlessly: interlude shop, then level, then shop, until victory or defeat. Each run uses a bot policy and checks the Layer 2 invariants (`test/helpers/invariant_checker.gd`) at every phase boundary.
+
+```bash
+GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd -- \
+    --seeds=1..100 --policy=all --determinism --out=/tmp/sim.json
+```
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--seeds=A..B` / `--seeds=A,B,C` | `1..10` | Seeds to run |
+| `--policy=greedy\|random_legal\|all` | `greedy` | Bot policy |
+| `--hero=ID`, `--run=ID` | `angry_bull`, `standard_run` | Hero and run definition |
+| `--max-turns=N` | `60` | Turns per level before the driver flags a hang |
+| `--determinism` | off | Run every seed twice and compare run hashes |
+| `--out=FILE` | stdout | Where to write the JSON report |
+| `--trace-dir=DIR` | none | Write each run's trace, which is the hash input, to `DIR/<policy>_<seed>.txt` (plus `_repeat.txt` when hashes differ) |
+| `--verbose` | off | Keep the game's `print()` output (muted by default) |
+
+Exit code `0` means every run was clean: no engine/script errors, no invariant violations, no hangs, and identical hashes if `--determinism` was set. `1` means at least one problem, `2` means bad arguments. The last stdout line is a `SIM_SUMMARY ok=... | <policy>: runs= win_rate= ...` digest.
+
+`run_sim.gd` is a thin `SceneTree` entry. It waits one frame and then loads `sim_cli.gd`, because scripts passed with `-s` are compiled before autoloads are registered and can't reference `GameManager`, `BoardSystem`, etc.
+
+**Policies** (`tools/sim/bot_policy.gd`):
+- `greedy` plays the highest-scoring legal card whenever it can. Upgrades score highest, then new stalls (weighted by adjacent path tiles, demand for the stall's need, and closeness to spawn), then relics, then spells. In the shop it buys the best affordable cards by rarity minus price, and buys enhancements for the first eligible card. It takes the first option on every choice.
+- `random_legal` plays a uniformly random legal card (ending the turn 20% of the time), takes random shop actions (buy, enhance, reroll, remove, stop) and makes random choices.
+
+**Report** (JSON): `ok`, `seeds`, `seed_min`/`seed_max`, `determinism_checked`, `elapsed_sec`, and per policy:
+`runs`, `victories`, `defeats`, `run_errors`, `win_rate`, `levels` (per level: `played`, `won`, `win_rate`, `avg_turns`), `avg_levels_won`, `avg_turns`, `avg_cards_played`, `avg_final_tokens`, `avg_final_reputation`, `errors`, `warnings`, `invariant_violations`, `hangs`, `nondeterministic_seeds`, `failed_seeds` (with the first issues), and `per_seed` (`seed`, `outcome`, `levels_won`, `turns`, `level_turns`, `final_tokens`, `final_reputation`, `cards_played`, `choices`, `shop_actions`, `errors`, `invariant_violations`, `hash`, `deterministic`).
+
+**Run hash**: SHA-256 over a trace with one line per event:
+- a state snapshot at every PLAYER_ACTION: turn, tokens and reputation; every guest's instance id, path index, money, needs and statuses; stalls with tier, stock and occupants; relics with persistent state; the hand with card instance ids; draw pile size; queues
+- every play, choice and shop offer or action
+- every level result, with the `GameRng` stream states
+
+If two runs of a seed hash differently, rerun with `--trace-dir` and diff the two trace files. The first differing line shows where the runs split.
+
+**Errors**: the simulator installs a Godot 4.5 `Logger` (`tools/sim/error_counter.gd`), so `push_error()` and GDScript runtime errors are counted even when the game carries on.
+
+**Invariants in full runs**: the strict economy checks (`strict_reputation`, `strict_tokens`, `strict_guest_money`) are off, because real content grants tokens, changes reputation and moves money. All structural and bookkeeping invariants apply.
+
+**Where it runs**:
+- `verify.sh` gate 5 runs seeds 1–5 for both policies, each twice.
+- `test/integration/test_run_progression.gd` (`TestHeadlessRuns`) covers fixed-seed multi-level runs, hash equality, seed divergence and global-RNG isolation through `tools/sim/sim_runner.gd`.
+- A 100-seed soak of both policies with `--determinism` takes about 22s.
 
 ## Running Tests
 
@@ -122,7 +214,14 @@ The `-gtest` flag accepts `res://` paths (Godot resource paths, not filesystem p
 test/
   helpers/
     test_base.gd                    # Base class — setup/teardown + helpers
+    turn_test_base.gd               # Drives TurnSystem through full turns/levels
+    invariant_checker.gd            # Phase-boundary invariants (also used by tools/sim)
+    session_test_base.gd            # Seeded run + GameSession parked in PLAYER_ACTION
   integration/
+    test_game_rng.gd                # GameRng streams, deterministic ids, content order
+    test_game_session.gd            # Card-play rules, ChoiceProvider, turn driving
+    test_run_progression.gd         # Run flow rules + seeded multi-level runs / run hashes
+    test_turn_invariants.gd         # Layer 2 full-turn/level invariants
     test_on_spawn_skills.gd         # on_spawn triggers
     test_on_serve_skills.gd         # on_serve, on_pre_serve triggers
     test_on_ascend_skills.gd        # on_ascend triggers
@@ -520,8 +619,7 @@ assert_eq(skill.get_state("restock_count", -1), 1, "Should track restock count")
 
 ## What Tests Don't Cover
 
-- **Turn simulation** — full multi-turn sequences need `await` for `play_batch()`, which isn't available without a running scene tree
-- **Visual regression** — animations are skipped entirely
-- **Chance-based effects** — effects with random chance (like `charmed_block_service` with 25% chance) can't be tested deterministically without seeding; test the deterministic path instead (condition met -> effect fires)
-- **Deferred/UI effects** — effects like `discover` that return deferred requests for UI resolution (player choice) can't be tested headlessly
-- **UI interactions** — card playing, drag-and-drop, etc.
+- **Visual regression**: animations are skipped entirely.
+- **UI interactions**: clicks, overlays and drag-and-drop. Card-play rules and choices are covered through `GameSession` and `BotChoiceProvider`, but not `game.gd`'s input handling or the overlays themselves.
+
+Full turns and levels (`turn_test_base.gd`, `session_test_base.gd`) and full runs (`tools/sim`) run headlessly: GUT tests are coroutines inside the scene tree, so `await play_batch()` works. Chance-based effects can be tested deterministically by seeding `GameRng`. Deferred effects (`discover`, `summon_beast_choice`) can be tested by giving the session a `BotChoiceProvider`.

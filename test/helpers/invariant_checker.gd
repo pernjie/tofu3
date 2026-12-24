@@ -184,9 +184,9 @@ func _check_guests(label: String) -> void:
 				name, guest.is_exiting, guest.is_banished])
 		if guest.are_all_needs_fulfilled():
 			add_violation(label, "%s has all needs fulfilled but was not ascended" % name)
-		for need in guest.current_needs:
-			if guest.current_needs[need] < 0:
-				add_violation(label, "%s has negative %s need (%d)" % [name, need, guest.current_needs[need]])
+		# Negative needs are legal: fulfillment is not clamped, so a guest can be
+		# overfulfilled (docs/game-loop.md "No clamping"). A need <= 0 simply
+		# counts as met, which the ascension check above covers.
 		if guest.current_money < 0:
 			add_violation(label, "%s has negative money (%d)" % [name, guest.current_money])
 
@@ -244,9 +244,16 @@ func _check_stalls(label: String) -> void:
 			if occupants.is_empty() and stall.bulk_phase != StallInstance.BulkPhase.IDLE:
 				add_violation(label, "%s is empty but bulk_phase=%s" % [
 					name, StallInstance.BulkPhase.keys()[stall.bulk_phase]])
-			if stall.bulk_phase == StallInstance.BulkPhase.SERVING and occupants.size() != stall.get_capacity():
-				add_violation(label, "%s is SERVING with %d/%d occupants" % [
-					name, occupants.size(), stall.get_capacity()])
+			# A bout starts only at full capacity, but may finish short-handed: an
+			# occupant can ascend/be banished mid-bout via other skills (e.g. a
+			# cat's on_ascend joy AoE). Entry stays closed while SERVING
+			# (StallInstance.can_accept_guest), so a SERVING stall never gains
+			# occupants; emptiness resets it to IDLE (checked above).
+			if stall.bulk_phase == StallInstance.BulkPhase.SERVING:
+				for guest in occupants:
+					if guest.service_turns_remaining <= 0:
+						add_violation(label, "%s is SERVING but %s has no service turns left" % [
+							name, _guest_name(guest)])
 
 		var seen: Dictionary = {}
 		for guest in occupants:
@@ -452,4 +459,4 @@ func _phase_name() -> String:
 func _guest_name(guest: GuestInstance) -> String:
 	if guest == null:
 		return "<null>"
-	return "%s#%d" % [guest.definition.id, guest.get_instance_id()]
+	return "%s#%s" % [guest.definition.id, guest.instance_id]

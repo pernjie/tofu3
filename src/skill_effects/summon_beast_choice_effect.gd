@@ -36,7 +36,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		return SkillEffectResult.failed("No valid guests in beast pool")
 
 	# Pick random subset
-	available.shuffle()
+	GameRng.shuffle(GameRng.EFFECTS, available)
 	var options = available.slice(0, mini(choices, available.size()))
 
 	return SkillEffectResult.deferred({

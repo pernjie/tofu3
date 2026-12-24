@@ -29,6 +29,10 @@ class RunState:
 	var is_boss_level: bool = false
 	var deck: Array[CardInstance] = []
 	var relics_on_board: Dictionary = {}  # Vector2i -> { "definition": RelicDefinition, "persistent_state": Dictionary }
+	## Guest group / boss chosen for the upcoming level (RunProgression.prepare_level):
+	## { "level_id": String, "group_index": int, "boss_id": String }
+	var level_plan: Dictionary = {}
+	var run_seed: int = 0
 
 	func _init(run_def: RunDefinition, hero_def: HeroDefinition) -> void:
 		run_definition = run_def

@@ -104,7 +104,7 @@ func resolve_need_type_for_guest(guest: GuestInstance) -> String:
 			unfulfilled.append(type)
 	if unfulfilled.is_empty():
 		return ""
-	return unfulfilled.pick_random()
+	return GameRng.pick_random(GameRng.EFFECTS, unfulfilled)
 
 
 func get_cost_to_guest() -> int:

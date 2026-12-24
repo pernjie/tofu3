@@ -1,8 +1,12 @@
 extends Node2D
 
-## Main game scene - orchestrates gameplay.
+## Main game scene: HUD, input and visuals for one level.
+##
+## Level rules live in GameSession (setup, card play, choices, turn driving);
+## this script turns clicks into session.play_card() calls, shows choices
+## through UiChoiceProvider, and reports the level result to
+## LevelFlowManager.
 
-const DiscoverOverlayScene = preload("res://src/ui/overlays/discover_overlay.tscn")
 const TierPreviewOverlayScene = preload("res://src/ui/overlays/tier_preview_overlay.tscn")
 const CardPreviewOverlayScene = preload("res://src/ui/overlays/card_preview_overlay.tscn")
 const CardDisplayScene = preload("res://src/ui/components/card_display.tscn")
@@ -16,17 +20,21 @@ const CardDisplayScene = preload("res://src/ui/components/card_display.tscn")
 @onready var debug_panel: DebugInfoPanel = $HUD/DebugInfoPanel
 @onready var hand_display: HandDisplay = $HandLayer/HandDisplay
 @onready var end_turn_button: Button = $HandLayer/EndTurnButton
-@onready var deck_system: DeckSystem = $DeckSystem
 @onready var debug_console: DebugConsole = $HandLayer/DebugConsole
 
+var session: GameSession
 var selected_card: CardInstance = null
-var _ui_blocking: bool = false  # True when a modal overlay is active
 var _queue_overlay: Panel = null
 
 
 func _ready() -> void:
 	_connect_signals()
 	_start_game()
+
+
+func _exit_tree() -> void:
+	if session:
+		session.teardown()
 
 
 func _connect_signals() -> void:
@@ -64,63 +72,26 @@ func _start_game() -> void:
 	# Run should already be initialized by LevelFlowManager
 	if not GameManager.current_run:
 		push_warning("No current run — starting fallback run (game launched directly?)")
-		GameManager.start_run("angry_bull", "standard_run")
+		RunProgression.start_run("angry_bull", "standard_run")
 
-	# Load level from current run state
-	var level_id = GameManager.current_run.get_current_level_id()
-	var level_def = ContentRegistry.get_definition("levels", level_id)
-	if not level_def:
-		push_error("Level not found: " + level_id)
+	session = GameSession.new()
+	session.name = "GameSession"
+	session.choice_provider = UiChoiceProvider.new($HandLayer)
+	add_child(session)
+	session.level_ended.connect(_on_level_ended)
+	if not session.setup_level(board_visual):
 		return
 
-	# Generate guest queue from pool
-	var guest_queue = _generate_guest_queue(level_def)
-
-	# Setup board with generated queue (board comes from run definition)
-	var board_data: Dictionary = {}
-	if GameManager.current_run and GameManager.current_run.run_definition:
-		board_data = GameManager.current_run.run_definition.board
-	BoardSystem.setup_level(level_def, guest_queue, board_data)
-
-	# Create StatusEffectSystem
-	var status_effect_system = StatusEffectSystem.new()
-	status_effect_system.name = "StatusEffectSystem"
-	add_child(status_effect_system)
-
-	# Create AuraSystem
-	var aura_system = AuraSystem.new()
-	aura_system.name = "AuraSystem"
-	add_child(aura_system)
-
-	# Wire up systems
-	TurnSystem.set_board_system(BoardSystem)
-	TurnSystem.set_board_visual(board_visual)
-	TurnSystem.set_status_effect_system(status_effect_system)
-	TurnSystem.set_trigger_system(TriggerSystem)
-	BoardSystem.set_trigger_system(TriggerSystem)
-	BoardSystem.set_status_effect_system(status_effect_system)
-	BoardSystem.set_aura_system(aura_system)
-	board_visual.set_aura_system(aura_system)
-	aura_system.set_board_system(BoardSystem)
-	aura_system.set_status_effect_system(status_effect_system)
-	status_effect_system.set_trigger_system(TriggerSystem)
-	status_effect_system.set_board_visual(board_visual)
-	BoardSystem.set_deck_system(deck_system)
-
-	# Setup board visual
-	board_visual.setup(BoardSystem.board)
-	BoardSystem.set_board_visual(board_visual)
 	_center_board()
-
-	# Setup deck
-	deck_system.opening_hand_size = GameManager.current_hero.opening_hand_size
-	deck_system.setup_from_instances(GameManager.current_run.deck)
-
-	# Update UI
 	_update_hud()
 
 	# Start first turn
-	TurnSystem.start_level()
+	session.start_level()
+
+
+func _on_level_ended(won: bool) -> void:
+	# Defer so the turn coroutine that ended the level unwinds first.
+	LevelFlowManager.finish_level.call_deferred(won)
 
 
 func _center_board() -> void:
@@ -157,48 +128,6 @@ func _center_board() -> void:
 	board_visual.position = Vector2(offset_x, offset_y)
 
 
-func _generate_guest_queue(level_def: LevelDefinition) -> Array:
-	## Generate guest queue from the guest group selected at interlude.
-	var queue: Array = []
-
-	if level_def.guest_groups.is_empty():
-		push_warning("No guest groups defined for level: " + level_def.id)
-		return queue
-
-	# Use the group selected by LevelFlowManager, or pick one if starting without interlude
-	var group_index := LevelFlowManager._pending_guest_group_index
-	if group_index < 0 or group_index >= level_def.guest_groups.size():
-		var weights := {}
-		for i in level_def.guest_groups.size():
-			weights[str(i)] = level_def.guest_groups[i].get("weight", 1)
-		group_index = int(WeightedRandom.select(weights))
-	var group: Dictionary = level_def.guest_groups[group_index]
-
-	# Resolve guest IDs to definitions
-	for guest_id in group.get("guests", []):
-		var guest_def = ContentRegistry.get_definition("guests", guest_id)
-		if guest_def:
-			queue.append(guest_def)
-		else:
-			push_warning("Guest not found in group '%s': %s" % [group.get("id", ""), guest_id])
-
-	# Shuffle spawn order
-	queue.shuffle()
-
-	# Insert boss as first guest (use pre-selected boss from interlude, or pick randomly)
-	if not level_def.boss_guests.is_empty():
-		var boss_id := LevelFlowManager._pending_boss_guest
-		if boss_id == "":
-			boss_id = level_def.boss_guests.pick_random()
-		var boss_def = ContentRegistry.get_definition("guests", boss_id)
-		if boss_def:
-			queue.push_front(boss_def)
-		else:
-			push_warning("Boss guest not found: " + boss_id)
-
-	return queue
-
-
 func _update_hud() -> void:
 	tokens_label.text = "Tokens: %d" % GameManager.tokens
 	reputation_label.text = "Reputation: %d" % GameManager.reputation
@@ -207,7 +136,7 @@ func _update_hud() -> void:
 
 
 func _refresh_hand_dimming() -> void:
-	hand_display.refresh_all_dimming(deck_system.get_playable_types())
+	hand_display.refresh_all_dimming(session.deck_system.get_playable_types())
 
 
 func _input(event: InputEvent) -> void:
@@ -251,26 +180,21 @@ func _input(event: InputEvent) -> void:
 
 
 func _is_input_blocked() -> bool:
-	## Returns true when player input should be ignored (e.g., overlay is active).
-	return _ui_blocking
+	## Returns true when player input should be ignored (an action, and any
+	## choice overlay it opened, is still resolving).
+	return session == null or session.is_resolving_action
 
 
 func _on_card_clicked(card: CardInstance) -> void:
 	if _is_input_blocked():
 		return
-	# Only allow card selection during player action phase
-	if TurnSystem.current_phase != TurnSystem.Phase.PLAYER_ACTION:
-		return
-
-	# Check if card type can still be played this turn
-	if not deck_system.can_play_card(card):
+	# Only allow card selection when the card could be played now
+	if not session.can_play_card(card):
 		return
 
 	# Block targeted spells with no valid targets on the board
-	var spell_check = card.definition as SpellDefinition
-	if spell_check and spell_check.target_type != "none" and selected_card != card:
-		if not _has_valid_spell_targets(spell_check):
-			return
+	if card.definition is SpellDefinition and selected_card != card and not session.has_any_target(card):
+		return
 
 	# Deselect previous
 	if selected_card:
@@ -282,22 +206,23 @@ func _on_card_clicked(card: CardInstance) -> void:
 	if selected_card == card:
 		selected_card = null
 		board_visual.set_placement_mode(false)
-	else:
-		selected_card = card
-		var card_ui := hand_display.get_card_ui(card)
-		if card_ui:
-			card_ui.set_selected(true)
-		# Clear aura selection when entering card placement
-		board_visual.clear_aura_selection()
+		return
 
-		# Spells with target_type "none" cast immediately on selection
-		var spell_def = card.definition as SpellDefinition
-		if spell_def and spell_def.target_type == "none":
-			await _cast_spell(spell_def, null, null)
-			return
+	selected_card = card
+	var card_ui := hand_display.get_card_ui(card)
+	if card_ui:
+		card_ui.set_selected(true)
+	# Clear aura selection when entering card placement
+	board_visual.clear_aura_selection()
 
-		# Stalls, relics, and targeted spells use slot placement mode
-		board_visual.set_placement_mode(true, card.definition)
+	# Spells with target_type "none" cast immediately on selection
+	var spell_def = card.definition as SpellDefinition
+	if spell_def and spell_def.target_type == "none":
+		await _play_selected(null)
+		return
+
+	# Stalls, relics, and targeted spells use slot placement mode
+	board_visual.set_placement_mode(true, card.definition)
 
 
 func _on_slot_clicked(pos: Vector2i) -> void:
@@ -309,289 +234,16 @@ func _on_slot_clicked(pos: Vector2i) -> void:
 		_toggle_aura_selection(pos)
 		return
 
-	var spell_def = selected_card.definition as SpellDefinition
-	if spell_def:
-		var target_entity = _get_spell_target_entity(spell_def, pos)
-		if _validate_spell_target(spell_def, pos, target_entity):
-			await _cast_spell(spell_def, BoardSystem.board.get_tile_at(pos), target_entity)
+	# Invalid targets keep the selection so the player can pick another slot
+	if not session.is_valid_target(selected_card, pos):
 		return
-
-	var relic_def = selected_card.definition as RelicDefinition
-	if relic_def:
-		_place_relic(relic_def, pos)
-		return
-
-	var stall_def = selected_card.definition as StallDefinition
-	if stall_def:
-		_place_stall(stall_def, pos, selected_card)
+	await _play_selected(pos)
 
 
-func _place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance = null) -> void:
-	## Handle placing or upgrading a stall card on the board.
-	var existing_stall = BoardSystem.get_stall_at(pos)
-
-	if existing_stall:
-		if existing_stall.definition.id != stall_def.id:
-			return  # Different type - can't place
-		if not existing_stall.can_upgrade():
-			return  # Already at max tier
-	else:
-		if not BoardSystem.board.can_place_at(pos):
-			return
-
-	var stall = BoardSystem.deploy_stall(stall_def, pos, card)
-	if stall:
-		deck_system.play_card(selected_card)
-
+func _play_selected(target: Variant) -> void:
+	var card := selected_card
 	_clear_card_selection()
-
-	# Flush animations queued by aura status application/removal
-	await AnimationCoordinator.play_batch()
-
-
-func _place_relic(relic_def: RelicDefinition, pos: Vector2i) -> void:
-	## Handle placing a relic card on the board.
-	# Validate: no stall, no relic, valid position
-	if BoardSystem.get_stall_at(pos):
-		return
-	if BoardSystem.get_relic_at(pos):
-		return
-	if not BoardSystem.board.can_place_at(pos):
-		return
-
-	var relic = BoardSystem.deploy_relic(relic_def, pos)
-	if not relic:
-		_clear_card_selection()
-		return
-
-	deck_system.play_card(selected_card)
-
-	# Remove from persistent deck (relic is permanent)
-	if GameManager.current_run:
-		for card in GameManager.current_run.deck:
-			if card == selected_card:
-				card.location = CardInstance.Location.REMOVED
-				break
-
-	_clear_card_selection()
-
-	# Flush animations queued by aura status application/removal
-	await AnimationCoordinator.play_batch()
-
-	# Handle deferred requests (e.g., discover effects from on_place skills)
-	if not TriggerSystem.pending_deferred_requests.is_empty():
-		await _handle_deferred_requests(relic)
-
-	# Persist relic to run state (after deferred requests resolve, so persistent_state is populated)
-	_save_relic_to_run_state(relic, pos)
-
-	# Mid-level catch-up: fire on_level_start for this relic since it missed the level's start
-	_fire_level_start_for_relic(relic)
-
-
-func _handle_deferred_requests(relic: RelicInstance) -> void:
-	## Process pending deferred requests from skill effects.
-	_ui_blocking = true
-	for request in TriggerSystem.pending_deferred_requests:
-		if request.get("type") == "discover":
-			await _handle_discover_request(request, relic)
-	TriggerSystem.pending_deferred_requests.clear()
-	_ui_blocking = false
-
-
-func _handle_discover_request(request: Dictionary, relic: RelicInstance) -> void:
-	## Show discover overlay and store the player's choice.
-	var overlay = DiscoverOverlayScene.instantiate()
-	$HandLayer.add_child(overlay)
-
-	var prompt = tr(request.get("prompt", "DISCOVER_DEFAULT_PROMPT"))
-	var options: Array[Dictionary] = []
-	for opt in request.get("options", []):
-		var resolved_opt: Dictionary = opt.duplicate()
-		var data = opt.get("data")
-		if data is String:
-			var guest_def = ContentRegistry.get_definition("guests", data)
-			if guest_def:
-				resolved_opt["data"] = guest_def
-		options.append(resolved_opt)
-	overlay.setup(prompt, options)
-
-	# Wait for player selection
-	var chosen_data = await overlay.option_selected
-
-	# Store result in relic's persistent state (store ID string for serialization)
-	var store_key = request.get("store_key", "discovered_choice")
-	relic.persistent_state[store_key] = chosen_data.id if chosen_data is GuestDefinition else chosen_data
-
-	# Clean up overlay
-	overlay.queue_free()
-
-
-func _save_relic_to_run_state(relic: RelicInstance, pos: Vector2i) -> void:
-	## Persist relic definition and persistent state to RunState.
-	if GameManager.current_run:
-		GameManager.current_run.relics_on_board[pos] = {
-			"definition": relic.definition,
-			"persistent_state": relic.persistent_state.duplicate(true)
-		}
-
-
-func _fire_level_start_for_relic(relic: RelicInstance) -> void:
-	## Fire on_level_start skills for a relic that was placed after the level already started.
-	var context = TriggerContext.create("on_level_start")
-	TriggerSystem.trigger_entity_skills("on_level_start", context, [relic])
-
-
-func _cast_spell(spell_def: SpellDefinition, target_tile: Tile, target_entity: Variant) -> void:
-	## Execute a spell: run effects, consume card, emit signal, flush animations.
-	## target_tile is null for untargeted spells (target_type "none").
-	var card = selected_card
-	_clear_card_selection()
-
-	var context = TriggerContext.for_spell_cast(spell_def, target_tile, target_entity)
-
-	# Execute effects with null skill (spells have no SkillInstance)
-	# Capture results to collect deferred requests (spell effects bypass TriggerSystem)
-	var effects = SkillEffectFactory.create_all(spell_def.effects)
-	var deferred_requests: Array[Dictionary] = []
-	for effect in effects:
-		var result = effect.execute(context, null)
-		if not result.deferred_request.is_empty():
-			deferred_requests.append(result.deferred_request)
-
-	# Consume card (sets location to REMOVED, emits card_played → fires on_play trigger)
-	deck_system.play_card(card)
-
-	# Emit spell_cast signal (fires on_cast trigger via TriggerSystem)
-	var target_pos: Variant = target_tile.position if target_tile else null
-	EventBus.spell_cast.emit(spell_def, target_pos, target_entity)
-
-	# Flush animations and sweep for ascensions (spells can fulfill needs)
-	await TurnSystem.flush_and_sweep()
-
-	# Handle deferred requests from spell effects
-	if not deferred_requests.is_empty():
-		await _handle_spell_deferred_requests(deferred_requests)
-
-
-func _handle_spell_deferred_requests(requests: Array[Dictionary]) -> void:
-	## Process deferred requests from spell effects.
-	_ui_blocking = true
-	for request in requests:
-		match request.get("type"):
-			"discover":
-				push_warning("Discover effect on a spell has no entity to store result — skipping")
-			"summon_beast_choice":
-				await _handle_summon_beast_choice(request)
-	_ui_blocking = false
-
-
-func _handle_summon_beast_choice(request: Dictionary) -> void:
-	## Show beast selection overlay and spawn the chosen beast at the target tile.
-	var overlay = DiscoverOverlayScene.instantiate()
-	$HandLayer.add_child(overlay)
-
-	var prompt = tr(request.get("prompt", "DISCOVER_BEAST_PROMPT"))
-	var options: Array[Dictionary] = []
-	for opt in request.get("options", []):
-		var resolved_opt: Dictionary = opt.duplicate()
-		var data = opt.get("data")
-		if data is String:
-			var guest_def = ContentRegistry.get_definition("guests", data)
-			if guest_def:
-				resolved_opt["data"] = guest_def
-		options.append(resolved_opt)
-	overlay.setup(prompt, options)
-
-	# Wait for player selection
-	var beast_def = await overlay.option_selected
-
-	if beast_def is GuestDefinition:
-		var target_pos: Vector2i = request["target_pos"]
-		# Find the path and index for the target tile
-		var spawn_index := -1
-		var path_id := ""
-		var tile = BoardSystem.board.get_tile_at(target_pos)
-		if tile:
-			for path in BoardSystem.board.paths:
-				var idx = path.get_tile_index(tile)
-				if idx >= 0:
-					spawn_index = idx
-					path_id = path.id
-					break
-		BoardSystem.summon_guest(beast_def, path_id, spawn_index)
-		await TurnSystem.flush_and_sweep()
-
-	# Clean up overlay
-	overlay.queue_free()
-
-
-func _get_spell_target_entity(spell_def: SpellDefinition, pos: Vector2i) -> Variant:
-	## Resolve the target entity at a position based on the spell's target_type.
-	match spell_def.target_type:
-		"stall":
-			return BoardSystem.get_stall_at(pos)
-		"guest":
-			var guests = BoardSystem.get_guests_at(pos)
-			return guests[0] if not guests.is_empty() else null
-		_:
-			return null
-
-
-func _validate_spell_target(spell_def: SpellDefinition, pos: Vector2i, target_entity: Variant) -> bool:
-	## Check if the target is valid for this spell.
-	match spell_def.target_type:
-		"stall":
-			if not target_entity is StallInstance:
-				return false
-			return _check_spell_filter(spell_def, target_entity)
-		"guest":
-			if not target_entity is GuestInstance:
-				return false
-			return _check_spell_filter(spell_def, target_entity)
-		"tile":
-			return _check_tile_filter(spell_def, pos)
-		_:
-			return true
-
-
-func _check_spell_filter(spell_def: SpellDefinition, target_entity: Variant) -> bool:
-	## Validate target_filter against a stall or guest entity.
-	## Delegates to SpellDefinition methods for reuse by board_visual.
-	if target_entity is StallInstance:
-		return spell_def.is_valid_stall_target(target_entity)
-	elif target_entity is GuestInstance:
-		return spell_def.is_valid_guest_target(target_entity)
-	return true
-
-
-func _check_tile_filter(spell_def: SpellDefinition, pos: Vector2i) -> bool:
-	## Validate target_filter for tile-targeted spells.
-	return spell_def.is_valid_tile_target(pos)
-
-
-func _has_valid_spell_targets(spell_def: SpellDefinition) -> bool:
-	## Check if any valid target exists on the board for this spell.
-	## Used to prevent selecting spells that have nothing to target.
-	match spell_def.target_type:
-		"none":
-			return true
-		"stall":
-			for stall in BoardSystem.stalls.values():
-				if spell_def.is_valid_stall_target(stall):
-					return true
-			return false
-		"guest":
-			for guest in BoardSystem.active_guests:
-				if spell_def.is_valid_guest_target(guest):
-					return true
-			return false
-		"tile":
-			for pos in BoardSystem.board.tiles:
-				if _check_tile_filter(spell_def, pos):
-					return true
-			return false
-	return false
+	await session.play_card(card, target)
 
 
 func _toggle_aura_selection(pos: Vector2i) -> void:
@@ -617,9 +269,9 @@ func _clear_card_selection() -> void:
 
 
 func _on_end_turn_pressed() -> void:
-	if TurnSystem.current_phase == TurnSystem.Phase.PLAYER_ACTION:
+	if session and session.can_act():
 		_clear_card_selection()
-		TurnSystem.player_action_complete()
+		session.end_turn()
 
 
 # === Event handlers ===
@@ -744,7 +396,7 @@ func _on_debug_show_relic(relic: RelicInstance) -> void:
 
 
 func _on_tier_preview_requested(stall_def: StallDefinition, current_tier: int) -> void:
-	if _ui_blocking:
+	if _is_input_blocked():
 		return
 	var overlay = TierPreviewOverlayScene.instantiate()
 	$HandLayer.add_child(overlay)
@@ -752,7 +404,7 @@ func _on_tier_preview_requested(stall_def: StallDefinition, current_tier: int) -
 
 
 func _on_card_preview_requested(card: CardInstance) -> void:
-	if _ui_blocking:
+	if _is_input_blocked():
 		return
 	var overlay = CardPreviewOverlayScene.instantiate()
 	$HandLayer.add_child(overlay)
@@ -760,7 +412,7 @@ func _on_card_preview_requested(card: CardInstance) -> void:
 
 
 func _on_unit_preview_requested(guest_def: GuestDefinition) -> void:
-	if _ui_blocking:
+	if _is_input_blocked():
 		return
 	var overlay = CardPreviewOverlayScene.instantiate()
 	$HandLayer.add_child(overlay)

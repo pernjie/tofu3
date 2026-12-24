@@ -42,7 +42,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		return SkillEffectResult.failed("No eligible guests in queue")
 
 	# Pick one random eligible guest
-	var picked_def = eligible.pick_random()
+	var picked_def = GameRng.pick_random(GameRng.EFFECTS, eligible)
 
 	# Determine spawn position (owner's current path/position)
 	var path_id: String = ""
@@ -63,7 +63,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	for i in range(count):
 		# Shuffle and pick needs_count need types
 		var shuffled_needs = original_need_types.duplicate()
-		shuffled_needs.shuffle()
+		GameRng.shuffle(GameRng.EFFECTS, shuffled_needs)
 		var mini_needs: Dictionary = {}
 		for j in range(mini(needs_count, shuffled_needs.size())):
 			mini_needs[shuffled_needs[j]] = 1

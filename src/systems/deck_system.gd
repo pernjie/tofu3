@@ -120,7 +120,7 @@ func get_playable_types() -> Array[String]:
 
 
 func _shuffle_draw_pile() -> void:
-	draw_pile.shuffle()
+	GameRng.shuffle(GameRng.DECK, draw_pile)
 
 
 func get_hand_size() -> int:

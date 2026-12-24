@@ -27,7 +27,8 @@ AuraSystem is a non-autoload node, created as a child of the game scene alongsid
 |------|---------|
 | `src/systems/aura_system.gd` | Core engine: registration, recalculation, tile caching |
 | `src/ui/board_visual.gd` | Renders aura range tiles (passive + selected overlays) |
-| `src/game/game.gd` | Wires AuraSystem to BoardVisual, handles click-to-inspect |
+| `src/game/game_session.gd` | Creates AuraSystem per level and wires it to BoardSystem/BoardVisual |
+| `src/game/game.gd` | Handles click-to-inspect (aura range toggle) |
 | `data/skills/*.json` | Aura skill definitions (`trigger_type: "aura"`) |
 | `data/status_effects/*.json` | Status effects applied by auras |
 
@@ -185,11 +186,11 @@ Aura recalculation queues status text animations (applied/removed) via `Animatio
 
 | Trigger | Where batch is flushed |
 |---------|----------------------|
-| Stall/relic placed (player action) | `game.gd` — `_place_stall()` / `_place_relic()` await `play_batch()` after placement |
+| Stall/relic placed (player action) | `GameSession` — `_play_stall()` / `_play_relic()` await `play_batch()` after placement |
 | Guest spawned | `turn_system.gd` — `_flush_and_sweep()` after `guest_spawned` emit |
 | Guest moved | `turn_system.gd` — `_flush_and_sweep()` after `guest_moved` emit |
 | Entity removed | `turn_system.gd` — sweep loop already playing batches |
-| Stall upgraded | `game.gd` — `_place_stall()` (upgrade goes through `deploy_stall`) |
+| Stall upgraded | `GameSession` — `_play_stall()` (upgrade goes through `deploy_stall`) |
 
 When adding new code paths that change board state and could trigger aura recalculation, ensure an `await AnimationCoordinator.play_batch()` follows the event emission. Without it, aura status text animations will be orphaned in the queue and appear attached to the next unrelated action.
 

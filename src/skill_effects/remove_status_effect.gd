@@ -59,7 +59,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		final_count = int(count * context.encounter_result.get("benefit_multiplier", 1.0))
 
 	# Shuffle and pick count
-	matches.shuffle()
+	GameRng.shuffle(GameRng.EFFECTS, matches)
 	var to_remove: Array[StatusEffectInstance] = []
 	if final_count < 0:
 		to_remove = matches

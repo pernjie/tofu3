@@ -53,7 +53,7 @@ func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: S
 				unfulfilled.append(key)
 		if unfulfilled.is_empty():
 			return SkillEffectResult.succeeded()  # No-op, not a failure
-		resolved_need_type = unfulfilled.pick_random()
+		resolved_need_type = GameRng.pick_random(GameRng.EFFECTS, unfulfilled)
 
 	var final_amount = guest.get_remaining_need(resolved_need_type) if use_remaining else amount
 	if final_amount <= 0:

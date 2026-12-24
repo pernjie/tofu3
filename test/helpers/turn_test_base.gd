@@ -3,10 +3,11 @@ extends "res://test/helpers/test_base.gd"
 
 ## Headless driver for full turns and full levels through the real TurnSystem.
 ##
-## Mirrors game.gd's level setup (BoardSystem.setup_level + TurnSystem wiring)
-## without a scene: board_visual stays null, AnimationCoordinator skips
-## animations, and LevelFlowManager's level_won/level_lost handlers are
-## detached so ending a level does not swap scenes. Player actions are plain
+## Drives TurnSystem directly with hand-built queues/boards (GameSession
+## covers the full card-play path; see test_game_session.gd): board_visual
+## stays null and AnimationCoordinator skips animations. Ending a level does
+## not swap scenes, since only the game scene forwards level results to
+## LevelFlowManager. Player actions are plain
 ## callables run during PLAYER_ACTION; the driver then calls
 ## TurnSystem.player_action_complete(), like the End Turn button.
 ##
@@ -39,10 +40,9 @@ var _saved_frame_sleep_usec: int = 0
 
 func before_each():
 	super.before_each()
-	seed(RNG_SEED)
+	GameRng.seed_run(RNG_SEED)
 	_saved_frame_sleep_usec = OS.low_processor_usage_mode_sleep_usec
 	OS.low_processor_usage_mode_sleep_usec = FAST_FRAME_SLEEP_USEC
-	_detach_level_flow_manager()
 	TurnSystem.stop_level()
 	TurnSystem.set_board_system(BoardSystem)
 	TurnSystem.set_board_visual(null)
@@ -67,7 +67,6 @@ func after_each():
 	TurnSystem.set_status_effect_system(null)
 	TurnSystem.set_trigger_system(null)
 	BoardSystem.clear_level()
-	_reattach_level_flow_manager()
 	OS.low_processor_usage_mode_sleep_usec = _saved_frame_sleep_usec
 	super.after_each()
 
@@ -78,7 +77,7 @@ func after_each():
 
 func setup_level(level_id: String, group_id: String, boss_id: String = "") -> void:
 	## Set up a real level from data/: the named guest group in its listed order
-	## (game.gd shuffles; tests keep the order deterministic), the boss first if
+	## (RunProgression shuffles; tests keep the listed order), the boss first if
 	## given, on the standard run's board.
 	var level_def: LevelDefinition = ContentRegistry.get_definition("levels", level_id)
 	assert_not_null(level_def, "level %s exists" % level_id)
@@ -246,21 +245,3 @@ func _settle() -> void:
 
 func _on_phase_changed(_phase: String) -> void:
 	_last_phase_frame = _frame
-
-
-# =============================================================================
-# LevelFlowManager isolation
-# =============================================================================
-
-func _detach_level_flow_manager() -> void:
-	if EventBus.level_won.is_connected(LevelFlowManager._on_level_won):
-		EventBus.level_won.disconnect(LevelFlowManager._on_level_won)
-	if EventBus.level_lost.is_connected(LevelFlowManager._on_level_lost):
-		EventBus.level_lost.disconnect(LevelFlowManager._on_level_lost)
-
-
-func _reattach_level_flow_manager() -> void:
-	if not EventBus.level_won.is_connected(LevelFlowManager._on_level_won):
-		EventBus.level_won.connect(LevelFlowManager._on_level_won)
-	if not EventBus.level_lost.is_connected(LevelFlowManager._on_level_lost):
-		EventBus.level_lost.connect(LevelFlowManager._on_level_lost)

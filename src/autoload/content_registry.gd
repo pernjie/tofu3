@@ -64,18 +64,17 @@ func _load_mod_content(mods_path: String) -> void:
 	if mods_dir == null:
 		return
 
-	mods_dir.list_dir_begin()
-	var mod_name = mods_dir.get_next()
-	while mod_name != "":
-		if mods_dir.current_is_dir() and not mod_name.begins_with("."):
-			var mod_data_path = mods_path + mod_name + "/data/"
-			if DirAccess.dir_exists_absolute(mod_data_path):
-				print("[ContentRegistry] Loading mod: ", mod_name)
-				for type_name in _type_to_dict.keys():
-					var dir_path = mod_data_path + type_name + "/"
-					_load_directory(type_name, dir_path)
-		mod_name = mods_dir.get_next()
-	mods_dir.list_dir_end()
+	# Sorted so mod load order (and therefore override precedence) is the
+	# same on every filesystem.
+	for mod_name in _sorted(mods_dir.get_directories()):
+		if mod_name.begins_with("."):
+			continue
+		var mod_data_path = mods_path + mod_name + "/data/"
+		if DirAccess.dir_exists_absolute(mod_data_path):
+			print("[ContentRegistry] Loading mod: ", mod_name)
+			for type_name in _type_to_dict.keys():
+				var dir_path = mod_data_path + type_name + "/"
+				_load_directory(type_name, dir_path)
 
 
 func _load_directory(type_name: String, dir_path: String) -> void:
@@ -87,17 +86,22 @@ func _load_directory(type_name: String, dir_path: String) -> void:
 		push_warning("[ContentRegistry] Could not open directory: " + dir_path)
 		return
 
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".json") and not file_name.begins_with("_"):
-			var file_path = dir_path + file_name
-			_load_definition_file(type_name, file_path)
-		elif dir.current_is_dir() and not file_name.begins_with("."):
-			# Recurse into subdirectories
-			_load_directory(type_name, dir_path + file_name + "/")
-		file_name = dir.get_next()
-	dir.list_dir_end()
+	# DirAccess listing order is filesystem-dependent; sort it so definitions
+	# (and every get_all_of_type() result, e.g. the shop pools) load in the
+	# same order everywhere. Files first, then subdirectories, by name.
+	for file_name in _sorted(dir.get_files()):
+		if file_name.ends_with(".json") and not file_name.begins_with("_"):
+			_load_definition_file(type_name, dir_path + file_name)
+	for sub_dir in _sorted(dir.get_directories()):
+		if not sub_dir.begins_with("."):
+			_load_directory(type_name, dir_path + sub_dir + "/")
+
+
+static func _sorted(names: PackedStringArray) -> Array[String]:
+	var result: Array[String] = []
+	result.assign(names)
+	result.sort()
+	return result
 
 
 func _load_definition_file(type_name: String, file_path: String) -> void:

@@ -98,7 +98,7 @@ Filters narrow valid targets in two ways:
 1. **Card selectability** — If no entity on the board passes the filter, the spell card cannot be selected at all. The player won't enter targeting mode for a spell with no valid targets.
 2. **Tile highlighting** — During targeting, only tiles with entities passing the filter are highlighted as valid clicks.
 
-Filter validation methods live on `SpellDefinition` (`is_valid_stall_target()`, `is_valid_guest_target()`, `is_valid_tile_target()`) so both `game.gd` and `board_visual.gd` share the same logic.
+Filter validation methods live on `SpellDefinition` (`is_valid_stall_target()`, `is_valid_guest_target()`, `is_valid_tile_target()`) so both `GameSession` (play validation) and `board_visual.gd` (highlighting) share the same logic.
 
 **For `"stall"` targets:**
 
@@ -253,7 +253,7 @@ Target a guest, fulfill 1 of their unfulfilled needs at random. The `fulfill_nee
 ```
 
 **"Summon a beast from a selection" (works today — `beast_call`):**
-Target a path tile, present 3 random beasts from a pool, spawn the player's choice at that tile. The `summon_beast_choice` effect handles this via the deferred request pattern — it returns a selection to the UI, and `game.gd` shows the discover overlay and spawns the result. The spell JSON is simple:
+Target a path tile, present 3 random beasts from a pool, spawn the player's choice at that tile. The `summon_beast_choice` effect handles this via the deferred request pattern — it returns a selection request, and `GameSession` asks its `ChoiceProvider` (the discover overlay in the game, a bot in tests/sims) and spawns the result. The spell JSON is simple:
 ```json
 {
   "target_type": "tile",
@@ -364,7 +364,8 @@ godot -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gtest=res://test/integration/
 | `data/spells/_schema.json` | Spell JSON schema |
 | `src/definitions/spell_definition.gd` | Parses spell JSON into typed resource |
 | `src/definitions/card_definition.gd` | Base card fields (SpellDefinition extends this) |
-| `src/game/game.gd` | `_cast_spell()`, target validation, targeting flow |
+| `src/game/game_session.gd` | `_cast_spell()`, target validation (`is_valid_target()`, `get_targets()`) |
+| `src/game/game.gd` | Targeting UI flow (card selection, slot clicks) |
 | `src/skill_effects/skill_effect_factory.gd` | Effect type registry — all effect types available |
 | `src/skill_effects/skill_effect.gd` | Base effect class — null skill handling |
 | `src/systems/trigger_system.gd` | Wires `spell_cast` signal → `on_cast` trigger |
@@ -393,7 +394,7 @@ When adding a new spell:
 
 Spells reuse the existing effect pipeline, so most spell designs should work without new code. When they don't, the issue is almost always a missing building block — not a problem with the spell system itself.
 
-**New effect type needed** when a spell concept requires an action the pipeline can't express. Examples: "disable a stall for N turns" (no shutdown/disable effect). Propose the new effect as a general-purpose building block, not a spell-specific hack. Effects that need player interaction (like `summon_beast_choice`) can use the deferred request pattern — the effect returns a request dict, and `game.gd` handles the UI and resolution.
+**New effect type needed** when a spell concept requires an action the pipeline can't express. Examples: "disable a stall for N turns" (no shutdown/disable effect). Propose the new effect as a general-purpose building block, not a spell-specific hack. Effects that need player interaction (like `summon_beast_choice`) can use the deferred request pattern — the effect returns a request dict, and `GameSession` resolves it through its `ChoiceProvider`.
 
 **New target filter key needed** when `target_filter` can't express the validation a spell needs. Examples: "target a stall with at least 2 stock" (no `min_stock` filter). Extend the filter vocabulary on `SpellDefinition` (the `is_valid_*_target()` methods) and the schema.
 

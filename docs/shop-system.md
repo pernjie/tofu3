@@ -17,7 +17,7 @@ InterludeScreen (Control)
 
 ## Lifecycle
 
-1. `LevelFlowManager` calls `InterludeScreen.setup(level_id, guests, deck, hero_id)`
+1. `LevelFlowManager` calls `InterludeScreen.setup(level_id, guests, deck, hero_id)` (guests = `RunProgression.get_guest_preview()`)
 2. InterludeScreen creates a new `ShopSystem` and calls `setup(hero_id)`
 3. ShopSystem builds the card pool from ContentRegistry and generates 3 random offerings
 4. InterludeScreen creates a `ShopPanel` and passes the ShopSystem to it

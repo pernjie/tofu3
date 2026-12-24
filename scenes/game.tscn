@@ -1,8 +1,7 @@
-[gd_scene load_steps=7 format=3 uid="uid://doe5yv6ir255u"]
+[gd_scene load_steps=6 format=3 uid="uid://doe5yv6ir255u"]
 
 [ext_resource type="Script" uid="uid://3arvnmpo3ikt" path="res://src/game/game.gd" id="1_game"]
 [ext_resource type="PackedScene" path="res://src/ui/board_visual.tscn" id="2_board"]
-[ext_resource type="Script" uid="uid://dx21p5s8brw1u" path="res://src/systems/deck_system.gd" id="3_deck"]
 [ext_resource type="PackedScene" path="res://src/ui/components/debug_info_panel.tscn" id="4_debug"]
 [ext_resource type="Script" uid="uid://ombeekkfm4pa" path="res://src/ui/hand_display.gd" id="5_hand"]
 [ext_resource type="Script" uid="uid://nwweop77b03f" path="res://src/ui/components/debug_console.gd" id="6_debug_console"]
@@ -94,5 +93,3 @@ grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("6_debug_console")
 
-[node name="DeckSystem" type="Node" parent="."]
-script = ExtResource("3_deck")

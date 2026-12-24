@@ -222,12 +222,12 @@ func _generate_offerings() -> void:
 	_offerings = []
 
 	# Pick stall offerings (guaranteed at least 1 food + 1 joy)
-	var stall_defs: Array = WeightedRandom.select_multiple(_stall_pool, NUM_STALL_OFFERINGS, RARITY_WEIGHTS)
+	var stall_defs: Array = WeightedRandom.select_multiple(_stall_pool, NUM_STALL_OFFERINGS, RARITY_WEIGHTS, GameRng.SHOP)
 	stall_defs = _ensure_need_coverage(stall_defs)
 	for def in stall_defs:
 		var card := CardInstance.new(def)
 		card.location = CardInstance.Location.SHOP
-		card.price_offset = PRICE_OFFSETS.pick_random()
+		card.price_offset = GameRng.pick_random(GameRng.SHOP, PRICE_OFFSETS)
 		_try_pre_enhance(card)
 		_offerings.append(ShopOffering.from_card(card, card.price_offset))
 	# Fill remaining stall slots with null if pool was too small
@@ -244,20 +244,20 @@ func _generate_offerings() -> void:
 		extra_pools.append(_shopable_enhancements)
 
 	if not extra_pools.is_empty():
-		var chosen_pool: Array = extra_pools[randi() % extra_pools.size()]
-		var selected = WeightedRandom.select_by_rarity(chosen_pool, RARITY_WEIGHTS)
+		var chosen_pool: Array = GameRng.pick_random(GameRng.SHOP, extra_pools)
+		var selected = WeightedRandom.select_by_rarity(chosen_pool, RARITY_WEIGHTS, GameRng.SHOP)
 		if selected:
 			if selected is EnhancementDefinition:
 				_offerings.append(ShopOffering.from_enhancement(selected))
 			else:
 				var card := CardInstance.new(selected)
 				card.location = CardInstance.Location.SHOP
-				card.price_offset = PRICE_OFFSETS.pick_random()
+				card.price_offset = GameRng.pick_random(GameRng.SHOP, PRICE_OFFSETS)
 				_offerings.append(ShopOffering.from_card(card, card.price_offset))
 
 
 func _try_pre_enhance(card: CardInstance) -> void:
-	if randf() > PRE_ENHANCED_CHANCE:
+	if not GameRng.chance(GameRng.SHOP, PRE_ENHANCED_CHANCE):
 		return
 	if _enhancement_defs.is_empty():
 		return
@@ -273,7 +273,7 @@ func _try_pre_enhance(card: CardInstance) -> void:
 			compatible.append(enh)
 
 	if not compatible.is_empty():
-		card.apply_enhancement(compatible.pick_random())
+		card.apply_enhancement(GameRng.pick_random(GameRng.SHOP, compatible))
 
 
 func _ensure_need_coverage(selected: Array) -> Array:
@@ -299,7 +299,7 @@ func _ensure_need_coverage(selected: Array) -> Array:
 		if candidates.is_empty():
 			continue
 
-		var replacement = WeightedRandom.select_by_rarity(candidates, RARITY_WEIGHTS)
+		var replacement = WeightedRandom.select_by_rarity(candidates, RARITY_WEIGHTS, GameRng.SHOP)
 		if not replacement:
 			continue
 

@@ -145,4 +145,4 @@ func clear_temporary_state() -> void:
 
 
 func _generate_instance_id() -> String:
-	return "card_%d_%d" % [Time.get_ticks_msec(), randi()]
+	return IdGenerator.next_id("card")

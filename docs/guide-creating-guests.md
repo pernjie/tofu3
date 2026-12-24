@@ -243,7 +243,7 @@ When existing conditions/effects can't express the behavior you need.
 **Use BoardSystem convenience wrappers for game actions.** BoardSystem has two tiers of methods (see [game-loop.md](game-loop.md) for the full breakdown):
 
 - **Action methods** (`spawn_guest()`, `restock_stall()`, `fulfill_guest_need()`, `apply_status_effect()`) — state + data display + animation. No events, no batch. Used by TurnSystem phases which control event timing directly.
-- **Convenience wrappers** (`summon_guest()`, `restock_and_notify()`, `fulfill_and_notify()`, `inflict_status()`, `revoke_status()`, `deploy_stall()`) — action method + event emission. No batch. **Used by skill effects**, game.gd, and the debug console.
+- **Convenience wrappers** (`summon_guest()`, `restock_and_notify()`, `fulfill_and_notify()`, `inflict_status()`, `revoke_status()`, `deploy_stall()`) — action method + event emission. No batch. **Used by skill effects**, GameSession, and the debug console.
 
 Effects should call the convenience wrapper, not the raw action method and not raw instance mutations. The wrapper handles state + data display + animation + event emission in one call. The TurnSystem's flush loop (`await AnimationCoordinator.play_batch()` after event emissions) plays any animations queued by effects.
 

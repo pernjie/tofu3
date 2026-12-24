@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Layer 1 verification: runs every gate (no early exit) and prints a summary.
+# Verification entry point: runs every gate (no early exit) and prints a summary.
 #
 #   Gate 1  import   godot --headless --import, then load every script/scene;
 #                    output scanned for parse/compile/load errors
 #   Gate 2  tests    GUT suite (.gutconfig.json), headless
 #   Gate 3  data     python3 tools/validate_data.py
-#   Gate 4  lint     gdlint src/ test/ (rules in .gdlintrc; addons/ never linted)
+#   Gate 4  lint     gdlint src/ test/ tools/ (rules in .gdlintrc; addons/ never linted)
+#   Gate 5  sim      seeded full-run smoke + determinism check (tools/sim/run_sim.gd):
+#                    a few seeds per bot policy, each run twice; fails on errors,
+#                    invariant violations, hangs or differing run hashes
 #
 # Exit code: 0 if every gate passes, 1 if any gate fails.
 #
@@ -15,6 +18,7 @@
 #   PYTHON            python interpreter (default: python3)
 #   VERIFY_TIMEOUT    per-gate timeout in seconds (default: 600; 0 disables)
 #   VERIFY_LOG_DIR    where to write gate logs (default: fresh mktemp dir in /tmp)
+#   VERIFY_SIM_SEEDS  seeds for gate 5 (default: 1..5; any --seeds= spec)
 
 set -uo pipefail
 
@@ -25,6 +29,7 @@ GODOT="${GODOT:-godot}"
 GDLINT="${GDLINT:-gdlint}"
 PYTHON="${PYTHON:-python3}"
 VERIFY_TIMEOUT="${VERIFY_TIMEOUT:-600}"
+VERIFY_SIM_SEEDS="${VERIFY_SIM_SEEDS:-1..5}"
 LOG_DIR="${VERIFY_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/tofu3-verify.XXXXXX")}"
 mkdir -p "$LOG_DIR"
 
@@ -69,14 +74,14 @@ timeout_msg() { [[ "$1" -eq 124 || "$1" -eq 137 ]] && echo " (timed out after ${
 # -----------------------------------------------------------------------------
 # `godot --import` refreshes the import cache and global class names but does
 # not compile ordinary scripts, so a second step loads every script/scene under
-# src/, test/ and scenes/ (after autoloads are registered) and the combined
+# src/, test/, scenes/ and tools/ (after autoloads are registered) and the combined
 # output is scanned for parse/compile/load errors. The helper script is written
 # to the log dir, so nothing is added to the project.
 write_parse_check() {
 	cat >"$1" <<'GDSCRIPT'
 extends SceneTree
 
-const ROOTS: Array[String] = ["res://src", "res://test", "res://scenes"]
+const ROOTS: Array[String] = ["res://src", "res://test", "res://scenes", "res://tools"]
 var _done := false
 var _loaded := 0
 var _failed := 0
@@ -232,7 +237,7 @@ gate_data() {
 # -----------------------------------------------------------------------------
 gate_lint() {
 	local name="4 lint" log="$LOG_DIR/4_lint.log"
-	header "Gate $name: gdlint src/ test/"
+	header "Gate $name: gdlint src/ test/ tools/"
 	if ! have "$GDLINT"; then
 		echo "gdlint binary '$GDLINT' not found on PATH" >"$log"
 		record "$name" FAIL "gdlint not found (pip install 'gdtoolkit==4.*')" "$log"
@@ -244,7 +249,7 @@ gate_lint() {
 	else
 		echo "WARNING: .gdlintrc not found; gdlint will use its default rules"
 	fi
-	run_logged "$log" "$GDLINT" src test
+	run_logged "$log" "$GDLINT" src test tools
 	local rc=$?
 	local problems files
 	problems=$(grep -cE '^[^ ].*:[0-9]+: Error: ' "$log" || true)
@@ -263,10 +268,38 @@ gate_lint() {
 	fi
 }
 
+# -----------------------------------------------------------------------------
+# Gate 5: seeded simulation smoke + determinism
+# -----------------------------------------------------------------------------
+gate_sim() {
+	local name="5 sim" log="$LOG_DIR/5_sim.log" report="$LOG_DIR/5_sim.json"
+	header "Gate $name: tools/sim/run_sim.gd --seeds=$VERIFY_SIM_SEEDS --policy=all --determinism"
+	if ! have "$GODOT"; then
+		echo "godot binary '$GODOT' not found on PATH" >"$log"
+		record "$name" FAIL "godot not found ('$GODOT')" "$log"
+		return
+	fi
+	GODOT_DISABLE_LEAK_CHECKS=1 run_logged "$log" "$GODOT" --headless --path . -s tools/sim/run_sim.gd -- \
+		--seeds="$VERIFY_SIM_SEEDS" --policy=all --determinism --out="$report"
+	local rc=$?
+	local summary script_errors
+	summary=$(strip_ansi "$log" | sed -n -E 's/^SIM_SUMMARY (.*)$/\1/p' | tail -1)
+	script_errors=$(strip_ansi "$log" | grep -cE 'SCRIPT ERROR|Parse Error' || true)
+	local detail="${summary:-no summary}, exit=$rc$(timeout_msg $rc)"
+	if [[ $rc -ne 0 || -z "$summary" || $script_errors -gt 0 || "$summary" != ok=true* ]]; then
+		[[ $script_errors -gt 0 ]] && detail="$detail, $script_errors script error line(s)"
+		strip_ansi "$log" | grep -E '^\[sim\].*(errors=[1-9]|violations=[1-9]|error )|SCRIPT ERROR' | head -10 | sed 's/^/    /'
+		record "$name" FAIL "$detail (report: $report)" "$log"
+	else
+		record "$name" PASS "$detail" "$log"
+	fi
+}
+
 gate_import
 gate_tests
 gate_data
 gate_lint
+gate_sim
 
 # -----------------------------------------------------------------------------
 # Summary

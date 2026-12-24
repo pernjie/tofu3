@@ -194,7 +194,7 @@ Skill effects read and write persistent state via `context.owner.persistent_stat
 
 ### Deferred Effects (Discover Pattern)
 
-Some relic skills need player input — for example, choosing a beast from a pool on placement. Since skill effects are synchronous, they use the **deferred effect pattern**: the effect registers a pending request on `TriggerSystem`, and the caller (game.gd) handles the UI after trigger execution completes. See [game-loop.md](game-loop.md#deferred-effects) for the full pattern.
+Some relic skills need player input — for example, choosing a beast from a pool on placement. Since skill effects are synchronous, they use the **deferred effect pattern**: the effect registers a pending request on `TriggerSystem`, and `GameSession` resolves it through its `ChoiceProvider` after placement completes. See [game-loop.md](game-loop.md#deferred-effects) for the full pattern.
 
 A typical discover relic uses two skills:
 
@@ -279,7 +279,7 @@ godot -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gtest=res://test/integration/
 | `src/instances/relic_instance.gd` | Runtime relic state |
 | `src/instances/skill_instance.gd` | Runtime skill state, parameter resolution |
 | `src/autoload/board_system.gd` | Relic placement, spatial queries, persistence restore |
-| `src/game/game.gd` | Card playing dispatches relic placement |
+| `src/game/game_session.gd` | Card play dispatches relic placement (`_play_relic()`) |
 | `src/systems/trigger_system.gd` | Wires EventBus signals to skill execution |
 | `src/autoload/event_bus.gd` | Signal definitions |
 

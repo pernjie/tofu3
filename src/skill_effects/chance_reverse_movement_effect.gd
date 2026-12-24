@@ -13,7 +13,7 @@ extends SkillEffect
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
 	var chance = resolve_float_parameter("chance", skill, 0.25)
 
-	if randf() < chance:
+	if GameRng.chance(GameRng.EFFECTS, chance):
 		context.movement_result["direction"] = -1
 		print("[Lost] Reversed movement! Guest: %s (chance: %.0f%%)" % [
 			context.guest.definition.id if context.guest else "unknown",

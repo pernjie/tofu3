@@ -29,7 +29,7 @@ Relics are permanent structures that provide passive effects through skills. Onc
 - **Identity is entirely skills.** No tiers, no operation model, no service. The skill IS the relic.
 - **`global: true` for observing other entities.** Entity-scoped triggers only fire for participants. Relics need global to observe events they don't participate in (e.g., any stall restocking).
 - **Persistent state for cross-level data.** `BaseInstance.persistent_state` dict survives level transitions via `RunState.relics_on_board`.
-- **Deferred effects for player input.** Discover effects register pending requests on TriggerSystem; game.gd handles the UI.
+- **Deferred effects for player input.** Discover effects register pending requests on TriggerSystem; GameSession resolves them through its ChoiceProvider (UI overlay in game, bot in tests/sims).
 - **Permanent board cost.** A relic permanently consumes a stall slot — the effect must justify that cost.
 
 ## Quick Reference

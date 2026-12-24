@@ -29,10 +29,22 @@ var _level_complete_emitted: bool = false
 var _midnight_emitted: bool = false
 var midnight_threshold_fraction: float = 0.0
 var _initial_core_guest_count: int = 0
+# Incremented by start_level(); a turn coroutine started for an earlier level
+# stops at its next phase boundary instead of running on the new level.
+var _level_epoch: int = 0
+# Turn coroutines currently in flight (see is_busy()).
+var _active_turn_coroutines: int = 0
 
 
 func is_after_midnight() -> bool:
 	return _midnight_emitted
+
+
+func is_busy() -> bool:
+	## True while a turn coroutine is still resolving phases (including the
+	## tail of a turn after the level ended). Headless drivers wait for this to
+	## clear before tearing a level down or starting the next one.
+	return _active_turn_coroutines > 0
 
 
 # External references
@@ -281,6 +293,7 @@ func start_level() -> void:
 	## Begin turn processing for a level.
 	current_turn = 0
 	current_phase = Phase.IDLE
+	_level_epoch += 1
 	is_running = true
 	waiting_for_player = false
 	_level_complete_emitted = false
@@ -327,6 +340,12 @@ func _execute_turn() -> void:
 	## Execute all phases of a turn in order.
 	## Stops between phases once the level has ended (won or lost mid-turn),
 	## so no further phases mutate a finished level.
+	_active_turn_coroutines += 1
+	await _execute_turn_phases(_level_epoch)
+	_active_turn_coroutines -= 1
+
+
+func _execute_turn_phases(epoch: int) -> void:
 	var phases: Array[Callable] = [
 		_execute_turn_start,
 		_execute_service_resolution,
@@ -338,7 +357,7 @@ func _execute_turn() -> void:
 	]
 	for phase in phases:
 		await phase.call()
-		if not is_running:
+		if not is_running or epoch != _level_epoch:
 			return
 	_execute_player_action()
 	# Turn end happens after player action completes
@@ -346,10 +365,13 @@ func _execute_turn() -> void:
 
 func _continue_after_player_action() -> void:
 	## Continue turn after player finishes their action.
+	_active_turn_coroutines += 1
+	var epoch := _level_epoch
 	await _execute_turn_end()
+	_active_turn_coroutines -= 1
 
 	# Start next turn if level still running
-	if is_running:
+	if is_running and epoch == _level_epoch:
 		advance_turn()
 
 

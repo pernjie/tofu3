@@ -56,17 +56,18 @@ A deferred effect runs synchronously like any other effect, but instead of produ
 ```
 1. Trigger fires              — TriggerSystem executes skill effects normally
 2. Deferred effect executes   — Adds request to TriggerSystem.pending_deferred_requests
-3. Trigger execution ends     — Control returns to the caller (game.gd, TurnSystem, etc.)
-4. Caller checks for pending  — Reads TriggerSystem.pending_deferred_requests
-5. Caller shows UI            — Presents choices, waits for player input
+3. Trigger execution ends     — Control returns to the caller (GameSession, TurnSystem, etc.)
+4. Caller captures requests   — Copies and clears TriggerSystem.pending_deferred_requests
+                                (immediately: the next top-level trigger, e.g. on_play from
+                                DeckSystem.play_card(), auto-clears the list)
+5. Caller asks for a choice   — await choice_provider.choose(kind, prompt, options)
 6. Caller stores result       — Writes to entity's persistent_state
-7. Caller clears requests     — Clears pending_deferred_requests
-8. Normal flow resumes
+7. Normal flow resumes
 ```
 
 This mirrors the existing `TriggerContext.service_result` pattern: the effect declares intent, the caller handles execution. The skill says **what** it needs, the caller decides **how** to present it.
 
-The deferred pattern keeps the skill execution pipeline synchronous while allowing effects to request arbitrarily complex UI interactions. The caller is responsible for handling requests appropriate to its context — game.gd shows a visual overlay, a debug console might auto-pick, tests might inject choices.
+The deferred pattern keeps the skill execution pipeline synchronous while allowing effects to request arbitrarily complex UI interactions. `GameSession` resolves requests raised by card play (relic `on_place` discover, spell `summon_beast_choice`) through its `ChoiceProvider`: `UiChoiceProvider` (used by `game.gd`) shows the discover overlay and waits for a click; `BotChoiceProvider` (tests, `tools/sim`) picks the first, a seeded-random, or a scripted option and records every choice.
 
 ## Responsibility Boundary
 
@@ -143,7 +144,7 @@ Some game actions have two tiers on BoardSystem:
 | Tier | Contract | Example | Used By |
 |------|----------|---------|---------|
 | **Action method** | State + data display + animation. No events, no batch. | `spawn_guest()`, `place_stall()`, `apply_status_effect()` | TurnSystem phases (control timing directly) |
-| **Convenience wrapper** | Action method + event emission. No batch. | `summon_guest()`, `deploy_stall()`, `inflict_status()`, `restock_and_notify()` | Skill effects, game.gd, debug console |
+| **Convenience wrapper** | Action method + event emission. No batch. | `summon_guest()`, `deploy_stall()`, `inflict_status()`, `restock_and_notify()` | Skill effects, GameSession, debug console |
 
 The convenience wrapper exists when the event emission logic is non-trivial or when multiple callers would duplicate it. For example, `inflict_status()` wraps `apply_status_effect()` and emits the appropriate event (`status_applied` for new, `status_stack_changed` for existing):
 

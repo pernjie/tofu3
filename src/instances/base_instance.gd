@@ -56,4 +56,4 @@ func get_entity_type() -> String:
 
 
 func _generate_instance_id() -> String:
-	return "%s_%d_%d" % [get_entity_type(), Time.get_ticks_msec(), randi()]
+	return IdGenerator.next_id(get_entity_type())
