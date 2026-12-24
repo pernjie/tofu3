@@ -130,7 +130,9 @@ func change_reputation(amount: int) -> void:
 		reputation_lost_this_level = true
 	EventBus.reputation_changed.emit(old_val, reputation)
 
-	if reputation <= 0:
+	# Emit only when reputation first reaches 0, so several losses resolved in
+	# the same phase (e.g. two descents) end the level once.
+	if reputation <= 0 and old_val > 0:
 		EventBus.level_lost.emit()
 
 

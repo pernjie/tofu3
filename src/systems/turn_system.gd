@@ -325,13 +325,21 @@ func player_action_complete() -> void:
 
 func _execute_turn() -> void:
 	## Execute all phases of a turn in order.
-	await _execute_turn_start()
-	await _execute_service_resolution()
-	await _execute_beast_movement()
-	await _execute_guest_movement()
-	await _execute_beast_interaction()
-	await _execute_stall_entry()
-	await _execute_guest_spawn()
+	## Stops between phases once the level has ended (won or lost mid-turn),
+	## so no further phases mutate a finished level.
+	var phases: Array[Callable] = [
+		_execute_turn_start,
+		_execute_service_resolution,
+		_execute_beast_movement,
+		_execute_guest_movement,
+		_execute_beast_interaction,
+		_execute_stall_entry,
+		_execute_guest_spawn,
+	]
+	for phase in phases:
+		await phase.call()
+		if not is_running:
+			return
 	_execute_player_action()
 	# Turn end happens after player action completes
 
@@ -1119,8 +1127,9 @@ func _check_level_complete() -> void:
 		_level_complete_emitted = true
 		if GameManager.reputation > 0:
 			GameManager.record_level_completed()
+			stop_level()
 			EventBus.level_won.emit()
-		# Note: level_lost is emitted when reputation hits 0, not here
+		# Note: level_lost is emitted when reputation hits 0 (which also stops the level), not here
 
 
 func _has_core_guests_remaining() -> bool:
