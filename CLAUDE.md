@@ -183,6 +183,7 @@ The debug scene (`src/debug/debug_scene.tscn`) also tests instance classes:
 
 ## Documentation
 - `docs/design-doc.md` is the ground truth for game design (its "Build status" section tracks what the code does today)
+- `docs/art-direction.md` is the art direction (visual style, camera, terraced board layout, palette and lighting, spirit character system, UI layout rules)
 - Use the context7 MCP to look up latest documentation or best practices when needed
 
 ## Behavior

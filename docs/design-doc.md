@@ -53,7 +53,7 @@ The river is the story thread that ties the cultures together, because almost ev
 
 - Never name a period, country or real place in the game. Cultures come through in food, objects, creatures and architecture.
 - One handmade look: wood, paper, cloth, lacquer, bronze and lantern light. Anachronisms are fine if they look handmade and lantern-lit; nothing electric or industrial.
-- Visual anchor: a festival town of wooden stalls, paper lanterns and tiled roofs, with merchants, banners and goods from the other traditions layered on.
+- Visual style, camera, palette and character art: see [docs/art-direction.md](art-direction.md).
 - Each tradition has its own role in the world (table below), so they complement each other rather than compete.
 - Every card gets one line of flavour text that hints at where it comes from, e.g. “A river merchant’s mooncakes, pressed with his family’s crest.”
 - The tone is warm and full of wonder, sometimes eerie, never gory. Spirits are guests to be honoured.
@@ -563,7 +563,7 @@ The goal is to make big numbers feel good.
 - ☐ Floating text when a need is fulfilled
 - ☐ Show buffed values in green and debuffed values in purple
 
-Visual reference: chill look.
+Visual style and UI layout rules: see [docs/art-direction.md](art-direction.md).
 
 ## Lore and naming reference
 
@@ -662,7 +662,7 @@ Other traditions
 
 Cursed Treasure 2 Ultimate Edition, Dungeon Warfare, Element TD 2, Defender’s Quest: Valley of the Forgotten DX, GemCraft: Chasing Shadows, Kingdom Rush, Bloons TD, Tower Tactics: Liberation, TEOM: The Enemy Of Mine (good pathing), Arknights, Dotage, Islet’s Defense, Relic Guardian.
 
-Videos: Zoo game (special events are fun), chill look.
+Videos: Zoo game (special events are fun).
 
 ### TD design framework
 
