@@ -6,7 +6,91 @@ Integration tests verify skill effects by firing triggers through real systems a
 
 The architecture separates logic from visuals. All BoardSystem action methods mutate state first, then guard visual operations behind `if board_visual:`. TriggerSystem.trigger_skills() is synchronous. This means we can fire triggers, let effects execute through real systems, and check the resulting state — all without a scene tree or animation playback.
 
+## Automated Verification (`tools/verify.sh`)
+
+`tools/verify.sh` is the Layer 1 verification entry point. It runs four gates in sequence, **never stops early** (every gate runs even if an earlier one fails), prints a summary table, and exits non-zero if any gate fails. It can be run from any directory; it `cd`s to the repo root itself.
+
+```bash
+bash tools/verify.sh        # or ./tools/verify.sh
+```
+
+| Gate | Command | Fails when |
+|------|---------|------------|
+| 1 import | `godot --headless --path . --import`, then a load check that `load()`s every `.gd`/`.tscn`/`.tres` under `src/`, `test/` and `scenes/` | Either step exits non-zero/times out, or output contains `SCRIPT ERROR`, `Parse Error`, `Compile Error`, failed resource loads, etc. |
+| 2 tests | `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit` (reads `.gutconfig.json`, so all of `test/integration/`) | Exit code non-zero, any failing test, zero tests ran, or script errors. Reports tests / pass / fail / pending+risky counts. |
+| 3 data | `python3 tools/validate_data.py` | The validator reports any ERROR (see below). |
+| 4 lint | `gdlint src test` (not `addons/`) | gdlint reports any problem. Prints the problem count and the most common rule violations. |
+
+The import step alone doesn't compile ordinary scripts. Only `class_name` scripts get scanned, so a syntax error elsewhere would pass. That's why gate 1 also runs a load check. Its helper GDScript is generated in the log directory and runs on the first frame, after autoloads are registered. Nothing is added to the project.
+
+**Exit codes:** `0` if every gate passed, `1` if any gate failed. A missing tool (godot, gdlint, python3/jsonschema) marks its gate FAIL with a message rather than aborting the run.
+
+**Logs:** every run writes one full log per gate to a fresh temp dir (`/tmp/tofu3-verify.XXXXXX/`): `1_import.log`, `2_tests.log`, `3_data.log` and `4_lint.log`. The paths are printed under the summary table. Nothing is written inside the repo except Godot's own `.godot/` cache, which is gitignored.
+
+**Environment overrides:**
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `GODOT` | `godot` | Godot binary (e.g. the macOS app bundle path) |
+| `GDLINT` | `gdlint` | gdlint binary |
+| `PYTHON` | `python3` | Python interpreter used for gate 3 |
+| `VERIFY_TIMEOUT` | `600` | Per-command timeout in seconds (needs `timeout` from coreutils; `0` disables) |
+| `VERIFY_LOG_DIR` | new `mktemp -d` dir | Where gate logs are written |
+
+```bash
+# macOS, using the app bundle binary:
+GODOT="/Users/pern/Downloads/Godot.app/Contents/MacOS/Godot" bash tools/verify.sh
+```
+
+### Prerequisites
+
+- **Godot 4.5** on `PATH` as `godot`, or set `GODOT=...`.
+- **gdtoolkit 4.x** for `gdlint` (`pip install "gdtoolkit==4.*"`).
+- **Python 3** with **`jsonschema`** (`pip install jsonschema`).
+
+### Data validation (`tools/validate_data.py`)
+
+The validator checks every content file that `ContentRegistry` would load: `data/<type>/**/*.json`, skipping files that start with `_`. It mirrors the loaders in `src/`:
+
+- **JSON**: every file parses and has an object root.
+- **Schema**: each file is validated against `data/<type>/_schema.json`, which applies to nested dirs like `data/stalls/<hero>/<rarity>/` too. Types with content but no schema (currently `heroes`, `levels`) are reported as NOTEs.
+- **Ids**: each file has an `id`. Ids are unique per type and across stall/spell/relic card ids. An id that doesn't match its filename is a WARNING.
+- **Assets**: every `res://` path (and relative asset-like path) exists on disk.
+- **Cross-references**:
+  - skill ids (guest/stall-tier/relic/spell skills, `granted_skills`, `added_skills`, `passive_skills`)
+  - status effect ids (`apply_status`, `spawn_next_from_queue`, `modify_reputation.per_stack_of`, `has_status`, aura `status_effect_id`, spell `target_filter.has_status`)
+  - guest ids (`summon_guest`, `add_to_beast_queue`, `discover`/`summon_beast_choice` pools, level `guest_groups`/`boss_guests`)
+  - hero `starting_deck`/`exclusive_cards` card ids, card `hero_id`s, run act levels/bosses
+  - `{param}` placeholders are resolved the same way `SkillInstance.get_parameter` does (default, then per-entity overrides). A placeholder that can only come from runtime `persistent_state` is a WARNING. Placeholders in spell effects can never resolve, because spells run with no SkillInstance, so they are ERRORs.
+- **Types**: effect, condition, trigger and `on_turn_end_effects` types must be implemented in code. The known types are read from `src/` at run time: the `SkillEffectFactory` and `SkillConditionFactory` match arms, the `TriggerSystem`/`AuraSystem` dispatch sites and `TurnSystem.Phase`, and `StatusEffectSystem._tick_effect`. Non-empty `on_apply_effects`/`on_remove_effects` are WARNINGs, because no code executes them.
+
+Severity: **ERROR** means genuinely broken (bad JSON, schema violation, missing file/id, unknown type). **WARNING** means suspicious but possibly intentional. **NOTE** is informational (missing schemas, unreferenced skills). The exit code is `1` on any ERROR and `0` otherwise. Flags: `--warnings-as-errors`, `--no-notes`, `--color=auto|always|never`.
+
 ## Running Tests
+
+### Headless (Linux / CI)
+
+With `godot` (4.5) on `PATH`:
+
+```bash
+# First-time setup / after adding class_name scripts (imports GUT class names):
+godot --headless --path . --import
+
+# Run all tests (uses .gutconfig.json):
+GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
+
+# Run a single test file:
+GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit \
+    -gtest=res://test/integration/test_on_serve_skills.gd
+
+# Data validation and lint on their own:
+python3 tools/validate_data.py
+gdlint src test
+```
+
+`GODOT_DISABLE_LEAK_CHECKS=1` cuts the leak-report noise at exit. `-gexit` makes sure the process exits when the run finishes.
+
+### macOS
 
 Godot is not on PATH — use the full path to the binary inside the app bundle:
 

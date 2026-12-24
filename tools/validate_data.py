@@ -1,0 +1,639 @@
+#!/usr/bin/env python3
+"""Validate game content under data/.
+
+Checks (mirroring how src/ actually loads and resolves content):
+
+  json        Every content file parses as JSON and has an object root.
+  schema      Every content file validates against its type's _schema.json
+              (data/<type>/_schema.json applies recursively to subdirectories).
+  ids         Every definition has an "id"; ids are unique per type.
+  assets      res:// paths (and other asset-looking paths) exist on disk.
+  references  Cross-references resolve: skill ids, status effect ids, guest
+              ids, card ids, hero ids, level ids, enhancement skills, and
+              "{param}" placeholders resolved the way SkillInstance does.
+  types       Effect types, condition types, trigger types and status
+              on_turn_end_effects types are implemented in src/ (parsed from
+              the factories / dispatch code, not hard-coded here).
+
+Severity:
+  ERROR    Genuinely broken: will fail or silently do nothing at runtime.
+  WARNING  Suspicious; may be intentional or resolved dynamically.
+  NOTE     Informational (coverage gaps, unreferenced content).
+
+Exit status: 1 if any ERROR (or any WARNING with --warnings-as-errors),
+2 on internal/usage failure, otherwise 0.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
+
+try:
+    import jsonschema
+    from jsonschema.validators import validator_for
+except ImportError:  # pragma: no cover - environment problem
+    print("ERROR: python package 'jsonschema' is not installed (pip install jsonschema)", file=sys.stderr)
+    sys.exit(2)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+SRC_DIR = REPO_ROOT / "src"
+
+# Content types loaded by ContentRegistry (src/autoload/content_registry.gd).
+CONTENT_TYPES = [
+    "heroes", "guests", "stalls", "spells", "relics", "skills",
+    "status_effects", "enhancements", "levels", "runs",
+]
+# ContentRegistry.get_card_definition() searches these.
+CARD_TYPES = ["stalls", "spells", "relics"]
+
+ASSET_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".tga",
+    ".ogg", ".wav", ".mp3",
+    ".tscn", ".scn", ".tres", ".res", ".gdshader", ".shader",
+    ".ttf", ".otf", ".fnt",
+}
+
+ERROR, WARNING, NOTE = "ERROR", "WARNING", "NOTE"
+CATEGORY_ORDER = ["json", "schema", "ids", "assets", "references", "types", "coverage"]
+CATEGORY_TITLES = {
+    "json": "JSON parsing",
+    "schema": "Schema validation",
+    "ids": "Definition ids",
+    "assets": "Asset paths",
+    "references": "Cross-references",
+    "types": "Effect / condition / trigger types",
+    "coverage": "Coverage",
+}
+
+
+@dataclass
+class Issue:
+    severity: str
+    category: str
+    file: str
+    message: str
+
+
+@dataclass
+class Definition:
+    type_name: str
+    path: Path
+    data: dict
+
+    @property
+    def rel(self) -> str:
+        return str(self.path.relative_to(REPO_ROOT))
+
+    @property
+    def id(self) -> str:
+        value = self.data.get("id", "")
+        return value if isinstance(value, str) else ""
+
+
+class Report:
+    def __init__(self) -> None:
+        self.issues: list[Issue] = []
+
+    def add(self, severity: str, category: str, file: str | Path, message: str) -> None:
+        if isinstance(file, Path):
+            try:
+                file = str(file.relative_to(REPO_ROOT))
+            except ValueError:
+                file = str(file)
+        self.issues.append(Issue(severity, category, file, message))
+
+    def count(self, severity: str) -> int:
+        return sum(1 for i in self.issues if i.severity == severity)
+
+
+# --------------------------------------------------------------------------
+# Known types, parsed from src/ so the check tracks the real implementation.
+# --------------------------------------------------------------------------
+
+def _match_arms(path: Path, func_name: str | None = None) -> set[str]:
+    """Return string literal arms of `match` blocks (`"name":` lines)."""
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    if func_name:
+        m = re.search(rf"^(?:static )?func {re.escape(func_name)}\(.*?(?=^(?:static )?func |\Z)", text, re.S | re.M)
+        text = m.group(0) if m else ""
+    return set(re.findall(r'^\s+"([A-Za-z0-9_]+)"\s*:\s*$', text, re.M))
+
+
+def load_known_types() -> dict[str, set[str]]:
+    effects = _match_arms(SRC_DIR / "skill_effects" / "skill_effect_factory.gd", "create")
+    conditions = _match_arms(SRC_DIR / "skill_conditions" / "skill_condition_factory.gd", "create")
+    turn_end = _match_arms(SRC_DIR / "systems" / "status_effect_system.gd", "_tick_effect")
+
+    triggers: set[str] = set()
+    trigger_patterns = [
+        r'TriggerContext\.create\(\s*"([a-z0-9_]+)"\s*\)',
+        r'trigger_(?:entity_)?skills\(\s*"([a-z0-9_]+)"',
+        r'trigger_type\s*==\s*"([a-z0-9_]+)"',
+    ]
+    for gd in SRC_DIR.rglob("*.gd"):
+        text = gd.read_text(encoding="utf-8")
+        for pat in trigger_patterns:
+            triggers.update(re.findall(pat, text))
+    # on_phase_<phase> triggers are built dynamically from TurnSystem.Phase.
+    turn_system = SRC_DIR / "systems" / "turn_system.gd"
+    trigger_system = SRC_DIR / "systems" / "trigger_system.gd"
+    if turn_system.exists() and trigger_system.exists() and '"on_phase_" + ' in trigger_system.read_text(encoding="utf-8"):
+        m = re.search(r"enum Phase\s*\{([^}]*)\}", turn_system.read_text(encoding="utf-8"))
+        if m:
+            for name in re.findall(r"[A-Z_]+", m.group(1)):
+                triggers.add("on_phase_" + name.lower())
+    # Drop dynamic prefixes such as "on_phase_" (expanded above).
+    triggers = {t for t in triggers if not t.endswith("_")}
+    # "spell_cast" is a context label for spell effects, not a skill trigger.
+    triggers.discard("spell_cast")
+    return {"effect": effects, "condition": conditions, "turn_end": turn_end, "trigger": triggers}
+
+
+# --------------------------------------------------------------------------
+# Loading
+# --------------------------------------------------------------------------
+
+def load_schemas(report: Report) -> dict[str, Any]:
+    schemas: dict[str, Any] = {}
+    for type_name in CONTENT_TYPES:
+        schema_path = DATA_DIR / type_name / "_schema.json"
+        if not schema_path.exists():
+            continue
+        try:
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            report.add(ERROR, "json", schema_path, f"schema is not valid JSON: {exc}")
+            continue
+        cls = validator_for(schema)
+        try:
+            cls.check_schema(schema)
+        except jsonschema.SchemaError as exc:
+            report.add(ERROR, "schema", schema_path, f"schema itself is invalid: {exc.message}")
+            continue
+        schemas[type_name] = cls(schema)
+    return schemas
+
+
+def iter_content_files(type_dir: Path) -> Iterable[Path]:
+    """Mirror ContentRegistry._load_directory: *.json not starting with '_',
+    recursing into subdirectories not starting with '.'."""
+    for path in sorted(type_dir.rglob("*.json")):
+        rel_parts = path.relative_to(type_dir).parts
+        if any(p.startswith(".") for p in rel_parts[:-1]):
+            continue
+        if path.name.startswith("_"):
+            continue
+        yield path
+
+
+def load_definitions(report: Report, schemas: dict[str, Any]) -> dict[str, list[Definition]]:
+    defs: dict[str, list[Definition]] = defaultdict(list)
+    known_dirs = set(CONTENT_TYPES)
+
+    for child in sorted(DATA_DIR.iterdir()):
+        if child.is_dir() and child.name not in known_dirs and not child.name.startswith("."):
+            if any(child.rglob("*.json")):
+                report.add(WARNING, "coverage", child,
+                           "directory is not a ContentRegistry type; its JSON files are never loaded")
+
+    for type_name in CONTENT_TYPES:
+        type_dir = DATA_DIR / type_name
+        if not type_dir.is_dir():
+            continue
+        files = list(iter_content_files(type_dir))
+        if files and type_name not in schemas:
+            report.add(NOTE, "coverage", type_dir,
+                       f"{len(files)} content file(s) but no _schema.json; schema validation skipped")
+        for path in files:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                report.add(ERROR, "json", path, f"invalid JSON: {exc}")
+                continue
+            if not isinstance(data, dict):
+                report.add(ERROR, "json", path, "root must be a JSON object (ContentRegistry rejects it)")
+                continue
+            d = Definition(type_name, path, data)
+            defs[type_name].append(d)
+
+            validator = schemas.get(type_name)
+            if validator is not None:
+                for err in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path)):
+                    loc = "/".join(str(p) for p in err.absolute_path) or "<root>"
+                    report.add(ERROR, "schema", path, f"{loc}: {err.message}")
+
+            schema_ref = data.get("$schema")
+            if isinstance(schema_ref, str) and not schema_ref.startswith(("http://", "https://")):
+                if not (path.parent / schema_ref).resolve().exists():
+                    report.add(WARNING, "schema", path, f'"$schema" points to missing file: {schema_ref}')
+    return defs
+
+
+# --------------------------------------------------------------------------
+# Checks
+# --------------------------------------------------------------------------
+
+def check_ids(report: Report, defs: dict[str, list[Definition]]) -> dict[str, dict[str, Definition]]:
+    index: dict[str, dict[str, Definition]] = {t: {} for t in CONTENT_TYPES}
+    for type_name, items in defs.items():
+        for d in items:
+            if not d.id:
+                report.add(ERROR, "ids", d.path, 'missing or empty "id"')
+                continue
+            if d.id in index[type_name]:
+                other = index[type_name][d.id]
+                report.add(ERROR, "ids", d.path,
+                           f'duplicate {type_name} id "{d.id}" (also in {other.rel}); one silently overrides the other')
+                continue
+            index[type_name][d.id] = d
+            if d.id != d.path.stem:
+                report.add(WARNING, "ids", d.path, f'id "{d.id}" does not match filename "{d.path.stem}"')
+    # Card ids share one namespace in get_card_definition().
+    seen: dict[str, str] = {}
+    for t in CARD_TYPES:
+        for cid, d in index[t].items():
+            if cid in seen:
+                report.add(ERROR, "ids", d.path,
+                           f'card id "{cid}" collides with {seen[cid]}; get_card_definition() returns the first match')
+            else:
+                seen[cid] = d.rel
+    return index
+
+
+def _walk_strings(obj: Any, path: str = "") -> Iterable[tuple[str, str]]:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _walk_strings(v, f"{path}/{k}" if path else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _walk_strings(v, f"{path}[{i}]")
+    elif isinstance(obj, str):
+        yield path, obj
+
+
+def check_assets(report: Report, defs: dict[str, list[Definition]]) -> int:
+    checked = 0
+    for items in defs.values():
+        for d in items:
+            for loc, value in _walk_strings(d.data):
+                if loc == "$schema" or not value:
+                    continue
+                if value.startswith("user://"):
+                    continue
+                if value.startswith("res://"):
+                    target = REPO_ROOT / value[len("res://"):]
+                elif Path(value).suffix.lower() in ASSET_EXTENSIONS and "/" in value and " " not in value:
+                    target = (d.path.parent / value).resolve()
+                else:
+                    continue
+                checked += 1
+                if not target.exists():
+                    report.add(ERROR, "assets", d.path, f"{loc}: referenced file does not exist: {value}")
+    return checked
+
+
+def _skill_entries(d: Definition) -> Iterable[tuple[str, dict]]:
+    """Yield (location, entry) for every skill reference with parameters,
+    matching how instance classes read skill lists."""
+    def norm(entry: Any) -> dict | None:
+        if isinstance(entry, dict):
+            return entry
+        if isinstance(entry, str):
+            return {"skill_id": entry}
+        return None
+
+    data = d.data
+    lists: list[tuple[str, Any]] = []
+    if d.type_name in ("guests", "stalls", "relics", "spells"):
+        lists.append(("skills", data.get("skills", [])))
+    if d.type_name == "stalls":
+        for i, tier in enumerate(data.get("tiers", []) or []):
+            if isinstance(tier, dict):
+                lists.append((f"tiers[{i}]/skills", tier.get("skills", [])))
+    if d.type_name == "status_effects":
+        lists.append(("granted_skills", data.get("granted_skills", [])))
+    if d.type_name == "heroes":
+        lists.append(("passive_skills", data.get("passive_skills", [])))
+    if d.type_name == "enhancements":
+        lists.append(("added_skills", data.get("added_skills", [])))
+    for loc, lst in lists:
+        if not isinstance(lst, list):
+            continue
+        for i, entry in enumerate(lst):
+            e = norm(entry)
+            if e is not None:
+                yield f"{loc}[{i}]", e
+
+
+PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
+
+# (effect/condition type or None for any, field, target content type, resolves "{param}")
+EFFECT_REFS = [
+    ("apply_status", "status_id", "status_effects", True),
+    ("spawn_next_from_queue", "status_id", "status_effects", True),
+    ("modify_reputation", "per_stack_of", "status_effects", True),
+    ("summon_guest", "guest_id", "guests", True),
+    ("add_to_beast_queue", "guest_id", "guests", True),
+    ("discover", "pool", "guests", True),
+    ("summon_beast_choice", "pool", "guests", True),
+]
+CONDITION_REFS = [
+    ("has_status", "status_id", "status_effects", False),
+]
+
+
+def check_references(report: Report, defs: dict[str, list[Definition]],
+                     index: dict[str, dict[str, Definition]]) -> tuple[int, set[str]]:
+    checked = 0
+    referenced_skills: set[str] = set()
+    # skill id -> list of (definition, location, parameter overrides)
+    skill_users: dict[str, list[tuple[Definition, str, dict]]] = defaultdict(list)
+
+    def ref(d: Definition, loc: str, type_name: str, value: Any, what: str | None = None) -> None:
+        nonlocal checked
+        if not isinstance(value, str) or value == "":
+            return
+        checked += 1
+        if value not in index[type_name]:
+            report.add(ERROR, "references", d.path,
+                       f'{loc}: unknown {what or type_name} id "{value}"')
+
+    # --- Skill references (instances skip unknown skill ids with no error) ---
+    for items in defs.values():
+        for d in items:
+            for loc, entry in _skill_entries(d):
+                sid = entry.get("skill_id", "")
+                if not isinstance(sid, str) or not sid:
+                    report.add(ERROR, "references", d.path, f"{loc}: skill entry has no skill_id")
+                    continue
+                referenced_skills.add(sid)
+                ref(d, f"{loc}/skill_id", "skills", sid, "skill")
+                params = entry.get("parameters", {})
+                skill_users[sid].append((d, loc, params if isinstance(params, dict) else {}))
+
+    # --- Heroes: starting deck, exclusive cards ---
+    card_ids = set().union(*(index[t].keys() for t in CARD_TYPES))
+    for d in defs.get("heroes", []):
+        for i, entry in enumerate(d.data.get("starting_deck", []) or []):
+            cid = entry.get("card_id", "") if isinstance(entry, dict) else ""
+            checked += 1
+            if cid not in card_ids:
+                report.add(ERROR, "references", d.path,
+                           f'starting_deck[{i}]/card_id: unknown card id "{cid}" (not a stall/spell/relic)')
+        for i, cid in enumerate(d.data.get("exclusive_cards", []) or []):
+            checked += 1
+            if cid not in card_ids:
+                report.add(ERROR, "references", d.path, f'exclusive_cards[{i}]: unknown card id "{cid}"')
+
+    # --- hero_id on cards / enhancements ---
+    for t in CARD_TYPES + ["enhancements"]:
+        for d in defs.get(t, []):
+            ref(d, "hero_id", "heroes", d.data.get("hero_id", ""), "hero")
+
+    # --- Levels: guest groups, bosses ---
+    for d in defs.get("levels", []):
+        for gi, group in enumerate(d.data.get("guest_groups", []) or []):
+            if not isinstance(group, dict):
+                continue
+            for i, gid in enumerate(group.get("guests", []) or []):
+                ref(d, f"guest_groups[{gi}]/guests[{i}]", "guests", gid, "guest")
+        boss = d.data.get("boss_guests", [])
+        bosses = [boss] if isinstance(boss, str) else (boss or [])
+        for i, gid in enumerate(bosses):
+            ref(d, f"boss_guests[{i}]", "guests", gid, "guest")
+
+    # --- Runs: act levels and boss levels ---
+    for d in defs.get("runs", []):
+        for ai, act in enumerate(d.data.get("acts", []) or []):
+            if not isinstance(act, dict):
+                continue
+            for i, lid in enumerate(act.get("levels", []) or []):
+                ref(d, f"acts[{ai}]/levels[{i}]", "levels", lid, "level")
+            ref(d, f"acts[{ai}]/boss", "levels", act.get("boss", ""), "level")
+
+    # --- Spell target filters ---
+    for d in defs.get("spells", []):
+        tf = d.data.get("target_filter", {})
+        if isinstance(tf, dict):
+            ref(d, "target_filter/has_status", "status_effects", tf.get("has_status", ""), "status effect")
+
+    # --- Effect / condition fields, with {param} resolution ---
+    def candidate_values(skill: Definition | None, raw: Any, loc: str, d: Definition) -> list[tuple[str, Any]]:
+        """Return [(origin, value)] the way SkillInstance.get_parameter resolves."""
+        if not (isinstance(raw, str) and PLACEHOLDER.match(raw)):
+            return [("", raw)]
+        name = PLACEHOLDER.match(raw).group(1)
+        if skill is None:
+            report.add(ERROR, "references", d.path,
+                       f'{loc}: placeholder "{raw}" cannot resolve in a spell effect (spells run with no SkillInstance)')
+            return []
+        out: list[tuple[str, Any]] = []
+        params = skill.data.get("parameters", {}) or {}
+        has_default = name in params
+        if has_default:
+            pdef = params[name]
+            out.append(("default", pdef.get("default") if isinstance(pdef, dict) else pdef))
+        users = skill_users.get(skill.id, [])
+        overridden = 0
+        for user, uloc, overrides in users:
+            if name in overrides:
+                overridden += 1
+                out.append((f"override in {user.rel}:{uloc}", overrides[name]))
+        if not has_default and users and overridden < len(users):
+            report.add(WARNING, "references", d.path,
+                       f'{loc}: "{raw}" has no default in parameters and is not overridden by every user; '
+                       f"it can only resolve from owner persistent_state at runtime")
+        elif not has_default and not users:
+            report.add(WARNING, "references", d.path,
+                       f'{loc}: "{raw}" has no default in parameters; it can only resolve from '
+                       f"owner persistent_state at runtime")
+        return out
+
+    def check_field(d: Definition, skill: Definition | None, loc: str, block: dict,
+                    field: str, target: str, resolves: bool) -> None:
+        if field not in block:
+            return
+        raw = block[field]
+        values = candidate_values(skill, raw, loc + "/" + field, d) if resolves else [("", raw)]
+        for origin, value in values:
+            suffix = f" ({origin})" if origin else ""
+            items = value if isinstance(value, list) else [value]
+            for item in items:
+                if isinstance(item, str) and item:
+                    ref(d, f"{loc}/{field}{suffix}", target, item)
+            if field == "pool" and block.get("type") == "summon_beast_choice":
+                for item in items:
+                    g = index["guests"].get(item) if isinstance(item, str) else None
+                    if g is not None and not g.data.get("is_mythical_beast", False):
+                        report.add(WARNING, "references", d.path,
+                                   f'{loc}/pool{suffix}: "{item}" is not a mythical beast (is_mythical_beast != true)')
+
+    def scan_blocks(d: Definition, skill: Definition | None, key: str, table: list) -> None:
+        for i, block in enumerate(d.data.get(key, []) or []):
+            if not isinstance(block, dict):
+                continue
+            for btype, field, target, resolves in table:
+                if btype is None or block.get("type") == btype:
+                    check_field(d, skill, f"{key}[{i}]", block, field, target, resolves)
+
+    for d in defs.get("skills", []):
+        scan_blocks(d, d, "effects", EFFECT_REFS)
+        scan_blocks(d, d, "conditions", CONDITION_REFS)
+        # set_state target_skill_id: sibling skill on the same owner (raw value).
+        for i, eff in enumerate(d.data.get("effects", []) or []):
+            if isinstance(eff, dict) and eff.get("type") == "set_state" and eff.get("target_skill_id"):
+                ref(d, f"effects[{i}]/target_skill_id", "skills", eff["target_skill_id"], "skill")
+        # Aura skills: AuraSystem reads skill.get_parameter("status_effect_id").
+        if d.data.get("trigger_type") == "aura":
+            params = d.data.get("parameters", {}) or {}
+            values: list[tuple[str, Any]] = []
+            if "status_effect_id" in params:
+                p = params["status_effect_id"]
+                values.append(("default", p.get("default") if isinstance(p, dict) else p))
+            for user, uloc, overrides in skill_users.get(d.id, []):
+                if "status_effect_id" in overrides:
+                    values.append((f"override in {user.rel}:{uloc}", overrides["status_effect_id"]))
+            if not values:
+                report.add(ERROR, "references", d.path,
+                           "aura skill has no status_effect_id parameter (AuraSystem will skip it)")
+            for origin, value in values:
+                ref(d, f"parameters/status_effect_id ({origin})", "status_effects", value, "status effect")
+
+    for d in defs.get("spells", []):
+        scan_blocks(d, None, "effects", EFFECT_REFS)
+
+    return checked, referenced_skills
+
+
+def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[str, set[str]]) -> int:
+    checked = 0
+    for kind, src in [("effect", "src/skill_effects/skill_effect_factory.gd"),
+                      ("condition", "src/skill_conditions/skill_condition_factory.gd"),
+                      ("turn_end", "src/systems/status_effect_system.gd"),
+                      ("trigger", "src/")]:
+        if not known[kind]:
+            report.add(ERROR, "types", src, f"could not extract known {kind} types from source; check skipped")
+
+    def check(d: Definition, loc: str, value: Any, kind: str, label: str, src: str) -> None:
+        nonlocal checked
+        if not known[kind]:
+            return
+        checked += 1
+        if not isinstance(value, str) or value not in known[kind]:
+            report.add(ERROR, "types", d.path, f'{loc}: unknown {label} "{value}" (not handled in {src})')
+
+    for d in defs.get("skills", []):
+        check(d, "trigger_type", d.data.get("trigger_type", "passive"), "trigger", "trigger_type",
+              "TriggerSystem/AuraSystem dispatch")
+        for i, e in enumerate(d.data.get("effects", []) or []):
+            if isinstance(e, dict):
+                check(d, f"effects[{i}]/type", e.get("type", ""), "effect", "effect type", "SkillEffectFactory")
+        for i, c in enumerate(d.data.get("conditions", []) or []):
+            if isinstance(c, dict):
+                check(d, f"conditions[{i}]/type", c.get("type", ""), "condition", "condition type",
+                      "SkillConditionFactory")
+    for d in defs.get("spells", []):
+        for i, e in enumerate(d.data.get("effects", []) or []):
+            if isinstance(e, dict):
+                check(d, f"effects[{i}]/type", e.get("type", ""), "effect", "effect type", "SkillEffectFactory")
+    for d in defs.get("status_effects", []):
+        for i, e in enumerate(d.data.get("on_turn_end_effects", []) or []):
+            if isinstance(e, dict):
+                check(d, f"on_turn_end_effects[{i}]/type", e.get("type", ""), "turn_end",
+                      "on_turn_end effect type", "StatusEffectSystem._tick_effect")
+        # on_apply_effects / on_remove_effects are parsed but never executed by src/.
+        for key in ("on_apply_effects", "on_remove_effects"):
+            if d.data.get(key):
+                report.add(WARNING, "types", d.path,
+                           f"{key} is non-empty but no code in src/ executes {key}; these effects do nothing")
+    return checked
+
+
+def check_unreferenced(report: Report, index: dict[str, dict[str, Definition]], referenced_skills: set[str]) -> None:
+    for sid, d in sorted(index["skills"].items()):
+        if sid not in referenced_skills:
+            report.add(NOTE, "coverage", d.path, f'skill "{sid}" is not referenced by any data file')
+
+
+# --------------------------------------------------------------------------
+# Output
+# --------------------------------------------------------------------------
+
+def print_report(report: Report, defs: dict[str, list[Definition]], stats: dict[str, int],
+                 show_notes: bool, use_color: bool) -> None:
+    def c(code: str, s: str) -> str:
+        return f"\033[{code}m{s}\033[0m" if use_color else s
+
+    sev_color = {ERROR: "31;1", WARNING: "33", NOTE: "36"}
+    print(c("1", "Data validation report"))
+    print(f"  data dir: {DATA_DIR.relative_to(REPO_ROOT)}/")
+    loaded = ", ".join(f"{t}={len(defs.get(t, []))}" for t in CONTENT_TYPES if defs.get(t))
+    print(f"  loaded:   {sum(len(v) for v in defs.values())} files ({loaded})")
+    print(f"  checked:  {stats['assets']} asset paths, {stats['references']} references, {stats['types']} type usages")
+    print()
+
+    by_cat: dict[str, list[Issue]] = defaultdict(list)
+    for issue in report.issues:
+        if issue.severity == NOTE and not show_notes:
+            continue
+        by_cat[issue.category].append(issue)
+
+    for cat in CATEGORY_ORDER:
+        issues = by_cat.get(cat, [])
+        e = sum(1 for i in issues if i.severity == ERROR)
+        w = sum(1 for i in issues if i.severity == WARNING)
+        n = sum(1 for i in issues if i.severity == NOTE)
+        status = c("32", "OK") if not issues else ", ".join(
+            x for x in [f"{e} error(s)" if e else "", f"{w} warning(s)" if w else "", f"{n} note(s)" if n else ""] if x)
+        print(c("1", f"== {CATEGORY_TITLES[cat]} ") + f"[{status}]")
+        order = {ERROR: 0, WARNING: 1, NOTE: 2}
+        for issue in sorted(issues, key=lambda i: (order[i.severity], i.file, i.message)):
+            tag = c(sev_color[issue.severity], f"{issue.severity:<7}")
+            print(f"  {tag} {issue.file}: {issue.message}")
+        print()
+
+    errors, warnings, notes = report.count(ERROR), report.count(WARNING), report.count(NOTE)
+    print(c("1", "Summary: ") + f"{errors} error(s), {warnings} warning(s), {notes} note(s)")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate JSON content under data/.")
+    parser.add_argument("--warnings-as-errors", action="store_true", help="exit non-zero on warnings too")
+    parser.add_argument("--no-notes", action="store_true", help="hide NOTE-level messages")
+    parser.add_argument("--color", choices=["auto", "always", "never"], default="auto")
+    args = parser.parse_args()
+
+    if not DATA_DIR.is_dir():
+        print(f"ERROR: data directory not found: {DATA_DIR}", file=sys.stderr)
+        return 2
+
+    use_color = args.color == "always" or (args.color == "auto" and sys.stdout.isatty())
+    report = Report()
+    known = load_known_types()
+    schemas = load_schemas(report)
+    defs = load_definitions(report, schemas)
+    index = check_ids(report, defs)
+    stats = {"assets": check_assets(report, defs)}
+    stats["references"], referenced_skills = check_references(report, defs, index)
+    stats["types"] = check_types(report, defs, known)
+    check_unreferenced(report, index, referenced_skills)
+
+    print_report(report, defs, stats, show_notes=not args.no_notes, use_color=use_color)
+
+    if report.count(ERROR) or (args.warnings_as_errors and report.count(WARNING)):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
