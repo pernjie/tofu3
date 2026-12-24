@@ -32,6 +32,21 @@ static func create(p_trigger_type: String) -> TriggerContext:
 	return ctx
 
 
+static func for_spell_cast(spell_def: SpellDefinition, target_tile: Tile,
+		target_entity: Variant) -> TriggerContext:
+	## Build the context spell effects execute with. target_tile is null for
+	## untargeted spells; any board tile, including (0, 0), is a valid target.
+	var ctx = create("spell_cast")
+	ctx.with_extra("spell_definition", spell_def)
+	if target_tile:
+		ctx.with_tile(target_tile)
+	if target_entity is StallInstance:
+		ctx.with_stall(target_entity)
+	elif target_entity is GuestInstance:
+		ctx.with_guest(target_entity)
+	return ctx
+
+
 func with_source(p_source: BaseInstance) -> TriggerContext:
 	source = p_source
 	return self

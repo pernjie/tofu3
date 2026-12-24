@@ -163,12 +163,30 @@ class TestCardInstanceEnhancement:
 		var result = card.apply_enhancement(_create_enhancement("economical"))
 		assert_false(result, "economical (product-only) should be rejected on service stall")
 
-	func test_healthy_applies_to_any_operation_model():
-		# healthy has empty operation_models = applies to all
+	func test_healthy_is_product_only():
+		# healthy is a "Stocked" enhancement (design doc): product stalls only
 		var service_def = ContentRegistry.get_definition("stalls", "stone_stacking")
-		var card = CardInstance.new(service_def)
-		var result = card.apply_enhancement(_create_enhancement("healthy"))
-		assert_true(result, "healthy (any model) should apply to service stall")
+		var service_card = CardInstance.new(service_def)
+		assert_false(service_card.apply_enhancement(_create_enhancement("healthy")),
+			"healthy (product-only) should be rejected on service stall")
+
+		var product_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var product_card = CardInstance.new(product_def)
+		assert_true(product_card.apply_enhancement(_create_enhancement("healthy")),
+			"healthy should apply to product stall")
+
+	func test_empty_operation_models_applies_to_any_model():
+		# Empty operation_models = applies to all operation models
+		var universal := EnhancementDefinition.from_dict({
+			"id": "test_universal",
+			"display_name_key": "test_universal",
+			"description": "test",
+			"applicable_to": {"operation_models": []},
+		})
+		for stall_id in ["warm_water", "stone_stacking"]:
+			var card = CardInstance.new(ContentRegistry.get_definition("stalls", stall_id))
+			assert_true(card.apply_enhancement(universal),
+				"Universal enhancement should apply to %s" % stall_id)
 
 	func test_enhanced_stat_preview():
 		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")

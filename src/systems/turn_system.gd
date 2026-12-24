@@ -417,7 +417,8 @@ func _execute_service_resolution() -> void:
 			continue
 
 		# Service, bulk_service SERVING, and product: tick service timers
-		var is_service = op_model == "service" or (op_model == "bulk_service" and stall.bulk_phase == StallInstance.BulkPhase.SERVING)
+		var is_service = op_model == "service" \
+				or (op_model == "bulk_service" and stall.bulk_phase == StallInstance.BulkPhase.SERVING)
 		var completed_guests: Array[GuestInstance] = []
 
 		for guest in stall.current_occupants:

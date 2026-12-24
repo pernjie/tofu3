@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HeroDefinition",
+  "type": "object",
+  "required": ["id", "starting_stats", "starting_deck"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique identifier for this hero"
+    },
+    "display_name_key": { "type": "string" },
+    "description_key": { "type": "string" },
+    "description": { "type": "string" },
+    "icon_path": { "type": "string" },
+    "portrait_path": { "type": "string" },
+    "starting_stats": {
+      "type": "object",
+      "properties": {
+        "reputation": { "type": "integer", "minimum": 0, "default": 10 },
+        "tokens": { "type": "integer", "minimum": 0, "default": 10 }
+      },
+      "description": "Run starting values (read by GameManager.start_new_run)"
+    },
+    "opening_hand_size": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 4
+    },
+    "starting_deck": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["card_id"],
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "description": "Stall, spell or relic id"
+          },
+          "count": { "type": "integer", "minimum": 1, "default": 1 }
+        }
+      }
+    },
+    "exclusive_cards": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Card ids only this hero can find in the shop"
+    },
+    "passive_skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["skill_id"],
+        "properties": {
+          "skill_id": { "type": "string" },
+          "parameters": { "type": "object" }
+        }
+      }
+    },
+    "unlock_condition": {
+      "type": "object",
+      "description": "Not used by code yet"
+    },
+    "progression": {
+      "type": "object",
+      "description": "Not used by code yet (levels with xp_required and unlocks)"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

@@ -139,7 +139,8 @@ func add_guest_entity(guest: GuestInstance) -> GuestEntity:
 	guest_container.add_child(entity)
 	entity.setup(guest)
 	if guest.current_tile:
-		var pos = Vector2(guest.current_tile.position) * GuestEntity.TILE_SIZE + Vector2(GuestEntity.TILE_SIZE / 2, GuestEntity.TILE_SIZE / 2)
+		var pos = Vector2(guest.current_tile.position) * GuestEntity.TILE_SIZE \
+				+ Vector2(GuestEntity.TILE_SIZE / 2, GuestEntity.TILE_SIZE / 2)
 		entity.set_position_immediate(pos)
 		entity.update_last_path_position(pos)
 	guest_entities[guest.instance_id] = entity

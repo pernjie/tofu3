@@ -38,7 +38,8 @@ var _shop_system: ShopSystem
 @onready var close_guests_button: Button = $GuestPopup/MarginContainer/VBoxContainer/CloseGuestsButton
 
 @onready var enhancement_popup: Panel = $EnhancementPopup
-@onready var enhancement_grid: HFlowContainer = $EnhancementPopup/MarginContainer/VBoxContainer/ScrollContainer/EnhancementGrid
+@onready var enhancement_grid: HFlowContainer = \
+		$EnhancementPopup/MarginContainer/VBoxContainer/ScrollContainer/EnhancementGrid
 @onready var enhancement_title: Label = $EnhancementPopup/MarginContainer/VBoxContainer/EnhancementTitle
 @onready var cancel_enhancement_button: Button = $EnhancementPopup/MarginContainer/VBoxContainer/CancelEnhancementButton
 

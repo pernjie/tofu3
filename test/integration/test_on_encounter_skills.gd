@@ -103,7 +103,7 @@ class TestBakuEncounter:
 		# No debuff on target
 		var total_needs_before = target.get_total_remaining_needs()
 
-		var results = fire_for("on_encounter", TriggerContext.create("on_encounter") \
+		fire_for("on_encounter", TriggerContext.create("on_encounter") \
 			.with_guest(target).with_source(baku).with_target(target), [baku])
 
 		# has_debuff condition should fail — no effects fire

@@ -1,0 +1,31 @@
+# gdlint (gdtoolkit 4.x) config, tuned to this codebase's style.
+# Unlisted options keep gdtoolkit's defaults (naming rules, unused-variable,
+# comparison-with-itself, duplicated-load, expression-not-assigned,
+# unnecessary-pass, mixed-tabs-and-spaces, trailing-whitespace, ...).
+
+# Style-only rules that don't match how this codebase is written:
+#   class-definitions-order  consts/vars/onready vars are grouped by topic, not kind
+#   unused-argument          virtual overrides (SkillEffect.execute, SkillCondition.evaluate)
+#                            and signal callbacks must keep the base signature; Godot's own
+#                            UNUSED_PARAMETER warning still applies in the editor
+#   max-returns              early-return guard clauses are the house style
+#   no-elif-return           if/elif/else return chains used for readability
+disable:
+  - class-definitions-order
+  - unused-argument
+  - max-returns
+  - no-elif-return
+
+# Tabs count as 1 character (tab-characters default).
+max-line-length: 120
+
+# Size metrics, loosened rather than disabled:
+#   BoardSystem is an intentional facade autoload (~45 public methods);
+#   TurnSystem is ~1150 lines.
+max-public-methods: 50
+max-file-lines: 1500
+
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  addons: null

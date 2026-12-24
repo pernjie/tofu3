@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LevelDefinition",
+  "type": "object",
+  "required": ["id", "guest_groups"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique identifier for this level"
+    },
+    "display_name_key": { "type": "string" },
+    "description_key": { "type": "string" },
+    "description": { "type": "string" },
+    "level_number": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "guest_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "guests"],
+        "properties": {
+          "id": { "type": "string" },
+          "weight": { "type": "number", "minimum": 0 },
+          "guests": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Guest ids spawned by this group"
+          }
+        }
+      }
+    },
+    "boss_guests": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "description": "Boss guest id(s); one is picked at random if several"
+    },
+    "special_rules": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "Not used by code yet"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

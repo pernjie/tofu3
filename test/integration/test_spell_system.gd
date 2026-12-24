@@ -110,11 +110,11 @@ class TestSpellCastSignal:
 			"effects": [{"type": "grant_tokens", "target": "player", "amount": 1}]
 		})
 
-		EventBus.spell_cast.emit(spell_def, Vector2i.ZERO, null)
+		EventBus.spell_cast.emit(spell_def, null, null)  # untargeted: no tile
 
 		assert_true(_signal_received, "spell_cast signal should fire")
 		assert_eq(_received_spell_def.id, "test_signal_spell")
-		assert_eq(_received_target_pos, Vector2i.ZERO)
+		assert_null(_received_target_pos, "Untargeted spell should emit a null target_pos")
 		assert_null(_received_target_entity)
 
 
@@ -148,14 +148,12 @@ class TestOnCastTrigger:
 			"target_type": "none",
 			"effects": []
 		})
-		EventBus.spell_cast.emit(spell_def, Vector2i.ZERO, null)
+		EventBus.spell_cast.emit(spell_def, null, null)  # untargeted: no tile
 
 		assert_eq(GameManager.tokens, old_tokens + 3,
 			"on_cast skill should have granted 3 tokens")
 
 	func test_on_cast_receives_spell_definition_in_context():
-		var received_context: TriggerContext = null
-
 		var skill_def = SkillDefinition.from_dict({
 			"id": "test_context_skill",
 			"trigger_type": "on_cast",
@@ -334,6 +332,60 @@ class TestSpellTargetValidation:
 
 		var result = context.resolve_target_entity("random_guest_on_tile", null)
 		assert_null(result, "Should return null when no tile in context")
+
+
+class TestSpellCastContext:
+	extends "res://test/helpers/test_base.gd"
+
+	func _spell(target_type: String) -> SpellDefinition:
+		return SpellDefinition.from_dict({
+			"id": "test_spell",
+			"display_name_key": "TEST_SPELL_NAME",
+			"card_type": "spell",
+			"target_type": target_type,
+			"effects": [],
+		})
+
+	func test_origin_tile_is_a_valid_target():
+		# Regression: (0, 0) used to double as the "no target" sentinel, so a
+		# spell cast on the origin tile ran with no tile in its context.
+		var tile = BoardSystem.board.get_tile_at(Vector2i(0, 0))
+		assert_not_null(tile, "Default test board has a tile at (0, 0)")
+		var spell_def = _spell("tile")
+		var context = TriggerContext.for_spell_cast(spell_def, tile, null)
+		assert_eq(context.tile, tile, "Tile (0, 0) should be in the spell context")
+		assert_eq(context.get_extra("spell_definition"), spell_def)
+
+	func test_untargeted_spell_has_no_tile():
+		var context = TriggerContext.for_spell_cast(_spell("none"), null, null)
+		assert_null(context.tile, "Untargeted spell should have no tile")
+		assert_null(context.stall)
+		assert_null(context.guest)
+
+	func test_target_entities_populate_context():
+		var guest = create_guest("hungry_ghost")
+		register_guest(guest, Vector2i(0, 0))
+		var tile = BoardSystem.board.get_tile_at(Vector2i(0, 0))
+		var guest_ctx = TriggerContext.for_spell_cast(_spell("guest"), tile, guest)
+		assert_eq(guest_ctx.guest, guest)
+		assert_null(guest_ctx.stall)
+
+		var stall = create_stall("warm_water")
+		var stall_ctx = TriggerContext.for_spell_cast(_spell("stall"), null, stall)
+		assert_eq(stall_ctx.stall, stall)
+		assert_null(stall_ctx.guest)
+
+	func test_summon_beast_choice_at_origin_tile():
+		var tile = BoardSystem.board.get_tile_at(Vector2i(0, 0))
+		var context = TriggerContext.for_spell_cast(_spell("tile"), tile, null)
+		var effect = SkillEffectFactory.create({
+			"type": "summon_beast_choice",
+			"pool": ["baku", "nine_tailed_fox", "hanzaki"],
+			"choices": 3
+		})
+		var result = effect.execute(context, null)
+		assert_true(result.success, "summon_beast_choice should work on tile (0, 0)")
+		assert_eq(result.deferred_request.get("target_pos"), Vector2i(0, 0))
 
 
 class TestSpellDefinitionFilters:

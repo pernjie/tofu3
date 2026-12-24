@@ -32,7 +32,8 @@ func _is_remaining_amount(skill: SkillInstance) -> bool:
 	return resolved is String and resolved == "remaining"
 
 
-func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int, use_remaining: bool) -> SkillEffectResult:
+func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int,
+		use_remaining: bool) -> SkillEffectResult:
 	var target_entity = resolve_target(context, skill)
 
 	if not target_entity:
@@ -66,12 +67,14 @@ func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: S
 	var fulfilled = BoardSystem.fulfill_and_notify(guest, resolved_need_type, final_amount, source)
 
 	var result = SkillEffectResult.succeeded()
-	result.add_modified_target(guest)
+	if fulfilled > 0:
+		result.add_modified_target(guest)
 	result.set_value_changed(resolved_need_type, old_value, guest.get_remaining_need(resolved_need_type))
 	return result
 
 
-func _execute_area(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int, use_remaining: bool) -> SkillEffectResult:
+func _execute_area(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int,
+		use_remaining: bool) -> SkillEffectResult:
 	var range_val = resolve_int_parameter("range", skill, 1)
 
 	var owner_guest = context.guest

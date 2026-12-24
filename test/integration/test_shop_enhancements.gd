@@ -229,11 +229,18 @@ class TestEligibleCards:
 		_add_card_to_deck("warm_water")
 		_add_card_to_deck("stone_stacking")
 
-		var healthy = ContentRegistry.get_definition("enhancements", "healthy")
+		# No shipped enhancement is universal yet, so build one: empty
+		# operation_models = applies to all operation models.
+		var universal := EnhancementDefinition.from_dict({
+			"id": "test_universal",
+			"display_name_key": "test_universal",
+			"description": "test",
+			"applicable_to": {"operation_models": []},
+		})
 		var shop = ShopSystem.new()
 		shop.setup("fat_cat")
 
-		var eligible = shop.get_eligible_cards(healthy)
+		var eligible = shop.get_eligible_cards(universal)
 		assert_eq(eligible.size(), 2,
 			"Universal enhancement should be eligible for all stall cards")
 

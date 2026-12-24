@@ -265,7 +265,8 @@ func _build_stall_stats(def: CardDefinition, card: CardInstance = null) -> void:
 	_build_tier_stats(stall_def, stall_def.tiers[0], null, card)
 
 
-func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tier: StallTierData, card: CardInstance = null) -> void:
+func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tier: StallTierData,
+		card: CardInstance = null) -> void:
 	for child in _stats_box.get_children():
 		child.queue_free()
 	_stats_box.visible = true
@@ -282,7 +283,8 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 	if card:
 		display_value = card.get_enhanced_stat_preview("value", tier.value)
 		display_cost = card.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest)
-	var value_changed := prev_tier != null and (tier.value != prev_tier.value or tier.cost_to_guest != prev_tier.cost_to_guest)
+	var value_changed := prev_tier != null \
+			and (tier.value != prev_tier.value or tier.cost_to_guest != prev_tier.cost_to_guest)
 	var enhanced := card != null and (display_value != tier.value or display_cost != tier.cost_to_guest)
 	var value_text := "%d %s for %d¢" % [display_value, stall_def.need_type, display_cost]
 	_add_stat_line(value_text, value_changed or enhanced)
@@ -294,8 +296,10 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 		if card:
 			display_restock = card.get_enhanced_stat_preview("restock_amount", tier.restock_amount)
 			display_restock_dur = card.get_enhanced_stat_preview("restock_duration", tier.restock_duration)
-		var stock_changed := prev_tier != null and (tier.restock_amount != prev_tier.restock_amount or tier.restock_duration != prev_tier.restock_duration)
-		var stock_enhanced := card != null and (display_restock != tier.restock_amount or display_restock_dur != tier.restock_duration)
+		var stock_changed := prev_tier != null and (tier.restock_amount != prev_tier.restock_amount \
+				or tier.restock_duration != prev_tier.restock_duration)
+		var stock_enhanced := card != null \
+				and (display_restock != tier.restock_amount or display_restock_dur != tier.restock_duration)
 		_add_stat_line("Restock %d every %d turns" % [display_restock, display_restock_dur], stock_changed or stock_enhanced)
 	else:
 		var display_cap: int = tier.capacity
@@ -303,7 +307,8 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 		if card:
 			display_cap = card.get_enhanced_stat_preview("capacity", tier.capacity)
 			display_dur = card.get_enhanced_stat_preview("service_duration", tier.service_duration)
-		var cap_changed := prev_tier != null and (tier.capacity != prev_tier.capacity or tier.service_duration != prev_tier.service_duration)
+		var cap_changed := prev_tier != null and (tier.capacity != prev_tier.capacity \
+				or tier.service_duration != prev_tier.service_duration)
 		var cap_enhanced := card != null and (display_cap != tier.capacity or display_dur != tier.service_duration)
 		_add_stat_line("Serves %d over %d turns" % [display_cap, display_dur], cap_changed or cap_enhanced)
 

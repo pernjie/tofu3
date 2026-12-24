@@ -58,7 +58,8 @@ func setup_from_instances(cards: Array[CardInstance]) -> void:
 
 	_shuffle_draw_pile()
 	draw_cards(opening_hand_size)
-	print("DeckSystem: Deck initialized from %d persistent cards (%d in hand)" % [draw_pile.size() + hand.size(), hand.size()])
+	print("DeckSystem: Deck initialized from %d persistent cards (%d in hand)"
+			% [draw_pile.size() + hand.size(), hand.size()])
 
 
 func draw_cards(count: int = DRAW_PER_TURN) -> void:
@@ -82,8 +83,8 @@ func can_play_card(card: CardInstance) -> bool:
 	return cards_played_this_turn < max_plays_per_turn
 
 
-func play_card(card: CardInstance, target_pos: Vector2i) -> bool:
-	## Play a card from hand to the given target position.
+func play_card(card: CardInstance) -> bool:
+	## Play a card from hand (moves it to its post-play location).
 	## Returns true if successful.
 	if not can_play_card(card):
 		return false

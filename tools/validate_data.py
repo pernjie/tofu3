@@ -8,6 +8,8 @@ Checks (mirroring how src/ actually loads and resolves content):
               (data/<type>/_schema.json applies recursively to subdirectories).
   ids         Every definition has an "id"; ids are unique per type.
   assets      res:// paths (and other asset-looking paths) exist on disk.
+              Missing art/audio/visual/particle files are WARNINGs (WIP
+              placeholder art); other missing resources are ERRORs.
   references  Cross-references resolve: skill ids, status effect ids, guest
               ids, card ids, hero ids, level ids, enhancement skills, and
               "{param}" placeholders resolved the way SkillInstance does.
@@ -60,6 +62,18 @@ ASSET_EXTENSIONS = {
     ".tscn", ".scn", ".tres", ".res", ".gdshader", ".shader",
     ".ttf", ".otf", ".fnt",
 }
+
+# Missing files of these kinds are WIP placeholder art/audio, not broken data:
+# the game falls back to placeholder visuals, so they are WARNINGs.
+MEDIA_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".tga",
+    ".ogg", ".wav", ".mp3",
+    ".ttf", ".otf", ".fnt",
+}
+# A missing file under one of these data keys (any extension, e.g. a particle
+# .tscn under "visual") is also presentation-only.
+PRESENTATION_KEYS = {"visual", "particle_effect", "sprite_sheet", "icon_path", "portrait_path",
+                     "sound", "sfx", "music", "audio"}
 
 ERROR, WARNING, NOTE = "ERROR", "WARNING", "NOTE"
 CATEGORY_ORDER = ["json", "schema", "ids", "assets", "references", "types", "coverage"]
@@ -298,8 +312,21 @@ def check_assets(report: Report, defs: dict[str, list[Definition]]) -> int:
                     continue
                 checked += 1
                 if not target.exists():
-                    report.add(ERROR, "assets", d.path, f"{loc}: referenced file does not exist: {value}")
+                    if _is_presentation_asset(loc, value):
+                        report.add(WARNING, "assets", d.path,
+                                   f"{loc}: missing art/audio asset (placeholder?): {value}")
+                    else:
+                        report.add(ERROR, "assets", d.path, f"{loc}: referenced file does not exist: {value}")
     return checked
+
+
+def _is_presentation_asset(loc: str, value: str) -> bool:
+    """True for art/audio/visual/particle files, whose absence only affects
+    presentation (WIP placeholder art), not game logic."""
+    if Path(value).suffix.lower() in MEDIA_EXTENSIONS:
+        return True
+    keys = {re.sub(r"\[\d+\]$", "", part) for part in loc.split("/")}
+    return bool(keys & PRESENTATION_KEYS)
 
 
 def _skill_entries(d: Definition) -> Iterable[tuple[str, dict]]:

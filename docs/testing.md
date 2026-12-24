@@ -19,7 +19,7 @@ bash tools/verify.sh        # or ./tools/verify.sh
 | 1 import | `godot --headless --path . --import`, then a load check that `load()`s every `.gd`/`.tscn`/`.tres` under `src/`, `test/` and `scenes/` | Either step exits non-zero/times out, or output contains `SCRIPT ERROR`, `Parse Error`, `Compile Error`, failed resource loads, etc. |
 | 2 tests | `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit` (reads `.gutconfig.json`, so all of `test/integration/`) | Exit code non-zero, any failing test, zero tests ran, or script errors. Reports tests / pass / fail / pending+risky counts. |
 | 3 data | `python3 tools/validate_data.py` | The validator reports any ERROR (see below). |
-| 4 lint | `gdlint src test` (not `addons/`) | gdlint reports any problem. Prints the problem count and the most common rule violations. |
+| 4 lint | `gdlint src test` (not `addons/`), rules from `.gdlintrc` | gdlint reports any problem. Prints the problem count and the most common rule violations. |
 
 The import step alone doesn't compile ordinary scripts. Only `class_name` scripts get scanned, so a syntax error elsewhere would pass. That's why gate 1 also runs a load check. Its helper GDScript is generated in the log directory and runs on the first frame, after autoloads are registered. Nothing is added to the project.
 
@@ -53,9 +53,9 @@ GODOT="/Users/pern/Downloads/Godot.app/Contents/MacOS/Godot" bash tools/verify.s
 The validator checks every content file that `ContentRegistry` would load: `data/<type>/**/*.json`, skipping files that start with `_`. It mirrors the loaders in `src/`:
 
 - **JSON**: every file parses and has an object root.
-- **Schema**: each file is validated against `data/<type>/_schema.json`, which applies to nested dirs like `data/stalls/<hero>/<rarity>/` too. Types with content but no schema (currently `heroes`, `levels`) are reported as NOTEs.
+- **Schema**: each file is validated against `data/<type>/_schema.json`, which applies to nested dirs like `data/stalls/<hero>/<rarity>/` too. Every content type has a schema; a type with content but no schema would be reported as a NOTE. A `"$schema"` pointer to a missing file is a WARNING.
 - **Ids**: each file has an `id`. Ids are unique per type and across stall/spell/relic card ids. An id that doesn't match its filename is a WARNING.
-- **Assets**: every `res://` path (and relative asset-like path) exists on disk.
+- **Assets**: every `res://` path (and relative asset-like path) exists on disk. A missing art/audio file (images, audio, fonts, or anything under `visual`, `particle_effect`, `sprite_sheet`, `icon_path`, `portrait_path`) is a WARNING, since WIP content uses placeholder art. Any other missing resource is an ERROR.
 - **Cross-references**:
   - skill ids (guest/stall-tier/relic/spell skills, `granted_skills`, `added_skills`, `passive_skills`)
   - status effect ids (`apply_status`, `spawn_next_from_queue`, `modify_reputation.per_stack_of`, `has_status`, aura `status_effect_id`, spell `target_filter.has_status`)
@@ -64,7 +64,11 @@ The validator checks every content file that `ContentRegistry` would load: `data
   - `{param}` placeholders are resolved the same way `SkillInstance.get_parameter` does (default, then per-entity overrides). A placeholder that can only come from runtime `persistent_state` is a WARNING. Placeholders in spell effects can never resolve, because spells run with no SkillInstance, so they are ERRORs.
 - **Types**: effect, condition, trigger and `on_turn_end_effects` types must be implemented in code. The known types are read from `src/` at run time: the `SkillEffectFactory` and `SkillConditionFactory` match arms, the `TriggerSystem`/`AuraSystem` dispatch sites and `TurnSystem.Phase`, and `StatusEffectSystem._tick_effect`. Non-empty `on_apply_effects`/`on_remove_effects` are WARNINGs, because no code executes them.
 
-Severity: **ERROR** means genuinely broken (bad JSON, schema violation, missing file/id, unknown type). **WARNING** means suspicious but possibly intentional. **NOTE** is informational (missing schemas, unreferenced skills). The exit code is `1` on any ERROR and `0` otherwise. Flags: `--warnings-as-errors`, `--no-notes`, `--color=auto|always|never`.
+Severity: **ERROR** means genuinely broken (bad JSON, schema violation, missing non-art resource, missing data id, unknown type). **WARNING** means suspicious but possibly intentional. **NOTE** is informational (missing schemas, unreferenced skills). The exit code is `1` on any ERROR and `0` otherwise. Flags: `--warnings-as-errors`, `--no-notes`, `--color=auto|always|never`.
+
+### Lint (`.gdlintrc`)
+
+gdlint reads `.gdlintrc` at the repo root. It disables the style-only rules this codebase doesn't follow (`class-definitions-order`, `unused-argument`, `max-returns`, `no-elif-return`). It raises `max-line-length` to 120 (a tab counts as 1), `max-public-methods` to 50 and `max-file-lines` to 1500. Naming rules and the bug-catching rules stay on (`unused-variable`, `comparison-with-itself`, `duplicated-load`, `expression-not-assigned`, ...). `addons/` (vendored GUT) is excluded. Each rule's reason is in the file's comments.
 
 ## Running Tests
 

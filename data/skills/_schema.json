@@ -47,6 +47,7 @@
         "on_upgrade",
         "on_place",
         "on_interact",
+        "on_pre_encounter",
         "on_encounter",
         "on_midnight",
         "on_level_start",
@@ -80,7 +81,8 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["int", "float", "string", "bool"]
+            "enum": ["int", "float", "string", "bool", "string_array"],
+            "description": "Informational only; values are resolved as-is by SkillInstance.get_parameter. string_array is read via SkillEffect.resolve_array_parameter"
           },
           "default": {},
           "min": { "type": "number" },

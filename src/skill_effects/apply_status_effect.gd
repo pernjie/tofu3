@@ -25,7 +25,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	return _execute_single(context, skill, status_id, stacks)
 
 
-func _execute_single(context: TriggerContext, skill: SkillInstance, status_id: String, stacks: int) -> SkillEffectResult:
+func _execute_single(context: TriggerContext, skill: SkillInstance, status_id: String,
+		stacks: int) -> SkillEffectResult:
 	var target_entity = resolve_target(context, skill)
 	if not target_entity:
 		return SkillEffectResult.failed("No valid target")

@@ -117,10 +117,13 @@ func _register_commands() -> void:
 	_register("help", _cmd_help, "help [command]", "List commands or show details for one")
 	_register("list_guests", _cmd_list_guests, "list_guests", "List all active guests with index and position")
 	_register("inspect_guest", _cmd_inspect_guest, "inspect_guest <index>", "Show guest needs, money, status effects")
-	_register("apply_status", _cmd_apply_status, "apply_status <status_id> <guest_index> [stacks]", "Apply status effect to a guest")
-	_register("remove_status", _cmd_remove_status, "remove_status <status_id> <guest_index>", "Remove status effect from a guest")
+	_register("apply_status", _cmd_apply_status, "apply_status <status_id> <guest_index> [stacks]",
+			"Apply status effect to a guest")
+	_register("remove_status", _cmd_remove_status, "remove_status <status_id> <guest_index>",
+			"Remove status effect from a guest")
 	_register("spawn_guest", _cmd_spawn_guest, "spawn_guest <guest_id>", "Spawn a guest by definition id")
-	_register("fulfill", _cmd_fulfill, "fulfill <guest_index> <need_type> [amount]", "Fulfill a guest's need (food, joy, interact)")
+	_register("fulfill", _cmd_fulfill, "fulfill <guest_index> <need_type> [amount]",
+			"Fulfill a guest's need (food, joy, interact)")
 	_register("restock", _cmd_restock, "restock <x> <y>", "Restock the stall at position")
 	_register("banish", _cmd_banish, "banish <guest_index>", "Banish a guest by index")
 	_register("win", _cmd_win, "win", "Instantly win the current level")
@@ -300,7 +303,8 @@ func _cmd_fulfill(args: Array) -> void:
 	var fulfilled = BoardSystem.fulfill_guest_need(guest, need_type, amount)
 	await AnimationCoordinator.play_batch()
 	if fulfilled > 0:
-		_print("Fulfilled %d %s for %s (%d remaining)." % [fulfilled, need_type, guest.definition.id, guest.current_needs.get(need_type, 0)])
+		_print("Fulfilled %d %s for %s (%d remaining)."
+				% [fulfilled, need_type, guest.definition.id, guest.current_needs.get(need_type, 0)])
 	else:
 		_print("Failed to fulfill %s for %s." % [need_type, guest.definition.id])
 

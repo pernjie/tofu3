@@ -5,7 +5,7 @@
 #                    output scanned for parse/compile/load errors
 #   Gate 2  tests    GUT suite (.gutconfig.json), headless
 #   Gate 3  data     python3 tools/validate_data.py
-#   Gate 4  lint     gdlint src/ test/
+#   Gate 4  lint     gdlint src/ test/ (rules in .gdlintrc; addons/ never linted)
 #
 # Exit code: 0 if every gate passes, 1 if any gate fails.
 #
@@ -239,6 +239,11 @@ gate_lint() {
 		return
 	fi
 	echo "$("$GDLINT" --version 2>/dev/null | head -1)"
+	if [[ -f .gdlintrc ]]; then
+		echo "config: .gdlintrc"
+	else
+		echo "WARNING: .gdlintrc not found; gdlint will use its default rules"
+	fi
 	run_logged "$log" "$GDLINT" src test
 	local rc=$?
 	local problems files

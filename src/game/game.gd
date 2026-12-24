@@ -293,7 +293,7 @@ func _on_card_clicked(card: CardInstance) -> void:
 		# Spells with target_type "none" cast immediately on selection
 		var spell_def = card.definition as SpellDefinition
 		if spell_def and spell_def.target_type == "none":
-			await _cast_spell(spell_def, Vector2i.ZERO, null)
+			await _cast_spell(spell_def, null, null)
 			return
 
 		# Stalls, relics, and targeted spells use slot placement mode
@@ -313,7 +313,7 @@ func _on_slot_clicked(pos: Vector2i) -> void:
 	if spell_def:
 		var target_entity = _get_spell_target_entity(spell_def, pos)
 		if _validate_spell_target(spell_def, pos, target_entity):
-			await _cast_spell(spell_def, pos, target_entity)
+			await _cast_spell(spell_def, BoardSystem.board.get_tile_at(pos), target_entity)
 		return
 
 	var relic_def = selected_card.definition as RelicDefinition
@@ -341,7 +341,7 @@ func _place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance 
 
 	var stall = BoardSystem.deploy_stall(stall_def, pos, card)
 	if stall:
-		deck_system.play_card(selected_card, pos)
+		deck_system.play_card(selected_card)
 
 	_clear_card_selection()
 
@@ -364,7 +364,7 @@ func _place_relic(relic_def: RelicDefinition, pos: Vector2i) -> void:
 		_clear_card_selection()
 		return
 
-	deck_system.play_card(selected_card, pos)
+	deck_system.play_card(selected_card)
 
 	# Remove from persistent deck (relic is permanent)
 	if GameManager.current_run:
@@ -442,22 +442,13 @@ func _fire_level_start_for_relic(relic: RelicInstance) -> void:
 	TriggerSystem.trigger_entity_skills("on_level_start", context, [relic])
 
 
-func _cast_spell(spell_def: SpellDefinition, pos: Vector2i, target_entity: Variant) -> void:
+func _cast_spell(spell_def: SpellDefinition, target_tile: Tile, target_entity: Variant) -> void:
 	## Execute a spell: run effects, consume card, emit signal, flush animations.
+	## target_tile is null for untargeted spells (target_type "none").
 	var card = selected_card
 	_clear_card_selection()
 
-	# Build context
-	var context = TriggerContext.create("spell_cast")
-	context.with_extra("spell_definition", spell_def)
-	if pos != Vector2i.ZERO:
-		var tile = BoardSystem.board.get_tile_at(pos)
-		if tile:
-			context.with_tile(tile)
-	if target_entity is StallInstance:
-		context.with_stall(target_entity)
-	elif target_entity is GuestInstance:
-		context.with_guest(target_entity)
+	var context = TriggerContext.for_spell_cast(spell_def, target_tile, target_entity)
 
 	# Execute effects with null skill (spells have no SkillInstance)
 	# Capture results to collect deferred requests (spell effects bypass TriggerSystem)
@@ -469,10 +460,11 @@ func _cast_spell(spell_def: SpellDefinition, pos: Vector2i, target_entity: Varia
 			deferred_requests.append(result.deferred_request)
 
 	# Consume card (sets location to REMOVED, emits card_played → fires on_play trigger)
-	deck_system.play_card(card, pos)
+	deck_system.play_card(card)
 
 	# Emit spell_cast signal (fires on_cast trigger via TriggerSystem)
-	EventBus.spell_cast.emit(spell_def, pos, target_entity)
+	var target_pos: Variant = target_tile.position if target_tile else null
+	EventBus.spell_cast.emit(spell_def, target_pos, target_entity)
 
 	# Flush animations and sweep for ascensions (spells can fulfill needs)
 	await TurnSystem.flush_and_sweep()
@@ -515,13 +507,13 @@ func _handle_summon_beast_choice(request: Dictionary) -> void:
 	var beast_def = await overlay.option_selected
 
 	if beast_def is GuestDefinition:
-		var target_pos: Vector2i = request.get("target_pos", Vector2i.ZERO)
+		var target_pos: Vector2i = request["target_pos"]
 		# Find the path and index for the target tile
 		var spawn_index := -1
 		var path_id := ""
-		for path in BoardSystem.board.paths:
-			var tile = BoardSystem.board.get_tile_at(target_pos)
-			if tile:
+		var tile = BoardSystem.board.get_tile_at(target_pos)
+		if tile:
+			for path in BoardSystem.board.paths:
 				var idx = path.get_tile_index(tile)
 				if idx >= 0:
 					spawn_index = idx
