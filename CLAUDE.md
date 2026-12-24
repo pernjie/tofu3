@@ -162,6 +162,8 @@ EventBus.guest_served.emit(guest, stall)
 
 `bash tools/verify.sh` runs every gate: import/load check, GUT tests, data validation, gdlint (`src test tools`) and a seeded simulation smoke + determinism check. See `docs/testing.md`.
 
+`bash tools/verify_ui.sh` (Layer 4, kept out of `verify.sh`) boots the real renderer under `xvfb-run` (Mesa llvmpipe), clicks through start → interlude shop → board/overlays → victory, then a second run to game over (`tools/ui_smoke/`). It fails on any Godot error, timeout or blank screenshot, and writes numbered PNGs + `manifest.json` to `artifacts/ui_screenshots/` (gitignored). `--repeat` checks that the screenshots are byte-identical across two runs.
+
 Soak / balance runs: `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd -- --seeds=1..100 --policy=all --determinism --out=/tmp/sim.json`
 
 Run the project to see console output from ContentRegistry showing:

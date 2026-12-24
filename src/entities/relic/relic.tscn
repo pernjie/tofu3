@@ -10,6 +10,7 @@ offset_left = -54.0
 offset_top = -54.0
 offset_right = 54.0
 offset_bottom = 54.0
+mouse_filter = 2
 color = Color(0.576471, 0.439216, 0.858824, 1)
 
 [node name="NameLabel" type="Label" parent="."]

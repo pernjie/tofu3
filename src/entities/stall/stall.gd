@@ -165,7 +165,7 @@ func create_restock_animation() -> QueuedAnimation:
 	return group
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	var board_visual := get_parent().get_parent() as BoardVisual
 	if board_visual and board_visual.placement_mode:
 		return

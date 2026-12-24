@@ -4,3 +4,6 @@
 
 # Claude Code
 .claude/settings.local.json
+
+# UI smoke screenshots (tools/verify_ui.sh)
+/artifacts/ui_screenshots/

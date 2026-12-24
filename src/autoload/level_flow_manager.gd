@@ -15,6 +15,11 @@ var _game_scene_path: String = "res://scenes/game.tscn"
 const RESET_HOLD_DURATION: float = 1.0
 var _reset_hold_time: float = 0.0
 
+## Seed used by runs started without an explicit seed (the start screen's
+## Start button, hold-R restart). null = random seed per run. Set by the UI
+## smoke test (tools/ui_smoke/) so rendered runs are reproducible.
+var default_run_seed: Variant = null
+
 
 func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_R):
@@ -33,7 +38,9 @@ func _restart_run() -> void:
 
 func start_new_run(hero_id: String = "angry_bull", run_id: String = "standard_run", run_seed: Variant = null) -> void:
 	## Initialize a new run and show the interlude for the first level.
-	## run_seed: int for a reproducible run, null for a random one.
+	## run_seed: int for a reproducible run, null for default_run_seed (random if unset).
+	if run_seed == null:
+		run_seed = default_run_seed
 	if not RunProgression.start_run(hero_id, run_id, run_seed):
 		push_error("LevelFlowManager: could not start run '%s' with hero '%s'" % [run_id, hero_id])
 		return

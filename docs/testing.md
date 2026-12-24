@@ -162,6 +162,55 @@ If two runs of a seed hash differently, rerun with `--trace-dir` and diff the tw
 - `test/integration/test_run_progression.gd` (`TestHeadlessRuns`) covers fixed-seed multi-level runs, hash equality, seed divergence and global-RNG isolation through `tools/sim/sim_runner.gd`.
 - A 100-seed soak of both policies with `--determinism` takes about 22s.
 
+## Rendered UI smoke test (`tools/verify_ui.sh`, Layer 4)
+
+`tools/verify_ui.sh` boots the real game with the `gl_compatibility` renderer (not `--headless`) under `xvfb-run` with Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 20s, plus about 2s for `godot --import`.
+
+```bash
+bash tools/verify_ui.sh                        # -> artifacts/ui_screenshots/ (gitignored)
+bash tools/verify_ui.sh --repeat               # run twice, require byte-identical screenshots
+bash tools/verify_ui.sh --out=/tmp/shots --seed=3
+```
+
+| Option | Env | Default | Meaning |
+|--------|-----|---------|---------|
+| `--out=DIR` | `VERIFY_UI_OUT` | `artifacts/ui_screenshots` | Screenshot dir. The runner writes `manifest.json` and a `.gdignore` there (inside the project) and deletes its own old `NN_*.png` / `FAILED_*.png` files |
+| `--seed=N` | `VERIFY_UI_SEED` | `3` | Run seed. It must draw `beast_call` within ~8 turns |
+| `--repeat` | `VERIFY_UI_REPEAT=1` | off | Second run into the log dir; fails if any PNG differs |
+| | `VERIFY_UI_TIMEOUT` | `300` | Overall timeout per run in seconds (the runner exits 1; `timeout` kills it 60s later as a backstop) |
+| | `VERIFY_UI_LOG_DIR` | new `mktemp -d` | Logs: `import.log`, `ui_smoke_first.log`, `ui_smoke_repeat.log` |
+| | `GODOT` | `/usr/local/bin/godot`, else `godot` | Godot binary |
+
+**Prerequisites**: `xvfb-run` (`apt install xvfb`) and Mesa (`libgl1-mesa-dri`). Without `xvfb-run` it uses an existing `$DISPLAY`.
+
+**Scenario** (`tools/ui_smoke/ui_smoke.gd`). Every click and key goes through `Viewport.push_input`, so it hits `_input`, the GUI and `_gui_input` like a real mouse or keyboard event. The run seed comes from `LevelFlowManager.default_run_seed`, so the Start button itself starts the seeded run.
+
+| # | Screenshot | How it gets there |
+|---|------------|-------------------|
+| 01 | `start_screen` | `change_scene_to_file(start_screen.tscn)` |
+| — | hero selection | **Not in the game yet**: Start begins an `angry_bull` run. Reported under `screens_missing` in the manifest |
+| 02–05 | `interlude_shop_day1`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Click Start, View Deck/Close, View Guests/Close, then click the first affordable shop slot |
+| 06–07 | `game_initial_board`, `game_tier_preview_overlay` | Click Continue; right-click a stall card, Esc |
+| 08–09 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot and checks nothing is placed |
+| 10 | `game_after_end_turn` | Click End Turn |
+| 11–12 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
+| 13 | `game_guest_queue_overlay` | Tab |
+| 14–16 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
+| 17 | `game_over_screen` | Click Start again (same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out. Then click Return |
+
+**Fails when**: a step times out (30s per screen/transition, `--step-timeout=` on the runner), a click target is missing, hidden or disabled, a screenshot fails to save or read back, a screenshot is blank (luma stddev < 2 or < 16 colours over a sampled grid), any visible Label/Button shows a raw localization key (`SOME_KEY`), the in-process `Logger` (`tools/sim/error_counter.gd`) records an engine/script error, or the wrapper finds an `ERROR:` / `SCRIPT ERROR:` line in the log. On failure the runner saves `FAILED_<step>.png` and logs the control under the mouse.
+
+**Known exit noise**: Godot prints `ObjectDB instances leaked at exit` and `N resources still in use at exit` at shutdown, in the headless sim too. The cause is the `BaseInstance.skill_instances` <-> `SkillInstance.owner` reference cycle. The wrapper reports these as `shutdown_leak_lines` and doesn't count them as errors.
+
+**Output**: per run, the step table with timings, `exit`, `time`, `screenshots`, `godot_errors`, `warnings` (the llvmpipe V-Sync warning is ignored), the `UI_SMOKE_SUMMARY` line and the screenshot paths. `manifest.json` has the seed, renderer/adapter, steps, `screens_covered`/`screens_missing` and per-screenshot size, luma stddev and colour count. Screenshots are deterministic for a seed: the mouse is parked in a corner and tweens get 0.6s to settle before each capture.
+
+Run the runner directly (needs a display):
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
+    -s tools/ui_smoke/run_ui_smoke.gd -- --out=/tmp/shots --seed=3 --timeout=300 --step-timeout=30
+```
+
 ## Running Tests
 
 ### Headless (Linux / CI)
@@ -619,7 +668,7 @@ assert_eq(skill.get_state("restock_count", -1), 1, "Should track restock count")
 
 ## What Tests Don't Cover
 
-- **Visual regression**: animations are skipped entirely.
-- **UI interactions**: clicks, overlays and drag-and-drop. Card-play rules and choices are covered through `GameSession` and `BotChoiceProvider`, but not `game.gd`'s input handling or the overlays themselves.
+- **Visual regression**: GUT tests skip animations entirely. `tools/verify_ui.sh` renders the real screens and checks they aren't blank or showing raw keys, but it doesn't diff them against golden images.
+- **UI interactions**: GUT doesn't cover them. Card-play rules and choices go through `GameSession` and `BotChoiceProvider`. `tools/verify_ui.sh` clicks through one fixed path (see [Rendered UI smoke test](#rendered-ui-smoke-test-toolsverify_uish-layer-4)), but it doesn't touch drag-and-drop, the remove-card/enhancement popups or the relic discover overlay.
 
 Full turns and levels (`turn_test_base.gd`, `session_test_base.gd`) and full runs (`tools/sim`) run headlessly: GUT tests are coroutines inside the scene tree, so `await play_batch()` works. Chance-based effects can be tested deterministically by seeding `GameRng`. Deferred effects (`discover`, `summon_beast_choice`) can be tested by giving the session a `BotChoiceProvider`.

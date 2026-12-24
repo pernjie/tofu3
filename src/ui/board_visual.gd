@@ -268,7 +268,9 @@ func _draw() -> void:
 	_draw_aura_tiles()
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	## Unhandled (not _input) so clicks on GUI drawn over the board (hand cards,
+	## overlays, HUD) never fall through to the stall slot underneath.
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			# Convert global position to local, accounting for board position
