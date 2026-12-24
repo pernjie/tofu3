@@ -150,6 +150,7 @@ The debug scene (`src/debug/debug_scene.tscn`) also tests instance classes:
 - Schemas: `_schema.json` in each data subdirectory
 
 ## Documentation
+- `docs/design-doc.md` is the ground truth for game design (its "Build status" section tracks what the code does today)
 - Use the context7 MCP to look up latest documentation or best practices when needed
 
 ## Behavior
