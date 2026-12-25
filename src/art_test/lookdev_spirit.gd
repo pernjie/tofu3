@@ -1,0 +1,345 @@
+extends RefCounted
+## Drives one Basic Spirit Guest v3 (assets/models/spirit_base.glb) in the look-dev sandbox.
+##
+## Port of the locked study's guest code (tofu-stall-study/src/07_scene_anim.js: POSES,
+## SpiritGuest, naturalBlink, glance): layered float / bob, arm swings, natural irregular
+## blinking, gaze, face follow-through lag, silk-hem trail. The cloak billow itself runs in
+## the shaders (edo_toon / edo_outline, `hem` + `trail` uniforms).
+##
+## Rig constants come from tools/blender/build_spirit.py (also exported as glTF extras on
+## SpiritBase): the glb is baked at RIG_SCALE with its origin at the lowest hem point.
+
+const RIG_SCALE: float = 0.66
+## Body-space height of the lowest hem point (glb origin).
+const RIG_ORIGIN_Y: float = -1.3356818
+## Float gap between the hem and the floor (study SPIRIT_GAP).
+const SPIRIT_GAP: float = 0.2
+## Body-local right shoulder hinge (left is mirrored in x) and the arm's buried root length.
+const SHOULDER: Vector3 = Vector3(0.5483, -0.5, 0.06)
+const ARM_PIVOT: float = 0.1
+## Body-local pivot the pose rotations turn about.
+const POSE_PIVOT_Y: float = -0.35
+## Spine arc length of the hem emitter points (B + qr + 0.02).
+const HEM_TIP_S: float = 1.82
+const BLINK_PERIOD: float = 600.0
+## Face toggles per expression (v3 locked table).
+const EXPRESSIONS: Dictionary = {
+	"idle": {"eyes": "normal", "mouth": "Mouth_Smile"},
+	"peeking": {"eyes": "normal", "mouth": "Mouth_O"},
+	"happy": {"eyes": "happy", "mouth": "Mouth_Happy"},
+}
+const MOUTHS: Array[String] = ["Mouth_Smile", "Mouth_O", "Mouth_Happy"]
+
+static var _blink_events: PackedFloat64Array = PackedFloat64Array()
+
+var node: Node3D
+var state: String = "idle"
+var mirror: bool = false
+var phase: float = 0.0
+var stand_pos: Vector3 = Vector3.ZERO
+var yaw: float = 0.0
+## Study-space "root" (head centre, world) and the hem trail of the last update.
+var root_world: Vector3 = Vector3.ZERO
+var trail: Vector3 = Vector3.ZERO
+var hem: Vector4 = Vector4.ZERO
+var pose_time: float = 0.0
+
+var body_materials: Array[ShaderMaterial] = []
+var lantern_materials: Array[ShaderMaterial] = []
+var body_ink: ShaderMaterial
+
+var _face: Node3D
+var _features: Dictionary = {}
+var _rest: Dictionary = {}
+var _arm_r: Node3D
+var _arm_l: Node3D
+var _arm_r_origin: Vector3
+var _arm_l_origin: Vector3
+var _hem_tips: Array[Vector3] = []
+
+
+func _init(spirit_root: Node3D, config: Dictionary) -> void:
+	node = spirit_root
+	state = config.get("state", "idle")
+	mirror = config.get("mirror", false)
+	phase = config.get("phase", 0.0)
+	stand_pos = config.get("pos", Vector3.ZERO)
+	yaw = config.get("yaw", 0.0)
+	_face = node.find_child("Face", true, false) as Node3D
+	for feature in _face.find_children("*", "Node3D", true, false):
+		_features[String(feature.name)] = feature
+		_rest[String(feature.name)] = (feature as Node3D).transform
+	_arm_r = node.find_child("Arm_R", true, false) as Node3D
+	_arm_l = node.find_child("Arm_L", true, false) as Node3D
+	_arm_r_origin = _arm_r.position
+	_arm_l_origin = _arm_l.position
+	for i in range(1, 6):
+		var tip := node.find_child("Anchor_HemTip_%d" % i, true, false) as Node3D
+		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, RIG_ORIGIN_Y, 0.0))
+	_ensure_blink_events()
+	set_state(state)
+
+
+func set_state(value: String) -> void:
+	state = value
+	var expr: Dictionary = EXPRESSIONS[state]
+	var normal: bool = expr["eyes"] == "normal"
+	for side in ["R", "L"]:
+		_features["Eye_" + side].visible = normal
+		_features["HappyEye_" + side].visible = not normal
+	for mouth in MOUTHS:
+		_features[mouth].visible = mouth == expr["mouth"]
+
+
+## Body-local point (study units, head centre at origin) -> world.
+func body_to_world(p: Vector3) -> Vector3:
+	return node.global_transform * ((p - Vector3(0.0, RIG_ORIGIN_Y, 0.0)) * RIG_SCALE)
+
+
+## World positions of the (deformed) hem lobe tips, for the mote emitters.
+func hem_tip_world(index: int) -> Vector3:
+	var i := index % _hem_tips.size()
+	var th := float(i) / _hem_tips.size() * TAU
+	return body_to_world(deform_local(_hem_tips[i], HEM_TIP_S, th))
+
+
+func update(t: float, lantern_pos: Vector3, lantern_color: Vector3, flicker: float) -> void:
+	var tt := t + phase
+	pose_time = tt
+	var p := raw_pose(tt)
+	var base_r := Basis(Vector3.UP, yaw)
+	var origin: Vector3 = stand_pos + Vector3(0.0, SPIRIT_GAP, 0.0) + base_r * (p["pos"] * RIG_SCALE)
+	root_world = origin + Vector3(0.0, -RIG_ORIGIN_Y * RIG_SCALE, 0.0)
+	var r := _euler(p["yaw"], p["pitch"], p["roll"])
+	var pivot := Vector3(0.0, (POSE_PIVOT_Y - RIG_ORIGIN_Y) * RIG_SCALE, 0.0)
+	node.transform = (Transform3D(base_r, origin) * Transform3D(Basis.IDENTITY, pivot)
+			* Transform3D(r, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot))
+
+	# silk-hem trail (body units, exactly as v3)
+	var pp := raw_pose(tt - 0.32)
+	var trail_w: Vector3 = (p["pos"] - pp["pos"]) * -0.95 + p["trail"]
+	if trail_w.length() > 0.22:
+		trail_w = trail_w * (0.22 / trail_w.length())
+	trail_w += Vector3(-(p["yaw"] - pp["yaw"]) * 0.18, 0.0, 0.0)
+	trail = r.transposed() * trail_w
+	var pq := raw_pose(tt - 0.09)
+	var lag := Vector2(
+		clampf(-(p["yaw"] - pq["yaw"]) * 0.22, -0.03, 0.03),
+		clampf(-(p["pos"].y - pq["pos"].y) * 0.25 - (p["pitch"] - pq["pitch"]) * 0.15, -0.02, 0.02))
+	var h: Vector3 = p["hem"]
+	hem = Vector4(h.x, h.y, h.z, 1.0)
+
+	var axes := _apply_arms(p["arm_r"], p["arm_l"])
+	_apply_face(tt, p, lag)
+	for mat in body_materials:
+		mat.set_shader_parameter("anim_time", tt)
+		mat.set_shader_parameter("hem", hem)
+		mat.set_shader_parameter("trail", trail)
+	body_ink.set_shader_parameter("arm_o0", axes[0])
+	body_ink.set_shader_parameter("arm_d0", axes[1])
+	body_ink.set_shader_parameter("arm_o1", axes[2])
+	body_ink.set_shader_parameter("arm_d1", axes[3])
+	for mat in lantern_materials:
+		mat.set_shader_parameter("lantern_pos", lantern_pos)
+		mat.set_shader_parameter("lantern_color", lantern_color)
+		mat.set_shader_parameter("lantern_flicker", flicker)
+
+
+func raw_pose(t: float) -> Dictionary:
+	var p := pose_for(state, t)
+	return mirror_pose(p) if mirror else p
+
+
+## CPU replica of the shader cloak deform (edo_form_deform) for body-local points.
+func deform_local(p: Vector3, s: float, th: float) -> Vector3:
+	var w := smoothstep(0.54, 1.32, s - 0.68)
+	if w <= 0.0:
+		return p
+	var w2 := w * w
+	var w3 := w2 * w
+	var off := Vector3.ZERO
+	if hem.w > 0.5:
+		var t := pose_time * hem.z
+		var rs := sin(th)
+		var rc := cos(th)
+		var bil := (sin(th * 2.0 - t * 1.3 + s * 1.7) * 0.55 + sin(th * 3.0 + t * 1.9 + 0.8) * 0.3
+				+ sin(s * 8.0 - t * 3.1 + th) * 0.15)
+		var fl := sin(t * 2.3 + th * 2.0) * 0.6 + sin(t * 3.6 - th * 3.0 + 1.1) * 0.4
+		var sw := sin(t * 1.15 + s * 2.4) * 0.7 + sin(t * 1.9 - s * 3.1 + 0.6) * 0.3
+		off.x += rs * bil * hem.x * w2 + rc * sw * hem.x * 0.9 * w3
+		off.z += rc * bil * hem.x * w2 - rs * sw * hem.x * 0.9 * w3
+		off.y += fl * hem.y * w3
+	return p + off + trail * (w2 * (0.55 + 0.45 * w))
+
+
+func _apply_arms(arm_r: Vector3, arm_l: Vector3) -> Array[Vector3]:
+	# arm vectors: (raise, fwd, twist); right arm hinges on +X, left is the study's rotY(pi) copy
+	var rr := Basis(Vector3.UP, -arm_r.y) * Basis(Vector3.BACK, arm_r.x) * Basis(Vector3.RIGHT, arm_r.z)
+	var rl := (Basis(Vector3.UP, PI) * Basis(Vector3.UP, arm_l.y) * Basis(Vector3.BACK, arm_l.x)
+			* Basis(Vector3.RIGHT, arm_l.z))
+	_arm_r.transform = Transform3D(rr, _arm_r_origin)
+	# the left arm mesh is baked already turned by rotY(pi)
+	_arm_l.transform = Transform3D(rl * Basis(Vector3.UP, -PI), _arm_l_origin)
+	var sh_l := Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z)
+	return [SHOULDER + rr * Vector3(-ARM_PIVOT, 0.0, 0.0), rr * Vector3.RIGHT,
+		sh_l + rl * Vector3(-ARM_PIVOT, 0.0, 0.0), rl * Vector3.RIGHT]
+
+
+func _apply_face(tt: float, p: Dictionary, lag: Vector2) -> void:
+	var gaze: Vector2 = p["gaze"]
+	var es: float = p["eye_scale"]
+	var close := 0.0 if state == "happy" else natural_blink(tt)
+	var sy := es * (1.0 - 0.82 * close)
+	var sx := es * (1.0 + 0.05 * close)
+	for side in ["R", "L"]:
+		_place("Eye_" + side, lag.x + gaze.x * 0.06, lag.y + gaze.y * 0.045, Vector3(sx, sy, 1.0))
+		_features["Eye_%s_Highlight" % side].visible = close < 0.5
+		_place("HappyEye_" + side, lag.x + gaze.x * 0.03, lag.y + gaze.y * 0.02, Vector3.ONE)
+	var my := lag.x * 1.15 + gaze.x * 0.03
+	var mp := lag.y * 1.2 + gaze.y * 0.02
+	var pulse := sin(tt * 2.4) * 0.5 + 0.5
+	var mouth_open := 0.85 + 0.15 * sin(tt * 5.2)
+	_place("Mouth_Smile", my, mp, Vector3.ONE)
+	_place("Mouth_O", my, mp, Vector3(1.0 - 0.06 * pulse, 1.0 + 0.1 * pulse, 1.0))
+	_place("Mouth_Happy", my, mp, Vector3(1.0, 0.8 + 0.2 * mouth_open, 1.0))
+
+
+## Slide a face shell over the head (rotate about the head centre) and scale it about its pivot.
+func _place(feature_name: String, dyaw: float, dpitch: float, scale_uv: Vector3) -> void:
+	var rot := Basis(Vector3.UP, dyaw) * Basis(Vector3.RIGHT, -dpitch)
+	var rest: Transform3D = _rest[feature_name]
+	(_features[feature_name] as Node3D).transform = (Transform3D(rot, Vector3.ZERO) * rest
+			* Transform3D(Basis.from_scale(scale_uv), Vector3.ZERO))
+
+
+static func _euler(y: float, x: float, z: float) -> Basis:
+	return Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, x) * Basis(Vector3.BACK, z)
+
+
+# --------------------------------------------------------------------------
+# v3 pose library (verbatim from the locked study)
+# --------------------------------------------------------------------------
+
+
+static func pose_for(pose_name: String, t: float) -> Dictionary:
+	match pose_name:
+		"peeking":
+			var ph := fmod(t, 3.4) / 3.4
+			var back := smoothstep(0.62, 0.7, ph) * (1.0 - smoothstep(0.9, 0.98, ph))
+			return {
+				"pos": Vector3(-0.04, -0.03 + 0.025 * sin(t * 1.8), 0.08),
+				"yaw": 0.42 + 0.05 * sin(t * 0.9), "pitch": 0.2 + 0.02 * sin(t * 1.8),
+				"roll": -0.14 + 0.03 * sin(t * 0.7),
+				"arm_r": Vector3(-0.12 + 0.07 * sin(t * 2.2), 0.78 + 0.06 * sin(t * 2.2 + 1.0), 0.2),
+				"arm_l": Vector3(-1.0 + 0.04 * sin(t * 1.6), 0.78 + 0.05 * sin(t * 1.6), -0.2),
+				"gaze": Vector2(lerpf(0.7, -0.55, back), lerpf(-0.05, 0.1, back)), "eye_scale": 1.12,
+				"hem": Vector3(0.026, 0.026, 0.9), "trail": Vector3(0.0, 0.02, -0.05),
+			}
+		"happy":
+			return {
+				"pos": Vector3(0.0, 0.04 + 0.13 * pow(absf(sin(t * 2.6)), 0.8), 0.0),
+				"yaw": 0.32 * sin(t * 1.3), "pitch": -0.06 + 0.04 * sin(t * 5.2), "roll": 0.09 * sin(t * 2.6),
+				"arm_r": Vector3(0.55 + 0.28 * sin(t * 10.0), 0.1 + 0.1 * sin(t * 5.0), 0.2 * sin(t * 10.0)),
+				"arm_l": Vector3(0.55 + 0.28 * sin(t * 10.0 + PI), 0.1 + 0.1 * sin(t * 5.0 + 1.0),
+					0.2 * sin(t * 10.0 + PI)),
+				"gaze": Vector2.ZERO, "eye_scale": 1.0,
+				"hem": Vector3(0.045, 0.05, 1.7), "trail": Vector3(0.0, 0.07, -0.04),
+			}
+	return {
+		"pos": Vector3(0.0, 0.065 * sin(t * 1.5), 0.0),
+		"yaw": 0.07 * sin(t * 0.45), "pitch": 0.03 * sin(t * 1.5 + 0.8), "roll": 0.045 * sin(t * 0.8 + 1.0),
+		"arm_r": Vector3(-0.62 + 0.13 * sin(t * 1.7), 0.12 + 0.1 * sin(t * 1.7 + 0.9), 0.1 * sin(t * 1.7)),
+		"arm_l": Vector3(-0.62 + 0.13 * sin(t * 1.7 + 2.6), 0.12 + 0.1 * sin(t * 1.7 + 3.5), 0.1 * sin(t * 1.7 + 2.6)),
+		"gaze": _glance(t, 2.9, 1.7, 0.55, 0.28), "eye_scale": 1.0,
+		"hem": Vector3(0.036, 0.036, 1.0), "trail": Vector3(0.0, 0.02, -0.03),
+	}
+
+
+## Mirror a pose across the body's YZ plane (a left-handed peek, same rig).
+static func mirror_pose(p: Dictionary) -> Dictionary:
+	var m := p.duplicate()
+	var pos: Vector3 = p["pos"]
+	var gaze: Vector2 = p["gaze"]
+	var tr: Vector3 = p["trail"]
+	m["pos"] = Vector3(-pos.x, pos.y, pos.z)
+	m["yaw"] = -p["yaw"]
+	m["roll"] = -p["roll"]
+	m["arm_r"] = p["arm_l"]
+	m["arm_l"] = p["arm_r"]
+	m["gaze"] = Vector2(-gaze.x, gaze.y)
+	m["trail"] = Vector3(-tr.x, tr.y, tr.z)
+	return m
+
+
+static func hash1(n: float) -> float:
+	var s := sin(n * 127.1 + 311.7) * 43758.5453123
+	return s - floorf(s)
+
+
+static func _glance(t: float, seg: float, seed_value: float, ax: float, ay: float) -> Vector2:
+	var k := floorf(t / seg)
+	var a := Vector2((hash1((k - 1.0) * 7.13 + seed_value) * 2.0 - 1.0) * ax,
+		(hash1((k - 1.0) * 3.71 + seed_value + 9.1) * 2.0 - 1.0) * ay)
+	var b := Vector2((hash1(k * 7.13 + seed_value) * 2.0 - 1.0) * ax,
+		(hash1(k * 3.71 + seed_value + 9.1) * 2.0 - 1.0) * ay)
+	return a.lerp(b, smoothstep(0.0, 0.32, t - k * seg))
+
+
+static func natural_blink(t: float) -> float:
+	var tm := fposmod(t, BLINK_PERIOD)
+	var lo := 0
+	var hi := _blink_events.size() - 1
+	while lo < hi:
+		var m := (lo + hi + 1) >> 1
+		if _blink_events[m] <= tm:
+			lo = m
+		else:
+			hi = m - 1
+	var b := 0.0
+	for i in range(maxi(0, lo - 1), mini(_blink_events.size() - 1, lo + 1) + 1):
+		b = maxf(b, _blink_shape(tm - _blink_events[i]))
+	return b
+
+
+static func _blink_shape(dt: float) -> float:
+	if dt < 0.0 or dt > 0.27:
+		return 0.0
+	if dt < 0.075:
+		return smoothstep(0.0, 0.075, dt)
+	if dt < 0.11:
+		return 1.0
+	return 1.0 - smoothstep(0.11, 0.27, dt)
+
+
+static func _ensure_blink_events() -> void:
+	if not _blink_events.is_empty():
+		return
+	var rng := Mulberry32.new(1234)
+	var t := 1.4
+	while t < BLINK_PERIOD:
+		_blink_events.append(t)
+		if rng.next() < 0.18:
+			_blink_events.append(t + 0.3)
+		t += 2.3 + rng.next() * 3.4
+
+
+## The study's mulberry32 PRNG (bit-exact), so blinks land on the same frames as the HTML study.
+class Mulberry32:
+	var _a: int = 0
+
+	func _init(seed_value: int) -> void:
+		_a = seed_value & 0xFFFFFFFF
+
+	func next() -> float:
+		_a = (_a + 0x6d2b79f5) & 0xFFFFFFFF
+		var t := _a
+		t = _imul(t ^ (t >> 15), t | 1)
+		t ^= (t + _imul(t ^ (t >> 7), t | 61)) & 0xFFFFFFFF
+		return float((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0
+
+	static func _imul(a: int, b: int) -> int:
+		var a_lo := a & 0xFFFF
+		var a_hi := (a >> 16) & 0xFFFF
+		var b_lo := b & 0xFFFF
+		var b_hi := (b >> 16) & 0xFFFF
+		return (a_lo * b_lo + (((a_hi * b_lo + a_lo * b_hi) & 0xFFFF) << 16)) & 0xFFFFFFFF

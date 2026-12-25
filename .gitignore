@@ -7,3 +7,6 @@
 
 # UI smoke screenshots (tools/verify_ui.sh)
 /artifacts/ui_screenshots/
+
+# Look-dev sandbox captures (tools/art_test/capture_lookdev.sh default output)
+/artifacts/lookdev_shots/

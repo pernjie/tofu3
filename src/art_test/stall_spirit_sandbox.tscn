@@ -1,0 +1,55 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/art_test/stall_spirit_sandbox.gd" id="1_sandbox"]
+[ext_resource type="Shader" path="res://assets/shaders/night_sky.gdshader" id="2_sky"]
+[ext_resource type="PackedScene" path="res://assets/models/plinth_cobble.glb" id="3_plinth"]
+[ext_resource type="PackedScene" path="res://assets/models/stall_tofu.glb" id="4_tofu"]
+[ext_resource type="PackedScene" path="res://assets/models/stall_theatre.glb" id="5_theatre"]
+[ext_resource type="PackedScene" path="res://assets/models/spirit_base.glb" id="6_spirit"]
+[ext_resource type="Script" path="res://src/art_test/lookdev_fx.gd" id="7_fx"]
+[ext_resource type="Script" path="res://src/art_test/lookdev_ui.gd" id="8_ui"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+
+[sub_resource type="Sky" id="Sky_night"]
+sky_material = SubResource("ShaderMaterial_sky")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 2
+sky = SubResource("Sky_night")
+ambient_light_source = 1
+reflected_light_source = 1
+tonemap_mode = 0
+
+[node name="StallSpiritSandbox" type="Node3D"]
+script = ExtResource("1_sandbox")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_night")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.994522, 0.104528, 0, -0.104528, 0.994522, 0, 3.48, 13.63)
+current = true
+fov = 30.0
+near = 0.1
+far = 120.0
+
+[node name="Plinth" parent="." instance=ExtResource("3_plinth")]
+
+[node name="StallTofu" parent="." instance=ExtResource("4_tofu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 0, 0)
+
+[node name="StallTheatre" parent="." instance=ExtResource("5_theatre")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.65, 0, 0)
+
+[node name="SpiritTofu" parent="." instance=ExtResource("6_spirit")]
+
+[node name="SpiritTheatre" parent="." instance=ExtResource("6_spirit")]
+
+[node name="FX" type="Node3D" parent="."]
+script = ExtResource("7_fx")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("8_ui")
