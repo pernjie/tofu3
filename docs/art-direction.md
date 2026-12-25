@@ -4,7 +4,7 @@ Tofu's look is **"Nighttime Minami Lane" in 2.5D Toon 3D**: a cozy, fun, accessi
 
 This doc is the reference for art, shaders and Godot implementation. World and folklore rules (handmade materials, no electric or industrial objects, no gore) live in `docs/design-doc.md` and still apply.
 
-The spirit guest, the shared toon finish and the stall language are **locked baselines** (2026-12-25). See [Locked baselines](#locked-baselines).
+The spirit guest, the shared toon finish, the stall language, the 3-lane terraced street and the cards & hand UI are **locked baselines** (2026-12-25). See [Locked baselines](#locked-baselines).
 
 ## Style
 
@@ -88,7 +88,7 @@ One continuous route climbs the hillside, so guest flow is unmistakable:
 - Guests stroll the front walkway along the snake route. They step up to a stall's front beside the counter to peek (clear of the pips), or enter a service stall's archway, so nothing clips through a back wall.
 - **Relics use the same placement slots as stalls.** There is no separate relic row.
 - **No floating text labels on the board.** Stall state is shown on the stall itself (see [Diegetic progression](#diegetic-progression)); extra info appears on hover.
-- **Background river:** we are prototyping a calm atmospheric river edge below Lane 1, as backdrop only (see [Foreground / background separation](#foreground--background-separation)). Per the design doc, the river never appears on the board and is never gameplay.
+- **Background river:** a calm atmospheric river edge below Lane 1, as backdrop only (see [Foreground / background separation](#foreground--background-separation)). Per the design doc, the river never appears on the board and is never gameplay.
 
 ## Screen sizes and aspect ratios
 
@@ -305,9 +305,62 @@ Tier, stock, occupancy and enhancements are all shown on the stall itself. Zero 
 
 ### Look
 
-- Cards: warm, rounded parchment or cream with deep indigo ink and clean icons.
+- Cards: see [Tall Hanafuda cards & hand UI](#tall-hanafuda-cards--hand-ui-locked).
 - **No tier, stock or capacity badges on the board.** The old badge pills are superseded by diegetic roof tiers, pips and lanterns. Details appear on hover.
 - Overlays (deck view, guest queue, choice overlays) dim the screen with a clean night tint. Popups stay readable and the mood is not jarred.
+
+### Tall Hanafuda cards & hand UI (locked)
+
+Locked on 2026-12-25. Every card and the hand follow this baseline.
+
+**Proportions and art**
+
+- Tall *hanafuda* rectangle, **5:8**.
+- 2D woodblock / ink illustrations. A Stall or Relic card shows the same hero prop and palette as its 3D model on the street.
+- **Drag to the street:** dragging a Stall or Relic card onto the street turns it into a 3D ghost preview on the hovered slot. Matching stalls on the board show a Merge glow.
+
+**Fixed 3-zone grid**
+
+Every card uses one strict vertical grid. Elements sit at identical Y positions on every card and nothing shifts between cards. No play-cost circles and no tabs sticking out of the top.
+
+| Zone | Height | Contents |
+|---|---|---|
+| Illustration | Top ~55% | Full-bleed art inside the outer lacquer border. Only the top-right enhancement lantern pips overlay it, matching the hanging lanterns on 3D stalls |
+| Seam | Middle | Single-line title banner and a centred one-word type pill (Slay the Spire style): `Product`, `Service`, `Relic` or `Spell` |
+| Info plate | Bottom ~35% | Fixed info plate. The whole card uses at most 2 text styles: title and plain body |
+
+**Frames:** 3 unified frames.
+
+| Frame | Border | Plate |
+|---|---|---|
+| Stall (shared by Product and Service) | Vermilion lacquer | Warm cream |
+| Relic | Antique bronze / gold | Deep indigo |
+| Spell | Deep sumi-plum | Warm parchment |
+
+**Stall stat row:** 4 fixed slots, always in this order.
+
+| Slot | Shows |
+|---|---|
+| 1 | Need and value |
+| 2 | Guest price, on a bronze coin |
+| 3 | Stock (Product) or capacity (Service) |
+| 4 | Restock turns (Product) or service turns (Service) |
+
+- `*` marks a dynamic value (e.g. Shadow Puppets, Beast Shrine).
+- `—` marks a stall with no auto-restock (Whispering Altar).
+- Bulk-service stalls (Dojo) carry **Bulk.** as a bold keyword.
+
+**Keywords:** **Instant.** is a bold keyword at the start of the description (Slay the Spire style). No corner badge.
+
+**Hover and inspect**
+
+- Hover lifts and scales the card and stacks uniform, minimal dark-lacquer boxes beside it. Each box has 1 bold gold header and 1 plain line: keywords, enhancements, and a Merge → Tier N preview.
+- Flavour text and full T1–T3 scaling tables live only in right-click inspect and the deck view.
+
+**Hand framing**
+
+- The hand is a gently fanned arc tucked into the bottom HUD safe zone, over the dark-indigo river. No opaque dark bottom bar.
+- Left: a tied-slip Deck stack. Right: a hanging bronze festival gong for End Turn.
 
 ### Layout requirements
 
@@ -315,7 +368,7 @@ These fix issues seen in the current UI screenshots:
 
 | Requirement | Current issue |
 |---|---|
-| The hand sits in its own card tray below the lowest terrace (Lane 1) and never covers placement slots | Hand cards cover most of the bottom row of stall slots |
+| The hand sits in the bottom HUD safe zone below the lowest terrace (Lane 1) and never covers placement slots | Hand cards cover most of the bottom row of stall slots |
 | Stall state is diegetic, with no on-board badges or text labels; details on hover | The "T1" tier badge partly covers the "0/1" stock label |
 | Overlay controls never overlap the UI underneath | In the shop's deck and guest popups, "Close" overlaps "View Deck" |
 
@@ -323,19 +376,18 @@ Safe margins, HUD anchoring and card-hand width across screen sizes: see [Screen
 
 ## Locked baselines
 
-Locked on **2026-12-25**. The studies are standalone WebGL prototypes kept outside this repo. This doc is the ground truth for the Godot build.
+Locked on **2026-12-25**. The `.html` studies are standalone WebGL prototypes kept outside this repo. This doc is the ground truth for the Godot build.
 
 | Baseline | Study | Covers |
 |---|---|---|
 | Basic Spirit Guest v3 | `tofu-spirit-v3.html` | Spirit silhouette, face, expressions, readability tuning, animation |
-| Edo Night-Market 2.5D Toon Finish | Both studies | Outline, cel bands, pigment pooling, rim-bleed, washi glow |
+| Edo Night-Market 2.5D Toon Finish | `tofu-spirit-v3.html`, `tofu-stall-study.html` | Outline, cel bands, pigment pooling, rim-bleed, washi glow |
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
-
-The 3-lane terraced layout, camera reframe and foreground / background separation rules are agreed but **not locked**. The look-dev scene (`src/art_test/street_lanes_sandbox.tscn`) has been revised once after visual review (tighter terraces, two-zone walkways, snake route, backdrop charm) and needs another review.
+| 3-Lane Terraced Street | `src/art_test/street_lanes_sandbox.tscn` | [Terraced layout](#board-layout-terraced-market-rows), [camera reframe](#camera), [foreground / background separation](#foreground--background-separation) |
+| Tall Hanafuda Cards & Hand UI | — | [Card proportions, 3-zone grid, frames, stall stat row, keywords, hover and inspect, hand framing](#tall-hanafuda-cards--hand-ui-locked) |
 
 ## Open questions
 
-- **Background river.** We are prototyping a calm atmospheric river edge below Lane 1 (see [Foreground / background separation](#foreground--background-separation)). It still needs a visual review in the 3-lane look-dev scene.
 - **Stall size vs. terrace rules.** The revised terraces give about +19% stall size in the 3-lane view (target was 30–40%). Going further means relaxing the T3 height cap, the walkway width or the 8–14 px finial clearance.
 - **Adjacent Shadow Theatres.** At the 4.3 slot pitch, two neighbouring theatres' upturned eave tips touch (0.31 overlap). Decide whether to widen the pitch, trim the theatre eaves, or accept it.
 - **Route in real levels.** The snake route assumes one continuous path across all lanes. How it maps to the board's guest paths (`Path` / `Board`) is not designed yet.
