@@ -106,22 +106,32 @@ guest.get_stat("speed", base_value)  # Generic stat calculation
 - `ModifierStack` - Manages modifiers and calculates final values
 
 ### Board System
-- `Tile` - Position and placement restrictions (pure spatial data)
-- `Path` - Ordered sequence of tiles (spawn at index 0, exit at last index)
-- `Board` - Manages paths and provides spatial queries
+The board is a terraced street of up to 3 lanes (`BoardDefinition.MAX_LANES`). Each lane is one line of `slots_per_lane` (6) placement slots fronting a walkway of the same length; guests walk one snake route: entry -> Lane 1 left to right -> Lane 2 right to left -> Lane 3 left to right -> exit. Each act opens its first `active_lanes` lanes (Act 1 = 1 lane: entry (0,0) -> walkway (1..6,0) -> exit (7,0), slots (1..6,1)). See the header of `src/board/board.gd` for the coordinate layout.
+- `BoardDefinition` - The run's street (`board` in a run JSON: `slots_per_lane`, `lanes`)
+- `Lane` - One lane: slot positions (left to right), the walkway tile in front of each, walking direction
+- `Tile` - A path tile (entry, walkway or exit; pure spatial data)
+- `Path` - Ordered sequence of tiles (spawn at index 0, exit at last index); `Board.paths[0]` is the route
+- `Board` - Lanes, route and spatial queries
+
+**Adjacency is same-lane left/right only**: slot i neighbours slots i - 1 and i + 1 of its own lane (edge slots have one neighbour). Never another lane, never diagonal, never the walkway tile in front. Range queries count steps within one lane and never reach another lane. Guests enter only the stall behind their walkway tile (`get_slots_behind`).
 
 **Creating a board:**
 ```gdscript
-var board = Board.from_dict(level_data.board)
+var board = RunProgression.build_board(run)                    # the run's street, current act's lanes
+var board = Board.create(BoardDefinition.create(3), 2)         # tests/tools: 3-lane street, 2 open
 ```
 
 **Spatial queries:**
 ```gdscript
-board.get_tile_at(Vector2i(1, 0))           # Get tile at position
-board.get_adjacent_tiles(pos)                # Get 4-directional neighbors
-board.get_distance(from_pos, to_pos)         # Manhattan distance
-board.get_tiles_in_range(center, range_val)  # All tiles within range
-board.can_place_at(pos)                      # Check stall placement validity
+board.get_tile_at(Vector2i(1, 0))           # Path tile at position (null for slots)
+board.get_valid_stall_positions()            # Every placement slot, lane by lane, left to right
+board.can_place_at(pos)                      # Is pos a placement slot
+board.get_adjacent_positions(pos)            # Left/right neighbours in the same lane
+board.get_tile_in_front_of(slot_pos)         # Walkway tile guests enter this slot's stall from
+board.get_slots_behind(tile_pos)             # Slot behind a walkway tile
+board.get_distance(from_pos, to_pos)         # Steps within one lane (-1 across lanes)
+board.is_in_range(from_pos, to_pos, range)   # Same-lane range check (auras, area effects)
+board.get_tiles_in_range(center, range_val)  # Path tiles within range (same lane)
 ```
 
 **Path navigation:**

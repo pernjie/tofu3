@@ -353,10 +353,12 @@ All tests extend `res://test/helpers/test_base.gd`, which provides:
 
 ### Default Board
 
-A 5-tile horizontal path. Tiles at `(0,0)` through `(4,0)`. Adjacent tiles are at Manhattan distance 1.
+The real Act 1 street: one lane of 6 placement slots (`Board.create(BoardDefinition.create(1), 1)`). The route is entry `(0,0)` -> walkway `(1,0)`..`(6,0)` -> exit `(7,0)`; slot `(x,1)` sits behind walkway tile `(x,0)`, and guests there enter its stall. Slots are adjacent to their left/right neighbours only (`(1,1)` and `(6,1)` have one neighbour). For multi-lane scenarios assign `BoardSystem.board = Board.create(BoardDefinition.create(2), 2)` (see `test/integration/test_board.gd`).
 
 ```
-(0,0) — (1,0) — (2,0) — (3,0) — (4,0)
+slots           (1,1) (2,1) (3,1) (4,1) (5,1) (6,1)
+route   (0,0) — (1,0) — (2,0) — (3,0) — (4,0) — (5,0) — (6,0) — (7,0)
+        entry                                                   exit
 ```
 
 ### Instance Helpers
@@ -369,11 +371,11 @@ var relic = create_relic("gourd")          # -> RelicInstance
 
 # Place on board and register skills with TriggerSystem
 register_guest(guest, Vector2i(1, 0))     # path tile
-register_stall(stall, Vector2i(2, 1))     # adjacent to path (y=1)
-register_relic(relic, Vector2i(1, 1))     # adjacent to path (y=1)
+register_stall(stall, Vector2i(2, 1))     # placement slot behind walkway tile (2,0)
+register_relic(relic, Vector2i(1, 1))     # placement slot behind walkway tile (1,0)
 ```
 
-`register_guest` sets `current_tile` and derives `path_index` from the board layout. `register_stall` sets `board_position` and adds to `BoardSystem.stalls`. `register_relic` creates a standalone `Tile` for position tracking (relics are placed adjacent to path tiles, not on them).
+`register_guest` sets `current_tile` and derives `path_index` from the board layout. `register_stall` sets `board_position` and adds to `BoardSystem.stalls`. `register_relic` creates a standalone `Tile` for position tracking (relics go on placement slots, not path tiles).
 
 ### Trigger Helpers
 
@@ -468,7 +470,7 @@ func test_doubles_first_restock():
 **Key considerations:**
 - Relics use `on_place` triggers (fired once on placement) and passive triggers (like `on_restock`)
 - Relic skills often have `global: true` — they fire regardless of which entity triggered the event. Use `fire()` for these.
-- `register_relic` creates a standalone `Tile` (not from the board) since relics are placed adjacent to paths
+- `register_relic` creates a standalone `Tile` (not from the board) since relics sit on placement slots, not path tiles
 - Test relic effects by setting up the relic, then triggering the event from another entity
 - Relics can have skill state (e.g. `gourd_double_restock` tracks `restock_count`) — access via `relic.skill_instances[0].get_state(key)`
 

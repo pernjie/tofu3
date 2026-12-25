@@ -258,7 +258,7 @@ class TestMyRelic:
 - **`on_place` skills:** Use `fire_for()` with `[relic]` since placement is entity-scoped
 - **Skill state:** Access via `relic.skill_instances[0].get_state(key)` to verify counters and flags
 - **Persistent state:** Access via `relic.persistent_state` for cross-level data (e.g. discover choices)
-- **Relic positioning:** `register_relic` creates a standalone tile at the given position (relics are adjacent to path, not on it)
+- **Relic positioning:** `register_relic` creates a standalone tile at the given position (relics sit on placement slots, not path tiles)
 
 ### Running
 

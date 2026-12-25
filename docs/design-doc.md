@@ -738,7 +738,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 
 | Area | Current rule | Where |
 | --- | --- | --- |
-| Run | 1 act: levels 1–4, then boss level 5 (Tengu, Monkey King). One straight 7-tile path | data/runs/standard_run.json |
+| Run | 1 act: levels 1–4, then boss level 5 (Tengu, Monkey King). Act 1 opens 1 terraced lane: entry, 6 walkway tiles, exit, with 6 placement slots (left/right adjacency only) | data/runs/standard_run.json |
 | Level | A weighted guest group (5–6 guests) spawns one per turn; the level ends when no core guests remain | data/levels/ |
 | Turn | 7 phases: turn start (cooldowns, restock), service, guest movement, stall entry, guest spawn, player action, turn end | docs/game-loop.md |
 | Midnight | Fires once, when the core-guest queue reaches a threshold (default: all spawned). After it, 1 mythical beast spawns per turn | src/systems/turn_system.gd |
@@ -939,10 +939,10 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | Deck boost (StS2 soul) | Not started | — | — |
 | Missions | Not started | — | — |
 | Card flow: Hearthstone-style hand | Built | src/systems/deck_system.gd | Design updated to match code |
-| Map: wider path in act 2 | Not started | data/runs/standard_run.json | Only 1 act exists |
-| Map: adjacency | Built | src/board/board.gd | 4-directional |
+| Map: wider path in act 2 | Partial | data/runs/standard_run.json src/board/board.gd | Per-act `active_lanes` opens 2 or 3 snake lanes; only Act 1 (1 lane) exists |
+| Map: adjacency | Built | src/board/board.gd | Left/right neighbours in the same lane only; no cross-lane or diagonal |
 | Map: stall movement | Not started | — | — |
-| Map: multiple paths | Partial | src/board/board.gd | Supported; run uses 1 straight path |
+| Map: multiple paths | Partial | src/board/board.gd | One snake route over up to 3 terraced lanes of 6 slots; Act 1 uses 1 lane |
 | RNG: free rerolls from monsters | Not started | src/systems/shop_system.gd | Rerolls are paid and escalate |
 | RNG: more shop options | Not started | src/systems/shop_system.gd | Fixed offer count |
 | RNG: shop weighting or ban | Partial | src/systems/shop_system.gd | Rarity weights; no ban |

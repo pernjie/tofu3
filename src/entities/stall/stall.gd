@@ -11,14 +11,13 @@ var instance: StallInstance
 @onready var stock_label: Label = $StockLabel
 @onready var tier_label: Label = $TierLabel
 
-const TILE_SIZE := 144
 const SPRITE_SIZE := 108  # Match the ColorRect size
 
 
-func setup(stall_instance: StallInstance, tile_pos: Vector2i) -> void:
+func setup(stall_instance: StallInstance, canvas_position: Vector2) -> void:
+	## canvas_position: centre of the slot, from the BoardView.
 	instance = stall_instance
-	position = Vector2(tile_pos.x, tile_pos.y) * TILE_SIZE
-	position += Vector2(TILE_SIZE / 2, TILE_SIZE / 2)  # Center in tile
+	position = canvas_position
 	refresh()
 
 

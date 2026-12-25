@@ -211,36 +211,26 @@ func _test_card_instance() -> void:
 func _test_board_system() -> void:
 	print("\n=== Testing Board System ===")
 
-	# Test 1: Load a board from dict
-	var board_data = {
-		"paths": [{
-			"id": "main_path",
-			"tiles": [
-				{"x": 0, "y": 0},
-				{"x": 1, "y": 0},
-				{"x": 2, "y": 0},
-				{"x": 3, "y": 0},
-			]
-		}]
-	}
-	var board = Board.from_dict(board_data)
+	# Test 1: Build the Act 1 street (1 lane, 6 slots)
+	var board := Board.create(BoardDefinition.create(1), 1)
 	assert(board.paths.size() == 1, "Should have 1 path")
-	assert(board.tiles.size() == 4, "Should have 4 tiles")
-	print("  Board loading: PASSED")
+	assert(board.tiles.size() == 8, "Entry + 6 walkway tiles + exit")
+	assert(board.get_lane_count() == 1, "Should have 1 lane")
+	print("  Board creation: PASSED")
 
 	# Test 2: Path spawn/exit
 	var path = board.paths[0]
 	assert(path.get_spawn_tile().position == Vector2i(0, 0), "Spawn should be at (0,0)")
-	assert(path.get_exit_tile().position == Vector2i(3, 0), "Exit should be at (3,0)")
-	assert(path.get_length() == 4, "Path length should be 4")
+	assert(path.get_exit_tile().position == Vector2i(7, 0), "Exit should be at (7,0)")
+	assert(path.get_length() == 8, "Path length should be 8")
 	print("  Path spawn/exit: PASSED")
 
 	# Test 3: Path navigation
 	assert(path.get_tile_at_index(1).position == Vector2i(1, 0), "Index 1 should be (1,0)")
 	assert(path.get_next_index(1, 1) == 2, "Next index forward from 1 should be 2")
 	assert(path.get_next_index(1, -1) == 0, "Next index backward from 1 should be 0")
-	assert(path.is_valid_index(3), "Index 3 should be valid")
-	assert(not path.is_valid_index(4), "Index 4 should be invalid")
+	assert(path.is_valid_index(7), "Index 7 should be valid")
+	assert(not path.is_valid_index(8), "Index 8 should be invalid")
 	print("  Path navigation: PASSED")
 
 	# Test 4: Tile lookup
@@ -250,43 +240,36 @@ func _test_board_system() -> void:
 	assert(board.get_tile_at(Vector2i(5, 5)) == null, "Should not find tile at (5,5)")
 	print("  Tile lookup: PASSED")
 
-	# Test 5: Adjacency
-	var adj = board.get_adjacent_tiles(Vector2i(1, 0))
-	assert(adj.size() == 2, "Tile (1,0) should have 2 adjacent path tiles")
+	# Test 5: Adjacency (left/right within the lane only)
+	assert(board.get_adjacent_positions(Vector2i(1, 1)) == [Vector2i(2, 1)], "Edge slot has 1 neighbour")
+	assert(board.get_adjacent_positions(Vector2i(3, 1)).size() == 2, "Middle slot has 2 neighbours")
+	assert(not board.are_adjacent(Vector2i(3, 1), Vector2i(3, 0)), "Slot is not adjacent to its walkway tile")
 	print("  Adjacency: PASSED")
 
-	# Test 6: Manhattan distance
-	assert(board.get_distance(Vector2i(0, 0), Vector2i(2, 1)) == 3, "Distance (0,0) to (2,1) should be 3")
+	# Test 6: Same-lane distance
+	assert(board.get_distance(Vector2i(1, 0), Vector2i(2, 1)) == 2, "Distance (1,0) to (2,1) should be 2")
 	assert(board.get_distance(Vector2i(1, 1), Vector2i(1, 1)) == 0, "Distance to self should be 0")
 	print("  Distance: PASSED")
 
 	# Test 7: Range query
 	var in_range = board.get_tiles_in_range(Vector2i(1, 0), 1)
-	assert(in_range.size() == 3, "3 tiles should be within range 1 of (1,0)")
+	assert(in_range.size() == 3, "3 path tiles should be within range 1 of (1,0)")
 	print("  Range query: PASSED")
 
 	# Test 8: Placement validation
 	var valid = board.get_valid_stall_positions()
-	assert(Vector2i(1, 1) in valid, "(1,1) should be valid for stall placement")
-	assert(Vector2i(1, -1) in valid, "(1,-1) should be valid for stall placement")
-	assert(Vector2i(1, 0) not in valid, "(1,0) is a path tile, not valid for stall")
-	assert(board.can_place_at(Vector2i(1, 1)), "can_place_at (1,1) should return true")
-	assert(not board.can_place_at(Vector2i(1, 0)), "can_place_at (1,0) should return false")
+	assert(valid.size() == 6, "6 placement slots")
+	assert(Vector2i(1, 1) in valid, "(1,1) should be a placement slot")
+	assert(Vector2i(1, 0) not in valid, "(1,0) is a walkway tile, not a slot")
+	assert(board.can_place_at(Vector2i(6, 1)), "can_place_at (6,1) should return true")
+	assert(not board.can_place_at(Vector2i(0, 1)), "No slot behind the entry")
 	print("  Placement validation: PASSED")
 
-	# Test 9: Placement restrictions
-	var spawn_tile = path.get_spawn_tile()
-	spawn_tile.add_restriction("no_adjacent_stall")
-	assert(not board.can_place_at(Vector2i(0, 1)), "Can't place adjacent to restricted tile")
-	assert(not board.can_place_at(Vector2i(-1, 0)), "Can't place adjacent to restricted tile")
-	assert(board.can_place_at(Vector2i(1, 1)), "Can still place away from restricted tile")
-	print("  Placement restrictions: PASSED")
-
-	# Test 10: Path tiles adjacent to placement
-	var adjacent_paths = board.get_path_tiles_adjacent_to(Vector2i(2, 1))
-	assert(adjacent_paths.size() == 1, "Position (2,1) should be adjacent to 1 path tile")
-	assert(adjacent_paths[0].position == Vector2i(2, 0), "Adjacent path tile should be (2,0)")
-	print("  Adjacent path query: PASSED")
+	# Test 9: Slot <-> walkway tile
+	assert(board.get_tile_in_front_of(Vector2i(2, 1)).position == Vector2i(2, 0), "Walkway in front of (2,1)")
+	assert(board.get_slots_behind(Vector2i(2, 0)) == [Vector2i(2, 1)], "Slot behind (2,0)")
+	assert(board.get_slots_behind(Vector2i(0, 0)).is_empty(), "No slot behind the entry")
+	print("  Slot/walkway query: PASSED")
 
 	print("  Board System tests PASSED")
 
@@ -370,23 +353,9 @@ func _test_trigger_system() -> void:
 func _test_systems_integration() -> void:
 	print("\n=== Testing Systems Integration ===")
 
-	# Create a simple test level
-	var board_data = {
-		"paths": [{
-			"id": "main_path",
-			"tiles": [
-				{"x": 0, "y": 0},
-				{"x": 1, "y": 0},
-				{"x": 2, "y": 0},
-				{"x": 3, "y": 0},
-			]
-		}]
-	}
-
-	# Set up level via BoardSystem
+	# Set up a level on the Act 1 street (1 lane, 6 slots) via BoardSystem
 	var level_def = LevelDefinition.new()
-	level_def.board = board_data
-	BoardSystem.setup_level(level_def)
+	BoardSystem.setup_level(level_def, [], Board.create(BoardDefinition.create(1), 1))
 
 	# Connect BoardSystem to TriggerSystem
 	BoardSystem.set_trigger_system(TriggerSystem)

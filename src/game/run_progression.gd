@@ -4,7 +4,8 @@ extends RefCounted
 ## Run-progression rules, independent of scenes and UI.
 ##
 ## Owns everything that happens between levels: seeding and starting a run,
-## choosing each level's guest group and boss, building the spawn queue,
+## choosing each level's guest group and boss, building the spawn queue and
+## the act's board,
 ## level-win token rewards, card resets and level advancement. LevelFlowManager
 ## calls these and then switches scenes; headless drivers (tests, tools/sim)
 ## call them directly, so a whole run can execute without a scene tree swap.
@@ -92,6 +93,12 @@ static func build_guest_queue(run: GameManager.RunState) -> Array:
 	if boss_def:
 		queue.push_front(boss_def)
 	return queue
+
+
+static func build_board(run: GameManager.RunState) -> Board:
+	## The run's street with the current act's lanes open.
+	var run_def := run.run_definition
+	return Board.create(run_def.board, run_def.get_active_lanes(run.current_act))
 
 
 static func complete_level(won: bool) -> Outcome:

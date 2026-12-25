@@ -10,14 +10,13 @@ var instance: RelicInstance
 @onready var sprite: ColorRect = $Sprite
 @onready var name_label: Label = $NameLabel
 
-const TILE_SIZE := 144
 const SPRITE_SIZE := 108
 
 
-func setup(relic_instance: RelicInstance, tile_pos: Vector2i) -> void:
+func setup(relic_instance: RelicInstance, canvas_position: Vector2) -> void:
+	## canvas_position: centre of the slot, from the BoardView.
 	instance = relic_instance
-	position = Vector2(tile_pos.x, tile_pos.y) * TILE_SIZE
-	position += Vector2(TILE_SIZE / 2, TILE_SIZE / 2)
+	position = canvas_position
 	refresh()
 
 

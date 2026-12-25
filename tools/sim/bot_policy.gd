@@ -63,14 +63,15 @@ func _score(session: GameSession, action: Dictionary) -> float:
 		var pos: Vector2i = action.target
 		if BoardSystem.get_stall_at(pos):
 			return 20.0
-		var adjacent := BoardSystem.board.get_path_tiles_adjacent_to(pos)
+		# Prefer slots whose walkway tile guests reach early on the route.
+		var front := BoardSystem.board.get_tile_in_front_of(pos)
 		var earliest := 999
-		for tile in adjacent:
+		if front:
 			for path in BoardSystem.board.paths:
-				var idx := path.get_tile_index(tile)
+				var idx := path.get_tile_index(front)
 				if idx >= 0:
 					earliest = mini(earliest, idx)
-		return 10.0 + adjacent.size() + _need_demand(def.need_type) * 0.5 - earliest * 0.1
+		return 11.0 + _need_demand(def.need_type) * 0.5 - earliest * 0.1
 	if def is RelicDefinition:
 		return 9.0
 	if def is SpellDefinition:

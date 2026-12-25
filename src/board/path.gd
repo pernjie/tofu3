@@ -3,7 +3,7 @@ class_name Path
 extends RefCounted
 
 ## An ordered sequence of tiles that guests walk along.
-## First tile is spawn point, last tile is exit.
+## First tile is spawn point, last tile is exit. Board builds the route.
 
 var id: String
 var tiles: Array[Tile] = []
@@ -11,26 +11,6 @@ var tiles: Array[Tile] = []
 
 func _init(path_id: String = "") -> void:
 	id = path_id
-
-
-static func from_dict(data: Dictionary, tile_lookup: Dictionary) -> Path:
-	var path = Path.new(data.id)
-	for tile_data in data.tiles:
-		var pos = Vector2i(tile_data.x, tile_data.y)
-		var tile: Tile
-		if pos in tile_lookup:
-			tile = tile_lookup[pos]
-		else:
-			tile = Tile.from_dict(tile_data)
-			tile_lookup[pos] = tile
-		path.tiles.append(tile)
-
-	# Spawn and exit tiles should not have adjacent stalls
-	if path.tiles.size() > 0:
-		path.tiles[0].add_restriction("no_adjacent_stall")
-		path.tiles[-1].add_restriction("no_adjacent_stall")
-
-	return path
 
 
 func get_spawn_tile() -> Tile:

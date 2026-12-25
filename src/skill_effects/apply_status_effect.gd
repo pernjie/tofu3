@@ -9,7 +9,8 @@ extends SkillEffect
 ##   target: "self", "target", "guest", "stall", "adjacent_guests"
 ##   status_id: string (ID of the status effect definition)
 ##   stacks: int or "{parameter_name}" (optional, default 1)
-##   range: int (Manhattan distance, only for "adjacent_guests", default 1)
+##   range: int (walkway steps within the owner's lane, only for "adjacent_guests",
+##          default 1: the tiles left/right of the owner; never another lane)
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -51,13 +52,11 @@ func _execute_area(context: TriggerContext, skill: SkillInstance, status_id: Str
 	if not BoardSystem.board:
 		return SkillEffectResult.failed("No board available")
 
-	var adjacent_tiles = BoardSystem.board.get_adjacent_tiles(center_pos)
 	var result = SkillEffectResult.succeeded()
 
-	for tile in adjacent_tiles:
-		var distance = abs(tile.position.x - center_pos.x) + abs(tile.position.y - center_pos.y)
-		if distance > range_val:
-			continue
+	for tile in BoardSystem.board.get_tiles_in_range(center_pos, range_val):
+		if tile.position == center_pos:
+			continue  # Other guests, not the owner's own tile
 
 		var guests_on_tile = BoardSystem.get_guests_at(tile.position)
 		for guest in guests_on_tile:

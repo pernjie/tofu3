@@ -12,7 +12,9 @@ class TestLevelSetup:
 		await start_session(false)
 		var run: GameManager.RunState = GameManager.current_run
 		assert_eq(session.level_definition.id, "level_1")
-		assert_eq(BoardSystem.board.paths.size(), run.run_definition.board.paths.size(), "board from the run")
+		assert_eq(BoardSystem.board.get_lane_count(), run.run_definition.get_active_lanes(run.current_act),
+			"board from the run, with the act's lanes open")
+		assert_eq(BoardSystem.board.get_valid_stall_positions().size(), run.run_definition.board.slots_per_lane)
 		# Queue = planned group (shuffled); compare as multisets.
 		var queued: Array = BoardSystem.guest_queue.map(func(d): return d.id)
 		var planned: Array = RunProgression.get_guest_preview(run).map(func(d): return d.id)

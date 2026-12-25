@@ -71,7 +71,7 @@ func setup_level(view: BoardView = null) -> bool:
 	# rebuilt (restore_relics would otherwise draw into a freed view).
 	_set_board_view(null)
 	_wire_systems()
-	BoardSystem.setup_level(level_definition, RunProgression.build_guest_queue(run), run.run_definition.board)
+	BoardSystem.setup_level(level_definition, RunProgression.build_guest_queue(run), RunProgression.build_board(run))
 
 	if view:
 		view.setup(BoardSystem.board, aura_system)

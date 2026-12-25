@@ -54,15 +54,13 @@ func set_deck_system(system: DeckSystem) -> void:
 # Level Setup
 # =============================================================================
 
-func setup_level(level_def: LevelDefinition, initial_queue: Array = [], board_data: Dictionary = {}) -> void:
-	## Initialize board for a new level.
+func setup_level(level_def: LevelDefinition, initial_queue: Array = [], p_board: Board = null) -> void:
+	## Initialize board for a new level. p_board is typically
+	## RunProgression.build_board() (the run's street, this act's lanes).
 	clear_level()
 
 	level_definition = level_def
-
-	# Create board from provided data (typically from RunDefinition)
-	if not board_data.is_empty():
-		board = Board.from_dict(board_data)
+	board = p_board
 
 	# Set up guest queue
 	guest_queue = initial_queue.duplicate()
@@ -642,7 +640,9 @@ func get_stall_at(pos: Vector2i) -> StallInstance:
 
 
 func get_stalls_adjacent_to(pos: Vector2i) -> Array[StallInstance]:
-	## Get stalls adjacent to a tile position.
+	## Stalls in the slots left/right of `pos` in the same lane (slot index
+	## +/- 1). Never another lane's stalls, nor the stall behind a walkway tile
+	## (see get_stalls_behind).
 	var result: Array[StallInstance] = []
 	if not board:
 		return result
@@ -654,24 +654,39 @@ func get_stalls_adjacent_to(pos: Vector2i) -> Array[StallInstance]:
 	return result
 
 
-func get_stalls_in_range(center: Vector2i, range_val: int) -> Array[StallInstance]:
-	## Get all stalls within Manhattan distance of center.
+func get_stalls_behind(tile_pos: Vector2i) -> Array[StallInstance]:
+	## The stall a guest on walkway tile `tile_pos` can enter (the slot behind
+	## it), if one is placed there.
 	var result: Array[StallInstance] = []
+	if not board:
+		return result
+
+	for slot_pos in board.get_slots_behind(tile_pos):
+		if stalls.has(slot_pos):
+			result.append(stalls[slot_pos])
+
+	return result
+
+
+func get_stalls_in_range(center: Vector2i, range_val: int) -> Array[StallInstance]:
+	## Stalls within range_val steps of center, same lane only (Board.is_in_range).
+	var result: Array[StallInstance] = []
+	if not board:
+		return result
 	for pos in stalls:
-		var distance = abs(pos.x - center.x) + abs(pos.y - center.y)
-		if distance <= range_val:
+		if board.is_in_range(center, pos, range_val):
 			result.append(stalls[pos])
 	return result
 
 
 func get_guests_in_range(center: Vector2i, range_val: int) -> Array[GuestInstance]:
-	## Get all guests within Manhattan distance of center.
+	## Guests within range_val steps of center, same lane only (Board.is_in_range).
 	var result: Array[GuestInstance] = []
+	if not board:
+		return result
 	for guest in active_guests:
-		if guest.current_tile:
-			var distance = abs(guest.current_tile.position.x - center.x) + abs(guest.current_tile.position.y - center.y)
-			if distance <= range_val:
-				result.append(guest)
+		if guest.current_tile and board.is_in_range(center, guest.current_tile.position, range_val):
+			result.append(guest)
 	return result
 
 

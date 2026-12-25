@@ -57,15 +57,24 @@ class TestLevelWin:
 	extends "res://test/helpers/turn_test_base.gd"
 
 	func _build_market(turn: int) -> void:
-		# Starter stalls only (warm water = food product, stone stacking = joy service).
-		if turn != 1:
+		# Starter stalls only (warm water = food product, stone stacking = joy
+		# service), one per slot (behind route tiles 1-6): four T2 waters (stock
+		# 3) for the five hungry ghosts (food 3 each), then two stone stackings
+		# (joy 2 each) for the playful spirit's 3 joy.
+		if turn == 1:
+			for i in [1, 2, 3, 4]:
+				await place_stall("warm_water", slot_behind_path(i))
+				await place_stall("warm_water", slot_behind_path(i))
+			for i in [5, 6]:
+				await place_stall("stone_stacking", slot_behind_path(i))
 			return
-		for i in [1, 2, 3, 4, 5]:
-			await place_stall("warm_water", above_path(i))
-		await place_stall("warm_water", below_path(1))
-		await place_stall("warm_water", below_path(2))
-		await place_stall("stone_stacking", below_path(3))
-		await place_stall("stone_stacking", below_path(4))
+		# Like a player, upgrade a water to T3 once it sells out: upgrading
+		# restocks it (stock 4), so the last ghosts are fed before the 2-turn
+		# auto-restock would kick in.
+		for i in [1, 2, 3, 4]:
+			var water := BoardSystem.get_stall_at(slot_behind_path(i))
+			if water.current_stock == 0 and water.can_upgrade():
+				await place_stall("warm_water", slot_behind_path(i))
 
 	func test_market_serves_level_to_win():
 		setup_level("level_1", "hungry_crowd")
@@ -121,10 +130,10 @@ class TestBulkServiceAndRestock:
 	func _build(turn: int) -> void:
 		if turn != 1:
 			return
-		# Dojo (bulk_service, capacity 2) next to tile 1; warm water (stock 2,
-		# restock after 2 turns) next to tile 2 for the hungry ghost.
-		_dojo = await place_stall("dojo", above_path(1))
-		_water = await place_stall("warm_water", above_path(2))
+		# Dojo (bulk_service, capacity 2) behind tile 1; warm water (stock 2,
+		# restock after 2 turns) behind tile 2 for the hungry ghost.
+		_dojo = await place_stall("dojo", slot_behind_path(1))
+		_water = await place_stall("warm_water", slot_behind_path(2))
 
 	func test_dojo_fills_serves_banishes_and_water_restocks():
 		# level_1 / mixed: 2 playful spirits (joy) fill the dojo together, then
@@ -234,8 +243,8 @@ class TestMidnightAndBeasts:
 		assert_eq(_midnight_turn, 6, "midnight when the last core guest spawns")
 		assert_not_null(_kappa, "kappa spawned after midnight")
 		assert_eq(_kappa_spawn_turn, 6, "kappa spawns on the midnight turn")
-		assert_eq(_kappa_spawn_index, 6, "kappa spawns at the path exit (index 6 of 7)")
-		# Turn 7: kappa steps back to index 5, where the first ghost (spawned
+		assert_eq(_kappa_spawn_index, 7, "kappa spawns at the path exit (index 7 of 8)")
+		# Turn 7: kappa steps back to index 6, where the first ghost (spawned
 		# turn 1) is standing, and interacts there.
 		assert_eq(_beast_positions.size(), 0, "kappa ascended in its first move turn")
 		assert_eq(_interactions.size(), 1, "kappa interacts once (interact need 1)")
@@ -244,8 +253,8 @@ class TestMidnightAndBeasts:
 			assert_eq(victim.definition.id, "hungry_ghost")
 			assert_eq(victim, checker.spawned[0], "kappa met the first guest head-on")
 			assert_eq(_interactions[0].turn, 7, "interaction on the kappa's first move")
-			assert_eq(_interactions[0].beast_index, 5, "kappa moved one tile in reverse")
-			assert_eq(_interactions[0].guest_index, 5, "met the ghost on its tile")
+			assert_eq(_interactions[0].beast_index, 6, "kappa moved one tile in reverse")
+			assert_eq(_interactions[0].guest_index, 6, "met the ghost on its tile")
 			assert_eq(_interactions[0].money, checker.spawn_money[victim] - 1, "kappa stole 1 money")
 		assert_has(checker.ascended, _kappa, "kappa ascends once its interact need is met")
 		assert_does_not_have(BoardSystem.active_guests, _kappa)
@@ -253,8 +262,8 @@ class TestMidnightAndBeasts:
 	func test_ox_hour_bell_brings_midnight_forward():
 		# Ox Hour Bell (relic, on_level_start) sets the midnight threshold to 50%:
 		# midnight fires once only 3 of 6 core guests are left in the queue.
-		BoardSystem.relics[Vector2i(0, 1)] = create_relic("ox_hour_bell")
-		BoardSystem.relics[Vector2i(0, 1)].board_position = Vector2i(0, 1)
+		BoardSystem.relics[Vector2i(1, 1)] = create_relic("ox_hour_bell")
+		BoardSystem.relics[Vector2i(1, 1)].board_position = Vector2i(1, 1)
 		setup_level("level_1", "hungry_crowd")
 		BoardSystem.beast_queue.append(ContentRegistry.get_definition("guests", "kappa"))
 
@@ -273,13 +282,13 @@ class TestBossLevel:
 	func _build(turn: int) -> void:
 		if turn != 1:
 			return
-		# Spawn and exit tiles forbid adjacent stalls, so tiles 1-5 only.
-		for i in [1, 2, 3, 4, 5]:
-			await place_stall("warm_water", above_path(i))
+		# One slot behind each walkway tile (route tiles 1-6; entry and exit
+		# have none): food and joy alternate along the lane.
 		for i in [1, 3, 5]:
-			await place_stall("stone_stacking", below_path(i))
-		for i in [2, 4]:
-			await place_stall("yoga_mats", below_path(i))
+			await place_stall("warm_water", slot_behind_path(i))
+		for i in [2, 6]:
+			await place_stall("stone_stacking", slot_behind_path(i))
+		await place_stall("yoga_mats", slot_behind_path(4))
 
 	func _run_boss(boss_id: String, group_id: String) -> void:
 		setup_level("level_5", group_id, boss_id)

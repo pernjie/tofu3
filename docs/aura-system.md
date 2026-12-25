@@ -17,7 +17,7 @@ StatusEffectSystem (applies/removes statuses on targets)
 BoardVisual (draws aura range tiles on the board)
 ```
 
-Auras are proximity-based status effect applicators. An entity with an aura skill continuously applies a status effect to all valid targets within Manhattan distance. When targets move in or out of range, statuses are automatically applied or revoked.
+Auras are proximity-based status effect applicators. An entity with an aura skill continuously applies a status effect to all valid targets within range: steps within the source's own lane (`Board.is_in_range`; a slot is 1 step from its left/right neighbours and from the walkway tile in front of it). Auras never reach another lane. When targets move in or out of range, statuses are automatically applied or revoked.
 
 AuraSystem is a non-autoload node, created as a child of the game scene alongside StatusEffectSystem.
 
@@ -40,7 +40,7 @@ Aura skills use `trigger_type: "aura"` and are configured entirely through param
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `range` | int | 1 | Manhattan distance from source |
+| `range` | int | 1 | Steps from the source within its lane (never another lane) |
 | `target_type` | String | `"stall"` | `"stall"`, `"guest"`, or `"all"` |
 | `status_effect_id` | String | *(required)* | Status effect to apply to targets |
 | `exclude_self` | bool | `true` | Whether the source is excluded from its own aura |
@@ -61,7 +61,7 @@ Each registered aura creates a record tracking source, skill, and current target
 
 Recalculation diffs current targets against entities now in range:
 
-1. Find all valid targets within Manhattan `range` of the source
+1. Find all valid targets within `range` of the source, in the same lane (`Board.get_positions_in_range`)
 2. **Lost targets** (were in range, now aren't): revoke the status effect
 3. **New targets** (weren't in range, now are): apply the status effect
 4. **Blocked targets** (application failed, e.g. immunity): not tracked, retried on next recalc

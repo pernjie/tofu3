@@ -439,11 +439,17 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
         for i, gid in enumerate(bosses):
             ref(d, f"boss_guests[{i}]", "guests", gid, "guest")
 
-    # --- Runs: act levels and boss levels ---
+    # --- Runs: act levels and boss levels, act lanes within the board ---
     for d in defs.get("runs", []):
+        board = d.data.get("board", {})
+        max_lanes = len(board.get("lanes", []) or []) if isinstance(board, dict) else 0
         for ai, act in enumerate(d.data.get("acts", []) or []):
             if not isinstance(act, dict):
                 continue
+            active_lanes = act.get("active_lanes")
+            if isinstance(active_lanes, int) and active_lanes > max_lanes:
+                report.add(ERROR, "references", d.path,
+                           f"acts[{ai}]/active_lanes: {active_lanes} lanes open but board defines {max_lanes}")
             for i, lid in enumerate(act.get("levels", []) or []):
                 ref(d, f"acts[{ai}]/levels[{i}]", "levels", lid, "level")
             ref(d, f"acts[{ai}]/boss", "levels", act.get("boss", ""), "level")

@@ -2,8 +2,11 @@ class_name BoardVisual
 extends BoardView
 
 ## 2D BoardView: flat grid of TILE_SIZE squares drawn on a Node2D canvas, with
-## Node2D guest/stall/relic entities. All pixel math for the board lives here
-## (and in the entities it creates).
+## Node2D guest/stall/relic entities. All pixel math for the board lives here.
+##
+## Board y grows up the hillside (Board), screen y grows down, so rows are
+## flipped: each lane draws as its slot row above its walkway row, Lane 1 at
+## the bottom, on a terrace band.
 
 const TILE_SIZE := 144
 ## Gap between guests sharing a path tile (grid) or a stall (one row), px.
@@ -13,6 +16,10 @@ const AURA_PASSIVE_FILL := Color(0.4, 0.2, 0.6, 0.15)
 const AURA_PASSIVE_BORDER := Color(0.5, 0.3, 0.7, 0.3)
 const AURA_SELECTED_FILL := Color(0.4, 0.2, 0.6, 0.4)
 const AURA_SELECTED_BORDER := Color(0.6, 0.3, 0.8, 0.7)
+const TERRACE_FILL := Color(0.16, 0.15, 0.22)
+const TERRACE_WALL := Color(0.32, 0.29, 0.38)
+const ENTRY_FILL := Color(0.22, 0.32, 0.36)
+const EXIT_FILL := Color(0.38, 0.33, 0.22)
 
 var board: Board
 var stall_slots: Array[Vector2i] = []
@@ -55,20 +62,26 @@ func setup(p_board: Board, p_aura_system: AuraSystem) -> void:
 
 
 func fit_to_viewport() -> void:
-	## Centre the board's bounding box (path tiles and stall slots) on screen.
+	## Centre the board's bounding box (path tiles and stall slots) on screen,
+	## shrinking it only if it would not fit (e.g. 3 open lanes).
 	if not board:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var min_pos := Vector2i(999999, 999999)
-	var max_pos := Vector2i(-999999, -999999)
-	for tile in board.tiles.values():
-		min_pos = min_pos.min(tile.position)
-		max_pos = max_pos.max(tile.position)
-	for slot_pos in stall_slots:
-		min_pos = min_pos.min(slot_pos)
-		max_pos = max_pos.max(slot_pos)
-	var board_size := Vector2(max_pos - min_pos + Vector2i.ONE) * TILE_SIZE
-	canvas.position = (viewport_size - board_size) / 2 - Vector2(min_pos) * TILE_SIZE
+	var bounds := _board_canvas_rect()
+	var fit := minf(1.0, minf(viewport_size.x / bounds.size.x, viewport_size.y / bounds.size.y))
+	canvas.scale = Vector2(fit, fit)
+	canvas.position = (viewport_size - bounds.size * fit) / 2 - bounds.position * fit
+
+
+func _board_canvas_rect() -> Rect2:
+	## Canvas-space rect covering every path tile and placement slot.
+	var bounds := Rect2()
+	var first := true
+	for pos in board.get_all_path_positions() + stall_slots:
+		var rect := Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
+		bounds = rect if first else bounds.merge(rect)
+		first = false
+	return bounds
 
 
 func _set_aura_system(system: AuraSystem) -> void:
@@ -106,7 +119,7 @@ func add_stall(stall: StallInstance, pos: Vector2i) -> void:
 	var entity = stall_scene.instantiate() as StallEntity
 	entity.board_view = self
 	stall_container.add_child(entity)
-	entity.setup(stall, pos)
+	entity.setup(stall, tile_origin(pos) + tile_center_offset())
 	stall_entities[pos] = entity
 	occupied_slots[pos] = true
 	canvas.queue_redraw()  # Redraw to update slot colors
@@ -116,7 +129,7 @@ func add_relic(relic: RelicInstance, pos: Vector2i) -> void:
 	var entity = relic_scene.instantiate() as RelicEntity
 	entity.board_view = self
 	stall_container.add_child(entity)
-	entity.setup(relic, pos)
+	entity.setup(relic, tile_origin(pos) + tile_center_offset())
 	relic_entities[pos] = entity
 	occupied_slots[pos] = true
 	canvas.queue_redraw()
@@ -312,7 +325,14 @@ func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefiniti
 # =============================================================================
 
 static func tile_origin(pos: Vector2i) -> Vector2:
-	return Vector2(pos.x, pos.y) * TILE_SIZE
+	## Top-left of a board cell on the canvas (board y is flipped: up the hill
+	## is up the screen).
+	return Vector2(pos.x, -pos.y) * TILE_SIZE
+
+
+static func canvas_to_board(canvas_pos: Vector2) -> Vector2i:
+	## Board cell under a canvas position (inverse of tile_origin).
+	return Vector2i(floori(canvas_pos.x / TILE_SIZE), -floori(canvas_pos.y / TILE_SIZE))
 
 
 static func tile_center_offset() -> Vector2:
@@ -544,15 +564,23 @@ func _draw_board() -> void:
 	if not board:
 		return
 
-	# Draw path tiles
+	_draw_terraces()
+
+	# Draw path tiles (entry and exit tinted)
 	var spell_targets_tiles = _is_spell_targeting_tiles()
-	for tile in board.tiles.values():
-		var rect = Rect2(tile_origin(tile.position), Vector2(TILE_SIZE, TILE_SIZE))
-		if spell_targets_tiles and _is_valid_spell_path_tile(tile.position):
+	var route := board.get_all_path_positions()
+	for pos in route:
+		var rect = Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
+		if spell_targets_tiles and _is_valid_spell_path_tile(pos):
 			canvas.draw_rect(rect, Color.DARK_GREEN)
 			canvas.draw_rect(rect, Color.GREEN, false, 2.0)
 		else:
-			canvas.draw_rect(rect, Color.DIM_GRAY)
+			var fill := Color.DIM_GRAY
+			if pos == route[0]:
+				fill = ENTRY_FILL
+			elif pos == route[-1]:
+				fill = EXIT_FILL
+			canvas.draw_rect(rect, fill)
 			canvas.draw_rect(rect, Color.GRAY, false, 2.0)
 
 	# Draw stall slots
@@ -587,14 +615,24 @@ func _draw_board() -> void:
 	_draw_aura_tiles()
 
 
+func _draw_terraces() -> void:
+	## One band per open lane (its slot row over its walkway row, entry to exit
+	## columns), topped by a retaining-wall line. Lanes never touch: the bands
+	## make the lane boundaries read at a glance.
+	for lane in board.lanes:
+		var top_left := tile_origin(Vector2i(0, lane.slot_positions[0].y))
+		var size := Vector2(board.slots_per_lane + 2, 2) * TILE_SIZE
+		canvas.draw_rect(Rect2(top_left, size), TERRACE_FILL)
+		canvas.draw_line(top_left, top_left + Vector2(size.x, 0), TERRACE_WALL, 4.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	## Unhandled (not _input) so clicks on GUI drawn over the board (hand cards,
 	## overlays, HUD) never fall through to the stall slot underneath.
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			# Convert global position to canvas-local, accounting for board framing
-			var local_pos = canvas.to_local(event.global_position)
-			var tile_pos = Vector2i(local_pos / TILE_SIZE)
+			var tile_pos := canvas_to_board(canvas.to_local(event.global_position))
 
 			# In placement mode: allow clicking valid stall slots or valid path tiles (for spells)
 			# Without placement mode: allow clicking any stall slot (for aura selection)

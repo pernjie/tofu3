@@ -943,7 +943,7 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 
 
 func _execute_stall_entry() -> void:
-	## STALL_ENTRY: Guests enter adjacent stalls.
+	## STALL_ENTRY: Guests enter the stall behind their walkway tile.
 	_set_phase(Phase.STALL_ENTRY)
 
 	if not board_system:
@@ -964,9 +964,7 @@ func _execute_stall_entry() -> void:
 		if not guest.current_tile:
 			continue
 
-		var adjacent_stalls = board_system.get_stalls_adjacent_to(guest.current_tile.position)
-
-		for stall in adjacent_stalls:
+		for stall in board_system.get_stalls_behind(guest.current_tile.position):
 			if stall.can_serve_guest(guest):
 				var entry_result = _resolve_pre_enter_stall(guest, stall)
 				if entry_result.get("blocked", false):

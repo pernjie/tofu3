@@ -109,19 +109,18 @@ func setup_custom_queue(guest_ids: Array) -> void:
 
 func _setup_board(level_def: LevelDefinition, queue: Array) -> void:
 	var run_def: RunDefinition = ContentRegistry.get_definition("runs", RUN_ID)
-	BoardSystem.setup_level(level_def, queue, run_def.board)
+	BoardSystem.setup_level(level_def, queue, Board.create(run_def.board, run_def.get_active_lanes(1)))
 
 
 func path_position(index: int) -> Vector2i:
 	return BoardSystem.board.paths[0].get_tile_at_index(index).position
 
 
-func above_path(index: int) -> Vector2i:
-	return path_position(index) + Vector2i(0, -1)
-
-
-func below_path(index: int) -> Vector2i:
-	return path_position(index) + Vector2i(0, 1)
+func slot_behind_path(index: int) -> Vector2i:
+	## The placement slot behind route tile `index` (a walkway tile).
+	var slots := BoardSystem.board.get_slots_behind(path_position(index))
+	assert_eq(slots.size(), 1, "route tile %d is a walkway tile with a slot behind it" % index)
+	return slots[0] if not slots.is_empty() else Vector2i(-1, -1)
 
 
 # =============================================================================

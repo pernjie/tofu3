@@ -47,19 +47,9 @@ func after_each():
 		status_effect_system = null
 
 func _setup_default_board() -> void:
-	var board_data = {
-		"paths": [{
-			"id": "main",
-			"tiles": [
-				{"x": 0, "y": 0},
-				{"x": 1, "y": 0},
-				{"x": 2, "y": 0},
-				{"x": 3, "y": 0},
-				{"x": 4, "y": 0}
-			]
-		}]
-	}
-	BoardSystem.board = Board.from_dict(board_data)
+	## The real Act 1 layout: 1 lane, 6 slots. Route: entry (0,0) -> walkway
+	## (1,0)..(6,0) -> exit (7,0); slot (x,1) sits behind walkway tile (x,0).
+	BoardSystem.board = Board.create(BoardDefinition.create(1), 1)
 
 # --- Instance Helpers ---
 

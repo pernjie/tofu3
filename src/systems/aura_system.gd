@@ -5,7 +5,8 @@ extends Node
 ## Manages spatial aura effects: continuously applies/removes status effects
 ## based on proximity between aura sources and target entities.
 ## Aura skills use trigger_type "aura" with parameters:
-##   range (int): Manhattan distance (default 1)
+##   range (int): Steps within the source's lane (Board.is_in_range; default 1).
+##                Auras never reach another lane.
 ##   target_type (String): "stall", "guest", or "all" (default "stall")
 ##   status_effect_id (String): Status to apply to targets in range
 ##   exclude_self (bool): Whether source is excluded (default true)
@@ -79,12 +80,8 @@ func get_aura_tiles_for(source: BaseInstance) -> Dictionary:
 		var aura_range: int = skill.get_parameter("range")
 		if aura_range == null:
 			aura_range = 1
-		# Add all tiles in Manhattan range
-		for x in range(source_pos.x - aura_range, source_pos.x + aura_range + 1):
-			for y in range(source_pos.y - aura_range, source_pos.y + aura_range + 1):
-				var pos = Vector2i(x, y)
-				if abs(x - source_pos.x) + abs(y - source_pos.y) <= aura_range:
-					tiles[pos] = true
+		for pos in _positions_in_range(source_pos, aura_range):
+			tiles[pos] = true
 	return tiles
 
 
@@ -227,8 +224,7 @@ func _recalculate_auras_near(pos: Vector2i) -> void:
 			if aura_range == null:
 				aura_range = 1
 			# Recalc if this aura could possibly reach the changed position
-			var dist = abs(source_pos.x - pos.x) + abs(source_pos.y - pos.y)
-			if dist <= aura_range:
+			if board_system.board and board_system.board.is_in_range(source_pos, pos, aura_range):
 				_recalculate_aura(record)
 
 
@@ -262,15 +258,19 @@ func _rebuild_tile_cache() -> void:
 			var aura_range: int = skill.get_parameter("range")
 			if aura_range == null:
 				aura_range = 1
-			for x in range(source_pos.x - aura_range, source_pos.x + aura_range + 1):
-				for y in range(source_pos.y - aura_range, source_pos.y + aura_range + 1):
-					var pos = Vector2i(x, y)
-					if abs(x - source_pos.x) + abs(y - source_pos.y) <= aura_range:
-						new_tiles[pos] = true
+			for pos in _positions_in_range(source_pos, aura_range):
+				new_tiles[pos] = true
 
 	if new_tiles != _all_aura_tiles:
 		_all_aura_tiles = new_tiles
 		aura_tiles_changed.emit()
+
+
+func _positions_in_range(source_pos: Vector2i, aura_range: int) -> Array[Vector2i]:
+	## Board cells an aura at source_pos covers (same lane only).
+	if not board_system or not board_system.board:
+		return []
+	return board_system.board.get_positions_in_range(source_pos, aura_range)
 
 
 func _get_entity_position(entity: BaseInstance) -> Vector2i:

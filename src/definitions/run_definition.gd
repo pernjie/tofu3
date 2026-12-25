@@ -4,7 +4,7 @@ extends BaseDefinition
 ## Defines the structure of a game run (acts and levels).
 
 var acts: Array = []  # Array of ActData
-var board: Dictionary  # Shared board layout for all levels in this run
+var board: BoardDefinition  # Terraced street shared by all levels in this run
 
 
 static func from_dict(data: Dictionary) -> RunDefinition:
@@ -12,7 +12,7 @@ static func from_dict(data: Dictionary) -> RunDefinition:
 	def.id = data.get("id", "")
 	def.display_name_key = data.get("display_name_key", "")
 	def.description_key = data.get("description_key", "")
-	def.board = data.get("board", {})
+	def.board = BoardDefinition.from_dict(data.get("board", {}))
 
 	# Parse acts
 	for act_data in data.get("acts", []):
@@ -22,6 +22,7 @@ static func from_dict(data: Dictionary) -> RunDefinition:
 		for level_id in act_data.get("levels", []):
 			act.levels.append(level_id)
 		act.boss = act_data.get("boss", "")
+		act.active_lanes = int(act_data.get("active_lanes", 1))
 		def.acts.append(act)
 
 	return def
@@ -54,7 +55,15 @@ func get_total_acts() -> int:
 	return acts.size()
 
 
+func get_active_lanes(act: int) -> int:
+	## Number of terraced lanes open during an act (1 outside the run's acts).
+	if act < 1 or act > acts.size():
+		return 1
+	return acts[act - 1].active_lanes
+
+
 class ActData:
 	var act_number: int = 1
 	var levels: Array = []  # Array of String (level IDs)
 	var boss: String = ""
+	var active_lanes: int = 1  # Terraced lanes open in this act (Lane 1 first)

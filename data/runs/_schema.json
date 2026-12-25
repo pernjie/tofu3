@@ -8,25 +8,21 @@
     "description_key": { "type": "string" },
     "board": {
       "type": "object",
+      "description": "Terraced street shared by every level. Lanes are listed front (Lane 1) to back; each is a line of slots_per_lane placement slots fronting a walkway. Guests walk one snake route: entry -> Lane 1 -> Lane 2 -> Lane 3 -> exit. Each act opens its first active_lanes lanes.",
+      "required": ["slots_per_lane", "lanes"],
+      "additionalProperties": false,
       "properties": {
-        "paths": {
+        "slots_per_lane": { "type": "integer", "minimum": 1 },
+        "lanes": {
           "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
           "items": {
             "type": "object",
-            "required": ["id", "tiles"],
+            "required": ["id"],
+            "additionalProperties": false,
             "properties": {
-              "id": { "type": "string" },
-              "tiles": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "required": ["x", "y"],
-                  "properties": {
-                    "x": { "type": "integer" },
-                    "y": { "type": "integer" }
-                  }
-                }
-              }
+              "id": { "type": "string" }
             }
           }
         }
@@ -36,9 +32,15 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["act_number", "levels", "boss"],
+        "required": ["act_number", "active_lanes", "levels", "boss"],
         "properties": {
           "act_number": { "type": "integer", "minimum": 1 },
+          "active_lanes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "description": "Lanes open during this act: the first N of board.lanes"
+          },
           "levels": {
             "type": "array",
             "items": { "type": "string" }
