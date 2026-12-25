@@ -81,11 +81,14 @@ export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GODOT_DISABLE_LEAK_CHECKS
 
 # Error lines Godot prints at exit for the pre-existing BaseInstance <->
 # SkillInstance.owner reference cycle (also printed by the headless sim).
-SHUTDOWN_NOISE='resources still in use at exit|ObjectDB instances leaked at exit'
+# Godot 4.5 prints "ObjectDB instances leaked at exit"; 4.7 prints
+# "N ObjectDB instances were leaked at exit".
+OBJECTDB_LEAK='ObjectDB instances (were )?leaked at exit'
+SHUTDOWN_NOISE="resources still in use at exit|$OBJECTDB_LEAK"
 ERROR_PATTERN='^(USER )?(SCRIPT )?ERROR:'
 WARNING_PATTERN='^(USER )?WARNING:'
 # V-Sync can't be set on llvmpipe/Xvfb; harmless.
-WARNING_NOISE='Could not set V-Sync mode|ObjectDB instances leaked at exit'
+WARNING_NOISE="Could not set V-Sync mode|$OBJECTDB_LEAK"
 
 overall=0
 RUN_DETAILS=()

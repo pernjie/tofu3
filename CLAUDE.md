@@ -1,6 +1,6 @@
 # Patrons of the Night
 
-A roguelike deckbuilding tower-defense game built with Godot 4.5.
+A roguelike deckbuilding tower-defense game built with Godot 4.7 (tests use the vendored GUT 9.7.1 in `addons/gut/`).
 
 ## Project Overview
 

@@ -734,7 +734,7 @@ All clashes are resolved: the game is turn-based and the code wins. Two outdated
 
 ## How the game works now
 
-The code (Godot 4.5, titled Patrons of the Night) is a turn-based deckbuilder where you place stalls along a path to serve guests. These rules are what the code does today.
+The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder where you place stalls along a path to serve guests. These rules are what the code does today.
 
 | Area | Current rule | Where |
 | --- | --- | --- |

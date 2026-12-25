@@ -46,7 +46,7 @@ GODOT="/Users/pern/Downloads/Godot.app/Contents/MacOS/Godot" bash tools/verify.s
 
 ### Prerequisites
 
-- **Godot 4.5** on `PATH` as `godot`, or set `GODOT=...`.
+- **Godot 4.7** (4.7.2-stable) on `PATH` as `godot`, or set `GODOT=...`. GUT 9.7.1 is vendored in `addons/gut/`; nothing to install.
 - **gdtoolkit 4.x** for `gdlint` (`pip install "gdtoolkit==4.*"`).
 - **Python 3** with **`jsonschema`** (`pip install jsonschema`).
 
@@ -153,7 +153,7 @@ Exit code `0` means every run was clean: no engine/script errors, no invariant v
 
 If two runs of a seed hash differently, rerun with `--trace-dir` and diff the two trace files. The first differing line shows where the runs split.
 
-**Errors**: the simulator installs a Godot 4.5 `Logger` (`tools/sim/error_counter.gd`), so `push_error()` and GDScript runtime errors are counted even when the game carries on.
+**Errors**: the simulator installs a Godot `Logger` (`tools/sim/error_counter.gd`, an API added in Godot 4.5), so `push_error()` and GDScript runtime errors are counted even when the game carries on.
 
 **Invariants in full runs**: the strict economy checks (`strict_reputation`, `strict_tokens`, `strict_guest_money`) are off, because real content grants tokens, changes reputation and moves money. All structural and bookkeeping invariants apply.
 
@@ -200,7 +200,7 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 
 **Fails when**: a step times out (30s per screen/transition, `--step-timeout=` on the runner), a click target is missing, hidden or disabled, a screenshot fails to save or read back, a screenshot is blank (luma stddev < 2 or < 16 colours over a sampled grid), any visible Label/Button shows a raw localization key (`SOME_KEY`), the in-process `Logger` (`tools/sim/error_counter.gd`) records an engine/script error, or the wrapper finds an `ERROR:` / `SCRIPT ERROR:` line in the log. On failure the runner saves `FAILED_<step>.png` and logs the control under the mouse.
 
-**Known exit noise**: Godot prints `ObjectDB instances leaked at exit` and `N resources still in use at exit` at shutdown, in the headless sim too. The cause is the `BaseInstance.skill_instances` <-> `SkillInstance.owner` reference cycle. The wrapper reports these as `shutdown_leak_lines` and doesn't count them as errors.
+**Known exit noise**: Godot prints `N ObjectDB instances were leaked at exit` (4.5: `ObjectDB instances leaked at exit`) and `N resources still in use at exit` at shutdown, in the headless sim too. The cause is the `BaseInstance.skill_instances` <-> `SkillInstance.owner` reference cycle. The wrapper reports these as `shutdown_leak_lines` and doesn't count them as errors.
 
 **Output**: per run, the step table with timings, `exit`, `time`, `screenshots`, `godot_errors`, `warnings` (the llvmpipe V-Sync warning is ignored), the `UI_SMOKE_SUMMARY` line and the screenshot paths. `manifest.json` has the seed, renderer/adapter, steps, `screens_covered`/`screens_missing` and per-screenshot size, luma stddev and colour count. Screenshots are deterministic for a seed: the mouse is parked in a corner and tweens get 0.6s to settle before each capture.
 
@@ -215,7 +215,7 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --
 
 ### Headless (Linux / CI)
 
-With `godot` (4.5) on `PATH`:
+With `godot` (4.7) on `PATH`:
 
 ```bash
 # First-time setup / after adding class_name scripts (imports GUT class names):

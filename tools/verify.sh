@@ -126,7 +126,7 @@ gate_import() {
 	header "Gate $name: godot --headless --import + script/scene load check"
 	if ! have "$GODOT"; then
 		echo "godot binary '$GODOT' not found on PATH" >"$log"
-		record "$name" FAIL "godot not found ('$GODOT'); install Godot 4.5 or set GODOT=" "$log"
+		record "$name" FAIL "godot not found ('$GODOT'); install Godot 4.7 or set GODOT=" "$log"
 		return
 	fi
 	echo "$("$GODOT" --version 2>/dev/null | head -1)"
