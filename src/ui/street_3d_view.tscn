@@ -32,7 +32,7 @@ environment = SubResource("Environment_night")
 transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 30, 80)
 current = true
 fov = 20.0
-near = 0.5
+near = 2.0
 far = 400.0
 
 [node name="Street" type="Node3D" parent="World"]

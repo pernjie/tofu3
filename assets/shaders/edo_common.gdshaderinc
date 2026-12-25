@@ -42,14 +42,30 @@ float edo_h21(vec2 p) {
 	return fract(p.x * p.y);
 }
 
-// Display-space (sRGB-encoded) colour -> the renderer's output space.
-vec3 edo_to_output(vec3 c) {
-	c = max(c, vec3(0.0));
+// Deterministic +-0.5/255 ordered-noise dither from the pixel position (interleaved gradient
+// noise; no TIME, so captures stay byte-identical). Breaks up 8-bit banding in the dark
+// river / mist / haze gradients. `frag` = FRAGCOORD.xy.
+float edo_dither(vec2 frag) {
+	return (fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+}
+
+// Display-space (sRGB-encoded) colour -> the renderer's output space, dithered: the dither is
+// added in display space, so it is +-0.5/255 of the final 8-bit output on both paths
+// (Compatibility writes it as-is; Forward+ / Mobile re-encode the linearised value). It is
+// the same value for every call in a pixel, so a difference of two edo_to_output() calls
+// (sparkle.gdshader's additive backdrop trick) cancels it (exactly on Compatibility, to a
+// negligible residue through the sRGB curve elsewhere).
+vec3 edo_to_output_at(vec3 c, vec2 frag) {
+	c = max(c, vec3(0.0)) + vec3(edo_dither(frag));
 	if (OUTPUT_IS_SRGB) {
 		return c;
 	}
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
+
+// FRAGCOORD is only visible inside fragment() itself, so it is passed in at the call site.
+// Fragment only: a call from vertex() fails to compile.
+#define edo_to_output(c) edo_to_output_at(c, FRAGCOORD.xy)
 
 // Spirit cloak deformation (keep in sync with LookdevSpirit + the v3 study's DEFORM chunk).
 // Weight 0 over head/face/shoulders (rock steady) -> 1 at the hem lip. All in body units.

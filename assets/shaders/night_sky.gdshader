@@ -19,9 +19,11 @@ float sky_h21(vec2 p) {
 // active rendering method.
 uniform bool output_srgb = true;
 
-// Display colour -> output space.
-vec3 sky_to_output(vec3 c) {
-	c = max(c, vec3(0.0));
+// Display colour -> output space, with the same deterministic +-0.5/255 pixel-position dither
+// as edo_to_output (edo_common.gdshaderinc) so the dark gradient and vignette never band.
+vec3 sky_to_output(vec3 c, vec2 frag) {
+	float dither = (fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+	c = max(c, vec3(0.0)) + vec3(dither);
 	if (output_srgb) {
 		return c;
 	}
@@ -89,6 +91,6 @@ void sky() {
 		// soft vignette
 		vec2 q = uv - 0.5;
 		col *= 1.0 - dot(q * vec2(0.9, 1.1), q * vec2(0.9, 1.1)) * 0.65;
-		COLOR = sky_to_output(col);
+		COLOR = sky_to_output(col, FRAGCOORD.xy);
 	}
 }

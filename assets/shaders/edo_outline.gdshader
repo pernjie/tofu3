@@ -5,11 +5,16 @@
 //   · rich dark plum sumi (#1e1634 spirits / #1c1428 stalls), NEVER pure black, heavy along
 //     undersides and shadow sides; a fine warm-indigo / slate hairline (#524a82 / #6a5a72)
 //     on lit crowns and top ridges; slow stable brush-pressure swells
-//   · view-distance aware: the shell is sized in screen pixels (outline_px) and clamped in
-//     world units (outline_max), so the line stays crisp from Front Compare to 2.5D Game View
-//   · resolution independent: outline_px is authored at reference_height (720p) and scaled
-//     with the viewport height, so the ink holds the same visual weight at 720p / 1080p /
-//     1440p / 4K (canvas_items stretch renders 3D at native resolution)
+//   · view-distance aware, sized in screen pixels: the authored base weight outline_px is
+//     capped by outline_max (world units, so beyond depth ~28 for stalls / ~14 for spirits,
+//     i.e. at Game View, the ink thins with the object instead of swamping small props);
+//     the brush-weighted width is then clamped to [outline_min_px, outline_max_px] pixels,
+//     so lit crowns never break into dotted sub-pixel fragments and shadow sides never turn
+//     into heavy bands, from Front Compare to 2.5D Game View
+//   · resolution independent: outline_px / outline_max_px are authored at reference_height
+//     (720p) and scaled with the viewport height, so the ink holds the same visual weight at
+//     720p / 1080p / 1440p / 4K (canvas_items stretch renders 3D at native resolution);
+//     outline_min_px is in real screen pixels (the anti-dotting floor)
 //   · per-vertex ink weight in UV2.y (0 = no ink: arm roots, emblems, pip lenses)
 //   · spirit body: same cloak deformation as pass 1, and the hull sinks (depth only) under
 //     the arm roots so the arms never show seam rings
@@ -22,10 +27,16 @@ render_mode unshaded, cull_front, depth_draw_opaque, skip_vertex_transform;
 uniform int outline_mode : hint_range(0, 2) = 0;
 uniform float midnight_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float anim_time = 0.0;
-// Target thickness in screen pixels at 720p-equivalent, and a world-space clamp for close-ups.
+// Authored base weight in pixels at 720p-equivalent, and the world-space cap on that base
+// (bites once outline_px would be wider than outline_max at that depth: Game View and beyond).
 uniform float outline_px = 2.3;
 uniform float outline_max = 0.032;
-// outline_px is in pixels at this viewport height; 0 viewport_scaling = fixed pixel width.
+// Final brush-weighted width: floor in real screen pixels (no sub-pixel, dotted hull lines;
+// vertices with UV2.y = 0 stay ink-free) and ceiling in 720p-equivalent pixels.
+uniform float outline_min_px = 1.25;
+uniform float outline_max_px = 3.0;
+// outline_px / outline_max_px are in pixels at this viewport height; 0 viewport_scaling =
+// fixed pixel width.
 uniform float reference_height = 720.0;
 uniform float viewport_scaling : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 key_dir_dusk = vec3(0.5, 0.74, 0.52);
@@ -77,9 +88,10 @@ void vertex() {
 	}
 	vec4 vp = VIEW_MATRIX * vec4(wp, 1.0);
 	float depth = max(-vp.z, 0.1);
-	// abs(): the Compatibility renderer flips Y in the projection when rendering to a target.
-	float px_to_world = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	px_to_world *= mix(1.0, clamp(VIEWPORT_SIZE.y / reference_height, 0.5, 4.0), viewport_scaling);
+	// World size of one screen pixel at this depth. abs(): the Compatibility renderer flips Y
+	// in the projection when rendering to a target.
+	float px_world = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) * depth;
+	float px_scale = mix(1.0, clamp(VIEWPORT_SIZE.y / reference_height, 0.5, 4.0), viewport_scaling);
 	vec3 key_dir = normalize(mix(normalize(key_dir_dusk), normalize(key_dir_midnight), midnight_blend));
 	float ndl = dot(n, key_dir);
 	float w;
@@ -104,9 +116,15 @@ void vertex() {
 		w = max(w, 0.3 + 0.3 * smoothstep(9.0, 18.0, depth));
 		v_ink_dark = clamp(0.15 + 0.95 * shade + 0.8 * under - 0.3 * crown, 0.0, 1.0);
 	}
-	float thick = min(outline_px * px_to_world * depth, outline_max) * UV2.y * w;
+	// Everything in screen pixels: base weight (world-capped), brush weight, pixel clamp.
+	float base_px = min(outline_px * px_scale, outline_max / px_world);
+	float line_px = clamp(base_px * w, outline_min_px, outline_max_px * px_scale);
+	float thick = line_px * px_world * UV2.y;
 	wp += n * thick;
 	vp = VIEW_MATRIX * vec4(wp, 1.0);
+	// Push the hull 0.3% of its depth away from the camera so it never z-fights the surface
+	// it outlines. (0.1-0.2% restores a few more lines on tiny parts but lets the hull speckle
+	// through closely stacked faces such as the theatre roof's corrugated side wings.)
 	vp.z -= 0.003 * depth;
 	vec4 clip = PROJECTION_MATRIX * vp;
 	if (outline_mode == 1) {

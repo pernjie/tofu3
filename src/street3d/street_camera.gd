@@ -113,6 +113,8 @@ func apply(camera: Camera3D) -> void:
 	var el := deg_to_rad(PITCH_DEG) + elev
 	var eye := target + Vector3(sin(azim) * cos(el), sin(el), cos(azim) * cos(el)) * dist * zoom
 	camera.fov = FOV_DEG
-	camera.near = 0.5
+	# Nothing comes closer than ~4 units, even at zoom 0.35 with full orbit on a 32:9 1-lane
+	# frame (sandbox); the live game stays >= ~11. near 2.0 gives 4x the depth precision of 0.5.
+	camera.near = 2.0
 	camera.far = 400.0
 	camera.look_at_from_position(eye, target, Vector3.UP)
