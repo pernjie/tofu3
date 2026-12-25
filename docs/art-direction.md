@@ -327,10 +327,10 @@ Every card uses one strict vertical grid. Elements sit at identical Y positions 
 | Zone | Height | Contents |
 |---|---|---|
 | Illustration | Top ~55% | Full-bleed art inside the inner frame. Only the top-right hanging lantern-tag charms (enhancements) overlay it, matching the hanging lanterns on 3D stalls |
-| Seam | Middle | A chamfered lacquer type cartouche centred on the art edge (`Product`, `Service`, `Relic` or `Spell`), a single-line serif title banner that never wraps (it shrinks to fit), and a double-hairline woodblock rule below the title |
+| Seam | Middle | A chamfered lacquer type cartouche centred on the art edge that reads plain `Stall`, `Relic` or `Spell` (every stall, Product or Service, reads `Stall`), a single-line serif title banner that never wraps (it shrinks to fit), and a double-hairline woodblock rule below the title |
 | Info plate | Bottom ~35% | Fixed info plate. The whole card uses at most 2 text styles: title and plain body (bold body weight is allowed for numerals and keywords) |
 
-On the 150 × 240 design grid: art field to y 128, with the 52 × 12.5 type cartouche centred on that seam. Title centred at y 146.6, leaving at least 5 units of clear paper between the cartouche and the title's ascenders. Rule at y 156.5, plate from y 159, stat row at y 171. Stalls put their effect text at y 203; Relics and Spells centre theirs at y 194.
+On the 150 × 240 design grid: art field to y 128, with the fixed 44 × 12.5 type cartouche centred on that seam (one width for all three labels). Title centred at y 146.6, leaving at least 5 units of clear paper between the cartouche and the title's ascenders. Rule at y 156.5, plate from y 159, stat row at y 171. Stalls put their effect text at y 203; Relics and Spells centre theirs at y 194.
 
 **Frames:** 3 unified frames. Every card has the same thick dark sumi-lacquer outer wrap (`#171014`, 7.5 units) and a coloured hairline inner frame (1.75 units).
 
@@ -346,7 +346,7 @@ On the 150 × 240 design grid: art field to y 128, with the 52 × 12.5 type cart
 |---|---|
 | 1 | Need and value |
 | 2 | Guest price, on a bronze coin |
-| 3 | Stock (Product) or capacity (Service) |
+| 3 | Stock (Product) or capacity (Service). Its icon (crate or guests) is the only place the card face tells Product from Service |
 | 4 | Restock turns (Product) or service turns (Service) |
 
 - Each slot is a crisp custom-drawn vector icon plus bold tabular numerals: Food bowl or Joy star, square-hole bronze coin, stock crate or capacity guests, hourglass.
@@ -359,6 +359,7 @@ On the 150 × 240 design grid: art field to y 128, with the 52 × 12.5 type cart
 **Hover and inspect**
 
 - Hover lifts and scales the card and stacks uniform, minimal dark-lacquer boxes beside it. Each box has 1 bold gold header and 1 plain line: keywords, enhancements, and a Merge → Tier N preview.
+- For stalls, the top box names the stall type: **Product Stall** ("Sells from stock; restocks on a timer.") or **Service Stall** ("Holds guests for several turns.").
 - Flavour text and full T1–T3 scaling tables live only in right-click inspect and the deck view.
 
 **Hand framing**

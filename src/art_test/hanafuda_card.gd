@@ -17,7 +17,8 @@ extends Control
 const Style = preload("res://src/art_test/hanafuda_style.gd")
 const Icons = preload("res://src/art_test/hanafuda_icons.gd")
 const CARD_SHADER: Shader = preload("res://assets/shaders/hanafuda_card.gdshader")
-const TYPE_LABELS: Dictionary = {"product": "Product", "service": "Service", "relic": "Relic", "spell": "Spell"}
+## Every stall reads plain "Stall"; Product vs Service is read from slot 3's icon (crate / guests).
+const TYPE_LABELS: Dictionary = {"product": "Stall", "service": "Stall", "relic": "Relic", "spell": "Spell"}
 const AMOUNT_ICONS: Dictionary = {"product": "stock", "service": "capacity"}
 ## Stat row slot values, left to right: need value, guest price, stock / capacity, turns.
 const STAT_KEYS: Array[String] = ["value", "price", "amount", "turns"]
@@ -25,7 +26,7 @@ const TITLE_SIZE: float = 14.5
 const TITLE_MIN: float = 9.0
 const TITLE_MAX_W: float = 120.0
 const TITLE_Y: float = 146.6
-const BADGE_SIZE: Vector2 = Vector2(52.0, 12.5)
+const BADGE_SIZE: Vector2 = Vector2(44.0, 12.5)
 const BADGE_TEXT: float = 7.8
 const STAT_Y: float = 171.0
 const STAT_NUM: float = 13.5

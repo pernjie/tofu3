@@ -34,8 +34,8 @@ const ANATOMY_CAPTIONS: Array[String] = [
 
 ## Uniform tooltip boxes: 1 bold header + 1 plain line each.
 const KEYWORDS: Dictionary = {
-	"product": ["Product", "Sells from stock; restocks on a timer."],
-	"service": ["Service", "Hosts guests for a few turns; no stock."],
+	"product": ["Product Stall", "Sells from stock; restocks on a timer."],
+	"service": ["Service Stall", "Holds guests for several turns."],
 	"relic": ["Relic", "Placed on a slot; never serves guests."],
 	"spell": ["Spell", "Cast once, then discarded."],
 	"instant": ["Instant", "Resolves the moment it is played."],
