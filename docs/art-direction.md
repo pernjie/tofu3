@@ -13,9 +13,9 @@ The spirit guest, the shared toon finish and the stall language are **locked bas
 
 ### Edo night-market 2.5D toon finish (locked)
 
-One shader language shared by spirits, stalls and the street:
+One shader language shared by spirits, stalls and the street. The street and backdrop drop the outline (see [Foreground / background separation](#foreground--background-separation)):
 
-- **Outline:** coloured, variable-weight sumi-ink brush line. Dark plum / sumi-ink, never pure black.
+- **Outline:** coloured, variable-weight sumi-ink brush line, on interactive gameplay elements only. Dark plum / sumi-ink, never pure black.
   - Heavier underneath and on shadow sides, lighter on lit crowns and top ridges, with gentle brush-weight modulation.
   - Spirits: rich dark sumi `#1e1634` on the underside and shadow side, warm-indigo / slate hairline `#524a82` on the lit crown.
   - Stalls: rich dark sumi under eaves and bases, lighter warm-slate hairline on lit top ridges.
@@ -29,19 +29,42 @@ One shader language shared by spirits, stalls and the street:
 ## Camera
 
 - Nearly front-on and slightly raised: orthographic or narrow FOV, tilted about **15–25° down**.
-- Much closer to 2D than isometric. The grid must stay easy to read.
+- Much closer to 2D than isometric. The lanes and placement slots must stay easy to read.
 - The studies check everything at a **~20° 2.5D game view** at street distance (a spirit is about 210 px tall at 1280×800). Close-ups are a secondary check.
+- **Reframe on lane unlock (1 → 2 → 3).** Early levels frame Lane 1 closer and cozier. The camera pulls back smoothly as Lanes 2 and 3 unlock, instead of a fixed 3-lane framing that leaves about two-thirds of the screen empty early on.
+- Fitting the frame to any screen size: see [Screen sizes and aspect ratios](#screen-sizes-and-aspect-ratios).
 
 ## Board layout: terraced market rows
 
-- The market is a hillside festival street of up to **3 terraced rows**, with a stone retaining wall between terraces.
-- Rows expand across bosses: a level starts with 1 row, a 2nd row opens after the first boss, and the market grows to at most 3 tiers.
-- Each pavement has **one clean row of placement slots** along its back retaining wall.
+The market is a hillside festival street of up to **3 terraced rows, called Lanes 1–3**. Lane 1 is the lowest, front row; Lane 3 is the highest, back row.
+
+- Lanes expand across bosses: a level starts with Lane 1, Lane 2 opens after the first boss, and the market grows to at most 3 lanes.
+- **Stepped hillside amphitheatre.** Lane 1 sits lowest, just above the bottom HUD / card-hand safe zone. Lane 2 is raised behind it on a carved stone retaining wall. Lane 3 steps up above Lane 2, against the distant backdrop.
+- **Terrace steps:** each vertical step is about **1.6–1.9× stall height** and pushed back in Z, so a T3 roof on a lower lane never covers the next lane's walkway or counter pips at the ~20° game view.
+
+### Slots and street kit
+
+- Each lane's pavement has **one clean line of placement slots** along its back retaining wall. **6 slots per lane** is the current default and stays configurable.
+- **Modular street kit:** build the street from modular `.glb` terrain segments (lane segment, slot pad, retaining wall, entry gate, exit gate, festoon lanterns), so the slot count can change later without rebuilding one-off boards.
+- **Empty slots** are diegetic inlaid stone pads with subtle warm corner marks that brighten on hover or drag. No harsh neon grid.
+- **Entry and exit:** each lane has a lantern archway / gate on the left where guests enter and an exit gate or post on the right, so guest flow is unmistakable.
+
+### Stalls and guests on the street
+
 - All stalls face the camera. No stall ever shows its back.
 - Guests walk the pavement and step *under* the stall awnings to enter and browse, so nothing clips through a back wall.
 - **Relics use the same placement slots as stalls.** There is no separate relic row.
 - **No floating text labels on the board.** Stall state is shown on the stall itself (see [Diegetic progression](#diegetic-progression)); extra info appears on hover.
-- Background river: optional and undecided. If one is drawn, it is backdrop only. Per the design doc, the river never appears on the board.
+- **Background river:** we are prototyping a calm atmospheric river edge below Lane 1, as backdrop only (see [Foreground / background separation](#foreground--background-separation)). Per the design doc, the river never appears on the board and is never gameplay.
+
+## Screen sizes and aspect ratios
+
+Agreed target for Godot 4.7+. `project.godot` still uses `window/stretch/mode="viewport"` (1280×720 base) until this is implemented.
+
+- **Stretch mode:** move `window/stretch/mode` from `"viewport"` to `"canvas_items"`, with `window/stretch/aspect="expand"`. 3D renders at native resolution, so sumi-ink outlines stay crisp at 1080p, 1440p and 4K. 16:10 and 21:9 screens get no black letterbox bars; they reveal extra scenic street and sky at the edges, which follows the [backdrop rules](#foreground--background-separation).
+- **"Fit Safe Board" camera:** set the camera distance to `max(dist_for_width, dist_for_height)` against the bounds of the active lanes and slots, plus reserved safe margins for the top HUD and the bottom card hand. Recompute on window resize and on lane unlock, so every active stall and lane stays fully visible at any aspect ratio. Shift the vertical framing so the lanes sit in the playable window between the top bar and the card hand.
+- **Anchored HUD:** the top and corner HUD are pinned to viewport anchors. The bottom card hand has a capped max width, so it stays compact on ultrawides.
+- **Resolution-independent outlines:** scale the `edo_outline.gdshader` outline thickness with viewport height, so sumi-ink lines look identical at 720p, 1080p, 1440p and 4K.
 
 ## Colour and lighting
 
@@ -57,6 +80,15 @@ One shader language shared by spirits, stalls and the street:
 - Lantern light is how progress shows. Each stall casts its own warm pool, so building out the market literally warms and brightens the street.
 - Spirits must stand out clearly against both the dark stone paths and the warm wooden stalls.
 - Sparkles and motes never overlap a spirit's silhouette (face or crown).
+
+### Foreground / background separation
+
+The backdrop and anything non-interactable must never distract from play. Four rules, in priority order:
+
+1. **Outline discipline.** Crisp variable-weight sumi-ink outlines go only on interactive gameplay elements: stalls, relics, enhancement lanterns and spirit guests. Non-interactable terrain and backdrop (retaining walls, cobblestones, river, distant skyline) get no outline, or only a very faint, low-contrast indigo seam.
+2. **Cool, muted backdrop; warm, vibrant gameplay.** Hold all non-interactable terrain and backdrop inside a narrow, low-saturation cool indigo / plum value band. Bright warm amber, crimson-rose, jade and pale luminous white are reserved for stall interiors, pips, lanterns and spirits.
+3. **Atmospheric river below Lane 1.** A calm, dark indigo mirror catching soft, blurred warm reflections of the Lane 1 stalls. No bright foam, fast ripples or anything that competes with the card hand below it.
+4. **Atmospheric haze behind Lane 3.** Soft, misty dark-violet rooftop silhouettes with faint, out-of-focus warm bokeh dots, so Lane 3's T3 roofs silhouette cleanly against it.
 
 ### Midnight shift
 
@@ -232,9 +264,11 @@ These fix issues seen in the current UI screenshots:
 
 | Requirement | Current issue |
 |---|---|
-| The hand sits in its own card tray below the lowest terrace and never covers placement slots | Hand cards cover most of the bottom row of stall slots |
+| The hand sits in its own card tray below the lowest terrace (Lane 1) and never covers placement slots | Hand cards cover most of the bottom row of stall slots |
 | Stall state is diegetic, with no on-board badges or text labels; details on hover | The "T1" tier badge partly covers the "0/1" stock label |
 | Overlay controls never overlap the UI underneath | In the shop's deck and guest popups, "Close" overlaps "View Deck" |
+
+Safe margins, HUD anchoring and card-hand width across screen sizes: see [Screen sizes and aspect ratios](#screen-sizes-and-aspect-ratios).
 
 ## Locked baselines
 
@@ -246,9 +280,11 @@ Locked on **2026-12-25**. The studies are standalone WebGL prototypes kept outsi
 | Edo Night-Market 2.5D Toon Finish | Both studies | Outline, cel bands, pigment pooling, rim-bleed, washi glow |
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
 
+The 3-lane terraced layout, camera reframe and foreground / background separation rules are agreed but **not locked**: they still need a visual review in the 3-lane look-dev scene.
+
 ## Open questions
 
-- Is there a background river at all, and if so where does it sit in the frame?
+- **Background river.** We are prototyping a calm atmospheric river edge below Lane 1 (see [Foreground / background separation](#foreground--background-separation)). It still needs a visual review in the 3-lane look-dev scene.
 - Exact hex values for the environment and stall palette. Only the spirit face ink and outline colours are fixed; the stall study's palette is the working reference.
 - **Body proportion variants.** An earlier draft proposed 2–3 bases on one rig (standard; tall / stately for officials and elites; wide / chubby for guests with big needs). The locked baseline defines one compact base, so variants are undecided.
 - Expressions beyond idle, peeking and happy (e.g. hungry, sleepy, stern) are not designed yet. They must follow the locked face rules.
