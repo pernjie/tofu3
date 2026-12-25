@@ -40,13 +40,15 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `ChoiceProvider` - Resolves player choices from deferred effects (discover, summon_beast_choice). `UiChoiceProvider` shows the discover overlay (used by `game.gd`); `BotChoiceProvider` picks first / seeded-random / scripted options and records `history` (tests, simulator)
 - `src/game/game.gd` - HUD, input and visuals only; forwards clicks to its `GameSession`
 - `BoardView` (`src/ui/board_view.gd`, abstract) - The only way simulation code touches board visuals: semantic calls (instances, tiles, `GuestSlot`), never entities/pixels. `BoardVisual` is the 2D implementation; `GameSession.setup_level(view)` wires it into BoardSystem/TurnSystem/TileOccupancyManager/StatusEffectSystem (null = headless)
+- `Street3DView` (`src/ui/street_3d_view.gd`) - The live BoardView mounted in `scenes/game.tscn`: the 3D terraced street built from the shared kit in `src/street3d/` (layout, terraces, stalls, spirits, FX). `StreetModels` is the single fallback lookup for content without a model. `BoardVisual` (2D) stays for tests and tooling
+- `CardHandDisplay` (`src/ui/card_hand_display.gd`) - The Tall Hanafuda hand, Deck and End Turn gong (shared widgets in `src/ui/hanafuda/`); `HanafudaCardAdapter` maps live `CardInstance`s to card specs and hover rows
 
 ```gdscript
 RunProgression.start_run("angry_bull", "standard_run", 1234)
 var session := GameSession.new()
 session.choice_provider = BotChoiceProvider.new()
 add_child(session)
-session.setup_level()          # pass a BoardView (e.g. BoardVisual) for interactive play
+session.setup_level()          # pass a BoardView (e.g. Street3DView) for interactive play
 session.start_level()
 await session.wait_for_player_action()
 await session.play_card(card, Vector2i(1, 1))   # null target for untargeted spells
@@ -173,7 +175,7 @@ EventBus.guest_served.emit(guest, stall)
 
 `bash tools/verify.sh` runs every gate: import/load check, GUT tests, data validation, gdlint (`src test tools`) and a seeded simulation smoke + determinism check. See `docs/testing.md`.
 
-`bash tools/verify_ui.sh` (Layer 4, kept out of `verify.sh`) boots the real renderer under `xvfb-run` (Mesa llvmpipe), clicks through start → interlude shop → board/overlays → victory, then a second run to game over (`tools/ui_smoke/`). It fails on any Godot error, timeout or blank screenshot, and writes numbered PNGs + `manifest.json` to `artifacts/ui_screenshots/` (gitignored). `--repeat` checks that the screenshots are byte-identical across two runs.
+`bash tools/verify_ui.sh` (Layer 4, kept out of `verify.sh`) boots the real renderer under `xvfb-run` (Mesa llvmpipe), clicks through start → interlude shop → board/overlays → victory, then a second run to game over (`tools/ui_smoke/`). It fails on any Godot error, timeout or blank screenshot, and writes numbered PNGs + `manifest.json` to `artifacts/ui_screenshots/` (gitignored). `--repeat` checks that the screenshots are byte-identical across two runs (game-board captures currently differ: the 3D street animates on a live clock, see `docs/testing.md`).
 
 Soak / balance runs: `GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd -- --seeds=1..100 --policy=all --determinism --out=/tmp/sim.json`
 

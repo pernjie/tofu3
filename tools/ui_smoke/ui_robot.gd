@@ -122,6 +122,32 @@ func click_at(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await frames(2)
 
 
+func drag(from: Vector2, to: Vector2, steps: int = 12, release: bool = true) -> void:
+	## Press the left button at `from`, move to `to` over `steps` frames with
+	## the button held, then (optionally) release there.
+	move_mouse(from)
+	await tree.process_frame
+	_push_mouse(_mouse_button(from, MOUSE_BUTTON_LEFT, true))
+	await tree.process_frame
+	for i in range(1, steps + 1):
+		var motion := InputEventMouseMotion.new()
+		var pos := from.lerp(to, float(i) / steps)
+		motion.position = pos
+		motion.global_position = pos
+		motion.relative = pos - _mouse_pos
+		motion.button_mask = MouseButtonMask.MOUSE_BUTTON_MASK_LEFT
+		_mouse_pos = pos
+		_push_mouse(motion)
+		await tree.process_frame
+	if release:
+		await release_left(to)
+
+
+func release_left(at: Vector2) -> void:
+	_push_mouse(_mouse_button(at, MOUSE_BUTTON_LEFT, false))
+	await frames(2)
+
+
 func click_control(control: Control, what: String, button: MouseButton = MOUSE_BUTTON_LEFT) -> bool:
 	## Click the centre of a visible control. Fails (without clicking) if the
 	## control is missing, hidden or disabled.
@@ -186,10 +212,12 @@ func _mouse_button(pos: Vector2, button: MouseButton, pressed: bool) -> InputEve
 # Screenshots
 # =============================================================================
 
-func screenshot(shot_name: String) -> bool:
-	## Park the mouse, let tweens finish, wait for a fully drawn frame, then
-	## save the framebuffer as NN_<shot_name>.png and check it isn't blank.
-	park_mouse()
+func screenshot(shot_name: String, park: bool = true) -> bool:
+	## Park the mouse (unless `park` is false: hover / drag captures), let tweens
+	## finish, wait for a fully drawn frame, then save the framebuffer as
+	## NN_<shot_name>.png and check it isn't blank.
+	if park:
+		park_mouse()
 	await seconds(SETTLE_SECONDS)
 	await frames(3)
 	await RenderingServer.frame_post_draw

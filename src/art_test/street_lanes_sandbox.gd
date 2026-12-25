@@ -18,14 +18,15 @@ extends Node3D
 ##
 ## CLI (after --): --slots= --lanes= --tier= --river= --hud= --aspect= --lighting= --hover=L,S --time=
 
-const LookdevMaterials = preload("res://src/art_test/lookdev_materials.gd")
-const LookdevFX = preload("res://src/art_test/lookdev_fx.gd")
+const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
+const LookdevFX = preload("res://src/street3d/street_fx.gd")
 const LookdevUI = preload("res://src/art_test/lookdev_ui.gd")
-const StreetLayout = preload("res://src/art_test/street_layout.gd")
-const StreetKit = preload("res://src/art_test/street_kit.gd")
-const StreetStall = preload("res://src/art_test/street_stall.gd")
+const StreetLayout = preload("res://src/street3d/street_layout.gd")
+const StreetMarket = preload("res://src/art_test/street_market.gd")
+const StreetKit = preload("res://src/street3d/street_kit.gd")
+const StreetStall = preload("res://src/street3d/street_stall.gd")
 const StreetGuests = preload("res://src/art_test/street_guests.gd")
-const StreetCamera = preload("res://src/art_test/street_camera.gd")
+const StreetCamera = preload("res://src/street3d/street_camera.gd")
 const StreetOverlay = preload("res://src/art_test/street_overlay.gd")
 const STALL_SCENES: Dictionary = {
 	"tofu": preload("res://assets/models/stall_tofu.glb"),
@@ -274,12 +275,13 @@ func stall_px_report() -> Dictionary:
 func _build_market() -> void:
 	for lane in StreetLayout.LANE_COUNT:
 		for slot in _layout.slots_per_lane:
-			var spec: Dictionary = _layout.market(lane, slot)
+			var spec: Dictionary = StreetMarket.cell(lane, slot)
 			if spec["kind"] == "empty":
 				continue
 			var stall := StreetStall.new(STALL_SCENES[spec["kind"]], $Stalls, _mats, spec, lane, slot,
 					_layout.slot_origin(lane, slot))
 			_stalls.append(stall)
+			_kit.set_slot_occupied(Vector2i(lane, slot), true)
 			if stall.kind == "tofu":
 				var fx := LookdevFX.new()
 				fx.name = "Steam_L%d_S%d" % [lane + 1, slot + 1]
@@ -350,7 +352,7 @@ func _unfreeze() -> void:
 func _is_empty_slot(key: Vector2i) -> bool:
 	if key.x < 0 or key.x >= lanes or key.y < 0 or key.y >= _layout.slots_per_lane:
 		return false
-	return _layout.market(key.x, key.y)["kind"] == "empty"
+	return StreetMarket.cell(key.x, key.y)["kind"] == "empty"
 
 
 func _update_hover(mouse: Vector2) -> void:
@@ -426,7 +428,7 @@ func _render_frame() -> void:
 		refl_cols[11] = StreetKit.TORO_LIGHT
 
 	for key: Vector2i in _kit.pads:
-		(_kit.pads[key] as Node3D).visible = key.x < lanes and _layout.market(key.x, key.y)["kind"] == "empty"
+		(_kit.pads[key] as Node3D).visible = key.x < lanes and StreetMarket.cell(key.x, key.y)["kind"] == "empty"
 
 	var shadow_list := _guests.update(t, lanes, midnight, flick)
 	var shadows := PackedVector4Array()

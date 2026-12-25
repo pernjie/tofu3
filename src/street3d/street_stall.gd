@@ -5,8 +5,11 @@ extends RefCounted
 ## stock / occupancy pips, counter goods, puppet-screen glow and 0-2 chochin enhancement
 ## lanterns, lit by its own warm interior + lantern rig (edo_toon `lights`). Each placed
 ## stall owns its materials so neighbouring stalls can show different states.
+##
+## State comes either from a look-dev spec ({kind, tier, lanterns, stock: full / half /
+## empty}) or, in the live game, from set_state() (Street3DView maps a StallInstance).
 
-const LookdevMaterials = preload("res://src/art_test/lookdev_materials.gd")
+const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_fresh.glb"),
 	preload("res://assets/models/lantern_exotic.glb"),
@@ -18,6 +21,14 @@ var lane: int
 var slot: int
 var spec: Dictionary
 var tier: int = 1
+## 0..1 share of stock left (products) / of the stage in use (services).
+var fill: float = 1.0
+## Lit pips: stock (product, 0..5) or occupancy (service, 0..3).
+var pips: int = 5
+## Enhancement lanterns hanging from the eave hooks (0..2).
+var lantern_total: int = 0
+## A service stall shows its guest-lit stage (Street3DView puts the real guests inside).
+var occupied: bool = false
 var root: Node3D
 var material: ShaderMaterial
 var screen: ShaderMaterial
@@ -67,6 +78,11 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	else:
 		light_aux = origin + (root.find_child("Anchor_LightAccent") as Node3D).position
 		guest_anchor = origin + (root.find_child("Anchor_Guest") as Node3D).position
+	var si := maxi(STOCK.find(spec.get("stock", "full")), 0)
+	fill = [1.0, 0.5, 0.0][si]
+	pips = ([5, 3, 0] if tofu else [3, 2, 0])[si]
+	occupied = si < 2
+	lantern_total = spec.get("lanterns", 0)
 	set_tier(spec.get("tier", 1))
 
 
@@ -75,6 +91,15 @@ func set_tier(value: int) -> void:
 	_roofs[0].visible = tier >= 2
 	_roofs[1].visible = tier >= 3
 	levels = _target_levels()
+
+
+## Live state: tier 1..3, fill 0..1, lit pips, lantern count, service stage in use.
+func set_state(p_tier: int, p_fill: float, p_pips: int, p_lanterns: int, p_occupied: bool) -> void:
+	fill = clampf(p_fill, 0.0, 1.0)
+	pips = maxi(p_pips, 0)
+	lantern_total = clampi(p_lanterns, 0, 2)
+	occupied = p_occupied
+	set_tier(p_tier)
 
 
 func has_guest() -> bool:
@@ -86,16 +111,15 @@ func has_stock() -> bool:
 
 
 func lantern_count() -> int:
-	return spec.get("lanterns", 0)
+	return lantern_total
 
 
 ## Pushes glow / pips / lights; returns the lit lanterns as [[world pos, Color], ...].
 func update(t: float, midnight: float, flick: float) -> Array:
-	var stock: String = spec.get("stock", "full")
 	for node in _stock_full:
-		node.visible = stock == "full"
+		node.visible = fill > 0.75
 	for node in _stock_half:
-		node.visible = stock == "half"
+		node.visible = fill > 0.0 and fill <= 0.75
 	var k: float = light("stall_light", midnight)
 	var pos := PackedVector4Array()
 	var cols := PackedVector3Array()
@@ -148,18 +172,26 @@ func spill(midnight: float, flick: float) -> Array:
 
 
 func _target_levels() -> Dictionary:
-	var si := maxi(STOCK.find(spec.get("stock", "full")), 0)
+	# full (1) -> half (0.5) -> empty (0), interpolated so live stock reads in between
 	var boost: float = LookdevMaterials.TIER_BOOST[tier]
+	var f := fill
 	return {
-		"tofu_interior": [1.0, 0.88, 0.34][si] + boost,
-		"tofu_hot": [1.0, 0.72, 0.12][si],
-		"steam": [1.0, 0.6, 0.0][si],
-		"tofu_pips": [5, 3, 0][si],
-		"screen": [1.0, 0.9, 0.5][si] + boost * 0.6,
-		"show": [1.0, 1.0, 0.0][si],
-		"theatre_pips": [3, 2, 0][si],
-		"guest": [1, 1, 0][si],
+		"tofu_interior": _ramp(f, 1.0, 0.88, 0.34) + boost,
+		"tofu_hot": _ramp(f, 1.0, 0.72, 0.12),
+		"steam": _ramp(f, 1.0, 0.6, 0.0),
+		"tofu_pips": pips if kind == "tofu" else 0,
+		"screen": _ramp(f, 1.0, 0.9, 0.5) + boost * 0.6,
+		"show": 1.0 if occupied else 0.0,
+		"theatre_pips": pips if kind == "theatre" else 0,
+		"guest": 1 if occupied else 0,
 	}
+
+
+## Piecewise-linear level: empty at f = 0, half at 0.5, full at 1.
+static func _ramp(f: float, full: float, half: float, empty: float) -> float:
+	if f >= 0.5:
+		return lerpf(half, full, (f - 0.5) * 2.0)
+	return lerpf(empty, half, f * 2.0)
 
 
 static func light(key: String, midnight: float) -> Variant:

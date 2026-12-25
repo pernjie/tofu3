@@ -20,12 +20,13 @@ extends Node
 ##       --rendering-method gl_compatibility --resolution 1280x720 \
 ##       res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png
 
-const StreetLayout = preload("res://src/art_test/street_layout.gd")
-const StreetKit = preload("res://src/art_test/street_kit.gd")
+const StreetLayout = preload("res://src/street3d/street_layout.gd")
+const StreetMarket = preload("res://src/art_test/street_market.gd")
+const StreetKit = preload("res://src/street3d/street_kit.gd")
 const HanafudaCards = preload("res://src/art_test/hanafuda_cards.gd")
-const HanafudaHand = preload("res://src/art_test/hanafuda_hand.gd")
-const DeckStack = preload("res://src/art_test/hanafuda_deck_stack.gd")
-const Gong = preload("res://src/art_test/hanafuda_gong.gd")
+const HanafudaHand = preload("res://src/ui/hanafuda/hanafuda_hand.gd")
+const DeckStack = preload("res://src/ui/hanafuda/hanafuda_deck_stack.gd")
+const Gong = preload("res://src/ui/hanafuda/hanafuda_gong.gd")
 const DragOverlay = preload("res://src/art_test/hanafuda_drag_overlay.gd")
 const Anatomy = preload("res://src/art_test/hanafuda_anatomy.gd")
 const ModeToggle = preload("res://src/art_test/hanafuda_mode_toggle.gd")
@@ -79,8 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	# a forced --hover lasts until the user moves the mouse (never during a capture)
-	if event is InputEventMouseMotion and _shot_path.is_empty() and _hand and _hand.forced_hover >= 0:
-		_hand.forced_hover = -1
+	if event is InputEventMouseMotion and _shot_path.is_empty() and _hand and _hand.forced_hover != null:
+		_hand.forced_hover = null
 
 
 func set_mode(value: String) -> void:
@@ -124,6 +125,12 @@ func _build_layers() -> void:
 	_hand = HanafudaHand.new()
 	_hand.name = "Hand"
 	root.add_child(_hand)
+	var entries: Array = []
+	for i in HanafudaCards.HAND.size():
+		var spec: Dictionary = HanafudaCards.HAND[i].duplicate()
+		spec["tooltip"] = HanafudaCards.tooltip_rows(spec)
+		entries.append({"id": i, "spec": spec})
+	_hand.set_cards(entries)
 	_hand.drag_started.connect(_on_drag_started)
 	_hand.drag_moved.connect(_on_drag_moved)
 	_hand.drag_released.connect(_on_drag_released)
@@ -204,7 +211,7 @@ func _start_drag(index: int) -> void:
 	var found := false
 	for lane in int(_street.get("lanes")):
 		for slot in layout.slots_per_lane:
-			var spec: Dictionary = layout.market(lane, slot)
+			var spec: Dictionary = StreetMarket.cell(lane, slot)
 			var merge: bool = spec["kind"] == card.get("street", "-") and int(spec.get("tier", 1)) < 3
 			if not found and (merge or (spec["kind"] == "empty" and not card.has("street"))):
 				target = layout.slot_origin(lane, slot) + Vector3(0.0, 0.0, layout.pad_cz)

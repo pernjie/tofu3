@@ -16,7 +16,7 @@ extends RefCounted
 ## of each lane; set_active_lanes() shows only the stairs between active lanes and the exit
 ## of the highest active lane.
 
-const StreetLayout = preload("res://src/art_test/street_layout.gd")
+const StreetLayout = preload("res://src/street3d/street_layout.gd")
 const TERRAIN_SHADER: Shader = preload("res://assets/shaders/street_terrain.gdshader")
 const RIVER_SHADER: Shader = preload("res://assets/shaders/river_edge.gdshader")
 const HAZE_SHADER: Shader = preload("res://assets/shaders/street_haze.gdshader")
@@ -58,6 +58,8 @@ var river_node: MeshInstance3D
 var skyline: Node3D
 ## Vector2i(lane, slot) -> pad root.
 var pads: Dictionary = {}
+## Vector2i(lane, slot) -> the wall culvert behind that slot's pad (lanes below the top).
+var culverts: Dictionary = {}
 var entry: Node3D
 ## Stair flight from lane i up to lane i + 1.
 var stairs: Array[Node3D] = []
@@ -104,12 +106,14 @@ func build(parent: Node3D, layout: StreetLayout) -> void:
 					terrain)
 			_child(wall, "Niche").visible = not top and posmod(i + lane, 2) == 0
 			_child(wall, "Brackets").visible = not top
-			# culvert sits on the slot centre at the wall foot: behind empty pads and out on
-			# the street extension, never right behind a route piece
+			# culvert sits on the slot centre at the wall foot: behind empty pads (see
+			# set_slot_occupied) and out on the street extension, never right behind a route piece
 			var on_board := i >= 0 and i < n
-			var empty_slot: bool = on_board and layout.market(lane, i)["kind"] == "empty"
 			var beyond := not on_board and i != -1 and i != n and posmod(i * 7 + lane * 3, 3) == 0
-			_child(wall, "Culvert").visible = not top and (empty_slot or beyond)
+			var culvert := _child(wall, "Culvert")
+			culvert.visible = not top and (on_board or beyond)
+			if on_board and not top:
+				culverts[Vector2i(lane, i)] = culvert
 			var moss_pick := posmod(i * 5 + lane * 11 + 2, MOSS_VARIANTS * 2 + 1)
 			for v in MOSS_VARIANTS:
 				_child(wall, "Moss_%d" % v).visible = moss_pick == v
@@ -142,6 +146,14 @@ func set_active_lanes(value: int) -> void:
 		stairs[i].visible = i < active_lanes - 1
 	for i in exits.size():
 		exits[i].visible = i == active_lanes - 1
+
+
+## A stall / relic on a slot hides its inlaid pad and the culvert peeking out behind it.
+func set_slot_occupied(key: Vector2i, occupied: bool) -> void:
+	if pads.has(key):
+		(pads[key] as Node3D).visible = not occupied
+	if culverts.has(key):
+		(culverts[key] as Node3D).visible = not occupied
 
 
 ## Route lights for the terrain spill: [[world pos, colour, strength], ...] (at most 6).

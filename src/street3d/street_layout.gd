@@ -1,5 +1,6 @@
 extends RefCounted
-## Terraced-street geometry for the 3-lane look-dev (docs/art-direction.md, "Board layout").
+## Terraced-street geometry shared by the live Street3DView and the look-dev sandboxes
+## (docs/art-direction.md, "Board layout").
 ##
 ## Lane metrics come from the street kit's glTF extras (tools/blender/edo_street_kit.py is
 ## the single source); the constants below are only the fallback. World space: Lane 1
@@ -34,41 +35,6 @@ const STALL_BACK: float = -1.75
 const STALL_FRONT: float = 1.62
 ## Spirit glide height above the deck (top of a floating guest).
 const SPIRIT_TOP: float = 1.6
-## Market mix per lane (first slots_per_lane entries are used, wrapping past 8).
-## kind: tofu / theatre / empty; tier 1..3; lanterns 0..2; stock full / half / empty.
-const MARKET: Array = [
-	[
-		{"kind": "tofu", "tier": 1, "lanterns": 1, "stock": "full"},
-		{"kind": "empty"},
-		{"kind": "theatre", "tier": 2, "lanterns": 2, "stock": "full"},
-		{"kind": "tofu", "tier": 2, "lanterns": 0, "stock": "half"},
-		{"kind": "empty"},
-		{"kind": "theatre", "tier": 1, "lanterns": 1, "stock": "empty"},
-		{"kind": "tofu", "tier": 3, "lanterns": 2, "stock": "full"},
-		{"kind": "empty"},
-	],
-	[
-		{"kind": "theatre", "tier": 3, "lanterns": 1, "stock": "half"},
-		{"kind": "tofu", "tier": 1, "lanterns": 0, "stock": "empty"},
-		{"kind": "empty"},
-		{"kind": "tofu", "tier": 2, "lanterns": 2, "stock": "full"},
-		{"kind": "theatre", "tier": 1, "lanterns": 0, "stock": "full"},
-		{"kind": "empty"},
-		{"kind": "tofu", "tier": 1, "lanterns": 1, "stock": "half"},
-		{"kind": "theatre", "tier": 2, "lanterns": 1, "stock": "full"},
-	],
-	[
-		{"kind": "empty"},
-		{"kind": "tofu", "tier": 2, "lanterns": 1, "stock": "full"},
-		{"kind": "theatre", "tier": 2, "lanterns": 2, "stock": "half"},
-		{"kind": "tofu", "tier": 3, "lanterns": 0, "stock": "half"},
-		{"kind": "empty"},
-		{"kind": "theatre", "tier": 3, "lanterns": 2, "stock": "full"},
-		{"kind": "tofu", "tier": 1, "lanterns": 1, "stock": "full"},
-		{"kind": "empty"},
-	],
-]
-
 var slots_per_lane: int = 6
 var slot_w: float
 var back: float
@@ -128,11 +94,6 @@ func slot_origin(lane: int, slot: int) -> Vector3:
 
 func board_half_w() -> float:
 	return slots_per_lane * slot_w * 0.5
-
-
-func market(lane: int, slot: int) -> Dictionary:
-	var row: Array = MARKET[lane % MARKET.size()]
-	return row[slot % row.size()]
 
 
 ## World z of the wall face behind `lane` (the mist line when lanes above it are locked).

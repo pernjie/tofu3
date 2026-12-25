@@ -14,7 +14,8 @@ AuraSystem (spatial proximity engine)
 StatusEffectSystem (applies/removes statuses on targets)
         |
         v
-BoardVisual (draws aura range tiles on the board)
+BoardView (Street3DView: selected aura range as cyan pad / walkway glows;
+           BoardVisual: passive + selected aura tiles)
 ```
 
 Auras are proximity-based status effect applicators. An entity with an aura skill continuously applies a status effect to all valid targets within range: steps within the source's own lane (`Board.is_in_range`; a slot is 1 step from its left/right neighbours and from the walkway tile in front of it). Auras never reach another lane. When targets move in or out of range, statuses are automatically applied or revoked.
@@ -26,7 +27,8 @@ AuraSystem is a non-autoload node, created as a child of the game scene alongsid
 | File | Purpose |
 |------|---------|
 | `src/systems/aura_system.gd` | Core engine: registration, recalculation, tile caching |
-| `src/ui/board_visual.gd` | Renders aura range tiles (passive + selected overlays) |
+| `src/ui/street_3d_view.gd` | Live 3D view: highlights the selected source's aura range (click a stall) |
+| `src/ui/board_visual.gd` | 2D view: renders aura range tiles (passive + selected overlays) |
 | `src/game/game_session.gd` | Creates AuraSystem per level and wires it to BoardSystem and the BoardView (`setup(board, aura_system)`) |
 | `src/game/game.gd` | Handles click-to-inspect (aura range toggle) |
 | `data/skills/*.json` | Aura skill definitions (`trigger_type: "aura"`) |

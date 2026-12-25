@@ -25,6 +25,10 @@ static func draw_stat(ci: CanvasItem, icon: String, c: Vector2, u: float, hole: 
 	match icon:
 		"food": bowl(ci, c, u)
 		"joy": star(ci, c, u)
+		"any":
+			# any need: a small bowl and star side by side
+			bowl(ci, c + Vector2(-2.4, 1.2) * u, u * 0.62)
+			star(ci, c + Vector2(3.0, -1.6) * u, u * 0.6)
 		"coin": coin(ci, c, u, hole)
 		"stock": crate(ci, c, u)
 		"capacity": guests(ci, c, u)

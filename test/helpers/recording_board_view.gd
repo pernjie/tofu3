@@ -142,9 +142,9 @@ func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefiniti
 	_record("queue_status_blocked", [target, status_def])
 
 
-func set_placement_mode(enabled: bool, card_def: CardDefinition = null) -> void:
+func set_placement_mode(enabled: bool, card_def: CardDefinition = null, targets: Array = []) -> void:
 	placement_card = card_def if enabled else null
-	_record("set_placement_mode", [enabled, card_def])
+	_record("set_placement_mode", [enabled, card_def, targets])
 
 
 func is_placement_active() -> bool:

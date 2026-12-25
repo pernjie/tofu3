@@ -150,9 +150,11 @@ signal slot_clicked(pos: Vector2i)
 # Placement & aura highlighting (input layer)
 # =============================================================================
 
-## Enter placement/targeting for `card_def` (highlights its valid targets and
-## limits slot_clicked to them), or leave it with enabled = false.
-@abstract func set_placement_mode(enabled: bool, card_def: CardDefinition = null) -> void
+## Enter placement/targeting for `card_def`, or leave it with enabled = false.
+## `targets` are the card's valid board targets (GameSession.get_targets: the
+## single source of placement rules); the view highlights them and limits
+## slot_clicked to them.
+@abstract func set_placement_mode(enabled: bool, card_def: CardDefinition = null, targets: Array = []) -> void
 
 
 @abstract func is_placement_active() -> bool
@@ -179,3 +181,15 @@ signal slot_clicked(pos: Vector2i)
 ## Point to click to target a tile or placement slot, in viewport coordinates.
 func get_tile_viewport_position(pos: Vector2i) -> Vector2:
 	return get_tile_viewport_rect(pos).get_center()
+
+
+## Board cell (placement slot or path tile) under a viewport point, or null.
+## Used for drag-to-place: the dragged card asks what it is over.
+func pick_target(_viewport_pos: Vector2) -> Variant:
+	return null
+
+
+## Highlight `target` as the hovered drop target while a card is dragged
+## (null clears it). Views without drag feedback ignore it.
+func set_hover_target(_target: Variant) -> void:
+	pass

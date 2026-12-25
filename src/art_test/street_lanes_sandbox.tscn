@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/art_test/street_lanes_sandbox.gd" id="1_sandbox"]
 [ext_resource type="Shader" path="res://assets/shaders/night_sky.gdshader" id="2_sky"]
-[ext_resource type="Script" path="res://src/art_test/lookdev_fx.gd" id="3_fx"]
+[ext_resource type="Script" path="res://src/street3d/street_fx.gd" id="3_fx"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("2_sky")

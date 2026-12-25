@@ -1,11 +1,16 @@
-extends Node2D
+extends Node
 
 ## Main game scene: HUD, input and visuals for one level.
 ##
 ## Level rules live in GameSession (setup, card play, choices, turn driving);
-## this script turns clicks into session.play_card() calls, shows choices
-## through UiChoiceProvider, and reports the level result to
+## this script turns clicks and drags into session.play_card() calls, shows
+## choices through UiChoiceProvider, and reports the level result to
 ## LevelFlowManager.
+##
+## The board is the 3D terraced street (Street3DView, any BoardView works);
+## the hand is the Tall Hanafuda CardHandDisplay. Cards play two ways:
+## drag a card onto a highlighted slot / tile (untargeted spells: release
+## anywhere above the hand), or click a card, then click its target.
 
 const TierPreviewOverlayScene = preload("res://src/ui/overlays/tier_preview_overlay.tscn")
 const CardPreviewOverlayScene = preload("res://src/ui/overlays/card_preview_overlay.tscn")
@@ -18,13 +23,15 @@ const CardDisplayScene = preload("res://src/ui/components/card_display.tscn")
 @onready var queue_label: Label = $HUD/TopBar/QueueLabel
 @onready var phase_label: Label = $HUD/PhaseLabel
 @onready var debug_panel: DebugInfoPanel = $HUD/DebugInfoPanel
-@onready var hand_display: HandDisplay = $HandLayer/HandDisplay
-@onready var end_turn_button: Button = $HandLayer/EndTurnButton
+@onready var hand_display: CardHandDisplay = $HandLayer/HandDisplay
+@onready var end_turn_button: Control = hand_display.get_end_turn_control()
 @onready var debug_console: DebugConsole = $HandLayer/DebugConsole
 
 var session: GameSession
 var selected_card: CardInstance = null
 var _queue_overlay: Panel = null
+## The card being dragged out of the hand (null when no drag is live).
+var _drag_card: CardInstance = null
 
 
 func _ready() -> void:
@@ -64,8 +71,11 @@ func _connect_signals() -> void:
 
 	# UI connections
 	board_view.slot_clicked.connect(_on_slot_clicked)
-	end_turn_button.pressed.connect(_on_end_turn_pressed)
+	hand_display.end_turn_pressed.connect(_on_end_turn_pressed)
 	hand_display.card_clicked.connect(_on_card_clicked)
+	hand_display.card_drag_started.connect(_on_card_drag_started)
+	hand_display.card_drag_moved.connect(_on_card_drag_moved)
+	hand_display.card_drag_released.connect(_on_card_drag_released)
 
 
 func _start_game() -> void:
@@ -102,7 +112,16 @@ func _update_hud() -> void:
 
 
 func _refresh_hand_dimming() -> void:
-	hand_display.refresh_all_dimming(session.deck_system.get_playable_types())
+	## Playable cards keep their lantern rim; the rest dim (play spent, not the
+	## player's action, no valid target). Also the gong's plays-left slip and the
+	## Deck count.
+	if session == null or session.deck_system == null:
+		return
+	var deck := session.deck_system
+	hand_display.refresh_playable(func(card: CardInstance) -> bool:
+		return session.can_play_card(card) and session.has_any_target(card))
+	hand_display.set_plays_left(deck.max_plays_per_turn - deck.cards_played_this_turn)
+	hand_display.set_deck_count(deck.get_draw_pile_size())
 
 
 func _input(event: InputEvent) -> void:
@@ -162,33 +181,72 @@ func _on_card_clicked(card: CardInstance) -> void:
 	if card.definition is SpellDefinition and selected_card != card and not session.has_any_target(card):
 		return
 
-	# Deselect previous
-	if selected_card:
-		var prev_ui := hand_display.get_card_ui(selected_card)
-		if prev_ui:
-			prev_ui.set_selected(false)
-
 	# Toggle selection
 	if selected_card == card:
-		selected_card = null
-		board_view.set_placement_mode(false)
+		_clear_card_selection()
 		return
 
-	selected_card = card
-	var card_ui := hand_display.get_card_ui(card)
-	if card_ui:
-		card_ui.set_selected(true)
-	# Clear aura selection when entering card placement
-	board_view.clear_aura_selection()
+	_select_card(card)
 
 	# Spells with target_type "none" cast immediately on selection
-	var spell_def = card.definition as SpellDefinition
-	if spell_def and spell_def.target_type == "none":
+	if _is_untargeted(card):
 		await _play_selected(null)
 		return
 
 	# Stalls, relics, and targeted spells use slot placement mode
-	board_view.set_placement_mode(true, card.definition)
+	_enter_placement(card)
+
+
+func _select_card(card: CardInstance) -> void:
+	selected_card = card
+	hand_display.set_selected(card)
+	# Clear aura selection when entering card placement
+	board_view.clear_aura_selection()
+
+
+func _enter_placement(card: CardInstance) -> void:
+	## Highlight the card's valid targets (GameSession owns the rules).
+	board_view.set_placement_mode(true, card.definition, session.get_targets(card))
+
+
+static func _is_untargeted(card: CardInstance) -> bool:
+	var spell_def := card.definition as SpellDefinition
+	return spell_def != null and spell_def.target_type == "none"
+
+
+# === Drag to place ===
+
+func _on_card_drag_started(card: CardInstance) -> void:
+	_drag_card = null
+	if _is_input_blocked() or not session.can_play_card(card):
+		return
+	if card.definition is SpellDefinition and not session.has_any_target(card):
+		return
+	_drag_card = card
+	_select_card(card)
+	if not _is_untargeted(card):
+		_enter_placement(card)
+
+
+func _on_card_drag_moved(card: CardInstance, at: Vector2) -> void:
+	if card != _drag_card or _is_untargeted(card):
+		return
+	board_view.set_hover_target(null if hand_display.is_in_hand_zone(at) else board_view.pick_target(at))
+
+
+func _on_card_drag_released(card: CardInstance, at: Vector2) -> void:
+	if card != _drag_card:
+		return
+	_drag_card = null
+	board_view.set_hover_target(null)
+	if _is_input_blocked() or hand_display.is_in_hand_zone(at):
+		_clear_card_selection()  # dropped back on the hand: cancel
+		return
+	var target: Variant = null if _is_untargeted(card) else board_view.pick_target(at)
+	if not session.is_valid_target(card, target):
+		_clear_card_selection()
+		return
+	await _play_selected(target)
 
 
 func _on_slot_clicked(pos: Vector2i) -> void:
@@ -226,11 +284,9 @@ func _toggle_aura_selection(pos: Vector2i) -> void:
 
 func _clear_card_selection() -> void:
 	## Clear the currently selected card and exit placement mode.
-	if selected_card:
-		var card_ui := hand_display.get_card_ui(selected_card)
-		if card_ui:
-			card_ui.set_selected(false)
 	selected_card = null
+	hand_display.set_selected(null)
+	board_view.set_hover_target(null)
 	board_view.set_placement_mode(false)
 
 
@@ -265,6 +321,7 @@ func _on_turn_started(_turn: int) -> void:
 
 func _on_phase_changed(phase: String) -> void:
 	phase_label.text = phase.replace("_", " ").capitalize()
+	_refresh_hand_dimming()
 
 
 func _on_card_drawn(card: CardInstance) -> void:

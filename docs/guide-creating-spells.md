@@ -98,7 +98,7 @@ Filters narrow valid targets in two ways:
 1. **Card selectability** — If no entity on the board passes the filter, the spell card cannot be selected at all. The player won't enter targeting mode for a spell with no valid targets.
 2. **Tile highlighting** — During targeting, only tiles with entities passing the filter are highlighted as valid clicks.
 
-Filter validation methods live on `SpellDefinition` (`is_valid_stall_target()`, `is_valid_guest_target()`, `is_valid_tile_target()`) so both `GameSession` (play validation) and `board_visual.gd` (highlighting) share the same logic.
+Filter validation methods live on `SpellDefinition` (`is_valid_stall_target()`, `is_valid_guest_target()`, `is_valid_tile_target()`) and `GameSession` (play validation and `get_targets()`) is the single source of truth: board views only highlight the targets it returns.
 
 **For `"stall"` targets:**
 

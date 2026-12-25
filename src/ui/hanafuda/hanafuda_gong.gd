@@ -7,7 +7,7 @@ extends Control
 
 signal pressed
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const WOOD: Color = Color("3b2419")
 const WOOD_LIGHT: Color = Color("6a4128")
 const ROPE: Color = Color("cfa66a")

@@ -25,7 +25,8 @@ var board: Board
 var stall_slots: Array[Vector2i] = []
 var placement_mode: bool = false
 var occupied_slots: Dictionary = {}  # Vector2i -> bool
-var selected_card_def: CardDefinition = null  # For placement validation
+var selected_card_def: CardDefinition = null
+var _placement_targets: Dictionary = {}  # Vector2i -> true (GameSession.get_targets)
 var aura_system: AuraSystem = null
 var _selected_aura_source: BaseInstance = null
 var _selected_aura_tiles: Dictionary = {}  # Vector2i -> true
@@ -428,9 +429,13 @@ func get_tile_viewport_rect(pos: Vector2i) -> Rect2:
 # Placement & aura highlighting
 # =============================================================================
 
-func set_placement_mode(enabled: bool, card_def: CardDefinition = null) -> void:
+func set_placement_mode(enabled: bool, card_def: CardDefinition = null, targets: Array = []) -> void:
 	placement_mode = enabled
 	selected_card_def = card_def
+	_placement_targets.clear()
+	for target: Variant in targets:
+		if target is Vector2i:
+			_placement_targets[target] = true
 	canvas.queue_redraw()
 
 
@@ -460,78 +465,20 @@ func get_selected_aura_source() -> BaseInstance:
 
 
 func _is_valid_placement(slot_pos: Vector2i) -> bool:
-	## Check if a stall slot is valid for the currently selected card.
-	## Spells: depends on target_type (stall slots handle "stall" and "tile" targets).
-	## Relics: valid only on empty slots (no stall, no relic).
-	## Stalls: valid on empty slots OR same-type stall that can upgrade.
-	if not placement_mode or not selected_card_def:
-		return false
-
-	var is_occupied = occupied_slots.get(slot_pos, false)
-
-	if selected_card_def is SpellDefinition:
-		var spell_def := selected_card_def as SpellDefinition
-		match spell_def.target_type:
-			"stall":
-				if not is_occupied:
-					return false
-				var stall = BoardSystem.get_stall_at(slot_pos)
-				return stall != null and spell_def.is_valid_stall_target(stall)
-			"tile":
-				return _check_spell_tile_filter(spell_def, slot_pos)
-			"guest":
-				return _has_valid_guest_at(spell_def, slot_pos)
-			_:
-				return false
-
-	if selected_card_def is RelicDefinition:
-		# Relics can only go on empty slots
-		return not is_occupied
-
-	# Stall placement
-	if not is_occupied:
-		return true  # Empty slot is always valid
-
-	# Check if occupied by same type stall and upgradeable
-	var stall_entity = stall_entities.get(slot_pos)
-	if stall_entity and stall_entity.instance:
-		var stall_def = selected_card_def as StallDefinition
-		if stall_def and stall_entity.instance.definition.id == stall_def.id and stall_entity.instance.can_upgrade():
-			return true
-
-	return false
-
-
-func _is_spell_targeting_tiles() -> bool:
-	## Returns true when the current spell needs path tile interaction (tile or guest targeting).
-	if not placement_mode or not selected_card_def is SpellDefinition:
-		return false
-	var spell_def := selected_card_def as SpellDefinition
-	return spell_def.target_type in ["tile", "guest"]
+	## A placement slot the selected card may target (rules live in GameSession).
+	return placement_mode and _placement_targets.has(slot_pos)
 
 
 func _is_valid_spell_path_tile(pos: Vector2i) -> bool:
-	## Check if a path tile is a valid target for the current spell.
-	if not _is_spell_targeting_tiles():
-		return false
-	var spell_def := selected_card_def as SpellDefinition
-	if spell_def.target_type == "guest":
-		return _has_valid_guest_at(spell_def, pos)
-	# target_type == "tile"
-	return _check_spell_tile_filter(spell_def, pos)
+	## A path tile the selected spell may target.
+	return placement_mode and _placement_targets.has(pos)
 
 
-func _has_valid_guest_at(spell_def: SpellDefinition, pos: Vector2i) -> bool:
-	## Check if any guest at a position passes the spell's target_filter.
-	for guest in BoardSystem.get_guests_at(pos):
-		if spell_def.is_valid_guest_target(guest):
-			return true
-	return false
-
-
-func _check_spell_tile_filter(spell_def: SpellDefinition, pos: Vector2i) -> bool:
-	## Apply the spell's target_filter to a tile position.
-	return spell_def.is_valid_tile_target(pos)
+func pick_target(viewport_pos: Vector2) -> Variant:
+	var pos := canvas_to_board(canvas.to_local(viewport_pos))
+	if pos in stall_slots or (board and board.tiles.has(pos)):
+		return pos
+	return null
 
 
 # =============================================================================
@@ -567,11 +514,10 @@ func _draw_board() -> void:
 	_draw_terraces()
 
 	# Draw path tiles (entry and exit tinted)
-	var spell_targets_tiles = _is_spell_targeting_tiles()
 	var route := board.get_all_path_positions()
 	for pos in route:
 		var rect = Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
-		if spell_targets_tiles and _is_valid_spell_path_tile(pos):
+		if _is_valid_spell_path_tile(pos):
 			canvas.draw_rect(rect, Color.DARK_GREEN)
 			canvas.draw_rect(rect, Color.GREEN, false, 2.0)
 		else:

@@ -9,9 +9,10 @@ extends Control
 ## Uses only the street's public data: its Camera3D and a StreetLayout built from the same
 ## street-kit metrics, so the locked street scene stays untouched.
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const HanafudaCards = preload("res://src/art_test/hanafuda_cards.gd")
-const StreetLayout = preload("res://src/art_test/street_layout.gd")
+const StreetLayout = preload("res://src/street3d/street_layout.gd")
+const StreetMarket = preload("res://src/art_test/street_market.gd")
 const VALID: Color = Color(0.99, 0.86, 0.6)
 const VALID_HOT: Color = Color(1.0, 0.93, 0.72)
 const MERGE: Color = Color(1.0, 0.74, 0.3)
@@ -113,13 +114,13 @@ func _draw() -> void:
 func _is_valid_pad(key: Vector2i) -> bool:
 	if key.x < 0 or key.x >= lanes or key.y < 0 or key.y >= layout.slots_per_lane:
 		return false
-	return layout.market(key.x, key.y)["kind"] == "empty"
+	return StreetMarket.cell(key.x, key.y)["kind"] == "empty"
 
 
 func _is_merge_target(key: Vector2i) -> bool:
 	if _card.is_empty() or not HanafudaCards.is_stall(_card) or key.x < 0 or key.x >= lanes:
 		return false
-	var spec: Dictionary = layout.market(key.x, key.y)
+	var spec: Dictionary = StreetMarket.cell(key.x, key.y)
 	return spec["kind"] == _card.get("street", "-") and int(spec.get("tier", 1)) < 3
 
 
@@ -168,7 +169,7 @@ func _draw_merge(key: Vector2i, pulse: float, hot: bool) -> void:
 		draw_circle(Vector2.ZERO, r, Color(MERGE, strength * (0.9 - i * 0.3)), false, 2.4 - i * 0.6, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var label := camera.unproject_position(o + Vector3(0.0, STALL_LABEL_Y, 0.0))
-	var tier: int = int(layout.market(key.x, key.y).get("tier", 1))
+	var tier: int = int(StreetMarket.cell(key.x, key.y).get("tier", 1))
 	_draw_chip("Merge → Tier %d" % (tier + 1), label, strength if hot else 0.75 + 0.25 * pulse)
 
 

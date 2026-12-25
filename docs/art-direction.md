@@ -408,18 +408,20 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `--drag=N`: pre-drag card N onto its Merge target
   - `--shot=PATH.png`: freeze the street clock, settle, capture 1280×720 and quit
 - To render screenshots: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png`
-- Scripts:
+- Scripts shared with the live game (`src/ui/hanafuda/`):
   - `hanafuda_card.gd`: card grid and ink layer
   - `hanafuda_style.gd`: palette, fonts and cartouche helpers
   - `hanafuda_icons.gd`: vector icons and charms
-  - `hanafuda_hand.gd`: fan, hover, parting and drag
+  - `hanafuda_hand.gd`: fan, hover, parting and drag (cards keyed by id)
   - `hanafuda_tooltip_stack.gd`
-  - `hanafuda_drag_overlay.gd`
   - `hanafuda_deck_stack.gd`
   - `hanafuda_gong.gd`
+- Sandbox-only scripts (`src/art_test/`):
+  - `hanafuda_drag_overlay.gd`
   - `hanafuda_anatomy.gd`
   - `hanafuda_mode_toggle.gd`
   - `hanafuda_cards.gd`: look-dev card specs, not game data
+  - `street_market.gd`: the sandbox street's look-dev stall layout
 
 ### Layout requirements
 
@@ -444,6 +446,43 @@ Locked on **2026-12-25**. The `.html` studies are standalone WebGL prototypes ke
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
 | 3-Lane Terraced Street | `src/art_test/street_lanes_sandbox.tscn` | [Terraced layout](#board-layout-terraced-market-rows), [camera reframe](#camera), [foreground / background separation](#foreground--background-separation) |
 | Tall Hanafuda Cards & Hand UI | `src/art_test/card_hand_sandbox.tscn` | [Card proportions, 3-zone grid, frames, stall stat row, keywords, hover and inspect, hand framing, craft polish](#tall-hanafuda-cards--hand-ui-locked) |
+
+## In-game build
+
+The locked baselines run in the live game scene (`scenes/game.tscn`). The street kit and the
+Hanafuda UI are shared modules, so the sandboxes and the game draw from the same code.
+
+- **Street (`Street3DView`, `src/ui/street_3d_view.gd` + `.tscn`).** The live `BoardView`. It renders in the root viewport (no SubViewport), so it stays crisp under `canvas_items` + `expand` and picks with plain camera rays. It builds the street from `src/street3d/`:
+  - `street_layout.gd`: the terraced geometry
+  - `street_kit.gd`: the modular terraces, river, dock archway, stairs and moon gate
+  - `street_stall.gd`: diegetic tiers, stock / occupancy and enhancement lanterns
+  - `spirit_rig.gd`, `street_guest.gd`: the Basic Spirit Guest
+  - `street_fx.gd`, `edo_materials.gd`, `street_camera.gd`
+- **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between a 64 px top HUD band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
+- **Guests.** Spirits rise from the river at the dock archway and walk the walkway. They peek at Product counters, step under Service archways, and leave through the moon gate (or rise / sink in place). Feedback is short rising ink text: needs met, blocked, status changes. Hovering a spirit, stall or relic shows a keyword-style info box.
+- **Midnight.** Lighting eases Dusk → Midnight on `EventBus.midnight_reached` and resets to Dusk every level.
+- **Placement highlights.** Highlights are 3D quads on the slot pads (`assets/shaders/slot_highlight.gdshader`):
+  - warm glow: valid empty slot
+  - amber rings plus a `Merge → Tier N` cartouche: merge target
+  - red: invalid hover
+  - cyan: selected aura range
+
+  Valid targets come from `GameSession.get_targets`.
+- **Fallbacks (`src/street3d/street_models.gd`).** One lookup covers content without its own model:
+  - stalls map by `operation_model` (`product` → Product Stall, `service` / `bulk_service` → Service Stall)
+  - bosses and beasts are tinted, larger Basic Spirits
+  - relics share a procedural stone tōrō
+- **Hand (`CardHandDisplay`, `src/ui/card_hand_display.gd`).** The Tall Hanafuda hand, Deck and gong, fed by live `CardInstance`s through `HanafudaCardAdapter`. The adapter maps real definition data: the stat row (`*` for dynamic 0 value, `—` for no auto-restock), bold `Bulk.` / `Instant.`, enhancement charms, and the hover stack rows.
+  - Cards play by drag-to-place or by click-card-then-click-target.
+  - Right-click opens the tier / card preview.
+  - Unplayable cards dim and lose their lantern rim.
+  - The gong slip shows the plays left; the Deck shows the live draw pile.
+- **Not yet designed (placeholders).** These keep their current look:
+  - Title, Shop, Victory and Game Over screens
+  - Top HUD bar (the 4 labels on a dark backing strip)
+  - card 2D art windows
+  - custom relic, beast and per-stall meshes
+  - enhancement emblems other than Fresh / Exotic (they fall back to Fresh)
 
 ## Open questions
 

@@ -53,7 +53,7 @@ Testable without UI      Shows logical data        Purely cosmetic transitions
          │                  ▼                     ▼
          │        ┌──────────────────────────────────────────┐
          │        │        BoardView (contract, src/ui/)      │
-         │        │  BoardVisual = 2D impl; 3D street later   │
+         │        │  Street3DView = live 3D; BoardVisual = 2D │
          │        │                                           │
          │        │ - add_guest / add_stall / remove_guest    │
          │        │ - refresh() / refresh_stall_labels()      │  ← Data display
@@ -122,15 +122,16 @@ Visual node for stall representation. Has its own animation factories.
 ### BoardView
 
 `src/ui/board_view.gd`: an `@abstract` Node class, the only way the simulation
-touches the board's visuals. Implementations: `BoardVisual` (2D grid,
-`src/ui/board_visual.gd`) today; the 3D terraced street will be another.
+touches the board's visuals. Implementations: `Street3DView` (the live 3D
+terraced street, `src/ui/street_3d_view.gd`, queues `MethodAnimation`s) and
+`BoardVisual` (2D grid, `src/ui/board_visual.gd`, tests and tooling).
 Headless sessions pass no view.
 
 - **Lifecycle:** `setup(board, aura_system)`, `fit_to_viewport()` (2D: centre the board; refits on resize)
 - **Entities:** `add_guest`, `remove_guest`, `add_stall`, `add_relic`, `refresh(target)`, `refresh_stall_labels(stall)`
 - **Guest motion (queued):** `queue_guest_spawn/move/enter_stall/reposition(guest, slot)`, `queue_guest_ascend/descend/banish(guest)`
 - **Feedback (queued):** `queue_need_fulfilled`, `queue_need_transformed`, `queue_service_blocked`, `queue_entry_blocked`, `queue_banish_blocked`, `queue_service_tick`, `queue_wait_tick`, `queue_stall_restocked`, `queue_stall_need_type_changed`, `queue_status_applied/removed/stacks_changed/blocked(target, ...)`
-- **Input layer (game.gd):** `slot_clicked`, `set_placement_mode`, `is_placement_active`, aura selection
+- **Input layer (game.gd):** `slot_clicked`, `set_placement_mode(enabled, card_def, targets)` (targets = `GameSession.get_targets(card)`), `is_placement_active`, aura selection, `pick_target(viewport_pos)` and `set_hover_target(target)` for drag-to-place
 - **Viewport queries:** `get_tile_viewport_rect(pos)`, `get_tile_viewport_position(pos)` (same space as `Control.get_global_rect()`)
 
 `queue_*` methods only build the view's animation and add it to

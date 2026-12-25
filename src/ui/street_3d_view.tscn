@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/ui/street_3d_view.gd" id="1_view"]
+[ext_resource type="Shader" path="res://assets/shaders/night_sky.gdshader" id="2_sky"]
+[ext_resource type="Script" path="res://src/street3d/street_fx.gd" id="3_fx"]
+[ext_resource type="Script" path="res://src/ui/street_3d_overlay.gd" id="4_overlay"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+shader_parameter/roofline_strength = 0.0
+
+[sub_resource type="Sky" id="Sky_night"]
+sky_material = SubResource("ShaderMaterial_sky")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 2
+sky = SubResource("Sky_night")
+ambient_light_source = 1
+reflected_light_source = 1
+tonemap_mode = 0
+
+[node name="BoardView" type="Node"]
+script = ExtResource("1_view")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
+environment = SubResource("Environment_night")
+
+[node name="Camera3D" type="Camera3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 30, 80)
+current = true
+fov = 20.0
+near = 0.5
+far = 400.0
+
+[node name="Street" type="Node3D" parent="World"]
+
+[node name="Stalls" type="Node3D" parent="World"]
+
+[node name="Spirits" type="Node3D" parent="World"]
+
+[node name="Highlights" type="Node3D" parent="World"]
+
+[node name="FX" type="Node3D" parent="World"]
+script = ExtResource("3_fx")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="StreetOverlay" type="Control" parent="Overlay"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_overlay")

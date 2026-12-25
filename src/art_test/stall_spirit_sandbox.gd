@@ -13,8 +13,8 @@ extends Node3D
 ##
 ## CLI (after --): --view= --tier= --state= --lanterns= --camera= --lighting= --time=
 
-const LookdevSpirit = preload("res://src/art_test/lookdev_spirit.gd")
-const LookdevMaterials = preload("res://src/art_test/lookdev_materials.gd")
+const LookdevSpirit = preload("res://src/street3d/spirit_rig.gd")
+const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_fresh.glb"),
 	preload("res://assets/models/lantern_exotic.glb"),

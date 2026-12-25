@@ -4,7 +4,7 @@ extends Control
 ## Three fanned hanafuda backs (sumi lacquer, cinnabar hairline, bronze-gold mon) bound by a
 ## washi paper slip with a red-and-gold mizuhiki cord. The slip carries the pile count.
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const BACK_SIZE: Vector2 = Vector2(74.0, 118.4)
 const BACK_FIELD: Color = Color("2a1b2e")
 const SLIP: Color = Color("f1e3c6")

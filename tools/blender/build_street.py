@@ -28,7 +28,7 @@ on route lanterns, the moon-gate glow, the brazier embers and the slot pads' cor
                              (Layer_0..3), origin on the low parapet behind the last lane
 
 Lane metrics (edo_street_kit.METRICS) are exported as glTF extras on every root node;
-src/art_test/street_layout.gd reads them back, so Python stays the single source.
+src/street3d/street_layout.gd reads them back, so Python stays the single source.
 
 Run: blender --background --factory-startup --python tools/blender/build_street.py [-- --out-dir=DIR]
 """

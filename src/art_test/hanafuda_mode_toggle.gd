@@ -5,7 +5,7 @@ extends Control
 
 signal mode_selected(id: String)
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const MODES: Array[Array] = [["hand", "Hand Over Street"], ["anatomy", "Card Anatomy Close-Up"]]
 const H: float = 30.0
 const PAD_X: float = 14.0

@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/stall_tofu.glb" id="4_tofu"]
 [ext_resource type="PackedScene" path="res://assets/models/stall_theatre.glb" id="5_theatre"]
 [ext_resource type="PackedScene" path="res://assets/models/spirit_base.glb" id="6_spirit"]
-[ext_resource type="Script" path="res://src/art_test/lookdev_fx.gd" id="7_fx"]
+[ext_resource type="Script" path="res://src/street3d/street_fx.gd" id="7_fx"]
 [ext_resource type="Script" path="res://src/art_test/lookdev_ui.gd" id="8_ui"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]

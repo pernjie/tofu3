@@ -19,7 +19,7 @@ from edo_geo import Geom, col, orient_all, v_norm
 
 # --------------------------------------------------------------------------
 # Lane metrics (single source of truth; exported as glTF extras on every
-# street root node and read back by src/art_test/street_layout.gd)
+# street root node and read back by src/street3d/street_layout.gd)
 # --------------------------------------------------------------------------
 
 SLOT_W = 4.3          # placement slot pitch: a snug yatai row (T1 tofu eaves 3.77, theatre eaves 4.61)

@@ -1,87 +1,103 @@
-[gd_scene load_steps=6 format=3 uid="uid://doe5yv6ir255u"]
+[gd_scene load_steps=7 format=3 uid="uid://doe5yv6ir255u"]
 
 [ext_resource type="Script" uid="uid://3arvnmpo3ikt" path="res://src/game/game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://src/ui/board_visual.tscn" id="2_board"]
+[ext_resource type="PackedScene" path="res://src/ui/street_3d_view.tscn" id="2_board"]
 [ext_resource type="PackedScene" path="res://src/ui/components/debug_info_panel.tscn" id="4_debug"]
-[ext_resource type="Script" uid="uid://ombeekkfm4pa" path="res://src/ui/hand_display.gd" id="5_hand"]
+[ext_resource type="Script" path="res://src/ui/card_hand_display.gd" id="5_hand"]
 [ext_resource type="Script" uid="uid://nwweop77b03f" path="res://src/ui/components/debug_console.gd" id="6_debug_console"]
 
-[node name="Game" type="Node2D"]
+[sub_resource type="StyleBoxFlat" id="StyleBox_topbar"]
+bg_color = Color(0.0745, 0.0549, 0.1098, 0.86)
+border_width_bottom = 2
+border_color = Color(0.851, 0.69, 0.384, 0.55)
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+
+[node name="Game" type="Node"]
 script = ExtResource("1_game")
 
 [node name="BoardView" parent="." instance=ExtResource("2_board")]
 
 [node name="HUD" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="TopBarBacking" type="PanelContainer" parent="HUD"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 52.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_topbar")
 
 [node name="TopBar" type="HBoxContainer" parent="HUD"]
 offset_left = 20.0
-offset_top = 20.0
-offset_right = 700.0
-offset_bottom = 60.0
+offset_top = 8.0
+offset_right = 860.0
+offset_bottom = 44.0
+mouse_filter = 2
 theme_override_constants/separation = 50
 
 [node name="TokensLabel" type="Label" parent="HUD/TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_font_sizes/font_size = 22
 text = "Tokens: 100"
 
 [node name="ReputationLabel" type="Label" parent="HUD/TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_font_sizes/font_size = 22
 text = "Reputation: 10"
 
 [node name="TurnLabel" type="Label" parent="HUD/TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_font_sizes/font_size = 22
 text = "Turn: 1"
 
 [node name="QueueLabel" type="Label" parent="HUD/TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_font_sizes/font_size = 22
 text = "Queue: 0"
 
 [node name="PhaseLabel" type="Label" parent="HUD"]
-offset_left = 20.0
-offset_top = 70.0
-offset_right = 300.0
-offset_bottom = 110.0
-theme_override_font_sizes/font_size = 20
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -320.0
+offset_top = 10.0
+offset_right = -20.0
+offset_bottom = 42.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.851, 0.69, 0.384, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
+theme_override_font_sizes/font_size = 18
 text = "Phase: Idle"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="DebugInfoPanel" parent="HUD" instance=ExtResource("4_debug")]
 
 [node name="HandLayer" type="CanvasLayer" parent="."]
+layer = 3
 
 [node name="HandDisplay" type="Control" parent="HandLayer"]
 layout_mode = 3
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -220.0
-offset_right = 400.0
-offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-script = ExtResource("5_hand")
-
-[node name="EndTurnButton" type="Button" parent="HandLayer"]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -180.0
-offset_top = -80.0
-offset_right = -20.0
-offset_bottom = -20.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_font_sizes/font_size = 22
-text = "End Turn"
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_hand")
 
 [node name="DebugConsole" type="PanelContainer" parent="HandLayer"]
 anchors_preset = 12
@@ -92,4 +108,3 @@ offset_top = -220.0
 grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("6_debug_console")
-

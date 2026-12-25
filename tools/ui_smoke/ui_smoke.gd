@@ -7,8 +7,9 @@ extends RefCounted
 ## buttons/cards/tiles, key presses) and screenshots each key screen:
 ##
 ##   Start screen -> Start -> Interlude shop (deck view, guest preview, buy a card)
-##   -> Continue -> Game board (card preview, placement, play a stall, end turn,
-##   beast_call choice overlay, guest queue overlay, debug console)
+##   -> Continue -> Game board (hover a card: keyword tooltip stack, tier preview,
+##   click-to-place a stall, end turn, drag-to-place a stall, spirits walking and
+##   being served, beast_call choice overlay, guest queue overlay, debug console)
 ##   -> console "win" each level -> Interlude day 2 ... -> Victory screen
 ##   -> Return -> Start (new run, same seed) -> Interlude -> Game
 ##   -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
@@ -36,6 +37,8 @@ const MAX_TURNS_FOR_BEAST_CALL: int = 8
 const MAX_TURNS_TO_DEFEAT: int = 80
 ## Levels in standard_run (4 + boss); bounds the victory loop.
 const MAX_LEVELS: int = 10
+## End Turn presses allowed while waiting for a guest to be served.
+const MAX_TURNS_FOR_SERVICE: int = 6
 
 var robot: UiRobot
 var errors: ErrorCounter
@@ -81,6 +84,8 @@ func main(tree: SceneTree, args: PackedStringArray) -> int:
 		["game board", _step_game_board],
 		["play stall card", _step_play_stall],
 		["end turn", _step_end_turn],
+		["drag stall card", _step_drag_stall],
+		["spirits walk and get served", _step_spirits_served],
 		["beast choice overlay", _step_beast_choice],
 		["guest queue overlay", _step_guest_queue],
 		["win levels via debug console", _step_win_run],
@@ -190,6 +195,24 @@ func _step_game_board() -> void:
 		return
 	screens_covered.append("Gameplay board & HUD")
 
+	# Hover a card: it lifts out of the fan with its stacked keyword tooltip.
+	var hover_card := _first_hand_card(game, func(c: CardInstance) -> bool: return c.definition is StallDefinition)
+	if hover_card == null:
+		robot.fail("no stall card in the opening hand (seed %d)" % run_seed)
+		return
+	var hand: CardHandDisplay = game.hand_display
+	robot.move_mouse(hand.get_card_viewport_rect(hover_card).get_center())
+	if not await robot.wait_until(func() -> bool: return hand.get_hovered_card() == hover_card \
+			and not hand.get_tooltip_rows().is_empty(), "hover tooltip for %s" % hover_card.definition.id):
+		return
+	var header: String = (hand.get_tooltip_rows()[0] as Array)[0]
+	if header not in ["Product Stall", "Service Stall"]:
+		robot.fail("stall tooltip starts with '%s', expected Product Stall / Service Stall" % header)
+		return
+	if not await robot.screenshot("game_card_hover_tooltip", false):
+		return
+	screens_covered.append("Card hover tooltip stack")
+
 	# Right-click a stall card in hand: tier preview overlay.
 	var stall_card := _first_hand_card(game, func(c: CardInstance) -> bool: return c.definition is StallDefinition)
 	if stall_card == null:
@@ -238,7 +261,7 @@ func _check_hand_blocks_board_clicks(game: Node, selected: CardInstance) -> bool
 	## there must not also place the selected card on the slot underneath.
 	var session: GameSession = game.session
 	var board_view: BoardView = game.board_view
-	var hand: HandDisplay = game.hand_display
+	var hand: CardHandDisplay = game.hand_display
 	for other in session.get_hand():
 		var card_rect := hand.get_card_viewport_rect(other)
 		if other == selected or not card_rect.has_area():
@@ -277,6 +300,92 @@ func _step_end_turn() -> void:
 		robot.fail("End Turn went from turn %d to %d" % [turn, TurnSystem.current_turn])
 		return
 	await robot.screenshot("game_after_end_turn")
+
+
+func _step_drag_stall() -> void:
+	## Drag a stall card out of the hand onto an empty slot: the slot lights up
+	## under the card while it is held, and releasing places the stall.
+	var game := robot.tree.current_scene
+	var session: GameSession = game.session
+	var action := _first_action(session, func(a: Dictionary) -> bool:
+		return a.card.definition is StallDefinition and a.target is Vector2i \
+				and BoardSystem.get_stall_at(a.target) == null)
+	if action.is_empty():
+		robot.log_step("no stall card for an empty slot on turn %d; skipping drag" % TurnSystem.current_turn)
+		return
+	var card: CardInstance = action.card
+	var hand: CardHandDisplay = game.hand_display
+	var from := hand.get_card_viewport_rect(card).get_center()
+	var to := _tile_screen_pos(game, action.target)
+	await robot.drag(from, to, 14, false)
+	if not hand.is_dragging() or game.selected_card != card or not game.is_placing_card():
+		robot.fail("dragging %s did not start a placement drag" % card.definition.id)
+		await robot.release_left(to)
+		return
+	if game.board_view.pick_target(to) != action.target:
+		robot.fail("drag target under %s is %s, expected %s" % [to, game.board_view.pick_target(to), action.target])
+		await robot.release_left(to)
+		return
+	if not await robot.screenshot("game_drag_to_place", false):
+		await robot.release_left(to)
+		return
+	await robot.release_left(to)
+	if not await robot.wait_until(func() -> bool: return BoardSystem.get_stall_at(action.target) != null \
+			and session.can_act(), "dragged stall %s placed at %s" % [card.definition.id, action.target]):
+		return
+	await robot.screenshot("game_after_drag_place")
+	screens_covered.append("Drag-to-place")
+
+
+func _step_spirits_served() -> void:
+	## Open product stalls (instant service) and end turns until a spirit has
+	## been served, capturing the street mid-turn (spirits walking) and once a
+	## turn with a service settles.
+	var served := {"count": 0}
+	var on_served := func(_guest: Variant, _stall: Variant) -> void: served["count"] += 1
+	EventBus.guest_served.connect(on_served)
+	var walking_shot := false
+	for i in MAX_TURNS_FOR_SERVICE:
+		var game := robot.tree.current_scene
+		if not await _play_product_stall(game):
+			break
+		var turn := TurnSystem.current_turn
+		if not await robot.click_control(game.end_turn_button, "End Turn button (turn %d)" % turn):
+			break
+		if not walking_shot and not BoardSystem.active_guests.is_empty():
+			await robot.seconds(0.3)
+			walking_shot = await robot.screenshot("game_spirits_walking")
+			if not walking_shot:
+				break
+		if await _wait_for_player_turn("turn %d" % (turn + 1)) == null:
+			break
+		if served["count"] > 0:
+			await robot.screenshot("game_spirits_served")
+			break
+	EventBus.guest_served.disconnect(on_served)
+	if robot.ok() and served["count"] == 0:
+		robot.fail("no guest was served within %d turns (seed %d)" % [MAX_TURNS_FOR_SERVICE, run_seed])
+	elif robot.ok():
+		screens_covered.append("Spirits walking & served")
+
+
+func _play_product_stall(game: Node) -> bool:
+	## Click-place a product stall on an empty slot if one is playable (false
+	## only on failure).
+	var session: GameSession = game.session
+	var action := _first_action(session, func(a: Dictionary) -> bool:
+		var def := a.card.definition as StallDefinition
+		return def != null and def.operation_model == "product" and a.target is Vector2i \
+				and BoardSystem.get_stall_at(a.target) == null)
+	if action.is_empty():
+		return true
+	var card: CardInstance = action.card
+	var target := game.hand_display.get_card_click_target(card) as Control
+	if not await robot.click_control(target, "product stall %s" % card.definition.id):
+		return false
+	await robot.click_at(_tile_screen_pos(game, action.target))
+	return await robot.wait_until(func() -> bool: return BoardSystem.get_stall_at(action.target) != null \
+			and session.can_act(), "product stall %s placed at %s" % [card.definition.id, action.target])
 
 
 func _step_beast_choice() -> void:

@@ -8,10 +8,10 @@ extends RefCounted
 ## a happy guest inside every active Shadow Theatre. Every position is a pure function of the
 ## clock, so frozen captures are exact.
 
-const LookdevSpirit = preload("res://src/art_test/lookdev_spirit.gd")
-const LookdevMaterials = preload("res://src/art_test/lookdev_materials.gd")
-const StreetLayout = preload("res://src/art_test/street_layout.gd")
-const StreetStall = preload("res://src/art_test/street_stall.gd")
+const LookdevSpirit = preload("res://src/street3d/spirit_rig.gd")
+const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
+const StreetLayout = preload("res://src/street3d/street_layout.gd")
+const StreetStall = preload("res://src/street3d/street_stall.gd")
 const SPIRIT_SCENE: PackedScene = preload("res://assets/models/spirit_base.glb")
 
 ## Walkers on the route per number of active lanes (evenly spaced along one shared period).

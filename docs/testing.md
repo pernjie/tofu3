@@ -164,11 +164,11 @@ If two runs of a seed hash differently, rerun with `--trace-dir` and diff the tw
 
 ## Rendered UI smoke test (`tools/verify_ui.sh`, Layer 4)
 
-`tools/verify_ui.sh` boots the real game with the `gl_compatibility` renderer (not `--headless`) under `xvfb-run` with Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 20s, plus about 2s for `godot --import`.
+`tools/verify_ui.sh` boots the real game with the `gl_compatibility` renderer (not `--headless`) under `xvfb-run` with Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 2 minutes (the 3D street under llvmpipe; the defeat run is about half of it), plus about 2s for `godot --import`.
 
 ```bash
 bash tools/verify_ui.sh                        # -> artifacts/ui_screenshots/ (gitignored)
-bash tools/verify_ui.sh --repeat               # run twice, require byte-identical screenshots
+bash tools/verify_ui.sh --repeat               # run twice, require byte-identical screenshots (see note below)
 bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 ```
 
@@ -190,19 +190,21 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 | 01 | `start_screen` | `change_scene_to_file(start_screen.tscn)` |
 | — | hero selection | **Not in the game yet**: Start begins an `angry_bull` run. Reported under `screens_missing` in the manifest |
 | 02–05 | `interlude_shop_day1`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Click Start, View Deck/Close, View Guests/Close, then click the first affordable shop slot |
-| 06–07 | `game_initial_board`, `game_tier_preview_overlay` | Click Continue; right-click a stall card, Esc |
-| 08–09 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot and checks nothing is placed |
-| 10 | `game_after_end_turn` | Click End Turn |
-| 11–12 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
-| 13 | `game_guest_queue_overlay` | Tab |
-| 14–16 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
-| 17 | `game_over_screen` | Click Start again (same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out. Then click Return |
+| 06–08 | `game_initial_board`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
+| 09–10 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed |
+| 11 | `game_after_end_turn` | Click the End Turn gong |
+| 12–13 | `game_drag_to_place`, `game_after_drag_place` | Drag a stall card onto an empty slot (button held; checks the drag target under the card), capture, release |
+| 14–15 | `game_spirits_walking`, `game_spirits_served` | Click-place a product stall when one is playable, then End Turn until `EventBus.guest_served` fires (capturing the street mid-turn once) |
+| 16–17 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
+| 18 | `game_guest_queue_overlay` | Tab |
+| 19–21 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
+| 22 | `game_over_screen` | Click Start again (same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out. Then click Return |
 
 **Fails when**: a step times out (30s per screen/transition, `--step-timeout=` on the runner), a click target is missing, hidden or disabled, a screenshot fails to save or read back, a screenshot is blank (luma stddev < 2 or < 16 colours over a sampled grid), any visible Label/Button shows a raw localization key (`SOME_KEY`), the in-process `Logger` (`tools/sim/error_counter.gd`) records an engine/script error, or the wrapper finds an `ERROR:` / `SCRIPT ERROR:` line in the log. On failure the runner saves `FAILED_<step>.png` and logs the control under the mouse.
 
 **Known exit noise**: Godot prints `N ObjectDB instances were leaked at exit` (4.5: `ObjectDB instances leaked at exit`) and `N resources still in use at exit` at shutdown, in the headless sim too. The cause is the `BaseInstance.skill_instances` <-> `SkillInstance.owner` reference cycle. The wrapper reports these as `shutdown_leak_lines` and doesn't count them as errors.
 
-**Output**: per run, the step table with timings, `exit`, `time`, `screenshots`, `godot_errors`, `warnings` (the llvmpipe V-Sync warning is ignored), the `UI_SMOKE_SUMMARY` line and the screenshot paths. `manifest.json` has the seed, renderer/adapter, steps, `screens_covered`/`screens_missing` and per-screenshot size, luma stddev and colour count. Screenshots are deterministic for a seed: the mouse is parked in a corner and tweens get 0.6s to settle before each capture.
+**Output**: per run, the step table with timings, `exit`, `time`, `screenshots`, `godot_errors`, `warnings` (the llvmpipe V-Sync warning is ignored), the `UI_SMOKE_SUMMARY` line and the screenshot paths. `manifest.json` has the seed, renderer/adapter, steps, `screens_covered`/`screens_missing` and per-screenshot size, luma stddev and colour count. The mouse is parked in a corner and tweens get 0.6s to settle before each capture. Screens without the 3D street are deterministic for a seed. Game-board captures are not byte-identical across runs: the street animates on a live clock (sky, lantern flicker, idle spirits). So `--repeat` fails on those until captures freeze the clock (`Street3DView.render_at(t)` exists for that).
 
 Run the runner directly (needs a display):
 

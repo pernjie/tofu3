@@ -5,10 +5,10 @@ extends Control
 ## keyword stack centred below it. Hovering a row card switches the preview.
 ## Content is laid out on a 1280 x 720 frame centred in the view (wider screens add margin).
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
-const HanafudaCard = preload("res://src/art_test/hanafuda_card.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
+const HanafudaCard = preload("res://src/ui/hanafuda/hanafuda_card.gd")
 const HanafudaCards = preload("res://src/art_test/hanafuda_cards.gd")
-const TooltipStack = preload("res://src/art_test/hanafuda_tooltip_stack.gd")
+const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
 const FRAME: Vector2 = Vector2(1280.0, 720.0)
 const ROW_ORIGIN: Vector2 = Vector2(52.0, 166.0)
 const ROW_CARD: Vector2 = Vector2(150.0, 240.0)

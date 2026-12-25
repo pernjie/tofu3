@@ -2,7 +2,7 @@ class_name CardDisplay
 extends Control
 
 ## Pure visual card display. No interaction, no signals.
-## Used by HandCard, ShopSlot, DeckViewer, and DiscoverOverlay.
+## Used by ShopSlot, DeckViewer, DiscoverOverlay and the preview overlays.
 
 const CARD_SIZE := Vector2(160, 220)
 const BORDER_WIDTH := 2

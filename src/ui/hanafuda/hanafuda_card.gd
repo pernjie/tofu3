@@ -14,8 +14,8 @@ extends Control
 ## `size`, so text is rasterised at the card's real on-screen size (crisp at every scale).
 ## Rotation pivots on the bottom centre (the hand fans around it).
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
-const Icons = preload("res://src/art_test/hanafuda_icons.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
+const Icons = preload("res://src/ui/hanafuda/hanafuda_icons.gd")
 const CARD_SHADER: Shader = preload("res://assets/shaders/hanafuda_card.gdshader")
 ## Every stall reads plain "Stall"; Product vs Service is read from slot 3's icon (crate / guests).
 const TYPE_LABELS: Dictionary = {"product": "Stall", "service": "Stall", "relic": "Relic", "spell": "Spell"}
@@ -35,6 +35,10 @@ const PLATE_TEXT_Y: float = 194.5
 const BODY_SIZE: float = 10.25
 const BODY_LINE: float = 12.0
 const BODY_W: float = 120.0
+const BODY_MIN: float = 7.5
+## Body lines that fit under the stat row (stalls) / in the plate (relics, spells).
+const STALL_TEXT_LINES: int = 3
+const PLATE_TEXT_LINES: int = 4
 ## Nothing is drawn below this width (the first frame, before the owner lays the card out).
 const MIN_DRAW_W: float = 24.0
 const GLOW: Color = Color(1.0, 0.74, 0.38, 0.7)
@@ -59,12 +63,13 @@ var glow: float = 0.0:
 var _surface: ColorRect
 var _ink: Control
 var _material: ShaderMaterial
-var _seed: float = 0.0
+## Paper-grain seed (stable per card, so grain never jumps when the spec changes).
+var card_seed: float = 0.0
 
 
-func setup(spec: Dictionary, card_seed: float) -> void:
+func setup(spec: Dictionary, p_seed: float) -> void:
 	card = spec
-	_seed = card_seed
+	card_seed = p_seed
 	if _material:
 		_apply_frame()
 		_ink.queue_redraw()
@@ -106,7 +111,7 @@ func _apply_frame() -> void:
 	_material.set_shader_parameter("art_color", frame["art"])
 	_material.set_shader_parameter("wrap_color", Style.SUMI)
 	_material.set_shader_parameter("kind", frame["kind"])
-	_material.set_shader_parameter("seed", _seed)
+	_material.set_shader_parameter("seed", card_seed)
 	_material.set_shader_parameter("wrap_w", Style.WRAP)
 	_material.set_shader_parameter("hair_w", Style.HAIR)
 	_material.set_shader_parameter("radius", Style.RADIUS)
@@ -148,9 +153,9 @@ func _draw_ink() -> void:
 	_draw_seam(s, frame)
 	if card.get("kind", "") in ["product", "service"]:
 		_draw_stat_row(s, frame)
-		_draw_text(s, frame, STALL_TEXT_Y, BODY_SIZE)
+		_draw_text(s, frame, STALL_TEXT_Y, BODY_SIZE, STALL_TEXT_LINES)
 	else:
-		_draw_text(s, frame, PLATE_TEXT_Y, BODY_SIZE + 0.75)
+		_draw_text(s, frame, PLATE_TEXT_Y, BODY_SIZE + 0.75, PLATE_TEXT_LINES)
 	var bracket := Color(frame["rule"], 0.85)
 	var bw := maxf(0.8 * s, 0.75)
 	Style.draw_bracket(_ink, Vector2(13.0, 226.75) * s, Vector2(1.0, -1.0), 3.75 * s, bracket, bw)
@@ -220,7 +225,7 @@ func _draw_stat_row(s: float, frame: Dictionary) -> void:
 		_ink.draw_string(Style.font("num"), base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, num_size, frame["title"])
 
 
-func _draw_text(s: float, frame: Dictionary, center_y: float, body: float) -> void:
+func _draw_text(s: float, frame: Dictionary, center_y: float, body: float, max_lines: int) -> void:
 	var runs: Array = []
 	var bold: String = card.get("bold", "")
 	if not bold.is_empty():
@@ -230,5 +235,9 @@ func _draw_text(s: float, frame: Dictionary, center_y: float, body: float) -> vo
 		runs.append([text, "body"])
 	if runs.is_empty():
 		return
-	Style.draw_runs(_ink, runs, 75.0 * s, center_y * s, BODY_W * s, roundi(body * s), BODY_LINE * s * body / BODY_SIZE,
+	# shrink-to-fit: long live descriptions step the body size down until they fit the plate
+	var size_f := body
+	while size_f > BODY_MIN and Style.wrap_runs(runs, BODY_W * s, roundi(size_f * s)).size() > max_lines:
+		size_f -= 0.5
+	Style.draw_runs(_ink, runs, 75.0 * s, center_y * s, BODY_W * s, roundi(size_f * s), BODY_LINE * s * size_f / BODY_SIZE,
 			frame["body"])

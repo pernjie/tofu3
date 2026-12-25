@@ -6,7 +6,7 @@ extends Control
 ## small chamfered corners (the cartouche language). The control sizes itself to fit every row
 ## on one line, so nothing ever clips; place_beside() keeps the whole stack on screen.
 
-const Style = preload("res://src/art_test/hanafuda_style.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const PAD: Vector2 = Vector2(12.0, 9.0)
 const HEADER: float = 13.0
 const LINE: float = 12.0
@@ -41,6 +41,10 @@ func set_rows(rows: Array) -> void:
 		h = rows.size() * _box_h + (rows.size() - 1) * BOX_GAP * k
 	size = Vector2(ceilf(w), ceilf(h))
 	queue_redraw()
+
+
+func rows() -> Array:
+	return _rows
 
 
 ## Positions the stack beside `card_rect` (right side first, else left), top-aligned and
