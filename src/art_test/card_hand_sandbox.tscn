@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/art_test/card_hand_sandbox.gd" id="1_sandbox"]
+[ext_resource type="PackedScene" path="res://src/art_test/street_lanes_sandbox.tscn" id="2_street"]
+
+[node name="CardHandSandbox" type="Node"]
+script = ExtResource("1_sandbox")
+
+[node name="Street" parent="." instance=ExtResource("2_street")]

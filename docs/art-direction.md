@@ -318,6 +318,7 @@ Locked on 2026-12-25. Every card and the hand follow this baseline.
 - Tall *hanafuda* rectangle, **5:8**.
 - 2D woodblock / ink illustrations. A Stall or Relic card shows the same hero prop and palette as its 3D model on the street.
 - **Drag to the street:** dragging a Stall or Relic card onto the street turns it into a 3D ghost preview on the hovered slot. Matching stalls on the board show a Merge glow.
+  - The Godot look-dev already highlights every valid empty pad in perspective and pulses a `Merge → Tier N` cartouche over matching stalls below T3, with a shrunken 2D ghost card floating beside the cursor. The 3D ghost model is still to do.
 
 **Fixed 3-zone grid**
 
@@ -325,17 +326,19 @@ Every card uses one strict vertical grid. Elements sit at identical Y positions 
 
 | Zone | Height | Contents |
 |---|---|---|
-| Illustration | Top ~55% | Full-bleed art inside the outer lacquer border. Only the top-right enhancement lantern pips overlay it, matching the hanging lanterns on 3D stalls |
-| Seam | Middle | Single-line title banner and a centred one-word type pill (Slay the Spire style): `Product`, `Service`, `Relic` or `Spell` |
-| Info plate | Bottom ~35% | Fixed info plate. The whole card uses at most 2 text styles: title and plain body |
+| Illustration | Top ~55% | Full-bleed art inside the inner frame. Only the top-right hanging lantern-tag charms (enhancements) overlay it, matching the hanging lanterns on 3D stalls |
+| Seam | Middle | A chamfered lacquer type cartouche centred on the art edge (`Product`, `Service`, `Relic` or `Spell`), a single-line serif title banner that never wraps (it shrinks to fit), and a double-hairline woodblock rule below the title |
+| Info plate | Bottom ~35% | Fixed info plate. The whole card uses at most 2 text styles: title and plain body (bold body weight is allowed for numerals and keywords) |
 
-**Frames:** 3 unified frames.
+On the 150 × 240 design grid: art field to y 128, with the 52 × 12.5 type cartouche centred on that seam. Title centred at y 146.6, leaving at least 5 units of clear paper between the cartouche and the title's ascenders. Rule at y 156.5, plate from y 159, stat row at y 171. Stalls put their effect text at y 203; Relics and Spells centre theirs at y 194.
 
-| Frame | Border | Plate |
-|---|---|---|
-| Stall (shared by Product and Service) | Vermilion lacquer | Warm cream |
-| Relic | Antique bronze / gold | Deep indigo |
-| Spell | Deep sumi-plum | Warm parchment |
+**Frames:** 3 unified frames. Every card has the same thick dark sumi-lacquer outer wrap (`#171014`, 7.5 units) and a coloured hairline inner frame (1.75 units).
+
+| Frame | Inner rule | Plate | Title / body ink |
+|---|---|---|---|
+| Stall (shared by Product and Service) | Deep cinnabar lacquer `#A62C22` | Warm lantern-lit ivory `#F5E8CE` | Sumi `#1C1416` |
+| Relic | Burnished antique bronze-gold `#CFA354` | Deep midnight-indigo lacquer `#1E1836` | Champagne-gold `#F0D28C` title, warm cream body |
+| Spell | Smoky wisteria-plum `#6F4E7C` | Aged mulberry parchment `#EBE0D0` | Sumi `#1C1416` |
 
 **Stall stat row:** 4 fixed slots, always in this order.
 
@@ -346,6 +349,7 @@ Every card uses one strict vertical grid. Elements sit at identical Y positions 
 | 3 | Stock (Product) or capacity (Service) |
 | 4 | Restock turns (Product) or service turns (Service) |
 
+- Each slot is a crisp custom-drawn vector icon plus bold tabular numerals: Food bowl or Joy star, square-hole bronze coin, stock crate or capacity guests, hourglass.
 - `*` marks a dynamic value (e.g. Shadow Puppets, Beast Shrine).
 - `—` marks a stall with no auto-restock (Whispering Altar).
 - Bulk-service stalls (Dojo) carry **Bulk.** as a bold keyword.
@@ -361,6 +365,60 @@ Every card uses one strict vertical grid. Elements sit at identical Y positions 
 
 - The hand is a gently fanned arc tucked into the bottom HUD safe zone, over the dark-indigo river. No opaque dark bottom bar.
 - Left: a tied-slip Deck stack. Right: a hanging bronze festival gong for End Turn.
+- At 720p the resting cards are 113 px wide. They fan gently (1.2° tilt per card, 96 px spacing) across the open river between the Deck and the Gong. Each card's bottom sumi-lacquer wrap stays on screen, and the card tops stay clear of Lane 1's stalls and spirits. The hovered card grows to ~180 px and keeps a 16 px bottom margin.
+
+#### Craft polish (locked)
+
+These keep the cards unmistakably handmade Edo / pan-Asian hanafuda, never generic flat web UI:
+
+1. **Hanafuda border and crisper corners.** Corners have a 4.5-unit radius, never bubbly 10 px rounding. A thick dark sumi-lacquer outer wrap with a faint top-lit sheen sits around a hairline inner frame in the frame colour. The inner frame also rules the bottom edge of the illustration field.
+2. **Handmade surfaces.** The `assets/shaders/hanafuda_card.gdshader` canvas-item shader draws the frame from SDFs, so it stays crisp at any size and rotation. It adds:
+   - procedural washi mulberry-paper grain (cloudy pulp plus long kozo fibres) on the art paper and plates
+   - gentle lantern-lit edge warmth on Stall and Spell plates
+   - a whisper-faint (~6.5%) embossed asanoha (hemp-leaf) lattice on the Relic indigo plate
+   - a whisper-faint (~8%) cinnabar hanko seal tucked behind the Spell plate text. The seal is abstract strokes, not a real glyph.
+   
+   The blank art field is a recessed handmade sheet: warm honey paper for Stalls, cool dusk indigo for Relics, wisteria grey for Spells. It carries a centred `2D ART` placeholder label.
+3. **Thematic typography.** Two self-contained OFL variable fonts live in `assets/fonts/`: Fraunces for titles and Source Sans 3 for body text and numerals. Both variable fonts default to an extreme instance (Fraunces: wght 900, opsz 9, WONK 1; Source Sans 3: wght 200), so every face is a `FontVariation` with explicit `variation_opentype` axes:
+
+   | Use | Font | Axes |
+   |---|---|---|
+   | Title | Fraunces | wght 680, opsz 24, SOFT 60, WONK 0 |
+   | Body | Source Sans 3 | wght 500 |
+   | Bold keyword | Source Sans 3 | wght 700 |
+   | Numerals | Source Sans 3 | wght 760 (tabular by default) |
+4. **Lacquer flourishes:**
+   - a chamfered (notched octagon) lacquer type cartouche with a hairline inner border, never a rounded pill
+   - the double-hairline woodblock rule with tiny diamond terminals
+   - 3–4 unit inner L-brackets in the bottom plate corners
+   - top-right hanging lantern-tag charms with a tiny top ring and knot: Fresh is a jade tag with a gold leaf, Exotic an amber chochin with a gold four-point star
+5. **Matching hover and HUD language.** The keyword stack uses uniform dark-lacquer boxes, each with a bold champagne-gold header and 1 plain warm-cream line. Boxes have a crisp sumi edge, an antique-bronze hairline and small chamfered corners. They are sized so every line fits, never clip, and sit beside the hovered card. The deck slip, gong slip, Merge cartouche and mode toggle reuse the same chamfered cartouche.
+
+#### Godot look-dev: `src/art_test/card_hand_sandbox.tscn`
+
+Standalone, not part of the game flow. It embeds the locked street (`street_lanes_sandbox.tscn`) unmodified, with its debug HUD hidden. At runtime it switches the root window to `canvas_items` + `expand`, like the street sandbox, so text and vector art are rasterised at native resolution.
+
+- **Hand Over Street:** the live 8-card fanned hand over the 3-lane street, with the tied-slip Deck (`14`) on the bottom-left river and the bronze gong (`End Turn` / `1 Play Left`) on the bottom-right. Hovering lifts and scales a card, parts its neighbours and shows its keyword stack. Dragging a Stall shows valid pads and Merge targets.
+- **Card Anatomy Close-Up:** 5 representative cards at 1:1 on a dark sumi studio backdrop, with zone guides, an annotated legend and an enlarged hover preview with its keyword stack below. The 5 cards are Product with charms, Service with `*`, Relic, Spell, and Spell with **Instant.**
+- Switch views with F6 or the top-right toggle.
+- CLI flags (after `--`):
+  - `--mode=hand|anatomy`
+  - `--hover=N`: pre-hover card N
+  - `--drag=N`: pre-drag card N onto its Merge target
+  - `--shot=PATH.png`: freeze the street clock, settle, capture 1280×720 and quit
+- To render screenshots: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png`
+- Scripts:
+  - `hanafuda_card.gd`: card grid and ink layer
+  - `hanafuda_style.gd`: palette, fonts and cartouche helpers
+  - `hanafuda_icons.gd`: vector icons and charms
+  - `hanafuda_hand.gd`: fan, hover, parting and drag
+  - `hanafuda_tooltip_stack.gd`
+  - `hanafuda_drag_overlay.gd`
+  - `hanafuda_deck_stack.gd`
+  - `hanafuda_gong.gd`
+  - `hanafuda_anatomy.gd`
+  - `hanafuda_mode_toggle.gd`
+  - `hanafuda_cards.gd`: look-dev card specs, not game data
 
 ### Layout requirements
 
@@ -384,7 +442,7 @@ Locked on **2026-12-25**. The `.html` studies are standalone WebGL prototypes ke
 | Edo Night-Market 2.5D Toon Finish | `tofu-spirit-v3.html`, `tofu-stall-study.html` | Outline, cel bands, pigment pooling, rim-bleed, washi glow |
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
 | 3-Lane Terraced Street | `src/art_test/street_lanes_sandbox.tscn` | [Terraced layout](#board-layout-terraced-market-rows), [camera reframe](#camera), [foreground / background separation](#foreground--background-separation) |
-| Tall Hanafuda Cards & Hand UI | — | [Card proportions, 3-zone grid, frames, stall stat row, keywords, hover and inspect, hand framing](#tall-hanafuda-cards--hand-ui-locked) |
+| Tall Hanafuda Cards & Hand UI | `src/art_test/card_hand_sandbox.tscn` | [Card proportions, 3-zone grid, frames, stall stat row, keywords, hover and inspect, hand framing, craft polish](#tall-hanafuda-cards--hand-ui-locked) |
 
 ## Open questions
 
