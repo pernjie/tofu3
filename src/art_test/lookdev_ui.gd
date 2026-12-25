@@ -4,8 +4,11 @@ extends CanvasLayer
 ## Mirrors the study's 08_ui.js / styles.css (warm twilight-indigo glass + parchment chips).
 ## Nothing is placed over the stalls. Emits option_selected(group, value); the sandbox
 ## calls sync() with its current state so the chips always reflect it (also after drags).
+## Other look-dev scenes reuse it by setting groups / title_text / subtitle_text / actions
+## before adding it to the tree (actions are one-shot buttons -> action_pressed(id)).
 
 signal option_selected(group: String, value: String)
+signal action_pressed(id: String)
 
 const GROUPS: Array[Dictionary] = [
 	{"id": "view", "label": "View",
@@ -23,6 +26,12 @@ const AMBER: Color = Color(1.0, 0.718, 0.4)
 const CHIP_TEXT_ON: Color = Color(0.165, 0.114, 0.094)
 const GLASS: Color = Color(0.135, 0.108, 0.255, 0.9)
 const EDGE: Color = Color(1.0, 0.894, 0.745, 0.14)
+
+var groups: Array[Dictionary] = GROUPS
+var title_text: String = "Stall Baseline Study"
+var subtitle_text: String = "Product vs. Service · Godot Look-dev"
+## [[id, label], ...] one-shot buttons appended to the dock.
+var actions: Array = []
 
 var _buttons: Dictionary = {}
 
@@ -63,8 +72,8 @@ func _build_badge() -> Control:
 	var text := VBoxContainer.new()
 	text.add_theme_constant_override("separation", 0)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.add_child(_label("Stall Baseline Study", 15, INK, true))
-	text.add_child(_label("Product vs. Service · Godot Look-dev", 11, INK_SOFT))
+	text.add_child(_label(title_text, 15, INK, true))
+	text.add_child(_label(subtitle_text, 11, INK_SOFT))
 	row.add_child(text)
 	return badge
 
@@ -102,15 +111,34 @@ func _build_dock() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	dock.add_child(row)
-	for i in GROUPS.size():
+	for i in groups.size():
 		if i > 0:
-			var sep := ColorRect.new()
-			sep.color = Color(1.0, 0.894, 0.745, 0.14)
-			sep.custom_minimum_size = Vector2(1, 0)
-			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(sep)
-		row.add_child(_build_group(GROUPS[i]))
+			row.add_child(_separator())
+		row.add_child(_build_group(groups[i]))
+	for action in actions:
+		row.add_child(_separator())
+		row.add_child(_build_action(action[0], action[1]))
 	return dock
+
+
+func _separator() -> ColorRect:
+	var sep := ColorRect.new()
+	sep.color = Color(1.0, 0.894, 0.745, 0.14)
+	sep.custom_minimum_size = Vector2(1, 0)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return sep
+
+
+func _build_action(action_id: String, text: String) -> Control:
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_END
+	var chip := _chip(text)
+	chip.toggle_mode = false
+	chip.add_theme_color_override("font_color", INK)
+	chip.add_theme_stylebox_override("normal", _chip_box(Color(1.0, 0.894, 0.745, 0.08), Color(1.0, 0.894, 0.745, 0.18)))
+	chip.pressed.connect(func() -> void: action_pressed.emit(action_id))
+	col.add_child(chip)
+	return col
 
 
 func _build_group(spec: Dictionary) -> Control:

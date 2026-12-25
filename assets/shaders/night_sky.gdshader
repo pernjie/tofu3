@@ -37,6 +37,8 @@ uniform vec3 cam_right = vec3(1.0, 0.0, 0.0);
 uniform vec3 cam_up = vec3(0.0, 1.0, 0.0);
 uniform vec3 cam_fwd = vec3(0.0, 0.0, -1.0);
 uniform float tan_half_fov = 0.2679;
+// 0 hides the built-in distant roofline + bokeh (scenes with their own skyline geometry).
+uniform float roofline_strength = 1.0;
 
 void sky() {
 	if (AT_CUBEMAP_PASS) {
@@ -58,7 +60,7 @@ void sky() {
 		float xs = uv.x * aspect + azim * 0.35;
 		float roof = 0.055 + 0.035 * step(0.5, fract(xs * 1.7)) + 0.02 * sin(xs * 9.0) * step(0.6, fract(xs * 0.9 + 0.2));
 		float in_roof = smoothstep(roof + 0.004, roof - 0.004, y) * smoothstep(-0.25, -0.05, y);
-		col = mix(col, mix(vec3(0.15, 0.10, 0.24), vec3(0.08, 0.055, 0.16), m), in_roof * 0.75);
+		col = mix(col, mix(vec3(0.15, 0.10, 0.24), vec3(0.08, 0.055, 0.16), m), in_roof * 0.75 * roofline_strength);
 		vec3 bok = vec3(0.0);
 		for (int i = 0; i < 9; i++) {
 			float fi = float(i);
@@ -70,7 +72,7 @@ void sky() {
 			bok += vec3(1.0, 0.62, 0.30) * (1.0 - smoothstep(r * 0.4, r, dd)) * 0.30 * flick;
 			bok += vec3(1.0, 0.55, 0.30) * exp(-dd * dd / (r * r * 9.0)) * 0.07;
 		}
-		col += bok * mix(0.8, 1.05, m);
+		col += bok * mix(0.8, 1.05, m) * roofline_strength;
 
 		// stars: a few at dusk, a field at midnight
 		vec2 sp = vec2(uv.x * aspect + azim * 0.12, uv.y) * 70.0;

@@ -32,25 +32,14 @@ const VIEWS: Dictionary = {
 	"theatre": {"x": 2.65, "k": 0.8},
 }
 const STOCK: Array[String] = ["full", "half", "empty"]
-const TIER_BOOST: Array[float] = [0.0, 0.0, 0.05, 0.14]
-## Lighting values the scene script needs itself (everything else lives in the shaders as
-## *_dusk / *_midnight uniform pairs blended by midnight_blend).
-const LIGHTING: Dictionary = {
-	"tofu_glow": [Vector3(1.0, 0.62, 0.28), Vector3(1.0, 0.58, 0.24)],
-	"tofu_hot": [Vector3(1.0, 0.42, 0.16), Vector3(1.0, 0.38, 0.14)],
-	"screen_glow": [Vector3(1.0, 0.76, 0.42), Vector3(1.0, 0.72, 0.38)],
-	"theatre_accent": [Vector3(0.96, 0.38, 0.36), Vector3(0.96, 0.34, 0.36)],
-	"lantern_fresh": [Vector3(0.8, 1.0, 0.72), Vector3(0.76, 1.0, 0.7)],
-	"lantern_exotic": [Vector3(1.0, 0.7, 0.32), Vector3(1.0, 0.66, 0.28)],
-	"stall_light": [1.0, 1.3],
-	"pool_k": [1.0, 1.35],
-}
-const LIGHT_SLOTS: int = 8
-const LANTERN_DROP: Vector3 = Vector3(0.0, -0.47, 0.0)
-const TOFU_PIP_ON: Vector3 = Vector3(1.0, 0.9, 0.62)
-const TOFU_PIP_OFF: Vector3 = Vector3(0.16, 0.1, 0.09)
-const THEATRE_PIP_ON: Vector3 = Vector3(0.82, 0.98, 0.6)
-const THEATRE_PIP_OFF: Vector3 = Vector3(0.14, 0.1, 0.1)
+const TIER_BOOST: Array[float] = LookdevMaterials.TIER_BOOST
+const LIGHTING: Dictionary = LookdevMaterials.STALL_LIGHTING
+const LIGHT_SLOTS: int = LookdevMaterials.LIGHT_SLOTS
+const LANTERN_DROP: Vector3 = LookdevMaterials.LANTERN_DROP
+const TOFU_PIP_ON: Vector3 = LookdevMaterials.TOFU_PIP_ON
+const TOFU_PIP_OFF: Vector3 = LookdevMaterials.TOFU_PIP_OFF
+const THEATRE_PIP_ON: Vector3 = LookdevMaterials.THEATRE_PIP_ON
+const THEATRE_PIP_OFF: Vector3 = LookdevMaterials.THEATRE_PIP_OFF
 
 var view: String = "both"
 var tier: int = 2

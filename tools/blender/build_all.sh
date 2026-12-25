@@ -3,7 +3,7 @@
 # then refresh Godot's import cache so the .import files stay in sync.
 #
 #   bash tools/blender/build_all.sh              # all assets
-#   bash tools/blender/build_all.sh spirit tofu  # a subset (spirit tofu theatre lanterns plinth)
+#   bash tools/blender/build_all.sh spirit tofu  # a subset (spirit tofu theatre lanterns plinth street)
 #
 # Environment: BLENDER (default: blender on PATH), GODOT (default: godot on PATH),
 #              SKIP_IMPORT=1 to skip the `godot --headless --import` step.
@@ -20,8 +20,9 @@ declare -A SCRIPTS=(
 	[theatre]=build_stall_theatre.py
 	[lanterns]=build_lanterns.py
 	[plinth]=build_plinth.py
+	[street]=build_street.py
 )
-ORDER=(spirit tofu theatre lanterns plinth)
+ORDER=(spirit tofu theatre lanterns plinth street)
 targets=("$@")
 [[ ${#targets[@]} -eq 0 ]] && targets=("${ORDER[@]}")
 
@@ -29,7 +30,7 @@ command -v "$BLENDER" >/dev/null || { echo "blender not found (set BLENDER=)"; e
 echo "$("$BLENDER" --version 2>/dev/null | head -1)"
 for t in "${targets[@]}"; do
 	script="${SCRIPTS[$t]:-}"
-	[[ -n "$script" ]] || { echo "unknown target: $t (spirit tofu theatre lanterns plinth)"; exit 2; }
+	[[ -n "$script" ]] || { echo "unknown target: $t (${ORDER[*]})"; exit 2; }
 	echo "==> $t ($script)"
 	log="$(mktemp "${TMPDIR:-/tmp}/edo_blender_${t}.XXXXXX.log")"
 	if ! "$BLENDER" --background --factory-startup --python-exit-code 1 \

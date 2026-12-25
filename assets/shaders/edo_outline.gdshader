@@ -7,6 +7,9 @@
 //     on lit crowns and top ridges; slow stable brush-pressure swells
 //   · view-distance aware: the shell is sized in screen pixels (outline_px) and clamped in
 //     world units (outline_max), so the line stays crisp from Front Compare to 2.5D Game View
+//   · resolution independent: outline_px is authored at reference_height (720p) and scaled
+//     with the viewport height, so the ink holds the same visual weight at 720p / 1080p /
+//     1440p / 4K (canvas_items stretch renders 3D at native resolution)
 //   · per-vertex ink weight in UV2.y (0 = no ink: arm roots, emblems, pip lenses)
 //   · spirit body: same cloak deformation as pass 1, and the hull sinks (depth only) under
 //     the arm roots so the arms never show seam rings
@@ -22,6 +25,9 @@ uniform float anim_time = 0.0;
 // Target thickness in screen pixels at 720p-equivalent, and a world-space clamp for close-ups.
 uniform float outline_px = 2.3;
 uniform float outline_max = 0.032;
+// outline_px is in pixels at this viewport height; 0 viewport_scaling = fixed pixel width.
+uniform float reference_height = 720.0;
+uniform float viewport_scaling : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 key_dir_dusk = vec3(0.5, 0.74, 0.52);
 uniform vec3 key_dir_midnight = vec3(0.46, 0.78, 0.5);
 uniform vec3 ink_dark_dusk = vec3(0.110, 0.078, 0.157);
@@ -73,6 +79,7 @@ void vertex() {
 	float depth = max(-vp.z, 0.1);
 	// abs(): the Compatibility renderer flips Y in the projection when rendering to a target.
 	float px_to_world = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	px_to_world *= mix(1.0, clamp(VIEWPORT_SIZE.y / reference_height, 0.5, 4.0), viewport_scaling);
 	vec3 key_dir = normalize(mix(normalize(key_dir_dusk), normalize(key_dir_midnight), midnight_blend));
 	float ndl = dot(n, key_dir);
 	float w;

@@ -43,6 +43,8 @@ var root_world: Vector3 = Vector3.ZERO
 var trail: Vector3 = Vector3.ZERO
 var hem: Vector4 = Vector4.ZERO
 var pose_time: float = 0.0
+## Extra hem trail from world travel (body units, in the yaw frame); 0 for standing guests.
+var travel_trail: Vector3 = Vector3.ZERO
 
 var body_materials: Array[ShaderMaterial] = []
 var lantern_materials: Array[ShaderMaterial] = []
@@ -117,7 +119,7 @@ func update(t: float, lantern_pos: Vector3, lantern_color: Vector3, flicker: flo
 
 	# silk-hem trail (body units, exactly as v3)
 	var pp := raw_pose(tt - 0.32)
-	var trail_w: Vector3 = (p["pos"] - pp["pos"]) * -0.95 + p["trail"]
+	var trail_w: Vector3 = (p["pos"] - pp["pos"]) * -0.95 + p["trail"] + travel_trail
 	if trail_w.length() > 0.22:
 		trail_w = trail_w * (0.22 / trail_w.length())
 	trail_w += Vector3(-(p["yaw"] - pp["yaw"]) * 0.18, 0.0, 0.0)

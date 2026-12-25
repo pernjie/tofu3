@@ -22,6 +22,28 @@ const SPIRIT_INK_DARK_MIDNIGHT: Vector3 = Vector3(0.102, 0.0784, 0.1882)  # #1a1
 const SPIRIT_INK_LIGHT_DUSK: Vector3 = Vector3(0.3216, 0.2902, 0.5098)  # #524a82
 const SPIRIT_INK_LIGHT_MIDNIGHT: Vector3 = Vector3(0.3529, 0.3216, 0.5647)  # #5a5290
 
+## Stall light rig shared by the look-dev scenes ([dusk, midnight] pairs; everything else
+## lives in the shaders as *_dusk / *_midnight uniform pairs blended by midnight_blend).
+const STALL_LIGHTING: Dictionary = {
+	"tofu_glow": [Vector3(1.0, 0.62, 0.28), Vector3(1.0, 0.58, 0.24)],
+	"tofu_hot": [Vector3(1.0, 0.42, 0.16), Vector3(1.0, 0.38, 0.14)],
+	"screen_glow": [Vector3(1.0, 0.76, 0.42), Vector3(1.0, 0.72, 0.38)],
+	"theatre_accent": [Vector3(0.96, 0.38, 0.36), Vector3(0.96, 0.34, 0.36)],
+	"lantern_fresh": [Vector3(0.8, 1.0, 0.72), Vector3(0.76, 1.0, 0.7)],
+	"lantern_exotic": [Vector3(1.0, 0.7, 0.32), Vector3(1.0, 0.66, 0.28)],
+	"stall_light": [1.0, 1.3],
+	"pool_k": [1.0, 1.35],
+}
+## Interior glow boost per tier (index = tier).
+const TIER_BOOST: Array[float] = [0.0, 0.0, 0.05, 0.14]
+const LIGHT_SLOTS: int = 8
+## Lantern paper centre below its eave hook.
+const LANTERN_DROP: Vector3 = Vector3(0.0, -0.47, 0.0)
+const TOFU_PIP_ON: Vector3 = Vector3(1.0, 0.9, 0.62)
+const TOFU_PIP_OFF: Vector3 = Vector3(0.16, 0.1, 0.09)
+const THEATRE_PIP_ON: Vector3 = Vector3(0.82, 0.98, 0.6)
+const THEATRE_PIP_OFF: Vector3 = Vector3(0.14, 0.1, 0.1)
+
 ## Every material that takes the shared midnight_blend.
 var all_materials: Array[ShaderMaterial] = []
 var stall_ink: ShaderMaterial
@@ -60,11 +82,18 @@ func make_spirit(rig_scale: float, rig_origin_y: float) -> Dictionary:
 	return {"body": body, "body_ink": body_ink, "arm": arm, "arm_ink": arm_ink, "face": face}
 
 
-## Stall / lantern trees: every mesh gets the stall material, the puppet screen its own shader.
-func apply_stall(root: Node, stall_material: ShaderMaterial) -> void:
+## A separate puppet-screen material (scenes with several theatres in different states).
+func make_screen() -> ShaderMaterial:
+	return _material(SCREEN_SHADER, {"aspect": 2.32 / 1.6})
+
+
+## Stall / lantern trees: every mesh gets the stall material, the puppet screen its own shader
+## (the shared `screen` unless a per-stall screen_material is given).
+func apply_stall(root: Node, stall_material: ShaderMaterial, screen_material: ShaderMaterial = null) -> void:
+	var screen_mat := screen_material if screen_material != null else screen
 	for mesh in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := mesh as MeshInstance3D
-		mi.material_override = screen if mi.name == &"Screen" else stall_material
+		mi.material_override = screen_mat if mi.name == &"Screen" else stall_material
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
