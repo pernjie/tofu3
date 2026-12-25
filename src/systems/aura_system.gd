@@ -55,13 +55,13 @@ func _ready() -> void:
 
 func get_all_aura_tiles() -> Dictionary:
 	## Returns all tile positions affected by any active aura.
-	## Dictionary[Vector2i, bool]. Used by BoardVisual for passive overlay.
+	## Dictionary[Vector2i, bool]. Used by the BoardView for the passive overlay.
 	return _all_aura_tiles
 
 
 func get_aura_tiles_for(source: BaseInstance) -> Dictionary:
 	## Returns tile positions in range of a specific aura source.
-	## Dictionary[Vector2i, bool]. Used by BoardVisual for selected overlay.
+	## Dictionary[Vector2i, bool]. Used by the BoardView for the selected overlay.
 	var tiles: Dictionary = {}
 	var source_id = source.instance_id
 	if not _active_auras.has(source_id):

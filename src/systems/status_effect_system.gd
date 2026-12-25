@@ -6,7 +6,7 @@ extends Node
 ## Processes on_turn_end_effects (stack decay) and handles cleanup.
 
 var trigger_system = null  # Set externally
-var board_visual: BoardVisual = null  # Set externally (for tick visuals)
+var board_view: BoardView = null  # Set externally (for tick visuals); null when headless
 
 # Entities with active status effects — avoids scanning BoardSystem
 var _tracked_entities: Array[BaseInstance] = []
@@ -16,8 +16,8 @@ func set_trigger_system(system) -> void:
 	trigger_system = system
 
 
-func set_board_visual(visual: BoardVisual) -> void:
-	board_visual = visual
+func set_board_view(view: BoardView) -> void:
+	board_view = view
 
 
 func _ready() -> void:
@@ -127,14 +127,12 @@ func _tick_all_status_effects() -> void:
 
 			if should_remove:
 				to_remove.append({"target": entity, "instance": effect})
-				var vis_entity = _get_visual_entity(entity)
-				if vis_entity:
-					AnimationCoordinator.queue(vis_entity.create_status_removed_animation(effect.definition))
+				if board_view:
+					board_view.queue_status_removed(entity, effect.definition)
 			elif effect.stacks != old_stacks:
 				var delta = effect.stacks - old_stacks
-				var vis_entity = _get_visual_entity(entity)
-				if vis_entity:
-					AnimationCoordinator.queue(vis_entity.create_status_stacks_changed_animation(effect.definition, delta))
+				if board_view:
+					board_view.queue_status_stacks_changed(entity, effect.definition, delta)
 
 	# Process removals (state cleanup + events)
 	for removal in to_remove:
@@ -159,13 +157,3 @@ func _tick_effect(effect: StatusEffectInstance) -> bool:
 
 	return false
 
-
-func _get_visual_entity(target: BaseInstance) -> Node2D:
-	## Get the visual entity for a guest or stall instance.
-	if not board_visual:
-		return null
-	if target is GuestInstance:
-		return board_visual.get_guest_entity(target)
-	elif target is StallInstance:
-		return board_visual.get_stall_entity(target.board_position)
-	return null

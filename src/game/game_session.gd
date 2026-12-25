@@ -38,7 +38,7 @@ const DEFAULT_MAX_WAIT_FRAMES: int = 2000
 var deck_system: DeckSystem
 var status_effect_system: StatusEffectSystem
 var aura_system: AuraSystem
-var board_visual: BoardVisual = null
+var board_view: BoardView = null  # null when headless
 var choice_provider: ChoiceProvider = null
 var level_definition: LevelDefinition = null
 
@@ -53,9 +53,9 @@ var cards_played: int = 0
 # Setup / teardown
 # =============================================================================
 
-func setup_level(visual: BoardVisual = null) -> bool:
+func setup_level(view: BoardView = null) -> bool:
 	## Build the run's current level: guest queue, board, systems and deck.
-	## Pass the scene's BoardVisual for interactive play, null for headless.
+	## Pass the scene's BoardView for interactive play, null for headless.
 	assert(is_inside_tree(), "GameSession must be in the scene tree before setup_level()")
 	var run: GameManager.RunState = GameManager.current_run
 	if run == null:
@@ -67,22 +67,18 @@ func setup_level(visual: BoardVisual = null) -> bool:
 		return false
 
 	_create_systems()
-	# Detach any visual left over from a previous level before the board is
-	# rebuilt (restore_relics would otherwise draw into a freed visual).
-	BoardSystem.set_board_visual(null)
+	# Detach any view left over from a previous level before the board is
+	# rebuilt (restore_relics would otherwise draw into a freed view).
+	_set_board_view(null)
 	_wire_systems()
 	BoardSystem.setup_level(level_definition, RunProgression.build_guest_queue(run), run.run_definition.board)
 
-	board_visual = visual
-	if board_visual:
-		board_visual.setup(BoardSystem.board)
-		board_visual.set_aura_system(aura_system)
+	if view:
+		view.setup(BoardSystem.board, aura_system)
 		# Relics persist across levels; recreate their entities on the new board.
 		for pos in BoardSystem.relics:
-			board_visual.add_relic_entity(BoardSystem.relics[pos], pos)
-	TurnSystem.set_board_visual(board_visual)
-	BoardSystem.set_board_visual(board_visual)
-	status_effect_system.set_board_visual(board_visual)
+			view.add_relic(BoardSystem.relics[pos], pos)
+	_set_board_view(view)
 
 	deck_system.opening_hand_size = GameManager.current_hero.opening_hand_size
 	deck_system.setup_from_instances(run.deck)
@@ -113,14 +109,24 @@ func teardown() -> void:
 	TurnSystem.waiting_for_player = false
 	BoardSystem.clear_level()
 	TurnSystem.set_board_system(null)
-	TurnSystem.set_board_visual(null)
+	_set_board_view(null)
 	TurnSystem.set_status_effect_system(null)
 	TurnSystem.set_trigger_system(null)
-	BoardSystem.set_board_visual(null)
 	BoardSystem.set_status_effect_system(null)
 	BoardSystem.set_aura_system(null)
 	BoardSystem.set_deck_system(null)
 	AnimationCoordinator.clear_batch()
+
+
+func _set_board_view(view: BoardView) -> void:
+	## Point every system that renders through the board at `view` (or detach
+	## them all with null).
+	board_view = view
+	BoardSystem.set_board_view(view)
+	TurnSystem.set_board_view(view)
+	TileOccupancyManager.set_board_view(view)
+	if status_effect_system:
+		status_effect_system.set_board_view(view)
 
 
 func _create_systems() -> void:

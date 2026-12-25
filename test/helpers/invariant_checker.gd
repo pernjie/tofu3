@@ -18,7 +18,6 @@ extends RefCounted
 ##   checker.detach()
 ##   assert_eq(checker.violations, [])
 
-const TILE_SIZE: int = 144
 const MAX_REPORTED_VIOLATIONS: int = 25
 
 ## Strict economy: no skill in the scenario changes reputation, tokens or
@@ -297,8 +296,9 @@ func _check_skill_registry(label: String) -> void:
 
 
 func _check_slot_layout(label: String) -> void:
-	## TileOccupancyManager must give every guest sharing a tile/stall its own slot,
-	## inside that tile. This is what the visual layer relies on.
+	## TileOccupancyManager must give every guest sharing a tile/stall its own slot
+	## (index of count, on that tile), and the 2D view must lay those slots out
+	## as distinct points inside the tile. This is what the visual layer relies on.
 	var by_tile: Dictionary = {}
 	for guest in BoardSystem.active_guests:
 		if guest.is_exiting or guest.is_in_stall or guest.current_tile == null:
@@ -308,31 +308,39 @@ func _check_slot_layout(label: String) -> void:
 			by_tile[pos] = []
 		by_tile[pos].append(guest)
 	for pos in by_tile:
-		var tile_slot := func(g): return TileOccupancyManager.get_slot_position_for_guest(g, pos)
+		var tile_slot := func(g): return TileOccupancyManager.get_path_slot(g, pos)
 		_check_distinct_slots(label, "tile %s" % pos, pos, by_tile[pos], tile_slot)
 	for stall in BoardSystem.stalls.values():
 		var occupants: Array = []
 		for guest in stall.current_occupants:
 			if not guest.is_exiting:
 				occupants.append(guest)
-		var stall_slot := func(g): return TileOccupancyManager.get_stall_slot_position_for_guest(g, stall)
+		var stall_slot := func(g): return TileOccupancyManager.get_stall_slot(g, stall)
 		_check_distinct_slots(label, "stall %s" % stall.definition.id, stall.board_position, occupants, stall_slot)
 
 
 func _check_distinct_slots(label: String, where: String, pos: Vector2i, guests: Array, slot_fn: Callable) -> void:
 	if guests.size() < 2:
 		return
-	var origin := Vector2(pos.x, pos.y) * TILE_SIZE
-	var bounds := Rect2(origin, Vector2(TILE_SIZE, TILE_SIZE))
-	var used: Dictionary = {}
+	var bounds := Rect2(BoardVisual.tile_origin(pos), Vector2(BoardVisual.TILE_SIZE, BoardVisual.TILE_SIZE))
+	var used_index: Dictionary = {}
+	var used_point: Dictionary = {}
 	for guest in guests:
-		var slot: Vector2 = slot_fn.call(guest)
-		if not bounds.has_point(slot):
-			add_violation(label, "%s slot %s for %s is outside the tile" % [where, slot, _guest_name(guest)])
-		if used.has(slot):
-			add_violation(label, "%s: %s and %s share slot %s" % [
-				where, _guest_name(used[slot]), _guest_name(guest), slot])
-		used[slot] = guest
+		var slot: GuestSlot = slot_fn.call(guest)
+		if slot.tile != pos or slot.count != guests.size() or slot.index < 0 or slot.index >= slot.count:
+			add_violation(label, "%s: %s got %s, expected one of %d slots on %s" % [
+				where, _guest_name(guest), slot, guests.size(), pos])
+		if used_index.has(slot.index):
+			add_violation(label, "%s: %s and %s share slot %d" % [
+				where, _guest_name(used_index[slot.index]), _guest_name(guest), slot.index])
+		used_index[slot.index] = guest
+		var point := BoardVisual.slot_position(slot)
+		if not bounds.has_point(point):
+			add_violation(label, "%s 2D slot %s for %s is outside the tile" % [where, point, _guest_name(guest)])
+		if used_point.has(point):
+			add_violation(label, "%s: %s and %s share 2D slot %s" % [
+				where, _guest_name(used_point[point]), _guest_name(guest), point])
+		used_point[point] = guest
 
 
 func _check_economy(label: String) -> void:

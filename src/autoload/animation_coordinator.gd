@@ -15,13 +15,6 @@ signal batch_completed
 var _current_batch: Array[QueuedAnimation] = []
 var _is_playing: bool = false
 
-# Reference to board visual for entity lookup
-var board_visual: BoardVisual = null
-
-
-func set_board_visual(visual: BoardVisual) -> void:
-	board_visual = visual
-
 
 # =============================================================================
 # Batch Management

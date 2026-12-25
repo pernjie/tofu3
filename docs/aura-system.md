@@ -27,7 +27,7 @@ AuraSystem is a non-autoload node, created as a child of the game scene alongsid
 |------|---------|
 | `src/systems/aura_system.gd` | Core engine: registration, recalculation, tile caching |
 | `src/ui/board_visual.gd` | Renders aura range tiles (passive + selected overlays) |
-| `src/game/game_session.gd` | Creates AuraSystem per level and wires it to BoardSystem/BoardVisual |
+| `src/game/game_session.gd` | Creates AuraSystem per level and wires it to BoardSystem and the BoardView (`setup(board, aura_system)`) |
 | `src/game/game.gd` | Handles click-to-inspect (aura range toggle) |
 | `data/skills/*.json` | Aura skill definitions (`trigger_type: "aura"`) |
 | `data/status_effects/*.json` | Status effects applied by auras |
@@ -102,7 +102,7 @@ Overlapping tiles are drawn at the highest intensity (selected wins over passive
 
 ### Tile Caching
 
-AuraSystem maintains a cached `_all_aura_tiles` dictionary (Vector2i -> bool) rebuilt on every mutation. BoardVisual connects to the `aura_tiles_changed` signal to `queue_redraw()`. This avoids per-frame recalculation.
+AuraSystem maintains a cached `_all_aura_tiles` dictionary (Vector2i -> bool) rebuilt on every mutation. BoardVisual connects to the `aura_tiles_changed` signal to redraw its canvas. This avoids per-frame recalculation.
 
 ## Authoring an Aura Skill
 

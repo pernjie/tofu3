@@ -104,7 +104,7 @@ func move_mouse(pos: Vector2) -> void:
 	motion.global_position = pos
 	motion.relative = pos - _mouse_pos
 	_mouse_pos = pos
-	tree.root.push_input(motion)
+	_push_mouse(motion)
 
 
 func park_mouse() -> void:
@@ -116,9 +116,9 @@ func click_at(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	## release by default).
 	move_mouse(pos)
 	await tree.process_frame
-	tree.root.push_input(_mouse_button(pos, button, true))
+	_push_mouse(_mouse_button(pos, button, true))
 	await tree.process_frame
-	tree.root.push_input(_mouse_button(pos, button, false))
+	_push_mouse(_mouse_button(pos, button, false))
 	await frames(2)
 
 
@@ -159,6 +159,14 @@ func type_text(text: String) -> void:
 		var code := text.unicode_at(i)
 		var keycode: Key = OS.find_keycode_from_string(text[i].to_upper())
 		await press_key(keycode, code)
+
+
+func _push_mouse(event: InputEventMouse) -> void:
+	## Mouse positions here are viewport (canvas) coordinates, the space of
+	## Control.get_global_rect() and BoardView.get_tile_viewport_rect(). Push
+	## them as already local so the canvas_items stretch transform is not
+	## applied a second time when the window is not the 1280x720 base size.
+	tree.root.push_input(event, true)
 
 
 func _mouse_button(pos: Vector2, button: MouseButton, pressed: bool) -> InputEventMouseButton:

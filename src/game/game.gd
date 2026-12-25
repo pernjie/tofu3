@@ -11,7 +11,7 @@ const TierPreviewOverlayScene = preload("res://src/ui/overlays/tier_preview_over
 const CardPreviewOverlayScene = preload("res://src/ui/overlays/card_preview_overlay.tscn")
 const CardDisplayScene = preload("res://src/ui/components/card_display.tscn")
 
-@onready var board_visual: BoardVisual = $BoardVisual
+@onready var board_view: BoardView = $BoardView
 @onready var tokens_label: Label = $HUD/TopBar/TokensLabel
 @onready var reputation_label: Label = $HUD/TopBar/ReputationLabel
 @onready var turn_label: Label = $HUD/TopBar/TurnLabel
@@ -63,7 +63,7 @@ func _connect_signals() -> void:
 	EventBus.unit_preview_requested.connect(_on_unit_preview_requested)
 
 	# UI connections
-	board_visual.slot_clicked.connect(_on_slot_clicked)
+	board_view.slot_clicked.connect(_on_slot_clicked)
 	end_turn_button.pressed.connect(_on_end_turn_pressed)
 	hand_display.card_clicked.connect(_on_card_clicked)
 
@@ -79,10 +79,10 @@ func _start_game() -> void:
 	session.choice_provider = UiChoiceProvider.new($HandLayer)
 	add_child(session)
 	session.level_ended.connect(_on_level_ended)
-	if not session.setup_level(board_visual):
+	if not session.setup_level(board_view):
 		return
 
-	_center_board()
+	board_view.fit_to_viewport()
 	_update_hud()
 
 	# Start first turn
@@ -92,40 +92,6 @@ func _start_game() -> void:
 func _on_level_ended(won: bool) -> void:
 	# Defer so the turn coroutine that ended the level unwinds first.
 	LevelFlowManager.finish_level.call_deferred(won)
-
-
-func _center_board() -> void:
-	## Center the board visual on screen.
-	var viewport_size = get_viewport_rect().size
-
-	# Calculate board bounds from all tiles and stall slots
-	var min_pos := Vector2i(999999, 999999)
-	var max_pos := Vector2i(-999999, -999999)
-
-	# Include path tiles
-	for tile in BoardSystem.board.tiles.values():
-		min_pos.x = mini(min_pos.x, tile.position.x)
-		min_pos.y = mini(min_pos.y, tile.position.y)
-		max_pos.x = maxi(max_pos.x, tile.position.x)
-		max_pos.y = maxi(max_pos.y, tile.position.y)
-
-	# Include stall slots
-	for slot_pos in BoardSystem.board.get_valid_stall_positions():
-		min_pos.x = mini(min_pos.x, slot_pos.x)
-		min_pos.y = mini(min_pos.y, slot_pos.y)
-		max_pos.x = maxi(max_pos.x, slot_pos.x)
-		max_pos.y = maxi(max_pos.y, slot_pos.y)
-
-	# Calculate board dimensions in pixels
-	var tile_size = board_visual.TILE_SIZE
-	var board_width = (max_pos.x - min_pos.x + 1) * tile_size
-	var board_height = (max_pos.y - min_pos.y + 1) * tile_size
-
-	# Calculate offset to center the board
-	var offset_x = (viewport_size.x - board_width) / 2 - min_pos.x * tile_size
-	var offset_y = (viewport_size.y - board_height) / 2 - min_pos.y * tile_size
-
-	board_visual.position = Vector2(offset_x, offset_y)
 
 
 func _update_hud() -> void:
@@ -205,7 +171,7 @@ func _on_card_clicked(card: CardInstance) -> void:
 	# Toggle selection
 	if selected_card == card:
 		selected_card = null
-		board_visual.set_placement_mode(false)
+		board_view.set_placement_mode(false)
 		return
 
 	selected_card = card
@@ -213,7 +179,7 @@ func _on_card_clicked(card: CardInstance) -> void:
 	if card_ui:
 		card_ui.set_selected(true)
 	# Clear aura selection when entering card placement
-	board_visual.clear_aura_selection()
+	board_view.clear_aura_selection()
 
 	# Spells with target_type "none" cast immediately on selection
 	var spell_def = card.definition as SpellDefinition
@@ -222,7 +188,7 @@ func _on_card_clicked(card: CardInstance) -> void:
 		return
 
 	# Stalls, relics, and targeted spells use slot placement mode
-	board_visual.set_placement_mode(true, card.definition)
+	board_view.set_placement_mode(true, card.definition)
 
 
 func _on_slot_clicked(pos: Vector2i) -> void:
@@ -249,13 +215,13 @@ func _play_selected(target: Variant) -> void:
 func _toggle_aura_selection(pos: Vector2i) -> void:
 	## Toggle aura range highlight when clicking a stall slot.
 	var stall = BoardSystem.get_stall_at(pos)
-	if stall and board_visual.aura_system and board_visual.aura_system.has_aura(stall):
-		if board_visual._selected_aura_source == stall:
-			board_visual.clear_aura_selection()
+	if stall and session.aura_system and session.aura_system.has_aura(stall):
+		if board_view.get_selected_aura_source() == stall:
+			board_view.clear_aura_selection()
 		else:
-			board_visual.select_aura_source(stall)
+			board_view.select_aura_source(stall)
 	else:
-		board_visual.clear_aura_selection()
+		board_view.clear_aura_selection()
 
 
 func _clear_card_selection() -> void:
@@ -265,7 +231,13 @@ func _clear_card_selection() -> void:
 		if card_ui:
 			card_ui.set_selected(false)
 	selected_card = null
-	board_visual.set_placement_mode(false)
+	board_view.set_placement_mode(false)
+
+
+func is_placing_card() -> bool:
+	## True while a selected card waits for its board target (stable accessor
+	## for tests and the UI smoke run).
+	return selected_card != null and board_view.is_placement_active()
 
 
 func _on_end_turn_pressed() -> void:
@@ -312,27 +284,25 @@ func _on_guest_spawned(_guest: GuestInstance) -> void:
 func _on_guest_moved(guest: GuestInstance, _from: Tile, _to: Tile) -> void:
 	# Animation handled by AnimationCoordinator
 	# Just refresh UI state
-	var entity = board_visual.get_guest_entity(guest)
-	if entity:
-		entity.refresh()
+	board_view.refresh(guest)
 
 
 func _on_guest_ascended(guest: GuestInstance) -> void:
 	print("Guest ascended: %s" % guest.definition.id)
 	# Animation already played - just remove entity
-	board_visual.remove_guest_entity(guest, false)  # false = no animation
+	board_view.remove_guest(guest)
 
 
 func _on_guest_descended(guest: GuestInstance) -> void:
 	print("Guest descended: %s" % guest.definition.id)
 	# Animation already played - just remove entity
-	board_visual.remove_guest_entity(guest, false)
+	board_view.remove_guest(guest)
 
 
 func _on_guest_banished(guest: GuestInstance) -> void:
 	print("Guest banished: %s" % guest.definition.id)
 	# Animation already played - just remove entity
-	board_visual.remove_guest_entity(guest, false)
+	board_view.remove_guest(guest)
 
 
 func _on_stall_restocked(_stall: StallInstance) -> void:
@@ -341,46 +311,36 @@ func _on_stall_restocked(_stall: StallInstance) -> void:
 
 func _on_guest_entered_stall(guest: GuestInstance, stall: StallInstance) -> void:
 	# Animation handled by AnimationCoordinator
-	var guest_entity = board_visual.get_guest_entity(guest)
-	if guest_entity:
-		guest_entity.refresh()
+	board_view.refresh(guest)
 	# Refresh stall visual (occupancy changed)
 	if stall.tile:
-		board_visual.refresh_stall(stall.tile.position)
+		board_view.refresh(stall)
 	print("Guest %s entered %s" % [guest.definition.id, stall.definition.id])
 
 
 func _on_guest_exited_stall(guest: GuestInstance, stall: StallInstance) -> void:
 	# Animation handled by AnimationCoordinator
-	var guest_entity = board_visual.get_guest_entity(guest)
-	if guest_entity:
-		guest_entity.refresh()
+	board_view.refresh(guest)
 	# Refresh stall visual (occupancy changed)
 	if stall.tile:
-		board_visual.refresh_stall(stall.tile.position)
+		board_view.refresh(stall)
 	print("Guest %s exited %s" % [guest.definition.id, stall.definition.id])
 
 
 func _on_beast_interacted(beast: GuestInstance, guest: GuestInstance) -> void:
 	# Refresh beast visual (interact need count changed)
-	var beast_entity = board_visual.get_guest_entity(beast)
-	if beast_entity:
-		beast_entity.refresh()
+	board_view.refresh(beast)
 	# Refresh guest visual (interaction effects may have changed state)
-	var guest_entity = board_visual.get_guest_entity(guest)
-	if guest_entity:
-		guest_entity.refresh()
+	board_view.refresh(guest)
 
 
 func _on_guest_served(guest: GuestInstance, stall: StallInstance) -> void:
 	# Refresh guest visual after being served
-	var guest_entity = board_visual.get_guest_entity(guest)
-	if guest_entity:
-		guest_entity.refresh()
+	board_view.refresh(guest)
 
 	# Refresh stall visual (stock may have changed)
 	if stall.tile:
-		board_visual.refresh_stall(stall.tile.position)
+		board_view.refresh(stall)
 
 
 func _on_debug_show_guest(guest: GuestInstance) -> void:

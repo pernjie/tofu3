@@ -21,7 +21,7 @@ var beast_queue: Array = []  # Array of GuestDefinition (beasts waiting to spawn
 # References to other systems
 var trigger_system: TriggerSystem = null
 var status_effect_system: StatusEffectSystem = null
-var board_visual: BoardVisual = null
+var board_view: BoardView = null  # null when headless
 var aura_system = null
 var deck_system: DeckSystem = null
 
@@ -38,8 +38,8 @@ func set_status_effect_system(system: StatusEffectSystem) -> void:
 	status_effect_system = system
 
 
-func set_board_visual(visual: BoardVisual) -> void:
-	board_visual = visual
+func set_board_view(view: BoardView) -> void:
+	board_view = view
 
 
 func set_aura_system(system) -> void:
@@ -132,13 +132,11 @@ func spawn_guest(guest_def: GuestDefinition, path_id: String = "", spawn_index: 
 		trigger_system.register_entity_skills(guest)
 
 	# Entity creation + animation
-	if board_visual:
-		board_visual.add_guest_entity(guest)
-		var entity = board_visual.get_guest_entity(guest)
-		if entity and guest.current_tile:
-			var target_pos = TileOccupancyManager.get_slot_position_for_guest(
-				guest, guest.current_tile.position)
-			AnimationCoordinator.queue(entity.create_spawn_animation(target_pos))
+	if board_view:
+		board_view.add_guest(guest)
+		if guest.current_tile:
+			board_view.queue_guest_spawn(guest,
+					TileOccupancyManager.get_path_slot(guest, guest.current_tile.position))
 
 	return guest
 
@@ -189,10 +187,8 @@ func summon_guest_with_overrides(guest_def: GuestDefinition, path_id: String, sp
 	guest.current_money = money_override
 
 	# Refresh entity display to show overridden stats
-	if board_visual:
-		var entity = board_visual.get_guest_entity(guest)
-		if entity:
-			entity.refresh()
+	if board_view:
+		board_view.refresh(guest)
 
 	# Reposition + emit (same as summon_guest)
 	var skip: Array[GuestInstance] = [guest]
@@ -208,12 +204,10 @@ func remove_guest(guest: GuestInstance) -> void:
 
 	# Remove from stall if in one
 	if guest.is_in_stall and guest.current_stall:
-		var stall_pos = guest.current_stall.board_position
-		guest.current_stall.remove_occupant(guest)
-		if board_visual:
-			var stall_entity = board_visual.get_stall_entity(stall_pos)
-			if stall_entity:
-				stall_entity.refresh()
+		var stall: StallInstance = guest.current_stall
+		stall.remove_occupant(guest)
+		if board_view:
+			board_view.refresh(stall)
 
 	active_guests.erase(guest)
 
@@ -236,19 +230,15 @@ func banish_guest(guest: GuestInstance) -> bool:
 		trigger_system.trigger_entity_skills("on_pre_banish", pre_context, [guest])
 
 		if pre_context.banish_result.get("blocked", false):
-			if board_visual:
-				var entity = board_visual.get_guest_entity(guest)
-				if entity:
-					AnimationCoordinator.queue(entity.create_banish_blocked_animation())
+			if board_view:
+				board_view.queue_banish_blocked(guest)
 			return false
 
 	guest.is_exiting = true
 	guest.is_banished = true
 
-	if board_visual:
-		var entity = board_visual.get_guest_entity(guest)
-		if entity:
-			AnimationCoordinator.queue(entity.create_banish_animation())
+	if board_view:
+		board_view.queue_guest_banish(guest)
 
 	return true
 
@@ -316,8 +306,8 @@ func place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance =
 		trigger_system.register_entity_skills(stall)
 
 	# Data display: create entity
-	if board_visual:
-		board_visual.add_stall_entity(stall, pos)
+	if board_view:
+		board_view.add_stall(stall, pos)
 
 	return stall
 
@@ -332,8 +322,8 @@ func upgrade_stall(stall: StallInstance) -> StallInstance:
 	stall.upgrade()
 
 	# Data display: refresh entity
-	if board_visual and stall.tile:
-		board_visual.refresh_stall(stall.tile.position)
+	if board_view and stall.tile:
+		board_view.refresh(stall)
 
 	return stall
 
@@ -399,8 +389,8 @@ func place_relic(relic_def: RelicDefinition, pos: Vector2i) -> RelicInstance:
 		trigger_system.register_entity_skills(relic)
 
 	# Create visual entity
-	if board_visual:
-		board_visual.add_relic_entity(relic, pos)
+	if board_view:
+		board_view.add_relic(relic, pos)
 
 	return relic
 
@@ -435,8 +425,8 @@ func restore_relics() -> void:
 
 		if trigger_system:
 			trigger_system.register_entity_skills(relic)
-		if board_visual:
-			board_visual.add_relic_entity(relic, pos)
+		if board_view:
+			board_view.add_relic(relic, pos)
 
 
 func get_relic_at(pos: Vector2i) -> RelicInstance:
@@ -501,11 +491,9 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
 	modified = max(modified, 0)
 
 	var fulfilled = guest.fulfill_need(need_type, modified)
-	if fulfilled > 0 and board_visual:
-		var entity = board_visual.get_guest_entity(guest)
-		if entity:
-			entity.refresh()
-			AnimationCoordinator.queue(entity.create_need_fulfilled_animation(fulfilled, need_type))
+	if fulfilled > 0 and board_view:
+		board_view.refresh(guest)
+		board_view.queue_need_fulfilled(guest, fulfilled, need_type)
 	return fulfilled
 
 
@@ -516,25 +504,10 @@ func restock_stall(stall: StallInstance) -> bool:
 		return false
 	stall.restock()
 	stall.restock_cooldown = 0
-	if board_visual:
-		var entity = board_visual.get_stall_entity(stall.board_position)
-		if entity:
-			entity.update_labels()
-			AnimationCoordinator.queue(entity.create_restock_animation())
+	if board_view:
+		board_view.refresh_stall_labels(stall)
+		board_view.queue_stall_restocked(stall)
 	return true
-
-
-func get_entity_for_target(target: BaseInstance) -> Node2D:
-	## Get the visual entity for a guest, stall, or relic instance.
-	if not board_visual:
-		return null
-	if target is GuestInstance:
-		return board_visual.get_guest_entity(target)
-	elif target is StallInstance:
-		return board_visual.get_stall_entity(target.board_position)
-	elif target is RelicInstance:
-		return board_visual.get_relic_entity(target.board_position)
-	return null
 
 
 func apply_status_effect(target: BaseInstance, status_id: String, stacks: int = 1) -> StatusEffectInstance:
@@ -552,15 +525,14 @@ func apply_status_effect(target: BaseInstance, status_id: String, stacks: int = 
 		return null
 
 	# Visual feedback
-	var entity = get_entity_for_target(target)
-	if entity:
-		entity.refresh()
+	if board_view:
+		board_view.refresh(target)
 		if had_existing:
 			var delta = instance.stacks - old_stacks
 			if delta != 0:
-				AnimationCoordinator.queue(entity.create_status_stacks_changed_animation(instance.definition, delta))
+				board_view.queue_status_stacks_changed(target, instance.definition, delta)
 		else:
-			AnimationCoordinator.queue(entity.create_status_applied_animation(instance.definition, instance.stacks))
+			board_view.queue_status_applied(target, instance.definition, instance.stacks)
 
 	return instance
 
@@ -581,10 +553,9 @@ func remove_status_effect(target: BaseInstance, status_id: String) -> void:
 	status_effect_system.remove_status(target, status_id)
 
 	# Visual feedback
-	var entity = get_entity_for_target(target)
-	if entity:
-		entity.refresh()
-		AnimationCoordinator.queue(entity.create_status_removed_animation(status_def))
+	if board_view:
+		board_view.refresh(target)
+		board_view.queue_status_removed(target, status_def)
 
 
 func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) -> StatusEffectInstance:
@@ -604,10 +575,8 @@ func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) ->
 		trigger_system.trigger_entity_skills("on_pre_status", pre_context, [target])
 
 		if pre_context.status_result.get("blocked", false):
-			if board_visual and target is GuestInstance:
-				var entity = board_visual.get_guest_entity(target)
-				if entity:
-					AnimationCoordinator.queue(entity.create_status_blocked_animation(status_def))
+			if board_view:
+				board_view.queue_status_blocked(target, status_def)
 			return null
 
 	var existing = target.get_status(status_id)

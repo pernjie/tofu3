@@ -4,7 +4,7 @@ Integration tests verify skill effects by firing triggers through real systems a
 
 ## Why This Works
 
-The architecture separates logic from visuals. All BoardSystem action methods mutate state first, then guard visual operations behind `if board_visual:`. TriggerSystem.trigger_skills() is synchronous. This means we can fire triggers, let effects execute through real systems, and check the resulting state — all without a scene tree or animation playback.
+The architecture separates logic from visuals. All BoardSystem action methods mutate state first, then guard visual operations behind `if board_view:` (the `BoardView` contract; null when headless). TriggerSystem.trigger_skills() is synchronous. This means we can fire triggers, let effects execute through real systems, and check the resulting state — all without a scene tree or animation playback.
 
 ## Automated Verification (`tools/verify.sh`)
 
@@ -98,7 +98,7 @@ RunProgression.start_run("angry_bull", "standard_run", 4242)
 var session := GameSession.new()
 session.choice_provider = BotChoiceProvider.new()   # FIRST policy
 add_child(session)
-session.setup_level()                 # no BoardVisual: headless
+session.setup_level()                 # no BoardView: headless
 session.start_level()
 await session.wait_for_player_action()
 for action in session.get_legal_actions():   # {card, target}

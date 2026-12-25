@@ -92,7 +92,7 @@ One continuous route climbs the hillside, so guest flow is unmistakable:
 
 ## Screen sizes and aspect ratios
 
-Agreed target for Godot 4.7+. `project.godot` still uses `window/stretch/mode="viewport"` (1280×720 base) until this is implemented.
+Agreed target for Godot 4.7+. `project.godot` uses `window/stretch/mode="canvas_items"` with `window/stretch/aspect="expand"` on a 1280×720 base. The Fit Safe Board camera, the capped hand width and outline scaling below come with the 3D street.
 
 - **Stretch mode:** move `window/stretch/mode` from `"viewport"` to `"canvas_items"`, with `window/stretch/aspect="expand"`. 3D renders at native resolution, so sumi-ink outlines stay crisp at 1080p, 1440p and 4K. 16:10 and 21:9 screens get no black letterbox bars; they reveal extra scenic street and sky at the edges, which follows the [backdrop rules](#foreground--background-separation).
 - **"Fit Safe Board" camera:** set the camera distance to `max(dist_for_width, dist_for_height)` against the bounds of the active lanes and slots, plus reserved safe margins for the top HUD and the bottom card hand. Recompute on window resize and on lane unlock, so every active stall and lane stays fully visible at any aspect ratio. Shift the vertical framing so the lanes sit in the playable window between the top bar and the card hand.

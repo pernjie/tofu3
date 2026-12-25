@@ -2,7 +2,7 @@
 extends "res://test/helpers/test_base.gd"
 
 ## Base for GameSession tests: starts a seeded run, builds its current level
-## through a real GameSession (headless, no BoardVisual) and parks it in the
+## through a real GameSession (headless, no BoardView) and parks it in the
 ## first PLAYER_ACTION. Cards can be injected into the hand with give_card().
 
 const RUN_SEED: int = 4242
@@ -38,12 +38,13 @@ func after_each():
 	super.after_each()
 
 
-func start_session(start: bool = true) -> void:
+func start_session(start: bool = true, view: BoardView = null) -> void:
 	## Build the run's current level; with start, play to the first PLAYER_ACTION.
+	## Pass a view (already in the tree) to render through it; null = headless.
 	session = GameSession.new()
 	session.choice_provider = choices
 	add_child(session)
-	assert_true(session.setup_level(null), "setup_level succeeds")
+	assert_true(session.setup_level(view), "setup_level succeeds")
 	if start:
 		session.start_level()
 		assert_true(await session.wait_for_player_action(), "reached PLAYER_ACTION")

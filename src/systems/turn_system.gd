@@ -49,7 +49,7 @@ func is_busy() -> bool:
 
 # External references
 var board_system = null  # Set via set_board_system()
-var board_visual: BoardVisual = null  # Set via set_board_visual()
+var board_view: BoardView = null  # Set via set_board_view(); null when headless
 var status_effect_system: StatusEffectSystem = null  # Set via set_status_effect_system()
 var trigger_system = null  # Set via set_trigger_system()
 
@@ -62,8 +62,8 @@ func set_board_system(system) -> void:
 	board_system = system
 
 
-func set_board_visual(visual: BoardVisual) -> void:
-	board_visual = visual
+func set_board_view(view: BoardView) -> void:
+	board_view = view
 
 
 func set_status_effect_system(system: StatusEffectSystem) -> void:
@@ -72,18 +72,6 @@ func set_status_effect_system(system: StatusEffectSystem) -> void:
 
 func set_trigger_system(system) -> void:
 	trigger_system = system
-
-
-func _queue_guest_animation(guest: GuestInstance, animation_method: String, args: Array = []) -> void:
-	## Helper to queue an animation for a guest entity.
-	if not board_visual:
-		return
-	var entity = board_visual.get_guest_entity(guest)
-	if not entity:
-		return
-	var anim = entity.callv(animation_method, args)
-	if anim:
-		AnimationCoordinator.queue(anim)
 
 
 func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionary:
@@ -161,7 +149,8 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 	var need_type = stall.resolve_need_type_for_guest(guest)
 
 	if service_result.get("blocked", false):
-		_queue_guest_animation(guest, "create_service_blocked_animation")
+		if board_view:
+			board_view.queue_service_blocked(guest)
 		return {
 			"guest": guest,
 			"stall": stall,
@@ -222,7 +211,8 @@ func flush_and_sweep() -> void:
 
 		if not newly_ascending.is_empty():
 			for guest in newly_ascending:
-				_queue_guest_animation(guest, "create_ascend_animation")
+				if board_view:
+					board_view.queue_guest_ascend(guest)
 			await AnimationCoordinator.play_batch()
 
 			for guest in newly_ascending:
@@ -238,10 +228,8 @@ func flush_and_sweep() -> void:
 
 func _refresh_stall_entity(stall: StallInstance) -> void:
 	## Refresh a stall entity's labels and visual state after state changes.
-	if board_visual:
-		var entity = board_visual.get_stall_entity(stall.board_position)
-		if entity:
-			entity.refresh()
+	if board_view:
+		board_view.refresh(stall)
 
 
 func _handle_bulk_service_entry(guest: GuestInstance, stall: StallInstance) -> void:
@@ -277,7 +265,8 @@ func _tick_bulk_waiting(stall: StallInstance, timed_out_by_stall: Array) -> void
 
 	for guest in stall.current_occupants:
 		guest.wait_turns_remaining -= 1
-		_queue_guest_animation(guest, "create_wait_tick_animation", [guest.wait_turns_remaining])
+		if board_view:
+			board_view.queue_wait_tick(guest, guest.wait_turns_remaining)
 		if guest.wait_turns_remaining <= 0:
 			timed_out.append(guest)
 
@@ -400,10 +389,8 @@ func _execute_turn_start() -> void:
 					restocked_stalls.append(stall)
 				else:
 					# Cooldown ticked but not yet restocked — update labels only
-					if board_visual:
-						var entity = board_visual.get_stall_entity(stall.board_position)
-						if entity:
-							entity.update_labels()
+					if board_view:
+						board_view.refresh_stall_labels(stall)
 
 	await AnimationCoordinator.play_batch()
 
@@ -466,7 +453,8 @@ func _execute_service_resolution() -> void:
 					"stall": stall,
 					"remaining": guest.service_turns_remaining
 				})
-				_queue_guest_animation(guest, "create_service_tick_animation", [guest.service_turns_remaining])
+				if board_view:
+					board_view.queue_service_tick(guest, guest.service_turns_remaining)
 
 		for guest in completed_guests:
 			completed_by_stall.append({"guest": guest, "stall": stall})
@@ -537,12 +525,8 @@ func _execute_service_resolution() -> void:
 
 	# Phase 4: Queue exit animations + repositioning
 	for guest in exiting_guests:
-		if board_visual and guest.current_tile:
-			var entity = board_visual.get_guest_entity(guest)
-			if entity:
-				var target_pos = TileOccupancyManager.get_slot_position_for_guest(guest, guest.current_tile.position)
-				entity.update_last_path_position(target_pos)
-				AnimationCoordinator.queue(entity.create_move_animation(target_pos))
+		if board_view and guest.current_tile:
+			board_view.queue_guest_move(guest, TileOccupancyManager.get_path_slot(guest, guest.current_tile.position))
 
 	TileOccupancyManager.queue_all_repositions(exiting_guests)
 
@@ -673,12 +657,8 @@ func _execute_beast_movement() -> void:
 		var beast = result.beast
 		if result.from != result.to:
 			animated_beasts.append(beast)
-			var target_pos = TileOccupancyManager.get_slot_position_for_guest(beast, beast.current_tile.position)
-			if board_visual:
-				var entity = board_visual.get_guest_entity(beast)
-				if entity:
-					entity.update_last_path_position(target_pos)
-					AnimationCoordinator.queue(entity.create_move_animation(target_pos))
+			if board_view:
+				board_view.queue_guest_move(beast, TileOccupancyManager.get_path_slot(beast, beast.current_tile.position))
 
 	TileOccupancyManager.queue_all_repositions(animated_beasts)
 	await AnimationCoordinator.play_batch()
@@ -789,13 +769,9 @@ func _execute_guest_movement() -> void:
 		if result.from != result.to:
 			all_animated_guests.append(guest)
 			var to_tile = guest.current_tile
-			# Get slot position (accounts for other guests on same tile)
-			var target_pos = TileOccupancyManager.get_slot_position_for_guest(guest, to_tile.position)
-			if board_visual:
-				var entity = board_visual.get_guest_entity(guest)
-				if entity:
-					entity.update_last_path_position(target_pos)
-					AnimationCoordinator.queue(entity.create_move_animation(target_pos))
+			# Slot accounts for other guests on the same tile
+			if board_view:
+				board_view.queue_guest_move(guest, TileOccupancyManager.get_path_slot(guest, to_tile.position))
 
 	# Queue repositioning for non-moving guests only
 	TileOccupancyManager.queue_all_repositions(all_animated_guests)
@@ -894,10 +870,12 @@ func _handle_guest_exit(guest: GuestInstance) -> void:
 	## Called during movement phase - queues animations only.
 	guest.is_exiting = true
 	if guest.are_all_needs_fulfilled():
-		_queue_guest_animation(guest, "create_ascend_animation")
+		if board_view:
+			board_view.queue_guest_ascend(guest)
 		guest.set_meta("exit_type", "ascend")
 	else:
-		_queue_guest_animation(guest, "create_descend_animation")
+		if board_view:
+			board_view.queue_guest_descend(guest)
 		guest.set_meta("exit_type", "descended")
 
 
@@ -992,7 +970,8 @@ func _execute_stall_entry() -> void:
 			if stall.can_serve_guest(guest):
 				var entry_result = _resolve_pre_enter_stall(guest, stall)
 				if entry_result.get("blocked", false):
-					_queue_guest_animation(guest, "create_entry_blocked_animation")
+					if board_view:
+						board_view.queue_entry_blocked(guest)
 					continue
 
 				# Update logical state
@@ -1008,12 +987,9 @@ func _execute_stall_entry() -> void:
 	for entry in entries:
 		var guest = entry.guest
 		var stall = entry.stall
-		if board_visual:
-			var entity = board_visual.get_guest_entity(guest)
-			if entity:
-				# Use stall slot position (accounts for other guests in stall)
-				var target_pos = TileOccupancyManager.get_stall_slot_position_for_guest(guest, stall)
-				AnimationCoordinator.queue(entity.create_enter_stall_animation(target_pos))
+		if board_view:
+			# Stall slot accounts for other guests in the stall
+			board_view.queue_guest_enter_stall(guest, TileOccupancyManager.get_stall_slot(guest, stall))
 
 	# Queue repositioning for vacated path tiles and other stall occupants (skip entering guests)
 	TileOccupancyManager.queue_all_repositions(entering_guests)
@@ -1039,7 +1015,8 @@ func _execute_stall_entry() -> void:
 			var service_result = _resolve_pre_serve(guest, stall)
 
 			if service_result.get("blocked", false):
-				_queue_guest_animation(guest, "create_service_blocked_animation")
+				if board_view:
+					board_view.queue_service_blocked(guest)
 				service_events.append({
 					"guest": guest,
 					"stall": stall,

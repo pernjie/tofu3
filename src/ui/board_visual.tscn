@@ -2,13 +2,11 @@
 
 [ext_resource type="Script" path="res://src/ui/board_visual.gd" id="1_board"]
 
-[node name="BoardVisual" type="Node2D"]
+[node name="BoardVisual" type="Node"]
 script = ExtResource("1_board")
 
-[node name="TileLayer" type="Node2D" parent="."]
+[node name="Canvas" type="Node2D" parent="."]
 
-[node name="SlotLayer" type="Node2D" parent="."]
+[node name="StallContainer" type="Node2D" parent="Canvas"]
 
-[node name="StallContainer" type="Node2D" parent="."]
-
-[node name="GuestContainer" type="Node2D" parent="."]
+[node name="GuestContainer" type="Node2D" parent="Canvas"]

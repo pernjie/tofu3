@@ -25,10 +25,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	var old_stock = stall.current_stock
 	stall.current_stock += bonus
 
-	if BoardSystem.board_visual:
-		var entity = BoardSystem.board_visual.get_stall_entity(stall.board_position)
-		if entity:
-			entity.update_labels()
+	if BoardSystem.board_view:
+		BoardSystem.board_view.refresh_stall_labels(stall)
 
 	var result = SkillEffectResult.succeeded()
 	result.set_value_changed("stock", old_stock, stall.current_stock)

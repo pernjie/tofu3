@@ -39,15 +39,9 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	guest.initial_needs[from_type] = guest.initial_needs.get(from_type, 0) - remaining
 
 	# Refresh entity display + queue floating text
-	if BoardSystem.board_visual:
-		var entity = BoardSystem.board_visual.get_guest_entity(guest)
-		if entity:
-			entity.refresh()
-			var anim = FloatingTextAnimation.new()
-			anim.target = entity
-			anim.text = "%s -> %s!" % [from_type.capitalize(), to_type.capitalize()]
-			anim.color = Color.ORANGE_RED
-			AnimationCoordinator.queue(anim)
+	if BoardSystem.board_view:
+		BoardSystem.board_view.refresh(guest)
+		BoardSystem.board_view.queue_need_transformed(guest, from_type, to_type)
 
 	var result = SkillEffectResult.succeeded()
 	result.add_modified_target(guest)

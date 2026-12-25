@@ -48,21 +48,32 @@ Testable without UI      Shows logical data        Purely cosmetic transitions
 │                 │ │               │ │ - active_guests     │
 └────────┬────────┘ └───────┬───────┘ └──────────┬──────────┘
          │                  │                     │
-         │  asks for        │  asks for           │ calls
-         │  animations      │  animations         │
-         │                  │                     │
-         └────────┬─────────┴─────────────────────┘
-                  ▼
-        ┌─────────────────┐
-        │    Entities      │
-        │  (visual nodes)  │
-        │                  │
-        │ - create_*()     │  ← Animation factories
-        │ - update_labels()│  ← Data display
-        │ - position       │
-        │ - modulate       │
-        └─────────────────┘
+         │  plays batches   │  GuestSlot          │ semantic calls
+         │                  │  (index of count)   │ (instances, tiles, slots)
+         │                  ▼                     ▼
+         │        ┌──────────────────────────────────────────┐
+         │        │        BoardView (contract, src/ui/)      │
+         │        │  BoardVisual = 2D impl; 3D street later   │
+         │        │                                           │
+         │        │ - add_guest / add_stall / remove_guest    │
+         │        │ - refresh() / refresh_stall_labels()      │  ← Data display
+         │        │ - queue_guest_move(guest, slot), ...      │  ← queues onto
+         │        │ - queue_status_applied(target, def), ...  │    the batch
+         │        └──────────────────────┬───────────────────┘
+         │                               │ owns, positions, asks for animations
+         │                               ▼
+         │                     ┌─────────────────┐
+         └────────────────────▶│    Entities      │
+              plays            │  (visual nodes)  │
+                               │ - create_*()     │  ← Animation factories
+                               │ - update_labels()│
+                               └─────────────────┘
 ```
+
+Only the view knows about entities, nodes, pixels or world positions. The
+simulation (GameSession, BoardSystem, TurnSystem, StatusEffectSystem,
+TileOccupancyManager, skill effects) holds a `BoardView` (null when headless)
+and speaks board semantics to it. See [BoardView](#boardview).
 
 ### AnimationCoordinator
 
@@ -108,20 +119,42 @@ Visual node for stall representation. Has its own animation factories.
 - `create_status_removed_animation(status_def: StatusEffectDefinition) -> FloatingTextAnimation` (transient floating text)
 - `create_status_stacks_changed_animation(status_def: StatusEffectDefinition, delta: int) -> FloatingTextAnimation` (transient floating text)
 
+### BoardView
+
+`src/ui/board_view.gd`: an `@abstract` Node class, the only way the simulation
+touches the board's visuals. Implementations: `BoardVisual` (2D grid,
+`src/ui/board_visual.gd`) today; the 3D terraced street will be another.
+Headless sessions pass no view.
+
+- **Lifecycle:** `setup(board, aura_system)`, `fit_to_viewport()` (2D: centre the board; refits on resize)
+- **Entities:** `add_guest`, `remove_guest`, `add_stall`, `add_relic`, `refresh(target)`, `refresh_stall_labels(stall)`
+- **Guest motion (queued):** `queue_guest_spawn/move/enter_stall/reposition(guest, slot)`, `queue_guest_ascend/descend/banish(guest)`
+- **Feedback (queued):** `queue_need_fulfilled`, `queue_need_transformed`, `queue_service_blocked`, `queue_entry_blocked`, `queue_banish_blocked`, `queue_service_tick`, `queue_wait_tick`, `queue_stall_restocked`, `queue_stall_need_type_changed`, `queue_status_applied/removed/stacks_changed/blocked(target, ...)`
+- **Input layer (game.gd):** `slot_clicked`, `set_placement_mode`, `is_placement_active`, aura selection
+- **Viewport queries:** `get_tile_viewport_rect(pos)`, `get_tile_viewport_position(pos)` (same space as `Control.get_global_rect()`)
+
+`queue_*` methods only build the view's animation and add it to
+AnimationCoordinator's batch. They never change displayed data, so callers
+make their `refresh()` calls explicitly. All of them are no-ops for instances
+the view has no entity for.
+
 ### TileOccupancyManager
 
-Calculates guest positions within tiles to prevent overlap.
+Decides which slot each guest takes when several share a path tile or a stall.
+Pure board semantics: a `GuestSlot` is "index *i* of *count* on tile *t*"
+(anchor `PATH` or `STALL`; index -1 means "not an occupant, use the centre").
+The view turns slots into positions.
 
 **Key methods:**
-- `queue_all_repositions(skip_guests: Array[GuestInstance] = [])` - Queue reposition animations for all guests, excluding those in skip list
-- `get_slot_position_for_guest(guest, tile_pos) -> Vector2` - Calculate slot position for a guest on a path tile
-- `get_stall_slot_position_for_guest(guest, stall) -> Vector2` - Calculate slot position for a guest in a stall
+- `queue_all_repositions(skip_guests: Array[GuestInstance] = [])` - Ask the view to reposition every guest on a tile/in a stall, excluding those in skip list
+- `get_path_slot(guest, tile_pos) -> GuestSlot` - The guest's slot among the guests on a path tile
+- `get_stall_slot(guest, stall) -> GuestSlot` - The guest's slot among a stall's occupants
 
-**Distribution algorithms:**
+**2D layout (BoardVisual.path_slot_offsets / stall_slot_offsets):**
 - Path tiles: Centered rows (guests arranged in a compact grid)
 - Stalls: Horizontal row (guests spread left-to-right)
 
-**Important:** Use `get_slot_position_for_guest()` or `get_stall_slot_position_for_guest()` to calculate animation targets, then pass those guests to `queue_all_repositions(skip_guests)` to avoid conflicting animations.
+**Important:** Pass `get_path_slot()` / `get_stall_slot()` as the target of move/spawn/entry calls, then pass those guests to `queue_all_repositions(skip_guests)` to avoid conflicting animations.
 
 ## Adding New Animations
 
@@ -139,18 +172,30 @@ func create_spin_animation() -> QueuedAnimation:
     return anim
 ```
 
-2. **Add or update an action method on BoardSystem** that calls the factory:
+2. **Add a semantic method to the BoardView contract** and implement it in
+every view (BoardVisual, and `test/helpers/recording_board_view.gd`):
+```gdscript
+# In BoardView
+@abstract func queue_guest_spin(guest: GuestInstance) -> void
+
+# In BoardVisual
+func queue_guest_spin(guest: GuestInstance) -> void:
+    var entity := get_guest_entity(guest)
+    if entity:
+        _queue(entity.create_spin_animation())
+```
+
+3. **Add or update an action method on BoardSystem** that calls the view:
 ```gdscript
 # In BoardSystem
 func spin_guest(guest: GuestInstance) -> void:
     # state changes if any...
-    var entity = board_visual.get_guest_entity(guest)
-    if entity:
-        entity.update_labels()  # if data display changed
-        AnimationCoordinator.queue(entity.create_spin_animation())
+    if board_view:
+        board_view.refresh(guest)  # if data display changed
+        board_view.queue_guest_spin(guest)
 ```
 
-3. **Call the action method from any caller:**
+4. **Call the action method from any caller:**
 ```gdscript
 # TurnSystem, skill effect, or debug console
 board_system.spin_guest(guest)
@@ -331,8 +376,8 @@ func _set_property_path(obj: Object, prop_path: String, value: Variant) -> void:
 
 **Animations not playing:**
 - Check `skip_animations` is false
-- Verify `board_visual` is set on AnimationCoordinator
-- Check entity exists via `board_visual.get_guest_entity(guest)`
+- Verify the session was set up with a view (`session.board_view`, wired into BoardSystem/TurnSystem/TileOccupancyManager/StatusEffectSystem)
+- Check the entity exists via `BoardVisual.get_guest_entity(guest)`
 
 **Guests not repositioning:**
 - Verify `TileOccupancyManager.queue_all_repositions()` is called
@@ -346,7 +391,7 @@ func _set_property_path(obj: Object, prop_path: String, value: Variant) -> void:
 - Two animations are targeting the same property on the same entity
 - Check if move/spawn/entry animation goes to tile center instead of slot position
 - Ensure guests with position animations are passed to `queue_all_repositions(skip_guests)`
-- Use `get_slot_position_for_guest()` or `get_stall_slot_position_for_guest()` for animation targets
+- Use `get_path_slot()` or `get_stall_slot()` for animation targets
 
 **Turn sequencing breaks when skipping animations:**
 - Check that `play_batch()` awaits in ALL code paths, including empty batch and skip paths
@@ -373,11 +418,12 @@ func queue_guest_move(guest, tile):
 ```
 
 ```gdscript
-# GOOD - Entity creates its own animation
-func queue_guest_move(guest, tile):
-    var entity = board_visual.get_guest_entity(guest)
-    var anim = entity.create_move_animation(tile.center_position)
-    queue(anim)
+# GOOD - The view asks the entity for its own animation
+func queue_guest_move(guest, slot):  # in BoardVisual
+    var entity := get_guest_entity(guest)
+    var pos := slot_position(slot)
+    entity.update_last_path_position(pos)
+    _queue(entity.create_move_animation(pos))
 ```
 
 ### Don't play animations immediately in entities
@@ -424,17 +470,14 @@ class GuestEntity:
 
 ```gdscript
 # BAD - Two animations target "position" on the same entity
-var move_anim = entity.create_move_animation(tile_center)
-AnimationCoordinator.queue(move_anim)
-TileOccupancyManager.queue_all_repositions()  # Also queues position animation!
+board_view.queue_guest_move(guest, centre_slot)
+TileOccupancyManager.queue_all_repositions()  # Also repositions this guest!
 # Result: Rubberbanding as animations fight each other
 ```
 
 ```gdscript
-# GOOD - Move animation targets slot position, skip from repositioning
-var target_pos = TileOccupancyManager.get_slot_position_for_guest(guest, tile_pos)
-var move_anim = entity.create_move_animation(target_pos)
-AnimationCoordinator.queue(move_anim)
+# GOOD - Move targets the guest's slot, skip it from repositioning
+board_view.queue_guest_move(guest, TileOccupancyManager.get_path_slot(guest, tile_pos))
 TileOccupancyManager.queue_all_repositions([guest])  # Skip this guest
 # Result: Smooth movement to correct slot
 ```

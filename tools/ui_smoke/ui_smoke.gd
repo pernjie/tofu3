@@ -195,7 +195,7 @@ func _step_game_board() -> void:
 	if stall_card == null:
 		robot.fail("no stall card in the opening hand (seed %d)" % run_seed)
 		return
-	if not await robot.click_control(game.hand_display.get_card_ui(stall_card), "stall card (right-click)",
+	if not await robot.click_control(game.hand_display.get_card_click_target(stall_card), "stall card (right-click)",
 			MOUSE_BUTTON_RIGHT):
 		return
 	var overlay_found := func() -> bool: return _find_child_with_script(game.get_node("HandLayer"),
@@ -217,9 +217,9 @@ func _step_play_stall() -> void:
 		robot.fail("no legal stall placement on turn %d" % TurnSystem.current_turn)
 		return
 	var card: CardInstance = action.card
-	if not await robot.click_control(game.hand_display.get_card_ui(card), "stall card %s" % card.definition.id):
+	if not await robot.click_control(game.hand_display.get_card_click_target(card), "stall card %s" % card.definition.id):
 		return
-	if game.selected_card != card or not game.board_visual.placement_mode:
+	if game.selected_card != card or not game.is_placing_card():
 		robot.fail("clicking %s did not enter placement mode" % card.definition.id)
 		return
 	if not await robot.screenshot("game_placement_mode"):
@@ -237,17 +237,16 @@ func _check_hand_blocks_board_clicks(game: Node, selected: CardInstance) -> bool
 	## The hand overlaps the bottom row of stall slots. Clicking a hand card
 	## there must not also place the selected card on the slot underneath.
 	var session: GameSession = game.session
-	var board: BoardVisual = game.board_visual
+	var board_view: BoardView = game.board_view
+	var hand: HandDisplay = game.hand_display
 	for other in session.get_hand():
-		var ui: HandCard = game.hand_display.get_card_ui(other)
-		if other == selected or ui == null:
+		var card_rect := hand.get_card_viewport_rect(other)
+		if other == selected or not card_rect.has_area():
 			continue
-		var card_rect := ui.get_global_rect()
-		for slot in board.stall_slots:
+		for slot in BoardSystem.board.get_valid_stall_positions():
 			if not session.is_valid_target(selected, slot):
 				continue
-			var slot_rect := board.get_global_transform_with_canvas() * Rect2(Vector2(slot) * board.TILE_SIZE,
-					Vector2(board.TILE_SIZE, board.TILE_SIZE))
+			var slot_rect := board_view.get_tile_viewport_rect(slot)
 			var overlap := card_rect.intersection(slot_rect)
 			if overlap.has_area():
 				await robot.click_at(overlap.get_center())
@@ -257,7 +256,7 @@ func _check_hand_blocks_board_clicks(game: Node, selected: CardInstance) -> bool
 					return false
 				# The click selected the other card (or nothing); reselect ours.
 				if game.selected_card != selected:
-					await robot.click_control(game.hand_display.get_card_ui(selected), "reselect stall card")
+					await robot.click_control(game.hand_display.get_card_click_target(selected), "reselect stall card")
 				if game.selected_card != selected:
 					robot.fail("could not reselect %s after the hand-overlap probe" % selected.definition.id)
 					return false
@@ -301,7 +300,7 @@ func _step_beast_choice() -> void:
 		return
 
 	var hand_layer: Node = game.get_node("HandLayer")
-	if not await robot.click_control(game.hand_display.get_card_ui(action.card), "beast_call card"):
+	if not await robot.click_control(game.hand_display.get_card_click_target(action.card), "beast_call card"):
 		return
 	await robot.click_at(_tile_screen_pos(game, action.target))
 	var overlay_found := func() -> bool: return _find_child_with_script(hand_layer, DISCOVER_OVERLAY_SCRIPT) != null
@@ -486,7 +485,7 @@ func _wait_for_any_scene(paths: Array[String], what: String) -> Node:
 
 func _first_hand_card(game: Node, predicate: Callable) -> CardInstance:
 	for card in game.session.get_hand():
-		if predicate.call(card) and game.hand_display.get_card_ui(card) != null:
+		if predicate.call(card) and game.hand_display.get_card_click_target(card) != null:
 			return card
 	return null
 
@@ -499,9 +498,8 @@ func _first_action(session: GameSession, predicate: Callable) -> Dictionary:
 
 
 func _tile_screen_pos(game: Node, tile: Vector2i) -> Vector2:
-	var board: BoardVisual = game.board_visual
-	var half := Vector2(board.TILE_SIZE, board.TILE_SIZE) / 2.0
-	return board.get_global_transform_with_canvas() * (Vector2(tile) * board.TILE_SIZE + half)
+	var board_view: BoardView = game.board_view
+	return board_view.get_tile_viewport_position(tile)
 
 
 func _find_child_with_script(parent: Node, script_path: String) -> Node:

@@ -4,7 +4,7 @@ extends "res://test/helpers/test_base.gd"
 ## Headless driver for full turns and full levels through the real TurnSystem.
 ##
 ## Drives TurnSystem directly with hand-built queues/boards (GameSession
-## covers the full card-play path; see test_game_session.gd): board_visual
+## covers the full card-play path; see test_game_session.gd): the board view
 ## stays null and AnimationCoordinator skips animations. Ending a level does
 ## not swap scenes, since only the game scene forwards level results to
 ## LevelFlowManager. Player actions are plain
@@ -45,7 +45,8 @@ func before_each():
 	OS.low_processor_usage_mode_sleep_usec = FAST_FRAME_SLEEP_USEC
 	TurnSystem.stop_level()
 	TurnSystem.set_board_system(BoardSystem)
-	TurnSystem.set_board_visual(null)
+	TurnSystem.set_board_view(null)
+	TileOccupancyManager.set_board_view(null)
 	TurnSystem.set_status_effect_system(status_effect_system)
 	TurnSystem.set_trigger_system(TriggerSystem)
 	EventBus.phase_changed.connect(_on_phase_changed)

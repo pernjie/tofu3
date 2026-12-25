@@ -81,6 +81,19 @@ func get_card_ui(card: CardInstance) -> HandCard:
 	return _card_uis[index]
 
 
+func get_card_click_target(card: CardInstance) -> Control:
+	## The control a player clicks (left: select, right: preview) for `card`,
+	## or null when it isn't in the hand. Stable accessor for tests and the UI
+	## smoke run, independent of how hand cards are built.
+	return get_card_ui(card)
+
+
+func get_card_viewport_rect(card: CardInstance) -> Rect2:
+	## On-screen rect of `card` in viewport coordinates (empty if not in hand).
+	var target := get_card_click_target(card)
+	return target.get_global_rect() if target else Rect2()
+
+
 func refresh_all_dimming(playable_types: Array[String]) -> void:
 	for card_ui in _card_uis:
 		if card_ui.card_instance:

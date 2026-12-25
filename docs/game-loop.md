@@ -93,10 +93,9 @@ Game actions live on BoardSystem. Each action method handles the complete behavi
 func restock_stall(stall: StallInstance) -> bool:
     stall.restock()                                                     # state mutation
     stall.restock_cooldown = 0
-    var entity = board_visual.get_stall_entity(stall.board_position)
-    if entity:
-        entity.update_labels()                                          # data display
-        AnimationCoordinator.queue(entity.create_restock_animation())   # animation
+    if board_view:                                                      # null when headless
+        board_view.refresh_stall_labels(stall)                          # data display
+        board_view.queue_stall_restocked(stall)                         # animation
     return true
     # Does NOT emit events — caller controls timing
     # Does NOT play batch — caller controls timing
@@ -123,11 +122,9 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
     modified = max(modified, 0)
 
     var fulfilled = guest.fulfill_need(need_type, modified)             # state mutation (no clamping)
-    if fulfilled > 0 and board_visual:
-        var entity = board_visual.get_guest_entity(guest)
-        if entity:
-            entity.refresh()                                            # data display
-            AnimationCoordinator.queue(entity.create_need_fulfilled_animation(fulfilled, need_type))  # animation
+    if fulfilled > 0 and board_view:
+        board_view.refresh(guest)                                       # data display
+        board_view.queue_need_fulfilled(guest, fulfilled, need_type)    # animation
     return fulfilled
     # Does NOT emit events — caller controls timing
     # Does NOT play batch — caller controls timing
@@ -342,7 +339,7 @@ turn_ended signal fires
   → _flush_and_sweep() plays all queued animations
 ```
 
-The tick method queues visuals directly via its own `board_visual` reference + entity factory methods, bypassing BoardSystem entirely. StatusEffectSystem tracks entities internally (added/removed as status effects are applied/removed), so it never needs to scan BoardSystem. This eliminates any circular dependency and matches TurnSystem's internal visual queueing pattern.
+The tick method queues visuals directly through its own `board_view` reference (`queue_status_removed` / `queue_status_stacks_changed`), bypassing BoardSystem entirely. StatusEffectSystem tracks entities internally (added/removed as status effects are applied/removed), so it never needs to scan BoardSystem. This eliminates any circular dependency and matches TurnSystem's internal visual queueing pattern.
 
 Tick-based stack decay does NOT emit `status_stack_changed` — it's visual-only feedback. Only explicit application via `inflict_status()` emits stack change events. Tick-based expiration (stacks reaching 0) DOES emit `status_removed`, since skills should react to effect expiration regardless of cause.
 
@@ -403,9 +400,7 @@ func _execute_guest_movement_phase() -> void:
 
     # PASS 2: Queue animations with slot positions
     # (A goes to left slot, since B is also on tile 2,0)
-    var entity_a = board_visual.get_guest_entity(guest_a)
-    var target_pos = TileOccupancyManager.get_slot_position_for_guest(guest_a, tile_2_0.position)
-    AnimationCoordinator.queue(entity_a.create_move_animation(target_pos))
+    board_view.queue_guest_move(guest_a, TileOccupancyManager.get_path_slot(guest_a, tile_2_0.position))
 
     # 3. Queue repositioning (skip A, only B repositions to right slot)
     TileOccupancyManager.queue_all_repositions(guests_moved)
@@ -433,9 +428,7 @@ func _execute_stall_entry_phase() -> void:
     entering_guests.append(guest_a)
 
     # PASS 2: Queue entry animation with stall slot position
-    var entity_a = board_visual.get_guest_entity(guest_a)
-    var target_pos = TileOccupancyManager.get_stall_slot_position_for_guest(guest_a, stall)
-    AnimationCoordinator.queue(entity_a.create_enter_stall_animation(target_pos))
+    board_view.queue_guest_enter_stall(guest_a, TileOccupancyManager.get_stall_slot(guest_a, stall))
 
     # 3. Queue repositioning (skip A, only B repositions to center)
     TileOccupancyManager.queue_all_repositions(entering_guests)
@@ -541,8 +534,7 @@ func process_guest_movement():
 # BAD - Queue animation while still processing other guests
 for guest in guests:
     guest.current_tile = new_tile
-    var target = TileOccupancyManager.get_slot_position_for_guest(guest, new_tile.position)
-    AnimationCoordinator.queue(entity.create_move_animation(target))
+    board_view.queue_guest_move(guest, TileOccupancyManager.get_path_slot(guest, new_tile.position))
     # Problem: Later guests haven't moved yet, so slot calculation is wrong!
 ```
 
@@ -557,8 +549,7 @@ for guest in guests:
 
 # Pass 2: All animations (now slot positions are correct)
 for guest in moved_guests:
-    var target = TileOccupancyManager.get_slot_position_for_guest(guest, guest.current_tile.position)
-    AnimationCoordinator.queue(entity.create_move_animation(target))
+    board_view.queue_guest_move(guest, TileOccupancyManager.get_path_slot(guest, guest.current_tile.position))
 ```
 
 ### Don't return early from state updates without syncing all state

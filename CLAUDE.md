@@ -39,13 +39,14 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `GameSession` (Node, one per level) - Level setup (board, queue, systems, deck), card-play rules (PLAYER_ACTION only, one action at a time, DeckSystem's per-turn play limit, target validation), stall/relic/spell play, deferred choices, and turn driving (`wait_for_player_action()`, `end_turn()`, `settle()`, `teardown()`). `get_legal_actions()` lists every valid play. Emits `level_ended(won)`
 - `ChoiceProvider` - Resolves player choices from deferred effects (discover, summon_beast_choice). `UiChoiceProvider` shows the discover overlay (used by `game.gd`); `BotChoiceProvider` picks first / seeded-random / scripted options and records `history` (tests, simulator)
 - `src/game/game.gd` - HUD, input and visuals only; forwards clicks to its `GameSession`
+- `BoardView` (`src/ui/board_view.gd`, abstract) - The only way simulation code touches board visuals: semantic calls (instances, tiles, `GuestSlot`), never entities/pixels. `BoardVisual` is the 2D implementation; `GameSession.setup_level(view)` wires it into BoardSystem/TurnSystem/TileOccupancyManager/StatusEffectSystem (null = headless)
 
 ```gdscript
 RunProgression.start_run("angry_bull", "standard_run", 1234)
 var session := GameSession.new()
 session.choice_provider = BotChoiceProvider.new()
 add_child(session)
-session.setup_level()          # pass the BoardVisual for interactive play
+session.setup_level()          # pass a BoardView (e.g. BoardVisual) for interactive play
 session.start_level()
 await session.wait_for_player_action()
 await session.play_card(card, Vector2i(1, 1))   # null target for untargeted spells

@@ -26,15 +26,9 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	stall.need_type_override = new_need_type
 
 	# Refresh entity display + queue floating text
-	if BoardSystem.board_visual:
-		var entity = BoardSystem.board_visual.get_stall_entity(stall.board_position)
-		if entity:
-			entity.update_labels()
-			var anim = FloatingTextAnimation.new()
-			anim.target = entity
-			anim.text = "%s -> %s!" % [old_need_type.capitalize(), new_need_type.capitalize()]
-			anim.color = Color.MEDIUM_PURPLE
-			AnimationCoordinator.queue(anim)
+	if BoardSystem.board_view:
+		BoardSystem.board_view.refresh_stall_labels(stall)
+		BoardSystem.board_view.queue_stall_need_type_changed(stall, old_need_type, new_need_type)
 
 	var result = SkillEffectResult.succeeded()
 	result.add_modified_target(stall)

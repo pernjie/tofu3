@@ -1,11 +1,14 @@
 class_name BoardVisual
-extends Node2D
+extends BoardView
 
-## Renders the game board and manages entity visuals.
-
-signal slot_clicked(pos: Vector2i)
+## 2D BoardView: flat grid of TILE_SIZE squares drawn on a Node2D canvas, with
+## Node2D guest/stall/relic entities. All pixel math for the board lives here
+## (and in the entities it creates).
 
 const TILE_SIZE := 144
+## Gap between guests sharing a path tile (grid) or a stall (one row), px.
+const PATH_SLOT_SPACING := 32.0
+const STALL_SLOT_SPACING := 32.0
 const AURA_PASSIVE_FILL := Color(0.4, 0.2, 0.6, 0.15)
 const AURA_PASSIVE_BORDER := Color(0.5, 0.3, 0.7, 0.3)
 const AURA_SELECTED_FILL := Color(0.4, 0.2, 0.6, 0.4)
@@ -16,14 +19,14 @@ var stall_slots: Array[Vector2i] = []
 var placement_mode: bool = false
 var occupied_slots: Dictionary = {}  # Vector2i -> bool
 var selected_card_def: CardDefinition = null  # For placement validation
-var aura_system = null  # Set externally
-var _selected_aura_source = null  # BaseInstance or null
+var aura_system: AuraSystem = null
+var _selected_aura_source: BaseInstance = null
 var _selected_aura_tiles: Dictionary = {}  # Vector2i -> true
 
-@onready var tile_layer: Node2D = $TileLayer
-@onready var slot_layer: Node2D = $SlotLayer
-@onready var stall_container: Node2D = $StallContainer
-@onready var guest_container: Node2D = $GuestContainer
+## Everything 2D hangs off this; its position frames the board in the viewport.
+@onready var canvas: Node2D = $Canvas
+@onready var stall_container: Node2D = $Canvas/StallContainer
+@onready var guest_container: Node2D = $Canvas/GuestContainer
 
 var guest_scene: PackedScene = preload("res://src/entities/guest/guest.tscn")
 var stall_scene: PackedScene = preload("res://src/entities/stall/stall.tscn")
@@ -34,29 +37,406 @@ var stall_entities: Dictionary = {}  # Vector2i -> StallEntity
 var relic_entities: Dictionary = {}  # Vector2i -> RelicEntity
 
 
-func setup(p_board: Board) -> void:
+func _ready() -> void:
+	canvas.draw.connect(_draw_board)
+	get_viewport().size_changed.connect(fit_to_viewport)
+
+
+# =============================================================================
+# Lifecycle
+# =============================================================================
+
+func setup(p_board: Board, p_aura_system: AuraSystem) -> void:
 	board = p_board
 	stall_slots = board.get_valid_stall_positions()
 	occupied_slots.clear()
-	queue_redraw()
+	_set_aura_system(p_aura_system)
+	canvas.queue_redraw()
 
-	# Connect animation systems
-	AnimationCoordinator.set_board_visual(self)
-	TileOccupancyManager.set_board_visual(self)
 
+func fit_to_viewport() -> void:
+	## Centre the board's bounding box (path tiles and stall slots) on screen.
+	if not board:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var min_pos := Vector2i(999999, 999999)
+	var max_pos := Vector2i(-999999, -999999)
+	for tile in board.tiles.values():
+		min_pos = min_pos.min(tile.position)
+		max_pos = max_pos.max(tile.position)
+	for slot_pos in stall_slots:
+		min_pos = min_pos.min(slot_pos)
+		max_pos = max_pos.max(slot_pos)
+	var board_size := Vector2(max_pos - min_pos + Vector2i.ONE) * TILE_SIZE
+	canvas.position = (viewport_size - board_size) / 2 - Vector2(min_pos) * TILE_SIZE
+
+
+func _set_aura_system(system: AuraSystem) -> void:
+	if aura_system and aura_system.aura_tiles_changed.is_connected(canvas.queue_redraw):
+		aura_system.aura_tiles_changed.disconnect(canvas.queue_redraw)
+	aura_system = system
+	if aura_system:
+		aura_system.aura_tiles_changed.connect(canvas.queue_redraw)
+
+
+# =============================================================================
+# Entities
+# =============================================================================
+
+func add_guest(guest: GuestInstance) -> void:
+	var entity = guest_scene.instantiate() as GuestEntity
+	entity.board_view = self
+	guest_container.add_child(entity)
+	entity.setup(guest)
+	if guest.current_tile:
+		var pos := tile_origin(guest.current_tile.position) + tile_center_offset()
+		entity.set_position_immediate(pos)
+		entity.update_last_path_position(pos)
+	guest_entities[guest.instance_id] = entity
+
+
+func remove_guest(guest: GuestInstance) -> void:
+	if guest.instance_id in guest_entities:
+		var entity = guest_entities[guest.instance_id]
+		entity.queue_free()
+		guest_entities.erase(guest.instance_id)
+
+
+func add_stall(stall: StallInstance, pos: Vector2i) -> void:
+	var entity = stall_scene.instantiate() as StallEntity
+	entity.board_view = self
+	stall_container.add_child(entity)
+	entity.setup(stall, pos)
+	stall_entities[pos] = entity
+	occupied_slots[pos] = true
+	canvas.queue_redraw()  # Redraw to update slot colors
+
+
+func add_relic(relic: RelicInstance, pos: Vector2i) -> void:
+	var entity = relic_scene.instantiate() as RelicEntity
+	entity.board_view = self
+	stall_container.add_child(entity)
+	entity.setup(relic, pos)
+	relic_entities[pos] = entity
+	occupied_slots[pos] = true
+	canvas.queue_redraw()
+
+
+func refresh(target: BaseInstance) -> void:
+	var entity = _entity_for(target)
+	if entity:
+		entity.refresh()
+
+
+func refresh_stall_labels(stall: StallInstance) -> void:
+	var entity := get_stall_entity(stall.board_position)
+	if entity:
+		entity.update_labels()
+
+
+func get_guest_entity(guest: GuestInstance) -> GuestEntity:
+	return guest_entities.get(guest.instance_id, null)
+
+
+func get_stall_entity(pos: Vector2i) -> StallEntity:
+	return stall_entities.get(pos, null)
+
+
+func get_relic_entity(pos: Vector2i) -> RelicEntity:
+	return relic_entities.get(pos, null)
+
+
+func _entity_for(target: BaseInstance) -> Node2D:
+	if target is GuestInstance:
+		return get_guest_entity(target)
+	if target is StallInstance:
+		return get_stall_entity(target.board_position)
+	if target is RelicInstance:
+		return get_relic_entity(target.board_position)
+	return null
+
+
+func _queue(anim: QueuedAnimation) -> void:
+	if anim:
+		AnimationCoordinator.queue(anim)
+
+
+# =============================================================================
+# Guest motion
+# =============================================================================
+
+func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_spawn_animation(slot_position(slot)))
+
+
+func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		var pos := slot_position(slot)
+		entity.update_last_path_position(pos)
+		_queue(entity.create_move_animation(pos))
+
+
+func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_enter_stall_animation(slot_position(slot)))
+
+
+func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_reposition_animation(slot_position(slot)))
+
+
+func queue_guest_ascend(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_ascend_animation())
+
+
+func queue_guest_descend(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_descend_animation())
+
+
+func queue_guest_banish(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_banish_animation())
+
+
+# =============================================================================
+# Guest / stall feedback
+# =============================================================================
+
+func queue_need_fulfilled(guest: GuestInstance, amount: int, need_type: String) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_need_fulfilled_animation(amount, need_type))
+
+
+func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(_floating_text(entity, "%s -> %s!" % [from_type.capitalize(), to_type.capitalize()],
+				Color.ORANGE_RED))
+
+
+func queue_service_blocked(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_service_blocked_animation())
+
+
+func queue_entry_blocked(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_entry_blocked_animation())
+
+
+func queue_banish_blocked(guest: GuestInstance) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_banish_blocked_animation())
+
+
+func queue_service_tick(guest: GuestInstance, turns_remaining: int) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_service_tick_animation(turns_remaining))
+
+
+func queue_wait_tick(guest: GuestInstance, turns_remaining: int) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(entity.create_wait_tick_animation(turns_remaining))
+
+
+func queue_stall_restocked(stall: StallInstance) -> void:
+	var entity := get_stall_entity(stall.board_position)
+	if entity:
+		_queue(entity.create_restock_animation())
+
+
+func queue_stall_need_type_changed(stall: StallInstance, old_type: String, new_type: String) -> void:
+	var entity := get_stall_entity(stall.board_position)
+	if entity:
+		_queue(_floating_text(entity, "%s -> %s!" % [old_type.capitalize(), new_type.capitalize()],
+				Color.MEDIUM_PURPLE))
+
+
+func _floating_text(entity: Node2D, text: String, color: Color) -> FloatingTextAnimation:
+	var anim := FloatingTextAnimation.new()
+	anim.target = entity
+	anim.text = text
+	anim.color = color
+	return anim
+
+
+# =============================================================================
+# Status effects
+# =============================================================================
+
+func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
+	var entity = _entity_for(target)
+	if entity:
+		_queue(entity.create_status_applied_animation(status_def, stacks))
+
+
+func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+	var entity = _entity_for(target)
+	if entity:
+		_queue(entity.create_status_removed_animation(status_def))
+
+
+func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
+	var entity = _entity_for(target)
+	if entity:
+		_queue(entity.create_status_stacks_changed_animation(status_def, delta))
+
+
+func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+	# Only guests show a "blocked" popup.
+	if target is GuestInstance:
+		var entity := get_guest_entity(target)
+		if entity:
+			_queue(entity.create_status_blocked_animation(status_def))
+
+
+# =============================================================================
+# Coordinates & slot layout (2D pixels, relative to the canvas)
+# =============================================================================
+
+static func tile_origin(pos: Vector2i) -> Vector2:
+	return Vector2(pos.x, pos.y) * TILE_SIZE
+
+
+static func tile_center_offset() -> Vector2:
+	return Vector2(TILE_SIZE / 2, TILE_SIZE / 2)
+
+
+static func slot_position(slot: GuestSlot) -> Vector2:
+	## Canvas position of a guest slot: a grid on path tiles, a row in stalls.
+	var offsets: Array[Vector2]
+	if slot.anchor == GuestSlot.Anchor.STALL:
+		offsets = stall_slot_offsets(slot.count)
+	else:
+		offsets = path_slot_offsets(slot.count)
+	var offset := tile_center_offset()
+	if slot.index >= 0 and slot.index < offsets.size():
+		offset = offsets[slot.index]
+	return tile_origin(slot.tile) + offset
+
+
+static func path_slot_offsets(count: int) -> Array[Vector2]:
+	## Offsets within a tile for `count` guests: centred rows, middle rows fuller.
+	if count == 0:
+		return []
+	if count == 1:
+		return [tile_center_offset()]
+
+	var slots: Array[Vector2] = []
+	var rows = _get_row_distribution(count)
+	var num_rows = rows.size()
+	var total_height = (num_rows - 1) * PATH_SLOT_SPACING
+	var start_y = (TILE_SIZE - total_height) / 2.0
+
+	for row_idx in num_rows:
+		var guests_in_row = rows[row_idx]
+		var row_width = (guests_in_row - 1) * PATH_SLOT_SPACING
+		var start_x = (TILE_SIZE - row_width) / 2.0
+		var y = start_y + row_idx * PATH_SLOT_SPACING
+
+		for col in guests_in_row:
+			var x = start_x + col * PATH_SLOT_SPACING
+			slots.append(Vector2(x, y))
+
+	return slots
+
+
+static func stall_slot_offsets(count: int) -> Array[Vector2]:
+	## Offsets within a stall tile for `count` occupants: one centred row.
+	if count == 0:
+		return []
+	if count == 1:
+		return [tile_center_offset()]
+
+	var slots: Array[Vector2] = []
+	var row_width = (count - 1) * STALL_SLOT_SPACING
+	var start_x = (TILE_SIZE - row_width) / 2.0
+	var y = TILE_SIZE / 2.0
+
+	for i in count:
+		slots.append(Vector2(start_x + i * STALL_SLOT_SPACING, y))
+
+	return slots
+
+
+static func _get_row_distribution(count: int) -> Array[int]:
+	var num_rows = ceili(sqrt(float(count)))
+	var rows: Array[int] = []
+	rows.resize(num_rows)
+
+	var base_per_row = count / num_rows
+	var extras = count % num_rows
+
+	for i in num_rows:
+		rows[i] = base_per_row
+
+	var middle = num_rows / 2
+	for i in extras:
+		var offset = (i + 1) / 2
+		var target_row: int
+		if i % 2 == 0:
+			target_row = mini(middle + offset, num_rows - 1)
+		else:
+			target_row = maxi(middle - offset, 0)
+		rows[target_row] += 1
+
+	return rows
+
+
+func get_tile_viewport_rect(pos: Vector2i) -> Rect2:
+	return canvas.get_global_transform_with_canvas() * Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
+
+
+# =============================================================================
+# Placement & aura highlighting
+# =============================================================================
 
 func set_placement_mode(enabled: bool, card_def: CardDefinition = null) -> void:
 	placement_mode = enabled
 	selected_card_def = card_def
-	queue_redraw()
+	canvas.queue_redraw()
 
 
-func set_aura_system(system) -> void:
-	if aura_system and aura_system.aura_tiles_changed.is_connected(queue_redraw):
-		aura_system.aura_tiles_changed.disconnect(queue_redraw)
-	aura_system = system
+func is_placement_active() -> bool:
+	return placement_mode
+
+
+func select_aura_source(source: BaseInstance) -> void:
+	## Highlight aura range for a specific source entity.
+	_selected_aura_source = source
 	if aura_system:
-		aura_system.aura_tiles_changed.connect(queue_redraw)
+		_selected_aura_tiles = aura_system.get_aura_tiles_for(source)
+	canvas.queue_redraw()
+
+
+func clear_aura_selection() -> void:
+	## Clear the aura source selection highlight.
+	if _selected_aura_source == null:
+		return
+	_selected_aura_source = null
+	_selected_aura_tiles.clear()
+	canvas.queue_redraw()
+
+
+func get_selected_aura_source() -> BaseInstance:
+	return _selected_aura_source
 
 
 func _is_valid_placement(slot_pos: Vector2i) -> bool:
@@ -134,65 +514,9 @@ func _check_spell_tile_filter(spell_def: SpellDefinition, pos: Vector2i) -> bool
 	return spell_def.is_valid_tile_target(pos)
 
 
-func add_guest_entity(guest: GuestInstance) -> GuestEntity:
-	var entity = guest_scene.instantiate() as GuestEntity
-	guest_container.add_child(entity)
-	entity.setup(guest)
-	if guest.current_tile:
-		var pos = Vector2(guest.current_tile.position) * GuestEntity.TILE_SIZE \
-				+ Vector2(GuestEntity.TILE_SIZE / 2, GuestEntity.TILE_SIZE / 2)
-		entity.set_position_immediate(pos)
-		entity.update_last_path_position(pos)
-	guest_entities[guest.instance_id] = entity
-	return entity
-
-
-func remove_guest_entity(guest: GuestInstance, _animate: bool = false) -> void:
-	## Remove guest entity from the board.
-	## Animation is handled by TurnSystem before this is called.
-	if guest.instance_id in guest_entities:
-		var entity = guest_entities[guest.instance_id]
-		entity.queue_free()
-		guest_entities.erase(guest.instance_id)
-
-
-func get_guest_entity(guest: GuestInstance) -> GuestEntity:
-	return guest_entities.get(guest.instance_id, null)
-
-
-func add_stall_entity(stall: StallInstance, pos: Vector2i) -> StallEntity:
-	var entity = stall_scene.instantiate() as StallEntity
-	stall_container.add_child(entity)
-	entity.setup(stall, pos)
-	stall_entities[pos] = entity
-	occupied_slots[pos] = true
-	queue_redraw()  # Redraw to update slot colors
-	return entity
-
-
-func get_stall_entity(pos: Vector2i) -> StallEntity:
-	return stall_entities.get(pos, null)
-
-
-func refresh_stall(pos: Vector2i) -> void:
-	var entity = get_stall_entity(pos)
-	if entity:
-		entity.refresh()
-
-
-func add_relic_entity(relic: RelicInstance, pos: Vector2i) -> RelicEntity:
-	var entity = relic_scene.instantiate() as RelicEntity
-	stall_container.add_child(entity)
-	entity.setup(relic, pos)
-	relic_entities[pos] = entity
-	occupied_slots[pos] = true
-	queue_redraw()
-	return entity
-
-
-func get_relic_entity(pos: Vector2i) -> RelicEntity:
-	return relic_entities.get(pos, null)
-
+# =============================================================================
+# Drawing & input
+# =============================================================================
 
 func _draw_aura_tiles() -> void:
 	if not aura_system:
@@ -204,41 +528,36 @@ func _draw_aura_tiles() -> void:
 	for pos in all_tiles:
 		if _selected_aura_tiles.has(pos):
 			continue
-		var rect = Rect2(Vector2(pos) * TILE_SIZE, Vector2(TILE_SIZE, TILE_SIZE))
-		draw_rect(rect, AURA_PASSIVE_FILL)
-		draw_rect(rect, AURA_PASSIVE_BORDER, false, 2.0)
+		var rect = Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
+		canvas.draw_rect(rect, AURA_PASSIVE_FILL)
+		canvas.draw_rect(rect, AURA_PASSIVE_BORDER, false, 2.0)
 
 	# Draw selected aura tiles (prominent)
 	for pos in _selected_aura_tiles:
-		var rect = Rect2(Vector2(pos) * TILE_SIZE, Vector2(TILE_SIZE, TILE_SIZE))
-		draw_rect(rect, AURA_SELECTED_FILL)
-		draw_rect(rect, AURA_SELECTED_BORDER, false, 2.0)
+		var rect = Rect2(tile_origin(pos), Vector2(TILE_SIZE, TILE_SIZE))
+		canvas.draw_rect(rect, AURA_SELECTED_FILL)
+		canvas.draw_rect(rect, AURA_SELECTED_BORDER, false, 2.0)
 
 
-func _draw() -> void:
+func _draw_board() -> void:
+	## Connected to canvas.draw: draws beneath the entity containers.
 	if not board:
 		return
 
 	# Draw path tiles
 	var spell_targets_tiles = _is_spell_targeting_tiles()
 	for tile in board.tiles.values():
-		var rect = Rect2(
-			Vector2(tile.position.x, tile.position.y) * TILE_SIZE,
-			Vector2(TILE_SIZE, TILE_SIZE)
-		)
+		var rect = Rect2(tile_origin(tile.position), Vector2(TILE_SIZE, TILE_SIZE))
 		if spell_targets_tiles and _is_valid_spell_path_tile(tile.position):
-			draw_rect(rect, Color.DARK_GREEN)
-			draw_rect(rect, Color.GREEN, false, 2.0)
+			canvas.draw_rect(rect, Color.DARK_GREEN)
+			canvas.draw_rect(rect, Color.GREEN, false, 2.0)
 		else:
-			draw_rect(rect, Color.DIM_GRAY)
-			draw_rect(rect, Color.GRAY, false, 2.0)
+			canvas.draw_rect(rect, Color.DIM_GRAY)
+			canvas.draw_rect(rect, Color.GRAY, false, 2.0)
 
 	# Draw stall slots
 	for slot_pos in stall_slots:
-		var rect = Rect2(
-			Vector2(slot_pos.x, slot_pos.y) * TILE_SIZE,
-			Vector2(TILE_SIZE, TILE_SIZE)
-		)
+		var rect = Rect2(tile_origin(slot_pos), Vector2(TILE_SIZE, TILE_SIZE))
 
 		var is_occupied = occupied_slots.get(slot_pos, false)
 		var is_valid = _is_valid_placement(slot_pos)
@@ -261,8 +580,8 @@ func _draw() -> void:
 			fill_color = Color(0.2, 0.3, 0.2, 0.5)
 			border_color = Color.DARK_GREEN
 
-		draw_rect(rect, fill_color)
-		draw_rect(rect, border_color, false, 2.0)
+		canvas.draw_rect(rect, fill_color)
+		canvas.draw_rect(rect, border_color, false, 2.0)
 
 	# Aura range overlay
 	_draw_aura_tiles()
@@ -273,8 +592,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	## overlays, HUD) never fall through to the stall slot underneath.
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			# Convert global position to local, accounting for board position
-			var local_pos = to_local(event.global_position)
+			# Convert global position to canvas-local, accounting for board framing
+			var local_pos = canvas.to_local(event.global_position)
 			var tile_pos = Vector2i(local_pos / TILE_SIZE)
 
 			# In placement mode: allow clicking valid stall slots or valid path tiles (for spells)
@@ -286,20 +605,3 @@ func _unhandled_input(event: InputEvent) -> void:
 					slot_clicked.emit(tile_pos)
 			elif tile_pos in stall_slots:
 				slot_clicked.emit(tile_pos)
-
-
-func select_aura_source(source: BaseInstance) -> void:
-	## Highlight aura range for a specific source entity.
-	_selected_aura_source = source
-	if aura_system:
-		_selected_aura_tiles = aura_system.get_aura_tiles_for(source)
-	queue_redraw()
-
-
-func clear_aura_selection() -> void:
-	## Clear the aura source selection highlight.
-	if _selected_aura_source == null:
-		return
-	_selected_aura_source = null
-	_selected_aura_tiles.clear()
-	queue_redraw()

@@ -3,6 +3,8 @@ extends Node2D
 
 ## Visual representation of a relic on the board.
 
+## The view that owns this entity (set before it enters the tree).
+var board_view: BoardView = null
 var instance: RelicInstance
 
 @onready var sprite: ColorRect = $Sprite
@@ -27,8 +29,7 @@ func refresh() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var board_visual := get_parent().get_parent() as BoardVisual
-	if board_visual and board_visual.placement_mode:
+	if board_view and board_view.is_placement_active():
 		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return

@@ -1,0 +1,181 @@
+@abstract
+class_name BoardView
+extends Node
+
+## Contract between the level's simulation and whatever renders the board.
+##
+## GameSession, BoardSystem, TurnSystem, StatusEffectSystem,
+## TileOccupancyManager and skill effects only ever talk to the board through
+## this class, in board terms: instances, tile coordinates (Vector2i) and
+## GuestSlot. They never see entities, nodes, pixels or world positions, so a
+## 2D view (BoardVisual) and a 3D view (the terraced street) are
+## interchangeable. Headless sessions simply have no view (null).
+##
+## Implementations own their entities and coordinate space. The queue_*
+## methods build the view's animation for an event and add it to
+## AnimationCoordinator's current batch (the simulation then awaits
+## play_batch()); they are no-ops for instances the view has no entity for.
+##
+## game.gd (input/HUD) additionally uses the placement/aura highlighting,
+## slot_clicked and the viewport queries below. Viewport positions are in the
+## root viewport's canvas coordinates: the same space as
+## Control.get_global_rect() and InputEventMouse.position.
+
+## A placement slot or path tile the player may act on was clicked.
+signal slot_clicked(pos: Vector2i)
+
+
+# =============================================================================
+# Lifecycle
+# =============================================================================
+
+## Build the view for a freshly set-up board. Called once per level, before
+## any entity is added.
+@abstract func setup(board: Board, aura_system: AuraSystem) -> void
+
+
+## Frame the whole board inside the current viewport (2D: centre it; 3D: fit
+## the camera). Implementations also refit themselves on viewport resize.
+@abstract func fit_to_viewport() -> void
+
+
+# =============================================================================
+# Entities
+# =============================================================================
+
+@abstract func add_guest(guest: GuestInstance) -> void
+
+
+## Drop a guest's entity immediately (its exit animation has already played).
+@abstract func remove_guest(guest: GuestInstance) -> void
+
+
+@abstract func add_stall(stall: StallInstance, pos: Vector2i) -> void
+
+
+@abstract func add_relic(relic: RelicInstance, pos: Vector2i) -> void
+
+
+## Re-read a guest, stall or relic's state into its entity (no animation).
+@abstract func refresh(target: BaseInstance) -> void
+
+
+## Update only a stall's stock/cooldown/need readouts (no animation).
+@abstract func refresh_stall_labels(stall: StallInstance) -> void
+
+
+# =============================================================================
+# Guest motion (queued)
+# =============================================================================
+
+## Appear at `slot` (on the guest's current path tile).
+@abstract func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void
+
+
+## Walk along the path to `slot`. The slot becomes the guest's remembered
+## path position.
+@abstract func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void
+
+
+@abstract func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void
+
+
+## Shuffle within a tile/stall to `slot` because occupancy changed.
+@abstract func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void
+
+
+@abstract func queue_guest_ascend(guest: GuestInstance) -> void
+
+
+@abstract func queue_guest_descend(guest: GuestInstance) -> void
+
+
+@abstract func queue_guest_banish(guest: GuestInstance) -> void
+
+
+# =============================================================================
+# Guest feedback (queued)
+# =============================================================================
+
+@abstract func queue_need_fulfilled(guest: GuestInstance, amount: int, need_type: String) -> void
+
+
+@abstract func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void
+
+
+@abstract func queue_service_blocked(guest: GuestInstance) -> void
+
+
+@abstract func queue_entry_blocked(guest: GuestInstance) -> void
+
+
+@abstract func queue_banish_blocked(guest: GuestInstance) -> void
+
+
+@abstract func queue_service_tick(guest: GuestInstance, turns_remaining: int) -> void
+
+
+@abstract func queue_wait_tick(guest: GuestInstance, turns_remaining: int) -> void
+
+
+# =============================================================================
+# Stall feedback (queued)
+# =============================================================================
+
+@abstract func queue_stall_restocked(stall: StallInstance) -> void
+
+
+@abstract func queue_stall_need_type_changed(stall: StallInstance, old_type: String, new_type: String) -> void
+
+
+# =============================================================================
+# Status effects on any guest / stall / relic (queued)
+# =============================================================================
+
+@abstract func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void
+
+
+@abstract func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void
+
+
+@abstract func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition,
+		delta: int) -> void
+
+
+## A status was prevented from applying (e.g. by an on_pre_status skill).
+@abstract func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void
+
+
+# =============================================================================
+# Placement & aura highlighting (input layer)
+# =============================================================================
+
+## Enter placement/targeting for `card_def` (highlights its valid targets and
+## limits slot_clicked to them), or leave it with enabled = false.
+@abstract func set_placement_mode(enabled: bool, card_def: CardDefinition = null) -> void
+
+
+@abstract func is_placement_active() -> bool
+
+
+@abstract func select_aura_source(source: BaseInstance) -> void
+
+
+@abstract func clear_aura_selection() -> void
+
+
+## The entity whose aura range is highlighted, or null.
+@abstract func get_selected_aura_source() -> BaseInstance
+
+
+# =============================================================================
+# Viewport queries (UI anchoring, tests, smoke runs)
+# =============================================================================
+
+## On-screen rect covering a tile or placement slot, in viewport coordinates.
+@abstract func get_tile_viewport_rect(pos: Vector2i) -> Rect2
+
+
+## Point to click to target a tile or placement slot, in viewport coordinates.
+func get_tile_viewport_position(pos: Vector2i) -> Vector2:
+	return get_tile_viewport_rect(pos).get_center()
