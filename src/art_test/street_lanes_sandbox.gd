@@ -2,16 +2,19 @@ extends Node3D
 ## 3-lane terraced street look-dev (standalone; not part of the game flow).
 ##
 ## Checks the agreed-but-unlocked street rules of docs/art-direction.md in Godot: terraced
-## Lanes 1-3 built from the modular street kit, the locked stalls / lanterns / v3 spirits in a
-## lively mixed market, the four foreground / background separation rules (outlines only on
-## gameplay, cool muted backdrop, calm river below Lane 1, haze behind Lane 3) and the
-## "Fit Safe Board" camera that reframes on lane unlock and on any screen aspect.
+## Lanes 1-3 built from the modular street kit (two-zone terraces with a front cobble
+## walkway, the bottom-up snake route: river-dock entry archway, switchback stairs, moon-gate
+## exit), the locked stalls / lanterns / v3 spirits in a lively mixed market, the four
+## foreground / background separation rules (outlines only on gameplay, cool muted backdrop,
+## calm river below Lane 1, haze behind Lane 3) and the "Fit Safe Board" camera that
+## reframes on lane unlock and on any screen aspect.
 ##
 ## Public API (also used by tools/art_test/capture_street.gd):
 ##   set_lanes(1..3), set_tier_stress("mixed"|"all_t3"), set_river(bool), set_hud_safe(bool),
 ##   set_aspect("16:9"|"16:10"|"21:9"), set_lighting("dusk"|"midnight"), reset_camera(),
 ##   set_hover(lane, slot), render_at(t) (freezes the clock and snaps every eased value),
-##   occlusion_report() (screen-space T3 roof clearance over the lane above).
+##   occlusion_report() (screen-space stall-top clearance under the lane above),
+##   stall_px_report() (projected stall heights, for before / after framing comparisons).
 ##
 ## CLI (after --): --slots= --lanes= --tier= --river= --hud= --aspect= --lighting= --hover=L,S --time=
 
@@ -65,6 +68,7 @@ var _hover_shown: Vector2i = Vector2i(-1, -1)
 var _dragging: bool = false
 var _overlay: StreetOverlay
 var _hud: LookdevUI
+var _vertex_cache: Dictionary = {}
 
 @onready var _camera: Camera3D = $Camera3D
 @onready var _sky_material: ShaderMaterial = ($WorldEnvironment as WorldEnvironment).environment.sky.sky_material
@@ -150,6 +154,8 @@ func set_lanes(value: int) -> bool:
 	if value < 1 or value > StreetLayout.LANE_COUNT:
 		return false
 	lanes = value
+	if _kit:
+		_kit.set_active_lanes(lanes)
 	_refit()
 	_sync_hud()
 	return true
@@ -223,9 +229,10 @@ func resume() -> void:
 	frozen = false
 
 
-## Screen-space clearance (px, + = clear) between every stall's projected top on lane L and
-## the lane above: its front curb (the lowest point of that walkway on screen), the spirits'
-## glide line and every counter / threshold pip. Conservative: uses mesh AABBs.
+## Screen-space clearance (px, + = clear) between every stall's projected top on lane L
+## (its real silhouette: the tallest finial / ridge vertex) and the lane above: its front curb
+## (the lowest point of that walkway on screen), the spirits' glide line and every counter /
+## threshold pip.
 func occlusion_report() -> Dictionary:
 	var out := {}
 	for lane in lanes - 1:
@@ -239,14 +246,26 @@ func occlusion_report() -> Dictionary:
 			var box := _screen_box(stall.root)
 			for i in 41:
 				var x := lerpf(-_layout.board_half_w(), _layout.board_half_w(), i / 40.0)
-				curb = minf(curb, _clearance(box, upper + Vector3(x, 0.07, _layout.front - 0.05)))
-				glide = minf(glide, _clearance(box, upper + Vector3(x, 0.2, _layout.walk_z)))
+				curb = minf(curb, _clearance(box, upper + Vector3(x, 0.0, _layout.front - 0.02)))
+				glide = minf(glide, _clearance(box, upper + Vector3(x, _layout.walk_y + 0.2, _layout.walk_z)))
 			for other: StreetStall in _stalls:
 				if other.lane == lane + 1:
 					var py := 0.53 if other.kind == "tofu" else 0.27
 					for dx in [-0.47, 0.0, 0.47]:
 						pips = minf(pips, _clearance(box, other.root.position + Vector3(dx, py, 1.08)))
 		out["lane%d_over_lane%d" % [lane + 1, lane + 2]] = {"curb_px": curb, "glide_px": glide, "pips_px": pips}
+	return out
+
+
+## Projected on-screen height (px) of every shown stall, keyed "L<lane>S<slot> <kind> T<tier>",
+## plus the camera distance under "cam_dist".
+func stall_px_report() -> Dictionary:
+	var out := {"cam_dist": _rig.dist}
+	for stall: StreetStall in _stalls:
+		if stall.lane >= lanes:
+			continue
+		var box := _screen_box(stall.root)
+		out["L%dS%d %s T%d" % [stall.lane + 1, stall.slot + 1, stall.kind, stall.tier]] = box.size.y
 	return out
 
 
@@ -379,27 +398,32 @@ func _render_frame() -> void:
 			pools[n_pool] = Vector4(o.x, o.y, o.z, spill[1])
 			pool_cols[n_pool] = spill[0]
 			n_pool += 1
-		if stall.lane == 0 and n_refl < 10:
+		if stall.lane == 0 and n_refl < 8:
 			refl[n_refl] = Vector4(stall.root.position.x, spill[1] * 1.1, 0.75, 3.4)
 			refl_cols[n_refl] = spill[0]
 			n_refl += 1
 
-	# gate lanterns (entry warm / exit spirit-blue) light the street and the water
+	# route lights (entry chochin, stair toro, moon-gate glow, brazier) warm the street; the
+	# entry lanterns (and a Lane 1 moon gate / stair toro) also reflect in the river
 	var gate_lights := PackedVector4Array()
 	var gate_cols := PackedVector3Array()
 	gate_lights.resize(6)
 	gate_cols.resize(6)
-	for lane in StreetLayout.LANE_COUNT:
-		var lamps: Array = _kit.gate_lanterns[lane]
-		var on := 1.0 if lane < lanes else 0.0
-		gate_lights[lane * 2] = Vector4(lamps[0].x, lamps[0].y, lamps[0].z, 0.55 * on * flick)
-		gate_cols[lane * 2] = StreetKit.ENTRY_LIGHT
-		gate_lights[lane * 2 + 1] = Vector4(lamps[1].x, lamps[1].y, lamps[1].z, 0.35 * on)
-		gate_cols[lane * 2 + 1] = StreetKit.EXIT_LIGHT
-	refl[10] = Vector4(_kit.gate_lanterns[0][0].x, 0.32 * flick, 0.4, 2.4)
-	refl_cols[10] = StreetKit.ENTRY_LIGHT
-	refl[11] = Vector4(_kit.gate_lanterns[0][1].x, 0.22, 0.4, 2.4)
-	refl_cols[11] = StreetKit.EXIT_LIGHT
+	var route: Array = _kit.route_lights(flick)
+	for i in mini(route.size(), 6):
+		var r: Array = route[i]
+		var p: Vector3 = r[0]
+		gate_lights[i] = Vector4(p.x, p.y, p.z, r[2])
+		gate_cols[i] = r[1]
+	for i in 2:
+		refl[8 + i] = Vector4(_kit.entry_lights[i].x, 0.3 * flick, 0.35, 2.6)
+		refl_cols[8 + i] = StreetKit.ENTRY_LIGHT
+	if lanes == 1:
+		refl[10] = Vector4(_kit.exit_lights[0][0].x, 0.3, 0.6, 2.6)
+		refl_cols[10] = StreetKit.GLOW_LIGHT
+	else:
+		refl[11] = Vector4(_kit.stair_lights[0].x, 0.22 * flick, 0.35, 2.2)
+		refl_cols[11] = StreetKit.TORO_LIGHT
 
 	for key: Vector2i in _kit.pads:
 		(_kit.pads[key] as Node3D).visible = key.x < lanes and _layout.market(key.x, key.y)["kind"] == "empty"
@@ -424,7 +448,10 @@ func _render_frame() -> void:
 	terrain.set_shader_parameter("hover_pad", hover_pos)
 	var locked := lanes < StreetLayout.LANE_COUNT
 	terrain.set_shader_parameter("mist_z", _layout.wall_z(lanes - 1) - 0.02 if locked else -1000.0)
-	terrain.set_shader_parameter("mist_y", _layout.lane_origin(lanes).y + 0.15 if locked else 1000.0)
+	# the locked lane's walkway lip overhangs the wall: mist it from just under the lip up
+	var lip_z := _layout.lane_origin(lanes - 1).z + _layout.back + _layout.overhang + 0.06
+	terrain.set_shader_parameter("mist_lip_z", lip_z if locked else -1000.0)
+	terrain.set_shader_parameter("mist_y", _layout.lane_origin(lanes).y - 0.36 if locked else 1000.0)
 	terrain.set_shader_parameter("mist_amount", LOCKED_MIST if locked else 0.0)
 	_kit.river_node.visible = river_on
 	_kit.river.set_shader_parameter("refl", refl)
@@ -458,6 +485,8 @@ func _update_sky() -> void:
 	_sky_material.set_shader_parameter("tan_half_fov", tan_half)
 
 
+## Vertex-precise screen rect of a stall's shown meshes (enhancement lanterns excluded: they
+## hang under the eave). Vertices are cached per mesh, so repeated reports stay cheap.
 func _screen_box(root: Node3D) -> Rect2:
 	var box := Rect2()
 	var first := true
@@ -465,15 +494,24 @@ func _screen_box(root: Node3D) -> Rect2:
 		var mi := mesh as MeshInstance3D
 		if not mi.is_visible_in_tree() or String(mi.get_parent().name).begins_with("Lantern"):
 			continue
-		var aabb := mi.global_transform * mi.get_aabb()
-		for i in 8:
-			var p := _camera.unproject_position(aabb.get_endpoint(i))
+		var xf := mi.global_transform
+		for v: Vector3 in _mesh_vertices(mi.mesh):
+			var p := _camera.unproject_position(xf * v)
 			if first:
 				box = Rect2(p, Vector2.ZERO)
 				first = false
 			else:
 				box = box.expand(p)
 	return box
+
+
+func _mesh_vertices(mesh: Mesh) -> PackedVector3Array:
+	if not _vertex_cache.has(mesh):
+		var verts := PackedVector3Array()
+		for s in mesh.get_surface_count():
+			verts.append_array(mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
+		_vertex_cache[mesh] = verts
+	return _vertex_cache[mesh]
 
 
 ## + = the point is drawn above the stall's projected top (unobstructed), in pixels.

@@ -14,15 +14,20 @@ extends SceneTree
 ##   --time=SEC     frozen animation time (default 6.3)
 ##
 ## Every multi-lane shot logs the screen-space clearance (px) between each lane's projected
-## stall tops and the lane above (curb = lowest walkway edge, glide = spirit line, pips).
-## Exit code: 0 ok, 1 a shot failed (blank image / save error / T3 roof occludes the lane
-## above), 2 bad arguments.
+## stall tops (vertex-precise: the tallest finial) and the lane above (curb = lowest walkway
+## edge, glide = spirit line, pips), and every shot logs the projected height of the Lane 1
+## T1 Smelly Tofu Stand (the before / after framing yardstick).
+## Exit code: 0 ok, 1 a shot failed (blank image / save error / a stall top within
+## MIN_CLEARANCE_PX of the lane above), 2 bad arguments.
 
 const SCENE_PATH: String = "res://src/art_test/street_lanes_sandbox.tscn"
 const DEFAULT_OUT: String = "/workspace/tofu-godot-street-shots"
 const DEFAULT_TIME: float = 6.3
 const SETTLE_FRAMES: int = 6
 const RESIZE_FRAMES: int = 12
+## Required screen-space gap between a stall's finial and the next lane's curb / pips.
+const MIN_CLEARANCE_PX: float = 8.0
+const YARDSTICK: String = "L1S1 tofu T1"
 const SHOTS: Array[Dictionary] = [
 	{"name": "01_three_lanes_dusk", "size": Vector2i(1280, 720), "lanes": 3, "tier": "mixed", "river": true,
 		"lighting": "dusk", "hud": false, "aspect": "16:9", "hover": Vector2i(0, 1)},
@@ -117,9 +122,14 @@ func _run() -> void:
 			var worst := minf(minf(r["curb_px"], r["glide_px"]), r["pips_px"])
 			print("[capture_street]   %s clearance: curb %.1f px, glide %.1f px, pips %.1f px" % [
 				pair, r["curb_px"], r["glide_px"], r["pips_px"]])
-			if shot.get("check_occlusion", false) and worst <= 0.0:
-				printerr("[capture_street] FAIL: %s %s - a stall top occludes the lane above" % [shot_name, pair])
+			if shot.get("check_occlusion", false) and worst < MIN_CLEARANCE_PX:
+				printerr("[capture_street] FAIL: %s %s - a stall top is within %.0f px of the lane above" % [
+					shot_name, pair, MIN_CLEARANCE_PX])
 				failed += 1
+		var px: Dictionary = sandbox.stall_px_report()
+		if px.has(YARDSTICK):
+			print("[capture_street]   stall px: %s %.1f px (camera distance %.1f)" % [YARDSTICK, px[YARDSTICK],
+				px["cam_dist"]])
 	sandbox.queue_free()
 	await process_frame
 	quit(1 if failed > 0 else 0)

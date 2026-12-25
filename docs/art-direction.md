@@ -40,19 +40,52 @@ The market is a hillside festival street of up to **3 terraced rows, called Lane
 
 - Lanes expand across bosses: a level starts with Lane 1, Lane 2 opens after the first boss, and the market grows to at most 3 lanes.
 - **Stepped hillside amphitheatre.** Lane 1 sits lowest, just above the bottom HUD / card-hand safe zone. Lane 2 is raised behind it on a carved stone retaining wall. Lane 3 steps up above Lane 2, against the distant backdrop.
-- **Terrace steps:** each vertical step is about **1.6–1.9× stall height** and pushed back in Z, so a T3 roof on a lower lane never covers the next lane's walkway or counter pips at the ~20° game view.
+- **Terrace steps:** each vertical step is about **1.15–1.25× stall height** (look-dev: rise 4.4 ≈ 1.22× the 3.62 T1 tofu stall) and pushed back in Z (setback 4.65), so the rows sit close and cozy and stalls read larger.
+  - The setback is tuned against the rise so that, even with every stall at T3, the tallest T3 finial on a lower lane stays **at least 8–14 px below** the next lane's front curb (and well below its walkway and counter / threshold pips) at the ~20° game view. Zero occlusion, without wasting the screen on bare walls.
+  - The upper lane's walkway lip overhangs the wall below by about 0.25 on dark-timber brackets.
+  - In the 3-lane look-dev this tightening made stalls about **19% larger** (a Lane 1 T1 stall went from 94 to 112 px tall at 1280×720). That is close to the ceiling for this layout: the locked T3 height, a front walkway, the ~20° pitch and the clearance rule together fix the minimum step. Bigger stalls would need a lower T3 cap, a narrower walkway or a smaller clearance.
+
+### Two-zone terraces
+
+Every lane terrace has two zones, back to front:
+
+- **Back strip:** a slightly raised, darker stone terrace of large quiet slabs, against the retaining wall. The stalls and the empty inlaid slot pads sit here.
+- **Front strip:** a clear **cobblestone pedestrian walkway** a small step down, in slightly lighter, warmer, still-muted slate-indigo flagstones, edged by a low stone curb. The seams are subtle and nothing is outlined.
+- Spirit guests stroll along the walkway and step up to the stall fronts to browse.
 
 ### Slots and street kit
 
-- Each lane's pavement has **one clean line of placement slots** along its back retaining wall. **6 slots per lane** is the current default and stays configurable.
-- **Modular street kit:** build the street from modular `.glb` terrain segments (lane segment, slot pad, retaining wall, entry gate, exit gate, festoon lanterns), so the slot count can change later without rebuilding one-off boards.
+- Each lane's back strip has **one clean line of placement slots** along its retaining wall. **6 slots per lane** is the current default and stays configurable.
+- **Snug slot pitch:** slots are 4.3 apart, so stalls read as a cozy, bustling *yatai* row rather than widely separated buildings. A T1 tofu stall's eaves are 3.77 wide and a Shadow Theatre's 4.61, so two adjacent theatres touch at the eave tips.
+- **Modular street kit:** build the street from modular `.glb` pieces (`tools/blender/build_street.py` → `assets/models/street_*.glb`), so the slot count can change later without rebuilding one-off boards. The lane metrics live in one place in the kit and are exported with every piece.
+
+| Piece | Contents |
+|---|---|
+| `street_lane_deck` | One slot-wide two-zone terrace segment; Lane 1 adds its riverside embankment |
+| `street_slot_pad` | Inlaid stone placement pad with warm corner marks |
+| `street_retaining_wall` | One slot-wide ashlar wall under the upper walkway lip, with timber brackets, stone-lantern niche, arched culvert and moss / ivy variants |
+| `street_stairs` | Switchback stone stair flight with a corner stone lantern on either side |
+| `street_entry_dock` | River-dock landing and steps under the market archway |
+| `street_exit_moongate` | Circular stone moon gate, mist glow and incense brazier |
+| `street_buffer_props` | Closed townhouse, bamboo, pine, crates and barrels, river pilings, moored sampan |
+| `street_skyline` | Layered pagoda-roof, pine and hillside silhouette cards |
+
 - **Empty slots** are diegetic inlaid stone pads with subtle warm corner marks that brighten on hover or drag. No harsh neon grid.
-- **Entry and exit:** each lane has a lantern archway / gate on the left where guests enter and an exit gate or post on the right, so guest flow is unmistakable.
+
+### Guest route: bottom-up ascending snake
+
+One continuous route climbs the hillside, so guest flow is unmistakable:
+
+- **Entry, bottom left of Lane 1:** a weathered **wooden river-dock landing** with steps rising out of the misty river, under a **curved-eave market archway** (*paifang*-inspired timber posts, blank plaque, bracket sets, upturned two-tier tiled roof, two warm hanging paper lanterns). Spirits visibly arrive off the river.
+- **Lane 1 left → right**, then a **switchback stone staircase at the right end** up to Lane 2's walkway; **Lane 2 right → left**, then a staircase **at the left end** up to Lane 3; **Lane 3 left → right**.
+- **Stairs:** carved stone flights with light treads over darker risers (so the steps read at game zoom), stone cheek walls, dark-timber handrails and a small corner stone lantern on the outer side. Only stairs between unlocked lanes show: none with 1 lane, the right flight with 2, both with 3.
+- **Exit:** a **carved circular stone moon gate** (*yuedongmen*-inspired) with a soft pale-jade-to-warm-gold mist glow inside the opening and a small stone incense brazier beside it. It stands at the far end of the highest active lane: right end of Lane 1 (1 lane), left end of Lane 2 (2 lanes), right end of Lane 3 (3 lanes). Spirits turn off the walkway and fade into the glow.
+- The route pieces are wayfinding backdrop: unoutlined and muted. Their only warm accents are the archway lanterns, the stair lanterns, the moon-gate glow and the brazier embers.
 
 ### Stalls and guests on the street
 
 - All stalls face the camera. No stall ever shows its back.
-- Guests walk the pavement and step *under* the stall awnings to enter and browse, so nothing clips through a back wall.
+- Guests stroll the front walkway along the snake route. They step up to a stall's front beside the counter to peek (clear of the pips), or enter a service stall's archway, so nothing clips through a back wall.
 - **Relics use the same placement slots as stalls.** There is no separate relic row.
 - **No floating text labels on the board.** Stall state is shown on the stall itself (see [Diegetic progression](#diegetic-progression)); extra info appears on hover.
 - **Background river:** we are prototyping a calm atmospheric river edge below Lane 1, as backdrop only (see [Foreground / background separation](#foreground--background-separation)). Per the design doc, the river never appears on the board and is never gameplay.
@@ -63,6 +96,8 @@ Agreed target for Godot 4.7+. `project.godot` still uses `window/stretch/mode="v
 
 - **Stretch mode:** move `window/stretch/mode` from `"viewport"` to `"canvas_items"`, with `window/stretch/aspect="expand"`. 3D renders at native resolution, so sumi-ink outlines stay crisp at 1080p, 1440p and 4K. 16:10 and 21:9 screens get no black letterbox bars; they reveal extra scenic street and sky at the edges, which follows the [backdrop rules](#foreground--background-separation).
 - **"Fit Safe Board" camera:** set the camera distance to `max(dist_for_width, dist_for_height)` against the bounds of the active lanes and slots, plus reserved safe margins for the top HUD and the bottom card hand. Recompute on window resize and on lane unlock, so every active stall and lane stays fully visible at any aspect ratio. Shift the vertical framing so the lanes sit in the playable window between the top bar and the card hand.
+  - The bounds run from the T3 finial height down to the curb, and horizontally just past the route pieces (entry archway, stairs, moon gate), with no extra padding.
+  - The dock steps and river below Lane 1 may sit behind the card hand: they are backdrop.
 - **Anchored HUD:** the top and corner HUD are pinned to viewport anchors. The bottom card hand has a capped max width, so it stays compact on ultrawides.
 - **Resolution-independent outlines:** scale the `edo_outline.gdshader` outline thickness with viewport height, so sumi-ink lines look identical at 720p, 1080p, 1440p and 4K.
 
@@ -85,10 +120,26 @@ Agreed target for Godot 4.7+. `project.godot` still uses `window/stretch/mode="v
 
 The backdrop and anything non-interactable must never distract from play. Four rules, in priority order:
 
-1. **Outline discipline.** Crisp variable-weight sumi-ink outlines go only on interactive gameplay elements: stalls, relics, enhancement lanterns and spirit guests. Non-interactable terrain and backdrop (retaining walls, cobblestones, river, distant skyline) get no outline, or only a very faint, low-contrast indigo seam.
-2. **Cool, muted backdrop; warm, vibrant gameplay.** Hold all non-interactable terrain and backdrop inside a narrow, low-saturation cool indigo / plum value band. Bright warm amber, crimson-rose, jade and pale luminous white are reserved for stall interiors, pips, lanterns and spirits.
+1. **Outline discipline.** Crisp variable-weight sumi-ink outlines go only on interactive gameplay elements: stalls, relics, enhancement lanterns and spirit guests. Non-interactable terrain and backdrop (retaining walls, cobblestones, route pieces, side props, river, distant skyline) get no outline, or only a very faint, low-contrast indigo seam.
+2. **Cool, muted backdrop; warm, vibrant gameplay.** Hold all non-interactable terrain and backdrop inside a narrow, low-saturation cool indigo / plum value band. Bright warm amber, crimson-rose, jade and pale luminous white are reserved for stall interiors, pips, lanterns and spirits. The route's small lantern / glow accents are the only exception.
 3. **Atmospheric river below Lane 1.** A calm, dark indigo mirror catching soft, blurred warm reflections of the Lane 1 stalls. No bright foam, fast ripples or anything that competes with the card hand below it.
-4. **Atmospheric haze behind Lane 3.** Soft, misty dark-violet rooftop silhouettes with faint, out-of-focus warm bokeh dots, so Lane 3's T3 roofs silhouette cleanly against it.
+4. **Atmospheric haze behind Lane 3.** Soft, misty dark-violet silhouettes of layered pagoda roofs, pines and hills, with faint, out-of-focus warm bokeh dots, so Lane 3's T3 roofs silhouette cleanly against it.
+
+### Backdrop charm (muted, unoutlined)
+
+Richness lives in quiet detail that never competes with the outlined stalls, pips, lanterns and spirits:
+
+- **Retaining walls:**
+  - Varied masonry relief (a few proud, rough-faced blocks).
+  - Creeping night-moss and ivy draping over the stone lip of the walkway above.
+  - Dark-timber brackets tucked under that overhang.
+  - Dim recessed stone-lantern niches between stalls.
+  - Small arched stone culverts at the wall foot behind empty pads.
+- **Side buffers:** beyond the entry, stairs and exit, especially visible on 16:10 and 21:9, the periphery is framed by:
+  - Dark-timber eaves and lattice shutters of quiet, closed neighbouring townhouses.
+  - Silhouette bamboo and cloud-pruned pine clusters.
+  - Stacked wooden crates and barrels beside the stair landings and the moon gate.
+- **River:** dark wooden pilings and a quiet moored sampan tucked at the far left and right. The centre below the stalls stays clean for their blurred warm reflections above the card hand.
 
 ### Midnight shift
 
@@ -280,11 +331,14 @@ Locked on **2026-12-25**. The studies are standalone WebGL prototypes kept outsi
 | Edo Night-Market 2.5D Toon Finish | Both studies | Outline, cel bands, pigment pooling, rim-bleed, washi glow |
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
 
-The 3-lane terraced layout, camera reframe and foreground / background separation rules are agreed but **not locked**: they still need a visual review in the 3-lane look-dev scene.
+The 3-lane terraced layout, camera reframe and foreground / background separation rules are agreed but **not locked**. The look-dev scene (`src/art_test/street_lanes_sandbox.tscn`) has been revised once after visual review (tighter terraces, two-zone walkways, snake route, backdrop charm) and needs another review.
 
 ## Open questions
 
 - **Background river.** We are prototyping a calm atmospheric river edge below Lane 1 (see [Foreground / background separation](#foreground--background-separation)). It still needs a visual review in the 3-lane look-dev scene.
+- **Stall size vs. terrace rules.** The revised terraces give about +19% stall size in the 3-lane view (target was 30–40%). Going further means relaxing the T3 height cap, the walkway width or the 8–14 px finial clearance.
+- **Adjacent Shadow Theatres.** At the 4.3 slot pitch, two neighbouring theatres' upturned eave tips touch (0.31 overlap). Decide whether to widen the pitch, trim the theatre eaves, or accept it.
+- **Route in real levels.** The snake route assumes one continuous path across all lanes. How it maps to the board's guest paths (`Path` / `Board`) is not designed yet.
 - Exact hex values for the environment and stall palette. Only the spirit face ink and outline colours are fixed; the stall study's palette is the working reference.
 - **Body proportion variants.** An earlier draft proposed 2–3 bases on one rig (standard; tall / stately for officials and elites; wide / chubby for guests with big needs). The locked baseline defines one compact base, so variants are undecided.
 - Expressions beyond idle, peeking and happy (e.g. hungry, sleepy, stern) are not designed yet. They must follow the locked face rules.

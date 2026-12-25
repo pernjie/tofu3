@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://djetuto4g5sao"
-path="res://.godot/imported/street_gate_entry.glb-57a665f602af24fa836826ead8f16144.scn"
+uid="uid://dbu3wtbp0b557"
+path="res://.godot/imported/street_exit_moongate.glb-8e7f3cd7a90121f97109b552cc3cc10e.scn"
 
 [deps]
 
-source_file="res://assets/models/street_gate_entry.glb"
-dest_files=["res://.godot/imported/street_gate_entry.glb-57a665f602af24fa836826ead8f16144.scn"]
+source_file="res://assets/models/street_exit_moongate.glb"
+dest_files=["res://.godot/imported/street_exit_moongate.glb-8e7f3cd7a90121f97109b552cc3cc10e.scn"]
 
 [params]
 

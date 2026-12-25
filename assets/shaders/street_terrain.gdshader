@@ -1,12 +1,15 @@
-// Terraced street backdrop: cobble decks, ashlar retaining walls, slot pads, gates.
+// Terraced street backdrop: two-zone lane decks (dark terrace strip + lighter cobble
+// walkway + curb), ashlar retaining walls with moss / timber brackets / culverts, slot pads,
+// the snake-route pieces (river dock + archway, stone stairs, moon gate) and side props.
 //
 // The non-interactable half of the foreground / background separation rules
 // (docs/art-direction.md): NO inverted-hull outline pass is ever attached to this shader,
-// joints are faint low-contrast indigo seams, and every stone colour stays in a narrow,
-// desaturated cool indigo / plum value band. The only warm light on the terrain is spill:
-// the stalls' amber pools, the entry-gate chochin and the slot pads' corner inlays (which
-// brighten under the hovered pad). Locked lanes and the street beyond the gates fade into
-// a soft violet mist.
+// joints are faint low-contrast indigo seams, and every stone, timber and foliage colour
+// stays in a narrow, desaturated cool indigo / plum value band. The only warm light on the
+// terrain is spill and small route accents: the stalls' amber pools, the route lanterns,
+// the moon-gate glow, the brazier embers and the slot pads' corner inlays (which brighten
+// under the hovered pad). Locked lanes and the street beyond the route pieces fade into a
+// soft violet mist.
 //
 // Mesh channels (tools/blender/edo_street_kit.py): COLOR = rgb + emissive, UV2.x = street
 // material code, UV = metres (x = lane-local x, y = lane-local z on decks / y on walls).
@@ -34,6 +37,11 @@ uniform vec3 key_midnight = vec3(0.2, 0.21, 0.38);
 uniform vec3 shadow_tint_dusk = vec3(0.84, 0.8, 1.0);
 uniform vec3 shadow_tint_midnight = vec3(0.78, 0.76, 1.0);
 uniform vec3 moss_tint = vec3(0.6, 0.78, 0.74);
+uniform float river_y = -1.55;
+// Moon-gate glow membrane: warm gold rim -> pale jade heart.
+uniform vec3 glow_rim = vec3(0.98, 0.8, 0.52);
+uniform vec3 glow_core = vec3(0.74, 0.92, 0.84);
+uniform vec3 glow_mist = vec3(0.56, 0.58, 0.7);
 
 group_uniforms stall_spill;
 // One entry per placed stall: xyz = slot origin (lane deck, slot centre), w = light strength
@@ -42,7 +50,7 @@ uniform vec4 pools[24];
 uniform vec3 pool_cols[24];
 uniform vec2 pool_radius = vec2(2.2, 1.55);
 uniform float pool_front = 1.0;
-// Gate lanterns: xyz world position, w strength.
+// Route lights (entry chochin, stair toro, moon-gate glow, brazier): xyz world position, w strength.
 uniform vec4 gate_lights[6];
 uniform vec3 gate_cols[6];
 // Spirit contact shadows: xyz world foot point, w radius (0 = off).
@@ -54,9 +62,10 @@ uniform vec4 hover_pad = vec4(0.0, -1000.0, 0.0, 0.0);
 uniform float niche_glow = 1.0;
 
 group_uniforms mist;
-// Locked lanes (behind mist_z, or above mist_y: their gates overhang the wall line) and the
-// street beyond the gates fade into violet mist.
+// Locked lanes (behind mist_z, or above mist_y behind mist_lip_z: their walkway lip overhangs
+// the wall line) and the street beyond the route pieces fade into violet mist.
 uniform float mist_z = -1000.0;
+uniform float mist_lip_z = -1000.0;
 uniform float mist_y = 1000.0;
 uniform float mist_amount = 0.0;
 uniform float board_half_w = 14.5;
@@ -128,18 +137,58 @@ void fragment() {
 	float top_face = smoothstep(0.6, 0.9, N.y);
 
 	if (code == 1.0) {
-		// cobble deck: running-bond setts, larger smoother flags along the spirit walkway
+		// front pedestrian walkway: rounded, slightly warmer slate-indigo cobbles / flags
 		vec2 m = vec2(P.x, UV.y);
-		float walk = 1.0 - smoothstep(0.55, 0.68, abs(UV.y - walk_z));
-		vec4 s = walk > 0.5 ? stones(m + vec2(0.0, 0.31), vec2(0.62, 0.42), 0.022, 0.02, 0.6)
-				: stones(m, vec2(0.36, 0.27), 0.026, 0.024, 0.35);
+		vec4 s = stones(m + vec2(0.0, 0.17), vec2(0.46, 0.34), 0.024, 0.022, 0.7);
 		float aa = fwidth(s.x) + 1e-4;
 		float in_stone = 1.0 - smoothstep(-aa, aa, s.x);
-		float tilt = 1.0 - clamp(-s.x / 0.07, 0.0, 1.0);
-		ns = normalize(vec3(s.z * tilt * 0.8, 1.0, s.w * tilt * 0.8));
-		base *= 0.9 + 0.2 * s.y + 0.06 * walk;
-		base = mix(base, base * vec3(1.06, 0.95, 1.05), step(0.84, s.y) * 0.5);
-		relief = mix(0.74, 1.0, in_stone);
+		float tilt = 1.0 - clamp(-s.x / 0.09, 0.0, 1.0);
+		ns = normalize(vec3(s.z * tilt * 0.9, 1.0, s.w * tilt * 0.9));
+		base *= 0.92 + 0.16 * s.y;
+		base = mix(base, base * vec3(1.08, 0.97, 1.0), step(0.78, s.y) * 0.45);
+		// a gentle worn path down the middle where the spirits glide
+		base *= 1.0 + 0.05 * (1.0 - smoothstep(0.1, 0.5, abs(UV.y - walk_z)));
+		relief = mix(0.8, 1.0, in_stone);
+	} else if (code == 10.0) {
+		// raised terrace strip: large, dark, quietly jointed stone slabs under the stalls
+		vec2 m = vec2(P.x, UV.y);
+		vec4 s = stones(m + vec2(0.13, 0.0), vec2(1.05, 0.78), 0.016, 0.016, 0.5);
+		float aa = fwidth(s.x) + 1e-4;
+		float in_stone = 1.0 - smoothstep(-aa, aa, s.x);
+		base *= 0.93 + 0.1 * s.y;
+		relief = mix(0.84, 1.0, in_stone);
+	} else if (code == 14.0) {
+		// low curb edging: long kerb blocks with faint joints, a slightly lighter lit top
+		float len = 1.15;
+		float x = P.x / len + 0.37 * floor(P.z / 40.0);
+		float joint = abs(fract(x) - 0.5) * len;
+		float aa = fwidth(joint) + 1e-4;
+		relief = mix(0.82, 1.0, 1.0 - smoothstep(0.5 * len - 0.025 - aa, 0.5 * len - 0.025, joint));
+		base *= 0.95 + 0.1 * edo_h21(vec2(floor(x), 2.0)) + 0.06 * top_face;
+	} else if (code == 11.0) {
+		// night-moss / ivy: soft leafy clumps, darker in the folds, never bright
+		float leaf = edo_vnoise3(P * vec3(9.0, 11.0, 9.0)) * 0.6 + edo_vnoise3(P * 3.1) * 0.4;
+		base *= 0.78 + 0.34 * leaf;
+		relief = 0.9 + 0.12 * smoothstep(0.45, 0.75, leaf);
+	} else if (code == 12.0 || code == 16.0) {
+		// dark timber (brackets, handrails, archway, dock): soft grain; pilings darken where wet
+		float grain = edo_vnoise3(vec3(P.x * 2.0, P.y * 13.0, P.z * 2.0)) * 0.5
+				+ edo_vnoise3(vec3(P.x * 11.0, P.y * 1.5, P.z * 11.0)) * 0.5;
+		base *= 0.88 + 0.2 * grain;
+		if (code == 16.0) {
+			base *= mix(0.62, 1.0, smoothstep(river_y - 0.1, river_y + 0.5, P.y));
+			base = mix(base, base * moss_tint, smoothstep(river_y + 0.35, river_y, P.y) * 0.5);
+		}
+	} else if (code == 15.0) {
+		// silhouette foliage (bamboo, pines, sampan matting): clumpy, cool, a faint moonlit crown
+		float clump = edo_vnoise3(P * 4.3) * 0.65 + edo_vnoise3(P * 13.0) * 0.35;
+		base *= 0.8 + 0.3 * clump;
+		relief = 0.92 + 0.16 * smoothstep(0.3, 0.9, N.y) * clump;
+	} else if (code == 17.0) {
+		// tiled roofs (archway, moon-gate coping, townhouses): soft tile channels down the slope
+		float ch = abs(fract(P.x / 0.16) - 0.5) * 2.0;
+		base *= 0.86 + 0.2 * smoothstep(0.15, 0.75, 1.0 - ch);
+		relief = 0.95 + 0.08 * edo_vnoise3(P * 3.0);
 	} else if (code == 2.0 || code == 8.0) {
 		// ashlar retaining wall / riverside embankment: low-contrast seams, moss, rain stains
 		bool embank = code == 8.0;
@@ -148,9 +197,13 @@ void fragment() {
 		float aa = fwidth(a.x) + 1e-4;
 		float in_stone = 1.0 - smoothstep(-aa, aa, a.x);
 		base *= 0.92 + 0.14 * a.y;
-		// a soft lit top bevel on every block (toon step), no hard outline
-		float bevel = edo_band(a.z, 0.8) * in_stone;
-		relief = mix(0.8, 1.0, in_stone) * (1.0 + 0.07 * bevel);
+		// varied masonry relief: a few proud, rough-faced blocks catch a brighter top bevel and
+		// cast a soft shadow lip; the rest stay flush (toon steps, no hard outline)
+		float proud = step(0.72, edo_h21(vec2(a.y * 91.7, floor(m.y / 0.44)))) * (embank ? 0.0 : 1.0);
+		float bevel = edo_band(a.z, 0.8 - 0.08 * proud) * in_stone;
+		float lip = (1.0 - smoothstep(0.0, 0.16, a.z)) * in_stone * proud;
+		relief = mix(0.8, 1.0, in_stone) * (1.0 + (0.07 + 0.08 * proud) * bevel) * (1.0 - 0.12 * lip);
+		relief *= 1.0 + proud * (edo_vnoise3(P * 6.0) - 0.5) * 0.1;
 		float y_wall = embank ? 1.0 : fract(P.y / rise + 1e-4);
 		if (!embank) {
 			// terrace depth: darker toward the deck behind the stalls, a soft shadow band
@@ -250,13 +303,29 @@ void fragment() {
 	} else if (code == 7.0) {
 		col = base * (0.8 + 0.4 * smoothstep(-0.4, 0.4, P.y - floor(P.y / rise) * rise - (rise - 1.6)));
 		col += vec3(1.0, 0.62, 0.32) * 0.035 * niche_glow;
+	} else if (code == 13.0) {
+		// moon-gate mist membrane: slow swirling warm-gold / pale-jade glow (UV = disc coords)
+		vec2 d = UV;
+		float r = length(d);
+		float ang = atan(d.y, d.x);
+		float swirl = edo_vnoise3(vec3(cos(ang + anim_time * 0.12 + r * 2.4) * 1.7, sin(ang + anim_time * 0.12 + r * 2.4) * 1.7,
+				r * 3.0 - anim_time * 0.18));
+		float wisp = edo_vnoise3(vec3(d * 2.6 + vec2(0.0, -anim_time * 0.09), anim_time * 0.05));
+		// pale-jade heart -> warm-gold ring, veiled by drifting violet mist so it stays a soft
+		// spirit glow rather than a solid disc
+		vec3 g = mix(glow_core, glow_rim, smoothstep(0.74, 1.02, r + (swirl - 0.5) * 0.2));
+		float veil = smoothstep(0.4, 0.85, wisp) * (1.0 - smoothstep(0.75, 0.95, r));
+		g = mix(g, glow_mist, 0.32 * veil);
+		float lum = 0.58 + 0.14 * swirl + 0.08 * wisp + 0.16 * (1.0 - smoothstep(0.0, 0.7, r));
+		col = g * lum * mix(1.0, 1.1, midnight_blend);
 	} else if (code == 0.0) {
 		col = mix(col, base, emis);
 	}
 
 	// locked lanes + the street beyond the gates dissolve into violet mist
 	vec3 mist_col = mb3(mist_dusk, mist_midnight);
-	float mist = max(smoothstep(mist_z, mist_z - 1.4, P.z), smoothstep(mist_y, mist_y + 0.6, P.y)) * mist_amount;
+	float lip_mist = smoothstep(mist_y, mist_y + 0.5, P.y) * (1.0 - step(mist_lip_z, P.z));
+	float mist = max(smoothstep(mist_z, mist_z - 1.4, P.z), lip_mist) * mist_amount;
 	mist = max(mist, smoothstep(board_half_w + 1.5, board_half_w + 10.0, abs(P.x)) * edge_haze);
 	col = mix(col, mist_col, clamp(mist, 0.0, 0.92));
 	ALBEDO = edo_to_output(col);
