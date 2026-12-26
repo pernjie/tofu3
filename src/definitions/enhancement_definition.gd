@@ -3,12 +3,38 @@ class_name EnhancementDefinition extends BaseDefinition
 var shopable: bool
 var hero_id: String  # Empty string = neutral (available to all heroes)
 var stat_modifiers: Array[Dictionary]
-var applicable_to: Dictionary  # { "operation_models": Array[String] }
+## { "operation_models": Array[String], "min_stats": { stat_name: int } }
+## min_stats: the stall's printed stat must be at least this value at every
+## tier (enhancements carry through Merges), e.g. Economical needs a Fee to
+## lower and Serving to spare.
+var applicable_to: Dictionary
 var added_skills: Array[String]
 
 
 func get_price() -> int:
 	return RARITY_PRICES.get(rarity, 0)
+
+
+func can_apply_to(stall_def: StallDefinition) -> bool:
+	## Whether this enhancement is a valid target for the stall: the operation
+	## model is allowed and every min_stats floor holds at every tier. The single
+	## eligibility rule for shop targets, pre-enhanced rolls and CardInstance.
+	if not stall_def:
+		return false
+	var allowed_models: Array = applicable_to.get("operation_models", [])
+	if not allowed_models.is_empty() and stall_def.operation_model not in allowed_models:
+		return false
+	var min_stats: Dictionary = applicable_to.get("min_stats", {})
+	for stat_name in min_stats:
+		var floor_value: int = int(min_stats[stat_name])
+		for tier_data in stall_def.tiers:
+			var stat_value: Variant = tier_data.get(stat_name)
+			if stat_value == null:
+				push_warning("Enhancement %s: unknown min_stats stat '%s'" % [id, stat_name])
+				return false
+			if int(stat_value) < floor_value:
+				return false
+	return true
 
 
 static func from_dict(data: Dictionary) -> EnhancementDefinition:

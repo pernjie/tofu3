@@ -6,7 +6,8 @@
   "shopable": true,
   "hero_id": "",
   "applicable_to": {
-    "operation_models": ["product"]
+    "operation_models": ["product"],
+    "min_stats": { "cost_to_guest": 1, "value": 2 }
   },
   "stat_modifiers": [
     { "stat": "value", "operation": "add", "value": -1 },

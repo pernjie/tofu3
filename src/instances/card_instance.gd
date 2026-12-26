@@ -79,11 +79,7 @@ func apply_enhancement(enhancement: EnhancementDefinition) -> bool:
 	## Apply an enhancement to this card. Returns false if ineligible.
 	if get_card_type() != "stall":
 		return false
-	var stall_def := definition as StallDefinition
-	if not stall_def:
-		return false
-	var allowed_models: Array = enhancement.applicable_to.get("operation_models", [])
-	if not allowed_models.is_empty() and stall_def.operation_model not in allowed_models:
+	if not enhancement.can_apply_to(definition as StallDefinition):
 		return false
 	if enhancements.size() >= get_enhancement_limit():
 		return false

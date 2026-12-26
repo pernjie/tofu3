@@ -9,6 +9,60 @@ var parameters: Dictionary  # Parameter definitions with type, default, min, max
 var state_template: Dictionary  # Initial state for stateful skills
 
 
+func get_parameter_default(param_name: String) -> Variant:
+	## A parameter's default, as SkillInstance.get_parameter resolves it.
+	if not parameters.has(param_name):
+		return null
+	var param_def = parameters[param_name]
+	if param_def is Dictionary and param_def.has("default"):
+		return param_def["default"]
+	return param_def
+
+
+func format_description(parameter_overrides: Dictionary = {}) -> String:
+	## Card text with every "{param}" token filled in: the skill entry's
+	## parameter overrides first (a stall tier's, guest's or relic's
+	## "parameters"), then this skill's parameter defaults. Tokens that name no
+	## parameter are left as written.
+	var text := description
+	if text.find("{") < 0:
+		return text
+	var names: Array = parameters.keys()
+	for param_name in parameter_overrides:
+		if param_name not in names:
+			names.append(param_name)
+	for param_name in names:
+		var token := "{%s}" % param_name
+		if text.find(token) < 0:
+			continue
+		var value: Variant = parameter_overrides.get(param_name, get_parameter_default(param_name))
+		if value == null:
+			continue
+		text = text.replace(token, _format_value(value))
+	return text
+
+
+static func describe_entries(entries: Array[Dictionary]) -> String:
+	## Concatenated card text for skill entries ([{ "skill_id", "parameters" }]),
+	## one line per skill that has text, with parameters filled in.
+	var parts: Array[String] = []
+	for entry in entries:
+		var skill_id: String = entry.get("skill_id", "")
+		if skill_id.is_empty():
+			continue
+		var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
+		if skill_def and skill_def.description:
+			parts.append(skill_def.format_description(entry.get("parameters", {})))
+	return "\n".join(parts)
+
+
+static func _format_value(value: Variant) -> String:
+	# JSON numbers load as floats: show 2.0 as "2"
+	if value is float and is_equal_approx(value, roundf(value)):
+		return str(int(value))
+	return str(value)
+
+
 static func from_dict(data: Dictionary) -> SkillDefinition:
 	var def = SkillDefinition.new()
 	def._populate_from_dict(data)

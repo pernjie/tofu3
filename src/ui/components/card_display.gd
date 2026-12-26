@@ -233,20 +233,8 @@ func _apply_common_from_def(stall_def: StallDefinition, tier: StallTierData) -> 
 	## Reuse base visual setup, then override description with tier-specific content.
 	_apply_common(stall_def)
 
-	# Override description: explicit or auto-concat from this tier's skills
-	var explicit := stall_def.get_explicit_description()
-	if explicit:
-		_description_label.text = explicit
-	else:
-		var parts: Array[String] = []
-		for entry in tier.skill_data:
-			var skill_id: String = entry.get("skill_id", "")
-			if skill_id.is_empty():
-				continue
-			var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
-			if skill_def and skill_def.description:
-				parts.append(skill_def.description)
-		_description_label.text = "\n".join(parts)
+	# Override description: explicit or this tier's skill text
+	_description_label.text = stall_def.get_tier_description(tier)
 
 
 func _build_stall_stats(def: CardDefinition, card: CardInstance = null) -> void:

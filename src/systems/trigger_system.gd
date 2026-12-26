@@ -142,10 +142,12 @@ func trigger_skills(trigger_type: String, context: TriggerContext) -> Array[Skil
 	return results
 
 
-func trigger_entity_skills(trigger_type: String, context: TriggerContext, entities: Array) -> Array[SkillEffectResult]:
+func trigger_entity_skills(
+		trigger_type: String, context: TriggerContext, entities: Array, include_global: bool = true
+) -> Array[SkillEffectResult]:
 	## Trigger skills of the given type, but only those owned by the specified entities.
 	## Use this for entity-specific events (spawn, move, serve) to avoid firing
-	## unrelated entities' skills.
+	## unrelated entities' skills. Global skills fire too unless include_global is false.
 	var results: Array[SkillEffectResult] = []
 
 	if _trigger_depth >= MAX_TRIGGER_DEPTH:
@@ -164,7 +166,7 @@ func trigger_entity_skills(trigger_type: String, context: TriggerContext, entiti
 		if not skill.is_active:
 			continue
 
-		if skill.owner not in entities and not skill.definition.global:
+		if skill.owner not in entities and (not include_global or not skill.definition.global):
 			continue
 
 		var skill_results = _execute_skill(skill, context)
@@ -280,6 +282,7 @@ func _on_stall_placed(stall, tile) -> void:
 	context.with_tile(tile)
 	context.with_source(stall)
 	trigger_entity_skills("on_place", context, [stall])
+	_catch_up_midnight(stall)
 
 
 func _on_stall_upgraded(stall, new_tier) -> void:
@@ -330,6 +333,7 @@ func _on_relic_placed(relic, tile) -> void:
 	context.with_tile(tile)
 	context.with_source(relic)
 	trigger_entity_skills("on_place", context, [relic])
+	_catch_up_midnight(relic)
 
 
 func _on_beast_interacted(beast, guest) -> void:
@@ -343,6 +347,20 @@ func _on_beast_interacted(beast, guest) -> void:
 func _on_midnight_reached() -> void:
 	var context = TriggerContext.create("on_midnight")
 	trigger_skills("on_midnight", context)
+
+
+func _catch_up_midnight(entity: BaseInstance) -> void:
+	## "Midnight:" skills fire once per night. A stall or relic placed after
+	## Midnight missed that moment, so its own Midnight: skills fire once now.
+	## Only the placed entity's skills fire (never other entities' or global
+	## observers'), and only on placement: a Merge emits stall_upgraded, not
+	## stall_placed, and the Midnight changes (modifiers, Closed, need type)
+	## survive the upgrade, so merged stalls never fire twice.
+	if not TurnSystem.is_after_midnight():
+		return
+	var context = TriggerContext.create("on_midnight")
+	context.with_source(entity)
+	trigger_entity_skills("on_midnight", context, [entity], false)
 
 
 func _on_spell_cast(spell_def: SpellDefinition, target_pos: Variant, target_entity: Variant) -> void:

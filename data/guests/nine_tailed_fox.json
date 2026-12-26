@@ -3,6 +3,7 @@
   "id": "nine_tailed_fox",
   "display_name_key": "GUEST_NINE_TAILED_FOX_NAME",
   "description_key": "GUEST_NINE_TAILED_FOX_DESC",
+  "description": "Encounter (guest needs Joy): Fulfill 2 Joy, then apply 8 Bewitched.",
   "rarity": "rare",
   "tier": 0,
   "is_core_guest": false,

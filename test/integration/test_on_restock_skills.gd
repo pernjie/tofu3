@@ -329,3 +329,115 @@ class TestVineBasketBonusPlay:
 
 		assert_eq(bonus_skill.get_state("granted_this_turn", -1), 1,
 			"granted_this_turn should be 1 after restock")
+
+
+class TestGourdFiresRestockSkills:
+	## The Gourd's bonus restock is a real restock: it emits stall_restocked, so
+	## "Restock:" skills fire for it, and it must not re-trigger itself.
+	extends "res://test/helpers/test_base.gd"
+
+	func _timer_restock(stall: StallInstance) -> void:
+		# Mirrors TurnSystem's timer restock: refill, then emit the event.
+		BoardSystem.restock_and_notify(stall)
+
+	func test_bonus_restock_fires_pickle_stand_restock_skill():
+		register_relic(create_relic("gourd"), Vector2i(1, 1))
+		var pickle = create_stall("pickle_stand")
+		register_stall(pickle, Vector2i(2, 1))
+
+		_timer_restock(pickle)
+
+		assert_eq(BoardSystem.beast_queue.size(), 2,
+			"Pickle Stand's Restock: skill fires for the timer restock and the Gourd's bonus")
+		assert_eq(pickle.current_stock, pickle.get_restock_amount() * 2,
+			"Gourd still doubles the restock exactly once")
+
+	func test_bonus_restock_counts_for_unagi():
+		register_relic(create_relic("gourd"), Vector2i(1, 1))
+		var unagi = create_stall("unagi_stand")
+		register_stall(unagi, Vector2i(2, 1))
+
+		_timer_restock(unagi)
+
+		var unagi_skill = unagi.skill_instances[0]
+		assert_eq(unagi_skill.get_state("restock_count", -1), 2,
+			"Unagi counts the Gourd's bonus as a restock")
+
+	func test_bonus_restock_fires_mochi_after_midnight():
+		register_relic(create_relic("gourd"), Vector2i(1, 1))
+		var mochi = create_stall("magic_mochi_stand")
+		register_stall(mochi, Vector2i(2, 1))
+		TurnSystem._midnight_emitted = true
+		var saved: Dictionary = GameManager.persistent_data.duplicate(true)
+		GameManager.persistent_data = {}
+
+		_timer_restock(mochi)
+
+		var store: Dictionary = GameManager.persistent_data.get("magic_mochi_stand", {})
+		assert_eq(store.get("bonus_value", 0), 2,
+			"Magic Mochi grows for the timer restock and the Gourd's bonus")
+		GameManager.persistent_data = saved
+
+	func test_no_infinite_loop_gourd_fires_once():
+		var gourd = create_relic("gourd")
+		register_relic(gourd, Vector2i(1, 1))
+		var vine = create_relic("vine_basket")
+		register_relic(vine, Vector2i(3, 1))
+		var stall = create_stall("warm_water")
+		register_stall(stall, Vector2i(2, 1))
+		var amount = stall.get_restock_amount()
+
+		_timer_restock(stall)
+
+		assert_eq(stall.current_stock, amount * 2,
+			"Gourd adds exactly one bonus restock, not one per nested trigger")
+		assert_eq(gourd.skill_instances[0].get_state("restock_count", -1), 1,
+			"Gourd is spent after one bonus")
+		assert_eq(deck_system.max_plays_per_turn, 2,
+			"Vine Basket still grants only its once-per-turn play")
+
+		# A later restock the same night is not doubled again
+		stall.current_stock = 0
+		_timer_restock(stall)
+		assert_eq(stall.current_stock, amount, "Second restock is not doubled")
+
+	func test_two_gourds_each_add_one_bonus():
+		var gourd_a = create_relic("gourd")
+		var gourd_b = create_relic("gourd")
+		register_relic(gourd_a, Vector2i(1, 1))
+		register_relic(gourd_b, Vector2i(3, 1))
+		var stall = create_stall("warm_water")
+		register_stall(stall, Vector2i(2, 1))
+
+		_timer_restock(stall)
+
+		assert_eq(stall.current_stock, stall.get_restock_amount() * 3,
+			"Each Gourd adds one bonus; their bonus restocks don't chain")
+		assert_eq(gourd_a.skill_instances[0].get_state("restock_count", -1), 1)
+		assert_eq(gourd_b.skill_instances[0].get_state("restock_count", -1), 1)
+
+	func test_reentrancy_guard_blocks_self_retrigger():
+		# A skill that restocks before marking itself spent would re-trigger on
+		# its own bonus; the effect's guard stops it at one bonus.
+		var relic = create_relic("gourd")
+		register_relic(relic, Vector2i(1, 1))
+		TriggerSystem.unregister_entity_skills(relic)
+		var def := SkillDefinition.from_dict({
+			"id": "test_bonus_first",
+			"trigger_type": "on_restock",
+			"global": true,
+			"state_template": {"count": 0},
+			"conditions": [{"type": "state_less_than", "state_key": "count", "value": 1}],
+			"effects": [
+				{"type": "bonus_restock"},
+				{"type": "increment_state", "state_key": "count"},
+			],
+		})
+		TriggerSystem.register_skill(SkillInstance.new(def, relic))
+		var stall = create_stall("warm_water")
+		register_stall(stall, Vector2i(2, 1))
+
+		_timer_restock(stall)
+
+		assert_eq(stall.current_stock, stall.get_restock_amount() * 2,
+			"Guard limits a self-triggering bonus_restock to one bonus")

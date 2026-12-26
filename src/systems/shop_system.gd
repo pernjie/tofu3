@@ -127,9 +127,7 @@ func get_eligible_cards(enhancement: EnhancementDefinition) -> Array[CardInstanc
 			continue
 		if card.enhancements.size() >= card.get_enhancement_limit():
 			continue
-		var stall_def := card.definition as StallDefinition
-		var allowed_models: Array = enhancement.applicable_to.get("operation_models", [])
-		if not allowed_models.is_empty() and stall_def.operation_model not in allowed_models:
+		if not enhancement.can_apply_to(card.definition as StallDefinition):
 			continue
 		eligible.append(card)
 	return eligible
@@ -268,8 +266,7 @@ func _try_pre_enhance(card: CardInstance) -> void:
 
 	var compatible: Array[EnhancementDefinition] = []
 	for enh in _enhancement_defs:
-		var allowed: Array = enh.applicable_to.get("operation_models", [])
-		if allowed.is_empty() or stall_def.operation_model in allowed:
+		if enh.can_apply_to(stall_def):
 			compatible.append(enh)
 
 	if not compatible.is_empty():

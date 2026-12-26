@@ -327,7 +327,7 @@ These came from the earlier sweep and are now overruled:
 | 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | Add small tradeoffs; keep Kappa off Wet |
 | 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now, plus a small buff (Fee 1) |
 | 9 | Pets template (Cat; future dog) | Separate small companion template / reuse the guest template | Separate template |
-| 10 | Late-placed "Midnight:" stalls (Rest House never closes; Mooncake and Silk Market never trigger) | Intended timing puzzle / add catch-up | If intended, say "if on the street at Midnight" on the card |
+| 10 | Late-placed "Midnight:" stalls (Rest House never closed; Mooncake and Silk Market never triggered) | Intended timing puzzle / add catch-up | **Resolved 2026-12-26: catch-up added.** A stall placed after Midnight fires its Midnight: skill once on placement (see catalog rules) |
 | 11 | Monk hero file and starting deck | Create `data/heroes/monk.json` | After the first Monk cards exist |
 | 12 | Hustler identity | First cards: Coin and Jade effects (`grant_tokens`), chance, festival games, Joy AoE | Start with 1 relic + 2 stalls that use `grant_tokens` |
 
@@ -336,3 +336,4 @@ These came from the earlier sweep and are now overruled:
 ## Changelog
 
 - 2026-12-26: created. Records Pern Jie's decisions (codenames; Monk framing; status-block intent; Water vs Seafood; incense reserved; Pufferfish gag kept; Spider/Silk; no "Spirit" in names; Cat Lady + Cat kept) and opens the calls above.
+- 2026-12-26: call 10 resolved (Midnight catch-up on late placement).

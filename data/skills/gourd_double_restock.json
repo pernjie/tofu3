@@ -13,8 +13,8 @@
     { "type": "state_less_than", "state_key": "restock_count", "value": 1 }
   ],
   "effects": [
-    { "type": "bonus_restock" },
-    { "type": "increment_state", "state_key": "restock_count" }
+    { "type": "increment_state", "state_key": "restock_count" },
+    { "type": "bonus_restock" }
   ],
   "tags": ["economy"]
 }

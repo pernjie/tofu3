@@ -46,6 +46,14 @@
             "enum": ["product", "service", "bulk_service"]
           },
           "description": "Which operation models this enhancement can be applied to. Empty array = applies to all."
+        },
+        "min_stats": {
+          "type": "object",
+          "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Economical: cost_to_guest >= 1 so the -1 Fee does something, value >= 2 so Serving never drops to 0).",
+          "propertyNames": {
+            "enum": ["value", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
+          },
+          "additionalProperties": { "type": "integer" }
         }
       }
     },

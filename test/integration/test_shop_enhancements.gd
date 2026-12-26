@@ -146,7 +146,7 @@ class TestEnhancementPurchaseFlow:
 	func test_complete_enhancement_purchase():
 		var shop = _create_shop_with_enhancement()
 		var enh_slot = ShopSystem.NUM_STALL_OFFERINGS
-		var card = _add_card_to_deck("warm_water")
+		var card = _add_card_to_deck("spicy_skewer_stand")  # Fee 1, Serving 2: valid Economical target
 		var tokens_before = GameManager.tokens
 
 		shop.begin_enhancement_purchase(enh_slot)
@@ -212,7 +212,7 @@ class TestEligibleCards:
 		return card
 
 	func test_eligible_cards_for_product_only_enhancement():
-		var product_card = _add_card_to_deck("warm_water")  # product stall
+		var product_card = _add_card_to_deck("spicy_skewer_stand")  # product stall, Fee 1, Serving 2
 		var service_card = _add_card_to_deck("stone_stacking")  # service stall
 
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
@@ -224,6 +224,22 @@ class TestEligibleCards:
 			"Product stall should be eligible for product-only enhancement")
 		assert_false(service_card in eligible,
 			"Service stall should not be eligible for product-only enhancement")
+
+	func test_economical_excludes_free_and_serving_one_stalls():
+		var free_card = _add_card_to_deck("whispering_altar")  # Free, Serving 4
+		var serving_one_card = _add_card_to_deck("red_bean_stand")  # Fee 1, Serving 1
+		var free_and_one = _add_card_to_deck("pickle_stand")  # Free, Serving 1
+		var valid_card = _add_card_to_deck("spicy_skewer_stand")  # Fee 1, Serving 2
+
+		var economical = ContentRegistry.get_definition("enhancements", "economical")
+		var shop = ShopSystem.new()
+		shop.setup("fat_cat")
+
+		var eligible = shop.get_eligible_cards(economical)
+		assert_false(free_card in eligible, "Free stall is not an Economical target")
+		assert_false(serving_one_card in eligible, "Serving-1 stall is not an Economical target")
+		assert_false(free_and_one in eligible, "Free Serving-1 stall is not an Economical target")
+		assert_true(valid_card in eligible, "Fee 1 / Serving 2 stall is an Economical target")
 
 	func test_eligible_cards_for_universal_enhancement():
 		_add_card_to_deck("warm_water")
@@ -245,9 +261,9 @@ class TestEligibleCards:
 			"Universal enhancement should be eligible for all stall cards")
 
 	func test_eligible_cards_respects_enhancement_limit():
-		var card = _add_card_to_deck("warm_water")
+		var card = _add_card_to_deck("spicy_skewer_stand")
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
-		card.apply_enhancement(economical)
+		assert_true(card.apply_enhancement(economical), "Spicy Skewer is a valid Economical target")
 
 		var healthy = ContentRegistry.get_definition("enhancements", "healthy")
 		var shop = ShopSystem.new()
@@ -301,3 +317,19 @@ class TestPreEnhancedStalls:
 				break
 		assert_true(found_enhanced,
 			"After 100 shop rolls, should find at least one pre-enhanced stall (5% chance each)")
+
+	func test_pre_enhanced_rolls_respect_enhancement_targets():
+		# Pre-enhanced shop stalls go through the same rule as bought enhancements
+		var checked := 0
+		for _i in 300:
+			var shop = ShopSystem.new()
+			shop.setup("fat_cat")
+			for j in ShopSystem.NUM_STALL_OFFERINGS:
+				var offering: ShopOffering = shop.get_offering(j)
+				if offering == null or offering.is_enhancement() or offering.card == null:
+					continue
+				for enh in offering.card.enhancements:
+					checked += 1
+					assert_true(enh.can_apply_to(offering.card.definition as StallDefinition),
+						"%s pre-enhanced with invalid %s" % [offering.card.definition.id, enh.id])
+		assert_gt(checked, 0, "Some pre-enhanced stalls were rolled")

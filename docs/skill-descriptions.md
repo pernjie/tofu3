@@ -40,7 +40,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 ## Conventions
 
-1. **Use actual values**, not parameter names: `Apply 2 Tingling` not `Apply {stacks} Tingling`
+1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewer reads "Apply 4 Tingling" and Yoga Mats reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
 2. **Capitalize** status effect and need type names: `Tingling`, `Food`, `Joy`
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.`
@@ -55,13 +55,13 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 | Skill ID | Description |
 |----------|-------------|
-| `spicy_skewer_apply_tingling` | `Serve: Apply 2 Tingling.` |
+| `spicy_skewer_apply_tingling` | `Serve: Apply {stacks} Tingling.` |
 | `rest_house_grant_well_rested` | `Serve: Apply Well Rested.` |
 | `spirit_hall_apply_attuned` | `Serve: Apply Spirit Attuned.` |
 | `ancient_theatre_apply_spooked` | `Serve: Apply 4 Spooked.` |
-| `paper_boats_apply_wet` | `Serve: Apply 2 Wet.` |
+| `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
 | `fish_spa_cleanse` | `Serve: Remove all debuffs.` |
-| `restorative_yoga` | `Serve: +1 fulfillment. If guest has a debuff.` |
+| `restorative_yoga` | `Serve: +{bonus} fulfillment. If guest has a debuff.` |
 | `pufferfish_banish_on_deplete` | `Serve: Banish guest. If stock is empty.` |
 | `mochi_stand_bonus_value` | `Serve: +1 value per previous restock.` |
 | `candy_nuts_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
@@ -69,7 +69,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `rest_house_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
 | `average_adjacent_value` | `Each turn: Set value to average of adjacent stalls.` |
-| `beast_shrine_value` | `Each turn: +1 value per beast on board.` |
+| `beast_shrine_value` | `Each turn: +{per_beast} value per beast in the Parade or on the street.` |
 | `unagi_escalating_restock` | `Restock: +1 stock per previous restock.` |
 | `pickle_stand_summon_kappa` | `Restock: Add a Kappa to the beast queue.` |
 | `red_bean_spawn_charmed` | `Restock: Spawn next queued guest with 3 Charmed.` |
@@ -88,7 +88,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `slow_service` | `Spawn: Double service duration.` |
 | `cat_lady_summon` | `Spawn: Summon a Cat.` |
 | `lantern_summon` | `Spawn: Summon 2 guests from the queue with 1 need and 1 money.` |
-| `akashita_restock_all` | `Spawn: Restock all product stalls.` |
+| `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for nearby guests.` |
 | `dancer_ascend_charm` | `Ascend: Apply 8 Charmed to nearby guests.` |
@@ -128,9 +128,3 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `mystical_scroll_summon` | `Level start: Add chosen beast to the queue.` |
 | `ox_hour_bell_early_midnight` | `Level start: Midnight triggers at 50% through the night.` |
 | `moonlit_offering_boost_interact` | `Spawn: +2 Interact need. Beasts only.` |
-
-### Test / Debug Skills
-
-| Skill ID | Description |
-|----------|-------------|
-| `test_aura` | `Aura (1): Apply Test Aura Debuff to nearby stalls.` |

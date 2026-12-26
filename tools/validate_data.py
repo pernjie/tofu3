@@ -363,6 +363,7 @@ def _skill_entries(d: Definition) -> Iterable[tuple[str, dict]]:
 
 
 PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
+DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)\}")
 
 # (effect/condition type or None for any, field, target content type, resolves "{param}")
 EFFECT_REFS = [
@@ -568,6 +569,13 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
     for d in defs.get("skills", []):
         check(d, "trigger_type", d.data.get("trigger_type", "passive"), "trigger", "trigger_type",
               "TriggerSystem/AuraSystem dispatch")
+        # Card text placeholders are filled from parameters (SkillDefinition.format_description)
+        params = d.data.get("parameters", {}) or {}
+        for token in DESCRIPTION_TOKEN.findall(d.data.get("description", "") or ""):
+            checked += 1
+            if token not in params:
+                report.add(ERROR, "types", d.path,
+                           f'description: placeholder "{{{token}}}" names no parameter of this skill')
         for i, e in enumerate(d.data.get("effects", []) or []):
             if isinstance(e, dict):
                 check(d, f"effects[{i}]/type", e.get("type", ""), "effect", "effect type", "SkillEffectFactory")

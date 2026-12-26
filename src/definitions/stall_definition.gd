@@ -14,23 +14,19 @@ func get_explicit_description() -> String:
 
 
 func get_description() -> String:
-	# Explicit description overrides auto-generated
-	var explicit := super.get_description()
+	# Card text at the printed tier (cards always sit in the deck at tier 1)
+	if tiers.is_empty():
+		return get_explicit_description()
+	return get_tier_description(tiers[0])
+
+
+func get_tier_description(tier_data: StallTierData) -> String:
+	## Card text at one tier: the explicit description if set, else that tier's
+	## skill text with the tier's parameters filled in (e.g. Yoga Mats +1/+2/+3).
+	var explicit := get_explicit_description()
 	if explicit:
 		return explicit
-
-	# Auto-concat skill descriptions from tier 1
-	if tiers.is_empty():
-		return ""
-	var parts: Array[String] = []
-	for entry in tiers[0].skill_data:
-		var skill_id: String = entry.get("skill_id", "")
-		if skill_id.is_empty():
-			continue
-		var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
-		if skill_def and skill_def.description:
-			parts.append(skill_def.description)
-	return "\n".join(parts)
+	return SkillDefinition.describe_entries(tier_data.skill_data)
 
 
 static func from_dict(data: Dictionary) -> StallDefinition:

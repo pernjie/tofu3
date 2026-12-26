@@ -208,7 +208,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `increment_state` | Increments a skill state counter | `state_key`, `amount` |
 | `chance_block_service` | Chance to block a service event | `chance` |
 | `restock_stall` | Restocks the context stall (via `BoardSystem.restock_and_notify`) | — |
-| `reset_service_durations` | Resets service timers for all in-stall guests (excluding trigger guest) | — |
+| `reset_service_durations` | Resets service timers for the other guests in the context stall (the stall just entered; excludes the trigger guest) | — |
 | `summon_guest` | Spawns a guest at the skill owner's current tile/path position (via `BoardSystem.summon_guest`) | `guest_id` |
 | `modify_fulfillment` | Modifies fulfillment multiplier/bonus via service_result or fulfillment_result | `multiplier`, `bonus` |
 | `bonus_restock` | Grants bonus stock to a stall | `amount` |

@@ -17,15 +17,7 @@ func get_description() -> String:
 		return explicit
 
 	# Auto-concat skill descriptions
-	var parts: Array[String] = []
-	for entry in skill_data:
-		var skill_id: String = entry.get("skill_id", "")
-		if skill_id.is_empty():
-			continue
-		var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
-		if skill_def and skill_def.description:
-			parts.append(skill_def.description)
-	return "\n".join(parts)
+	return SkillDefinition.describe_entries(skill_data)
 
 
 static func from_dict(data: Dictionary) -> CardDefinition:

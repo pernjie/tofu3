@@ -14,6 +14,10 @@ func before_each():
 	BoardSystem.relics.clear()
 	TriggerSystem.clear_all()
 
+	# Midnight is TurnSystem state; full-level tests can leave it set, and a
+	# stall placed after Midnight fires its Midnight: skills (catch-up).
+	TurnSystem._midnight_emitted = false
+
 	# Direct state reset — no start_run() needed
 	GameManager.tokens = 100
 	GameManager.reputation = 10

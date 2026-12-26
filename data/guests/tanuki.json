@@ -3,6 +3,7 @@
   "id": "tanuki",
   "display_name_key": "GUEST_TANUKI_NAME",
   "description_key": "GUEST_TANUKI_DESC",
+  "description": "Encounter: Fulfill 2 Food if the guest needs Food.\nEncounter: Apply 5 Lost.",
   "rarity": "rare",
   "tier": 0,
   "is_core_guest": false,

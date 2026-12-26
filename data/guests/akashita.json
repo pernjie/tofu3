@@ -3,6 +3,7 @@
   "id": "akashita",
   "display_name_key": "GUEST_AKASHITA_NAME",
   "description_key": "GUEST_AKASHITA_DESC",
+  "description": "Arrive: Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.",
   "rarity": "rare",
   "tier": 0,
   "is_core_guest": false,

@@ -29,6 +29,36 @@ class TestDrunkardDisruptiveEntrance:
 		assert_eq(other.service_turns_remaining, expected,
 			"Drunkard should reset other guests' service timers")
 
+	func test_does_not_reset_guests_in_other_stalls():
+		var drunkard = create_guest("drunkard")
+		var same_stall_guest = create_guest("playful_spirit")
+		var other_stall_guest = create_guest("playful_spirit")
+		var stall = create_stall("fish_spa")
+		var other_stall = create_stall("stone_stacking")
+		register_guest(drunkard, Vector2i(2, 0))
+		register_guest(same_stall_guest, Vector2i(2, 0))
+		register_guest(other_stall_guest, Vector2i(4, 0))
+		register_stall(stall, Vector2i(2, 1))
+		register_stall(other_stall, Vector2i(4, 1))
+		same_stall_guest.is_in_stall = true
+		same_stall_guest.current_stall = stall
+		stall.add_occupant(same_stall_guest)
+		same_stall_guest.service_turns_remaining = 1
+		other_stall_guest.is_in_stall = true
+		other_stall_guest.current_stall = other_stall
+		other_stall.add_occupant(other_stall_guest)
+		other_stall_guest.service_turns_remaining = 1
+
+		fire_for("on_enter_stall", TriggerContext.create("on_enter_stall") \
+			.with_guest(drunkard).with_stall(stall).with_source(drunkard),
+			[drunkard, stall])
+
+		assert_eq(same_stall_guest.service_turns_remaining,
+			int(stall.get_service_duration() * same_stall_guest.get_stat("service_duration_multiplier", 1)),
+			"Guest in the Drunkard's stall should be reset")
+		assert_eq(other_stall_guest.service_turns_remaining, 1,
+			"Guest in another stall on the street should be untouched")
+
 	func test_does_not_reset_triggering_guest():
 		var drunkard = create_guest("drunkard")
 		var stall = create_stall("stone_stacking")
