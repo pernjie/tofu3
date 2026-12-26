@@ -72,6 +72,20 @@ func test_lantern_bearer_carries_one_real_light():
 	assert_eq(lights.size(), 1, "one carried light per guest")
 
 
+func test_dancer_wears_the_maiko_hair_and_holds_the_fan():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "dancer", mats), "the dancer wears props")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_maiko_hair", false, false), "maiko hair sits on the crown")
+	var hand := spirit.find_child("Anchor_Hand_R", true, false)
+	assert_not_null(hand.find_child("Prop_prop_maiogi", false, false), "dance fan is in the right hand")
+	assert_true(rig.hold_r, "the fan arm takes the carrying pose")
+	assert_null(GuestProps.carried_light(spirit), "the dancer carries no light")
+
+
 func test_guests_without_props_stay_plain():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D

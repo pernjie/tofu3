@@ -39,7 +39,10 @@ from edo_geo import (  # noqa: E402
     export_glb,
     kit_object,
     lathe_smooth,
+    m_from_basis,
     m_ident,
+    m_rot_x,
+    v_dot,
     m_translate,
     out_path,
     reset_scene,
@@ -378,11 +381,293 @@ def yumihari_kit():
     return k, (0.0, y_mid, 0.0)
 
 
+# --- Dancer: a Gion maiko ------------------------------------------------------------------
+# A junior maiko's hair (wareshinobu), sculpted as a few clean, glossy black sections rather than
+# strands: hair swept up and away from the face, never a fringe. A soft hairline dips to a gentle
+# point at the brow and sweeps back at the temples; a lifted roll above the brow (maege); two side
+# wings that flare out beside the face and sweep back (bin); a rounded swell at the nape (tabo);
+# and a large split bun on top (mage) with a red kanoko silk band in its split. Silk-flower
+# hairpins (hana-kanzashi) sit on her left with three short hanging strands beside the face.
+
+HAIR = col("#1c1e35")  # deep blue-black, never true black, so the toon bands show the shape
+HAIR_SHINE = col("#6e7599")  # soft blue-grey for the crisp highlight strokes
+ROSE = PAL["rose"]
+PLUM_BLOSSOM = col("#f3b7c4")
+CREAM = PAL["cream"]
+SCALP_OFF = 0.018  # thin under-layer so no pale head shows between sections
+
+
+def head_point(theta, phi, off):
+    """A point off the head ellipsoid by `off`; theta from the crown, phi round (90 deg = front)."""
+    rx, ry, rz = HEAD["rx"], HEAD["ry"], HEAD["rz"]
+    return ((rx + off) * math.sin(theta) * math.cos(phi), -ry + (ry + off) * math.cos(theta),
+            (rz + off) * math.sin(theta) * math.sin(phi))
+
+
+def head_theta(y):
+    return math.acos(clamp((y + HEAD["ry"]) / HEAD["ry"], -1.0, 1.0))
+
+
+def _interp(keys, x):
+    """Smooth (cosine) interpolation through (x, y) keys."""
+    for (x0, y0), (x1, y1) in zip(keys, keys[1:]):
+        if x <= x1:
+            t = clamp((x - x0) / (x1 - x0), 0.0, 1.0)
+            return y0 + (y1 - y0) * (0.5 - 0.5 * math.cos(math.pi * t))
+    return keys[-1][1]
+
+
+# hairline height below the crown, by angle from the front (degrees): a gentle point at the
+# brow, swept back at the temples, then down beside the face to cheek level, so the hair frames
+# the face instead of sitting on top like a cap; lowest at the nape
+HAIRLINE = [(0.0, -0.2), (10.0, -0.185), (34.0, -0.16), (56.0, -0.3), (78.0, -0.48), (105.0, -0.52), (180.0, -0.55)]
+
+
+def hair_line(phi):
+    a = abs((math.degrees(phi) - 90.0 + 180.0) % 360.0 - 180.0)
+    return _interp(HAIRLINE, a)
+
+
+def hair_theta(phi):
+    return head_theta(hair_line(phi))
+
+
+def _dome(t, p=0.6):
+    return math.sin(math.pi * clamp(t, 0.0, 1.0)) ** p
+
+
+class HairSection:
+    """A smooth swell of hair on the scalp over a (phi, theta) patch: s runs along phi, t along
+    theta; height(s, t) is how far it stands off the scalp (zero at the patch edges)."""
+
+    def __init__(self, phi0, phi1, th0, th1, height):
+        self.phi0, self.phi1, self.th0, self.th1, self.height = phi0, phi1, th0, th1, height
+
+    def angles(self, s, t):
+        phi = self.phi0 + (self.phi1 - self.phi0) * s
+        return self.th0(phi) + (self.th1(phi) - self.th0(phi)) * t, phi
+
+    def point(self, s, t, lift=0.0):
+        th, phi = self.angles(s, t)
+        return head_point(th, phi, SCALP_OFF - 0.004 + self.height(s, t) + lift)
+
+    def height_at(self, th, phi):
+        lo, hi = sorted((self.phi0, self.phi1))
+        phi = (phi - lo) % (2 * math.pi) + lo
+        if not lo <= phi <= hi:
+            return 0.0
+        s = (phi - self.phi0) / (self.phi1 - self.phi0)
+        a, b = self.th0(phi), self.th1(phi)
+        t = (th - a) / (b - a)
+        return self.height(s, t) if 0.0 <= t <= 1.0 else 0.0
+
+
+def _const(v):
+    return lambda phi: v
+
+
+def maiko_sections():
+    rad = math.radians
+    # maege: the lifted roll above the brow, highest just behind the hairline, easing back over
+    # the top
+    maege = HairSection(rad(46), rad(134), hair_theta, _const(0.34),
+                        lambda s, t: 0.055 * _dome(s, 0.85) * _dome(t ** 0.75, 0.55) * (1.0 - 0.35 * t))
+    sections = [maege]
+    # bin: the side wings, fullest low down so they flare out beside the face like a bell
+    for side in (1.0, -1.0):
+        def wing_th1(phi):
+            return hair_theta(phi) + 0.02
+
+        def wing_h(s, t):
+            return 0.125 * _dome(s, 0.55) * _dome(t, 0.45) * (0.15 + 0.85 * t)
+
+        if side > 0:
+            sections.append(HairSection(rad(58), rad(-78), _const(0.46), wing_th1, wing_h))
+        else:
+            sections.append(HairSection(rad(122), rad(258), _const(0.46), wing_th1, wing_h))
+    # tabo: the rounded swell at the nape
+    sections.append(HairSection(rad(-52), rad(-128), _const(0.85), lambda phi: hair_theta(phi) + 0.02,
+                                lambda s, t: 0.055 * _dome(s, 0.7) * _dome(t, 0.6)))
+    return sections
+
+
+def hair_offset(th, phi, sections):
+    """How far the outer hair surface stands off the head ellipsoid at (theta, phi)."""
+    return SCALP_OFF + max([0.0] + [sec.height_at(th, phi) for sec in sections])
+
+
+def flower(k, centre, normal, size, petal, middle):
+    """A five-petal silk flower lying on the surface with the given normal."""
+    n = v_norm(normal)
+    t = v_norm((n[2], 0.0, -n[0])) if abs(n[1]) < 0.95 else (1.0, 0.0, 0.0)
+    b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0])
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        d = (t[0] * math.cos(a) + b[0] * math.sin(a), t[1] * math.cos(a) + b[1] * math.sin(a),
+             t[2] * math.cos(a) + b[2] * math.sin(a))
+        p = (centre[0] + d[0] * size * 0.55, centre[1] + d[1] * size * 0.55, centre[2] + d[2] * size * 0.55)
+        w = (d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0])
+        k.add(superellipsoid(size * 0.5, size * 0.2, size * 0.42, 1, 1, 10, 6), m_from_basis(d, n, w, p), petal,
+              ow=0.3)
+    k.sphere((centre[0] + n[0] * size * 0.25, centre[1] + n[1] * size * 0.25, centre[2] + n[2] * size * 0.25),
+             size * 0.28, middle, mat=MAT["gold"])
+
+
+def _lobe_point(c, r, al, be, scale=1.0):
+    groove = 1.0 - 0.045 * math.sin(3.0 * be) ** 8
+    rr = math.sin(be) * groove * scale
+    return (c[0] + r[0] * math.cos(be) * scale, c[1] + r[1] * rr * math.cos(al), c[2] + r[2] * rr * math.sin(al))
+
+
+def bun_lobe(cx, cy, cz, r):
+    """One lobe of the split bun: a soft egg with a few broad combed grooves wrapping round it."""
+    return surface(lambda u, v: _lobe_point((cx, cy, cz), r, 2 * math.pi * u, math.pi * (0.02 + 0.96 * v)), 36, 20)
+
+
+def _taper(u, p=0.7):
+    return math.sin(math.pi * clamp(u, 0.0, 1.0)) ** p
+
+
+def shine_on_head(k, sections, phi0, phi1, th_c, half_w, bend=0.0):
+    """A crisp, tapered highlight stroke lying just on the hair: along phi at height th_c, with
+    a slight bend. Separate geometry, so its edges stay sharp (a vertex colour would blur)."""
+    def f(u, v):
+        phi = phi0 + (phi1 - phi0) * u
+        th = th_c + bend * (u - 0.5) ** 2 + (2.0 * v - 1.0) * half_w * _taper(u)
+        return head_point(th, phi, hair_offset(th, phi, sections) + 0.003)
+
+    k.add(_outward(surface(f, 20, 2), (0.0, -HEAD["ry"], 0.0)), m_ident(), HAIR_SHINE, ow=0.0)
+
+
+def shine_on_lobe(k, c, r, be0, be1, al_c, half_w):
+    """A highlight stroke across a bun lobe, following its width (along be) near the top front."""
+    def f(u, v):
+        be = be0 + (be1 - be0) * u
+        al = al_c + (2.0 * v - 1.0) * half_w * _taper(u)
+        return _lobe_point(c, r, al, be, 1.012)
+
+    k.add(_outward(surface(f, 16, 2), c), m_ident(), HAIR_SHINE, ow=0.0)
+
+
+def _outward(g, centre):
+    """Wind a sheet so its normals face away from `centre` (the head or the bun lobe)."""
+    s = sum(v_dot(n, (q[0] - centre[0], q[1] - centre[1], q[2] - centre[2])) for q, n in zip(g.pos, g.nrm))
+    if s < 0:
+        g.idx = [i for t in range(0, len(g.idx), 3) for i in (g.idx[t], g.idx[t + 2], g.idx[t + 1])]
+        g.nrm = [(-n[0], -n[1], -n[2]) for n in g.nrm]
+    return g
+
+
+def maiko_hair_kit():
+    k = Kit()
+    gold = PAL["gold"]
+    sections = maiko_sections()
+
+    # scalp under-layer up to the hairline
+    def scalp(u, v):
+        phi = 2 * math.pi * u
+        th = 0.02 + (hair_theta(phi) - 0.02) * v
+        return head_point(th, phi, SCALP_OFF)
+
+    k.add(surface(scalp, 72, 18, hint=(0.0, 1.0, 0.0)), m_ident(), HAIR, ow=0.6)
+    for sec in sections:
+        g = _outward(surface(lambda u, v, sec=sec: sec.point(u, v), 48, 28), (0.0, -HEAD["ry"], 0.0))
+        k.add(g, m_ident(), HAIR, ow=0.85)
+    # the shine: a broken "angel ring" of tapered strokes across the crown (clear of the
+    # flowers on her left), and one stroke along each side wing
+    rad = math.radians
+    for p0, p1, th, w in ((rad(50), rad(66), 0.8, 0.036), (rad(69), rad(97), 0.76, 0.048),
+                          (rad(100), rad(113), 0.79, 0.034)):
+        shine_on_head(k, sections, p0, p1, th, w, bend=0.06)
+    shine_on_head(k, sections, rad(40), rad(-2), 1.02, 0.05, bend=0.1)
+    shine_on_head(k, sections, rad(140), rad(182), 1.02, 0.05, bend=0.1)
+    # the split bun, set toward the back with the red kanoko band in its split
+    cy, cz = 0.114, -0.06
+    lobe = (0.13, 0.105, 0.125)
+    for sx in (1.0, -1.0):
+        c = (sx * 0.118, cy, cz)
+        g = _outward(bun_lobe(c[0], c[1], c[2], lobe), c)
+        k.add(g, m_ident(), HAIR, ow=0.85)
+        shine_on_lobe(k, c, lobe, math.pi * 0.2, math.pi * 0.8, math.radians(38), 0.16)
+    by, bz = 0.108, 0.13
+    k.add(superellipsoid(0.042, by, bz, 0.75, 0.75, 16, 14), m_translate((0.0, cy, cz)), VERMILION, ow=0.7)
+    for a in (math.radians(-12), math.radians(62), math.radians(100)):  # kanoko: a few bold dots
+        k.sphere((0.0, cy + (by + 0.002) * math.sin(a), cz + (bz + 0.002) * math.cos(a)), 0.018, CREAM)
+    k.sphere((0.0, cy + 0.05, cz + bz + 0.004), 0.03, gold, mat=MAT["gold"])  # kanoko-dome pin
+    # hana-kanzashi: silk flowers on her left, where the front roll meets the wing
+    th0, ph0 = 0.58, math.radians(124)
+    # three bold blossoms rather than many small ones, so they read at game size
+    spots = [(0.0, 0.0, 0.1, ROSE), (0.16, -0.17, 0.08, PLUM_BLOSSOM), (0.15, 0.2, 0.075, CREAM)]
+    for dth, dph, size, c in spots:
+        th, ph = th0 + dth, ph0 + dph
+        p = head_point(th, ph, hair_offset(th, ph, sections) + size * 0.3)
+        n = v_norm((p[0], p[1] + HEAD["ry"], p[2]))
+        flower(k, p, n, size, c, gold)
+    # shidare: two short strands of two large blossoms each, hanging over the wing
+    for j, dph in enumerate((-0.12, 0.1)):
+        ph = ph0 + 0.36 + dph
+        prev = None
+        for i in range(2):
+            y = -0.27 - 0.07 * i - 0.025 * j
+            th = head_theta(y)
+            p = head_point(th, ph, hair_offset(th, ph, sections) + 0.04)
+            if prev:
+                k.tube([prev, p], gold, rx=0.005, ry=0.005, segs=6, ow=0.0, mat=MAT["gold"])
+            n = v_norm((p[0], p[1] + HEAD["ry"], p[2]))
+            flower(k, p, n, 0.05, (PLUM_BLOSSOM, ROSE)[(i + j) % 2], gold)
+            prev = p
+    return k
+
+
+FAN = {"r_in": 0.1, "r_out": 0.27, "open": 120.0, "sticks": 15}
+
+
+def maiogi_kit():
+    """Open dance fan (maiogi): pleated gold leaf with vermilion bands at the edge and root,
+    lacquer sticks and guards, gold rivet. Origin = the rivet, which sits in the fist; the fan
+    opens upward in the x-y plane, facing +z."""
+    k = Kit()
+    r0, r1, n = FAN["r_in"], FAN["r_out"], FAN["sticks"]
+    half = math.radians(FAN["open"]) * 0.5
+    gold = PAL["gold"]
+    pleat = 0.009
+
+    def leaf(u, v, dz=0.0):
+        a = math.pi * 0.5 - half + 2.0 * half * u
+        r = r0 + (r1 - r0) * v
+        k_ = u * (n - 1)
+        z = pleat * (1.0 - 4.0 * abs(k_ - math.floor(k_) - 0.5)) * (0.4 + 0.6 * v)
+        return (math.cos(a) * r, math.sin(a) * r, z + dz)
+
+    nu = (n - 1) * 4
+    bands = [(0.0, 0.12, VERMILION), (0.12, 0.84, gold), (0.84, 1.0, VERMILION)]
+    for v0, v1, c in bands:
+        m = MAT["gold"] if c is gold else MAT["paper"]
+        k.add(surface(lambda u, v, v0=v0, v1=v1: leaf(u, v0 + (v1 - v0) * v), nu, 3, hint=(0.0, 0.0, 1.0)),
+              m_ident(), c, mat=m, ow=0.8)
+        k.add(surface(lambda u, v, v0=v0, v1=v1: leaf(u, v0 + (v1 - v0) * v, -0.004), nu, 3, hint=(0.0, 0.0, -1.0)),
+              m_ident(), c, mat=m, ow=0.0)
+    # sticks: thin lacquer ribs below the leaf, thicker guards at both ends
+    for i in range(n):
+        a = math.pi * 0.5 - half + 2.0 * half * i / (n - 1)
+        guard = i in (0, n - 1)
+        end = r1 + 0.008 if guard else r0 + 0.01
+        dz = 0.008 if guard else -0.006
+        pts = [(math.cos(a) * 0.012, math.sin(a) * 0.012, dz), (math.cos(a) * end, math.sin(a) * end, dz)]
+        k.tube(pts, LACQUER if guard else LACQUER_HI, rx=0.011 if guard else 0.006, ry=0.006 if guard else 0.004,
+               segs=6, ow=0.6 if guard else 0.0)
+    k.lathe([(0.0, -0.012), (0.018, -0.012), (0.018, 0.012), (0.0, 0.012)], None, gold,
+            matrix=m_rot_x(math.pi * 0.5), segs=16, mat=MAT["gold"], ow=0.5)
+    return k
+
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
     "jingasa": jingasa_kit,
     "yumihari": yumihari_kit,
+    "maiko_hair": maiko_hair_kit,
+    "maiogi": maiogi_kit,
 }
 
 
