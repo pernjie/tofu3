@@ -1023,7 +1023,7 @@ func _info_rows(hit: Dictionary) -> Array:
 		for need: String in guest.initial_needs:
 			var base: int = guest.initial_needs[need]
 			parts.append("%s %d/%d" % [need.capitalize(), base - guest.get_remaining_need(need), base])
-		parts.append("%d tokens" % guest.get_effective_money())
+		parts.append(_coins_text(guest.get_effective_money()))
 		var rows: Array = [[guest.definition.get_display_name(), "  ·  ".join(parts)]]
 		var statuses: Array[String] = []
 		for effect in guest.status_effects:
@@ -1040,12 +1040,19 @@ func _info_rows(hit: Dictionary) -> Array:
 				line += "  ·  restocks in %d" % stall.restock_cooldown
 		else:
 			line = "Guests %d/%d" % [stall.current_occupants.size(), stall.get_capacity()]
-		line += "  ·  %d %s for %d" % [stall.get_value(), stall.get_need_type(), stall.get_cost_to_guest()]
+		var fee: int = stall.get_cost_to_guest()
+		var fee_text: String = "Free" if fee == 0 else _coins_text(fee)
+		line += "  ·  %d %s for %s" % [stall.get_value(), stall.get_need_type(), fee_text]
 		return [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
 	if hit.has("relic"):
 		var relic: RelicInstance = hit["relic"]
 		return [[relic.definition.get_display_name(), relic.definition.get_description().replace("\n", " ")]]
 	return []
+
+
+## Guest currency in player-facing text (docs/glossary.md): "1 coin", "3 coins".
+static func _coins_text(amount: int) -> String:
+	return "1 coin" if amount == 1 else "%d coins" % amount
 
 
 func _update_info() -> void:

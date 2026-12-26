@@ -306,6 +306,7 @@ Tier, stock, occupancy and enhancements are all shown on the stall itself. Zero 
 ### Look
 
 - Cards: see [Tall Hanafuda cards & hand UI](#tall-hanafuda-cards--hand-ui-locked).
+- **Wording:** all UI and card text follows [the glossary](glossary.md) (Coins for guests, Jade for the player, Fee vs Price, locked terms).
 - **No tier, stock or capacity badges on the board.** The old badge pills are superseded by diegetic roof tiers, pips and lanterns. Details appear on hover.
 - Overlays (deck view, guest queue, choice overlays) dim the screen with a clean night tint. Popups stay readable and the mood is not jarred.
 

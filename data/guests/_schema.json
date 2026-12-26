@@ -16,6 +16,10 @@
       "type": "string",
       "description": "Localization key for description"
     },
+    "description": {
+      "type": "string",
+      "description": "Explicit description. If omitted, auto-generated from skill descriptions."
+    },
     "rarity": {
       "type": "string",
       "enum": ["common", "rare", "epic", "legendary"],

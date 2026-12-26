@@ -3,6 +3,7 @@
   "id": "qilin",
   "display_name_key": "GUEST_QILIN_NAME",
   "description_key": "GUEST_QILIN_DESC",
+  "description": "Encounter: Give 3 coins to target.\nEncounter: Apply status to target.",
   "rarity": "rare",
   "tier": 0,
   "is_core_guest": false,
