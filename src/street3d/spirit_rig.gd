@@ -17,6 +17,11 @@ const SPIRIT_GAP: float = 0.2
 ## Body-local right shoulder hinge (left is mirrored in x) and the arm's buried root length.
 const SHOULDER: Vector3 = Vector3(0.5483, -0.5, 0.06)
 const ARM_PIVOT: float = 0.1
+## Grip point in the middle of each stubby hand, in the right arm's node space (glb units;
+## the left arm mirrors x). SpiritRig adds Anchor_Hand_R / Anchor_Hand_L there so hand-held
+## guest props (GuestProps) swing with the arm poses. Arm = 0.44 body units incl. its 0.1
+## buried root, so the rounded tip ends 0.34 out; the grip sits one tip radius inside it.
+const HAND_GRIP: Vector3 = Vector3(0.27 * RIG_SCALE, -0.02, 0.0)
 ## Body-local pivot the pose rotations turn about.
 const POSE_PIVOT_Y: float = -0.35
 ## Spine arc length of the hem emitter points (B + qr + 0.02).
@@ -75,11 +80,22 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 	_arm_l = node.find_child("Arm_L", true, false) as Node3D
 	_arm_r_origin = _arm_r.position
 	_arm_l_origin = _arm_l.position
+	_add_anchor(_arm_r, "Anchor_Hand_R", HAND_GRIP)
+	_add_anchor(_arm_l, "Anchor_Hand_L", Vector3(-HAND_GRIP.x, HAND_GRIP.y, HAND_GRIP.z))
 	for i in range(1, 6):
 		var tip := node.find_child("Anchor_HemTip_%d" % i, true, false) as Node3D
 		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, RIG_ORIGIN_Y, 0.0))
 	_ensure_blink_events()
 	set_state(state)
+
+
+static func _add_anchor(arm: Node3D, anchor_name: String, at: Vector3) -> void:
+	if arm.find_child(anchor_name, false, false):
+		return
+	var anchor := Node3D.new()
+	anchor.name = anchor_name
+	anchor.position = at
+	arm.add_child(anchor)
 
 
 func set_state(value: String) -> void:

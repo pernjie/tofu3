@@ -1,0 +1,72 @@
+# test/integration/test_guest_props.gd
+extends GutTest
+
+## Guest props (assets/models/guest_props.json): every entry names a real guest, an existing
+## prop model and a known anchor, keeps to the variant rules (at most one prop per anchor and
+## two per guest, never a body colour), and attaches under the spirit's anchors so it follows
+## the shared rig.
+
+const GuestProps = preload("res://src/street3d/guest_props.gd")
+const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
+const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
+const StreetModels = preload("res://src/street3d/street_models.gd")
+
+
+func test_table_entries_follow_the_variant_rules():
+	var table := GuestProps.table()
+	assert_gt(table.size(), 0, "guest_props.json lists at least one guest")
+	for guest_id: String in table:
+		assert_true(ContentRegistry.guests.has(guest_id), "%s is a guest id" % guest_id)
+		var entries: Array = table[guest_id]
+		assert_lte(entries.size(), GuestProps.MAX_PROPS,
+				"%s wears at most %d props" % [guest_id, GuestProps.MAX_PROPS])
+		var anchors := {}
+		for entry: Dictionary in entries:
+			for key: String in entry:
+				assert_has(GuestProps.KEYS, key, "%s prop key %s is allowed (no body colour)" % [guest_id, key])
+			var anchor: String = entry.get("anchor", "")
+			assert_true(GuestProps.ANCHORS.has(anchor), "%s anchor %s is known" % [guest_id, anchor])
+			assert_false(anchors.has(anchor), "%s has one prop on %s" % [guest_id, anchor])
+			anchors[anchor] = true
+			var path := GuestProps.model_path(str(entry.get("model", "")))
+			assert_true(ResourceLoader.exists(path), "%s prop model %s exists" % [guest_id, path])
+
+
+func test_samurai_props_ride_the_spirit_anchors():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(spirit.find_child("Anchor_Hand_R", true, false), "rig adds the right hand anchor")
+	assert_not_null(spirit.find_child("Anchor_Hand_L", true, false), "rig adds the left hand anchor")
+	var material := GuestProps.attach(spirit, "samurai", mats)
+	assert_not_null(material, "the samurai wears props")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	var hand := spirit.find_child("Anchor_Hand_R", true, false)
+	assert_not_null(hat.find_child("Prop_prop_kabuto", false, false), "kabuto sits on the crown")
+	assert_not_null(hand.find_child("Prop_prop_katana", false, false), "katana is in the right hand")
+	# the katana follows the arm: moving the rig's pose moves the prop
+	var before: Vector3 = (hand as Node3D).global_position
+	rig.set_state("happy")
+	rig.update(0.4, Vector3(0.0, 2.0, 1.0), Vector3(1.0, 0.6, 0.3), 1.0)
+	assert_ne((hand as Node3D).global_position, before, "hand props move with the arm pose")
+
+
+func test_guests_without_props_stay_plain():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	SpiritRig.new(spirit, {"state": "idle"})
+	assert_null(GuestProps.attach(spirit, "no_such_guest", mats), "no props, no material")
+
+
+func test_left_hand_mirrors_the_right_hand_transform():
+	var entry := {"anchor": "hand_r", "offset": [0.1, 0.0, 0.05], "rotation_deg": [10.0, 20.0, 30.0]}
+	var right := GuestProps.prop_transform(entry)
+	entry["anchor"] = "hand_l"
+	var left := GuestProps.prop_transform(entry)
+	assert_almost_eq(left.origin.x, -right.origin.x, 1e-5, "offset mirrors in x")
+	var mirror := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))
+	var expected := mirror * right.basis * mirror
+	for i in 3:
+		assert_almost_eq(left.basis[i], expected[i], Vector3.ONE * 1e-4, "basis column %d mirrors" % i)

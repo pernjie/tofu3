@@ -204,8 +204,26 @@ Every guest shares the one base spirit rig. Variety comes from:
   - *Teru teru bōzu* red cord and bell
   - Fox or festival mask worn tilted
   - Floating *hitodama* wisp, for elites and bosses
-- **Eye and colour variations** within the spirit palette.
 - **Layered floating and shroud animations.**
+
+The body colour is **not** a per-guest variation. It stays the base ice-blue to lavender for every guest and is reserved for game state (rarity, status effects; bosses and parade-beast fallbacks already tint it).
+
+#### Guest props (variant rules)
+
+Distinct enough to tell apart at a glance, still one family:
+
+1. **Body unchanged.** Same shroud, face rules, ink line and body colour for every guest.
+2. **One silhouette hook.** Each guest has one big prop that identifies it from its black silhouette alone at the ~20° game view (a spirit is about 210 px tall).
+3. **At most two props:** one on the crown, one in a hand.
+4. **Colour lives on the props.** Each guest's identity colour plus one warm accent sit on its props, chosen to stand out against the pale body.
+5. **Chunky and handmade.** Folklore objects in the stall palette and toon finish, with the stall sumi outline. Props never cover the face and add at most about a quarter to the spirit's height.
+6. **Head and hands only.** Nothing hangs off the hem: the cloak billows in the shader, so a hem prop would drift.
+
+**How props are built.** Props are separate `.glb` files (`tools/blender/build_props.py` → `assets/models/prop_*.glb`) in the stall channel layout, parented at runtime to the spirit's anchors: `Anchor_Hat` (crown top, baked into `spirit_base.glb`) and `Anchor_Hand_R` / `Anchor_Hand_L` (stubby hand grips that `SpiritRig` adds to the arms). `assets/models/guest_props.json` says which props each guest wears, with an optional offset, rotation and scale per prop (the left hand mirrors the right-hand transform); `src/street3d/guest_props.gd` attaches them. A guest with no entry stays a plain spirit. Because props only ride anchors, improving the base mesh, face, animation or shader reaches every guest without touching their props.
+
+| Guest | Crown | Hand | Identity colour |
+|---|---|---|---|
+| Samurai | Crimson-lacquer *kabuto*: flared neck guard, turned-back side flaps, gold *kuwagata* horns and sun disc | Sheathed *katana*: plum scabbard, gold fittings, indigo grip, crimson cord | Crimson and gold |
 
 **Shared animation:** layered, not whole-model rubber stretching. Anticipation and follow-through, head tilt into motion, hem ripple and trail, arms lift when happy. Reused by every guest:
 
@@ -472,6 +490,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 - **Fallbacks (`src/street3d/street_models.gd`).** One lookup covers content without its own model:
   - stalls map by `operation_model` (`product` → Product Stall, `service` / `bulk_service` → Service Stall)
   - bosses and beasts are tinted, larger Basic Spirits
+  - guest props come from `assets/models/guest_props.json` (see [Guest props](#guest-props-variant-rules)); guests without an entry are the plain spirit
   - relics share a procedural stone tōrō
 - **Hand (`CardHandDisplay`, `src/ui/card_hand_display.gd`).** The Tall Hanafuda hand, Deck and gong, fed by live `CardInstance`s through `HanafudaCardAdapter`. The adapter maps real definition data: the stat row (`*` for dynamic 0 value, `—` for no auto-restock), bold `Bulk.` / `Instant.`, enhancement charms, and the hover stack rows.
   - Cards play by drag-to-place or by click-card-then-click-target.
@@ -483,6 +502,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - Top HUD bar (the 4 labels on a dark backing strip)
   - card 2D art windows
   - custom relic, beast and per-stall meshes
+  - guest props for every guest but the Samurai
   - enhancement emblems other than Fresh / Exotic (they fall back to Fresh)
 
 ## Open questions

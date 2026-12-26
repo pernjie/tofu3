@@ -11,6 +11,7 @@ extends RefCounted
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
+const GuestProps = preload("res://src/street3d/guest_props.gd")
 
 ## Facing (yaw about +Y): along a walkway, three-quarter toward the camera; climbing away from
 ## the camera, three-quarter back view; at rest, a gentle turn toward the street.
@@ -23,6 +24,8 @@ const HAPPY_TIME: float = 1.3
 
 var guest: GuestInstance
 var spirit: SpiritRig
+## Toon material shared by this guest's props (GuestProps); null when it wears none.
+var prop_material: ShaderMaterial
 var node: Node3D
 var look_scale: float = 1.0
 var pos: Vector3 = Vector3.ZERO
@@ -62,6 +65,9 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
 	spirit.lantern_materials = [spirit_set["body"], spirit_set["arm"]]
 	spirit.body_ink = spirit_set["body_ink"]
+	var def := guest.definition as GuestDefinition
+	if def:
+		prop_material = GuestProps.attach(node, def.id, mats)
 
 
 func free_node() -> void:
@@ -92,6 +98,8 @@ func update(now: float, lamp: Vector3, lamp_color: Vector3, flick: float) -> voi
 	var base_r := Basis(Vector3.UP, yaw)
 	spirit.travel_trail = base_r.inverse() * travel
 	spirit.update(now, lamp, lamp_color, flick)
+	if prop_material:
+		GuestProps.light_props(prop_material, lamp, lamp_color * flick)
 	node.scale = Vector3.ONE * maxf(fade * look_scale, 0.001)
 	node.visible = fade > 0.01
 
