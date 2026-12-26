@@ -176,7 +176,7 @@ static func spirit(ci: CanvasItem, c: Vector2, u: float, body: Color = Color("ee
 		ci.draw_circle(c + Vector2(x, -0.6) * u, 0.75 * u, OUTLINE, true, -1.0, true)
 
 
-## Top HUD Midnight countdown: a clean silver crescent, lit on the lower left, over the faint
+## Top HUD Midnight countdown badge: a clean silver crescent, lit on the lower left, over the faint
 ## earthshine ghost of the full disc it will become. `alpha` fades the whole icon.
 static func crescent_moon(ci: CanvasItem, c: Vector2, u: float, alpha: float = 1.0) -> void:
 	var r := 5.0 * u
@@ -187,8 +187,8 @@ static func crescent_moon(ci: CanvasItem, c: Vector2, u: float, alpha: float = 1
 	_outline(ci, pts, 0.8 * u, Color(OUTLINE, OUTLINE.a * alpha))
 
 
-## Top HUD Midnight: a luminous silver-gold full moon (warm gold rim, silver core, soft maria,
-## top-lit rim). `glow` (0..1) brightens it toward pale gold.
+## Top HUD Midnight emblem in the moonlit Night N stamp: a luminous silver-gold full moon
+## (warm gold rim, silver core, soft maria, top-lit rim). `glow` (0..1) brightens it toward pale gold.
 static func full_moon(ci: CanvasItem, c: Vector2, u: float, alpha: float = 1.0, glow: float = 0.0) -> void:
 	var r := 5.0 * u
 	ci.draw_circle(c, r + 0.8 * u, Color(OUTLINE, OUTLINE.a * alpha), true, -1.0, true)

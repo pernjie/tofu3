@@ -1,7 +1,7 @@
 class_name NightProgress
 extends RefCounted
 
-## Read-only snapshot of the night's progress toward Midnight, for the Top HUD's Midnight badge
+## Read-only snapshot of the night's progress toward Midnight, for the Top HUD's Midnight state
 ## (TurnSystem.get_night_progress()). Built from the same counts TurnSystem's midnight check
 ## uses, so the HUD never re-implements the rule:
 ##

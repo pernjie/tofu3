@@ -5,8 +5,15 @@ extends Control
 ##   top-left    Reputation charm (shrine lantern) and Jade charm (jade teardrop), icon +
 ##               number only, after a small reserve for a future Hero portrait medallion
 ##   top-centre  one row on the charms' midline: the "Night N" stamp, the clickable Arriving
-##               badge and the Midnight badge (crescent countdown, then the Full Moon seal)
+##               badge and, only when it adds information, the crescent Midnight countdown
 ##   top-right   open sky
+##
+## Midnight in the centre row:
+##   Dusk, countdown == Arriving   [Night N] [spirit N]            (the same number twice is noise)
+##   Dusk, countdown != Arriving   [Night N] [spirit N] [crescent M]  (Ox Hour Bell, non-core guests)
+##   Midnight                      [moon Night N] [spirit N]       (the stamp turns moonlit)
+## The countdown is NightProgress.guests_until_midnight() and is compared with the number the
+## Arriving badge shows (set_arriving()), so the row never shows a duplicate or a 0 countdown.
 ##
 ## Pure view: game.gd feeds the numbers in. Every piece shows a Hanafuda tooltip stack on
 ## hover; only the pieces take the mouse, the rest lets clicks through.
@@ -14,7 +21,6 @@ extends Control
 signal arriving_pressed
 
 const Charm = preload("res://src/ui/hanafuda/hanafuda_hud_charm.gd")
-const MidnightBadge = preload("res://src/ui/hanafuda/hanafuda_midnight_badge.gd")
 const NightStamp = preload("res://src/ui/hanafuda/hanafuda_night_stamp.gd")
 const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
 
@@ -28,14 +34,23 @@ const CHARM_GAP: float = 10.0
 ## Tag height of the centre row's badges (the corner charms are 38).
 const BADGE_HEIGHT: float = 30.0
 const CLUSTER_GAP: float = 8.0
+## Seconds for the crescent countdown to fade / slide in or out of the centre row.
+const COUNTDOWN_FADE: float = 0.3
 
 var _reputation: Charm
 var _jade: Charm
 var _stamp: NightStamp
 var _arriving: Charm
-var _midnight: MidnightBadge
+var _countdown: Charm
 var _tooltip: TooltipStack
 var _progress: NightProgress = NightProgress.new()
+## False until the first night progress arrives (the default snapshot would read as Midnight).
+var _has_progress: bool = false
+## EventBus.midnight_reached fired this night.
+var _midnight_struck: bool = false
+## Whether the crescent countdown belongs in the row, and its eased presence (0..1).
+var _countdown_shown: bool = false
+var _countdown_presence: float = 0.0
 var _has_reputation: bool = false
 var _hovered: Control = null
 
@@ -54,11 +69,13 @@ func _ready() -> void:
 	_arriving.clickable = true
 	_add_charm(_arriving, "ArrivingBadge", "arriving", BADGE_HEIGHT)
 	_arriving.pressed.connect(func() -> void: arriving_pressed.emit())
-	_midnight = MidnightBadge.new()
-	_add_charm(_midnight, "MidnightBadge", "midnight", BADGE_HEIGHT)
-	for piece: Control in [_stamp, _arriving, _midnight]:
+	_countdown = Charm.new()
+	_add_charm(_countdown, "MidnightBadge", "midnight", BADGE_HEIGHT)
+	_countdown.visible = false
+	for piece: Control in [_stamp, _arriving, _countdown]:
 		piece.minimum_size_changed.connect(_layout_cluster)
 	resized.connect(_layout_cluster)
+	set_process(false)
 	_layout_cluster()
 	_tooltip = TooltipStack.new()
 	_tooltip.name = "Tooltip"
@@ -85,9 +102,10 @@ func set_jade(value: int) -> void:
 	_refresh_tooltip()
 
 
-## Guests still queued to arrive tonight.
+## Guests still queued to arrive tonight (BoardSystem.guest_queue).
 func set_arriving(count: int) -> void:
 	_arriving.value = count
+	_update_midnight(true)
 	_refresh_tooltip()
 
 
@@ -96,23 +114,28 @@ func set_night(number: int) -> void:
 	_refresh_tooltip()
 
 
-## Live night progress: the Midnight countdown, or the Full Moon once Midnight fires.
+## Live night progress: the countdown (when it differs from Arriving), then the moonlit stamp.
 func set_night_progress(progress: NightProgress) -> void:
 	_progress = progress
-	_midnight.set_progress(progress)
+	_has_progress = true
+	_update_midnight(true)
 	_refresh_tooltip()
 
 
-## A new night begins: the Midnight badge snaps to its countdown.
+## A new night begins: the row snaps to its Dusk state without animating.
 func reset_night(progress: NightProgress) -> void:
 	_progress = progress
-	_midnight.reset(progress)
+	_has_progress = true
+	_midnight_struck = false
+	_update_midnight(false)
 	_refresh_tooltip()
 
 
-## EventBus.midnight_reached: the Full Moon seal blooms.
+## EventBus.midnight_reached: the Night N stamp turns moonlit with a halo pulse.
 func strike_midnight() -> void:
-	_midnight.strike_midnight()
+	_midnight_struck = true
+	_stamp.strike_midnight()
+	_update_midnight(true)
 	_refresh_tooltip()
 
 
@@ -136,8 +159,14 @@ func get_night_stamp() -> NightStamp:
 	return _stamp
 
 
-func get_midnight_badge() -> MidnightBadge:
-	return _midnight
+## The crescent Midnight countdown charm (hidden unless is_countdown_shown()).
+func get_midnight_badge() -> Charm:
+	return _countdown
+
+
+## Whether the crescent countdown belongs in the centre row (its fade may still be running).
+func is_countdown_shown() -> bool:
+	return _countdown_shown
 
 
 ## Rows of the tooltip stack on screen ([[header, line], ...]; empty when hidden).
@@ -169,20 +198,56 @@ func _layout_charms() -> void:
 	_jade.position = Vector2(HERO_RESERVE + _reputation.size.x + CHARM_GAP, TOP_MARGIN)
 
 
-## Centre row: [Night N] [Arriving] [Midnight], centred on screen, every tag centred on the
-## corner charms' midline, on whole pixels.
-func _layout_cluster() -> void:
-	if _midnight == null:
+## Decide the countdown's place in the row and the stamp's Dusk / Midnight look.
+func _update_midnight(animate: bool) -> void:
+	if _countdown == null or not _has_progress:
 		return
-	var pieces: Array[Control] = [_stamp, _arriving, _midnight]
-	var total := CLUSTER_GAP * (pieces.size() - 1)
-	for piece in pieces:
-		total += piece.size.x
+	var until := _progress.guests_until_midnight()
+	if until > 0:
+		_countdown.value = until  # at Midnight the last count fades out with the badge
+	_countdown_shown = until > 0 and until != _arriving.value
+	var midnight := _midnight_struck or _progress.is_midnight()
+	if midnight:
+		_countdown_shown = false
+	_stamp.set_midnight(midnight, animate)
+	if not animate:
+		_countdown_presence = 1.0 if _countdown_shown else 0.0
+	_apply_countdown_presence()
+	set_process(_countdown_presence != (1.0 if _countdown_shown else 0.0))
+
+
+func _process(delta: float) -> void:
+	var target := 1.0 if _countdown_shown else 0.0
+	_countdown_presence = move_toward(_countdown_presence, target, delta / COUNTDOWN_FADE)
+	_apply_countdown_presence()
+	if _countdown_presence == target:
+		set_process(false)
+
+
+func _apply_countdown_presence() -> void:
+	var p := smoothstep(0.0, 1.0, _countdown_presence)
+	_countdown.visible = p > 0.0
+	_countdown.modulate.a = p
+	_layout_cluster()
+
+
+## Centre row: [Night N] [Arriving] ([Midnight]), centred on screen, every tag centred on the
+## corner charms' midline, on whole pixels. The countdown's share of the row eases with its fade,
+## so the row glides as it comes and goes (and as the stamp widens for the Full Moon).
+func _layout_cluster() -> void:
+	if _countdown == null:
+		return
+	var p := smoothstep(0.0, 1.0, _countdown_presence)
+	var total := _stamp.size.x + CLUSTER_GAP + _arriving.size.x + (CLUSTER_GAP + _countdown.size.x) * p
 	var mid_y := TOP_MARGIN + 2.0 + _reputation.plaque_height * 0.5
 	var x := roundf((size.x - total) * 0.5)
-	for piece in pieces:
+	for piece: Control in [_stamp, _arriving, _countdown]:
 		piece.position = Vector2(x, roundf(mid_y - piece.size.y * 0.5))
 		x += piece.size.x + CLUSTER_GAP
+	# The countdown slides out from behind the Arriving badge as it fades in.
+	_countdown.position.x = roundf(_countdown.position.x - (1.0 - p) * CLUSTER_GAP)
+	if _hovered != null:
+		_refresh_tooltip()  # keep the tooltip under its piece as the row glides
 
 
 func _on_hover(on: bool, piece: Control) -> void:
@@ -196,6 +261,8 @@ func _on_hover(on: bool, piece: Control) -> void:
 func _refresh_tooltip() -> void:
 	if _tooltip == null:
 		return
+	if _hovered != null and not _hovered.visible:
+		_hovered = null  # the countdown hid under the mouse
 	var rows := _rows_for(_hovered)
 	_tooltip.visible = not rows.is_empty()
 	if rows.is_empty():
@@ -223,20 +290,17 @@ func _rows_for(piece: Control) -> Array:
 			["Arriving · %d" % _arriving.value, "Guests still to come tonight."],
 			["Click to see who", "Opens the arriving guests (Tab)."],
 		]
-	if piece == _midnight or piece == _stamp:
+	if piece == _countdown or piece == _stamp:
 		return _night_rows()
 	return []
 
 
 func _night_rows() -> Array:
-	var header := "Night %d · Turn %d" % [_stamp.night, _progress.turn]
 	var until := _progress.guests_until_midnight()
+	var status := "Midnight active"
 	if until > 0:
-		return [
-			[header, "%d %s until Midnight" % [until, "guest" if until == 1 else "guests"]],
-			["Midnight", "Midnight effects trigger; the Parade's Beasts arrive each turn."],
-		]
+		status = "%d %s until Midnight" % [until, "guest" if until == 1 else "guests"]
 	return [
-		[header, "Midnight active"],
-		["Midnight", "Midnight effects are on; the Parade's Beasts arrive each turn."],
+		["Night %d · Turn %d" % [_stamp.night, _progress.turn], status],
+		["Midnight", "Midnight effects trigger; the Parade's Beasts arrive each turn."],
 	]

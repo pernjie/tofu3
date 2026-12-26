@@ -454,7 +454,7 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `hanafuda_tooltip_stack.gd`
   - `hanafuda_deck_stack.gd`
   - `hanafuda_gong.gd`
-  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_night_stamp.gd`, `hanafuda_midnight_badge.gd`: the live game's floating Top HUD
+  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_night_stamp.gd`: the live game's floating Top HUD
 - Sandbox-only scripts (`src/art_test/`):
   - `hanafuda_drag_overlay.gd`
   - `hanafuda_anatomy.gd`
@@ -484,17 +484,22 @@ Locked on 2026-12-26. No full-width backing strip: separate lacquer pieces float
 - **Top-left: charms.** Icon plus a crisp Fraunces number, no text labels. A small left reserve (72 px at 720p) is kept for a future Hero portrait medallion.
   - **Reputation:** a glowing vermilion shrine lantern (chochin) with lacquer caps and a cream crest. It flickers and the tag pulses vermilion when Reputation drops.
   - **Jade:** a carved deep-green jade teardrop with a bevel, cord hole and highlight: non-round and cool, unmistakable next to the round bronze guest Coins.
-- **Top-centre: one compact row**, `[Night 1] [spirit 5] [crescent 3]`, every tag centred on the charms' midline, so the sky above and around it stays open.
-  - A vermilion **Night N** woodblock stamp.
-  - The **Arriving** badge: a miniature spirit plus the count of guests still queued. Clicking it toggles the guest queue overlay (also Tab).
-  - The ultra-minimal **Midnight badge**. It tracks the night only up to Midnight, because that is where the count stops being useful (by default every core guest has been drawn by then). It replaced the Dusk → Midnight → Dawn Moon Arc, which kept tracking past Midnight and confused players.
-- **Midnight badge.**
-  - **Before Midnight:** a charm like Reputation / Jade (same sumi lacquer edge, dark translucent woodblock plate, crisp Fraunces number): a clean silver crescent moon and the number of guests still to arrive before Midnight.
-  - **At / after Midnight:** the tag folds into a square, glowing **Full Moon seal**: a luminous silver-gold full moon with a warm, subtle halo and no number. The glowing moon alone says "Midnight is active". On `EventBus.midnight_reached` it blooms once, in step with the street's midnight shift.
-  - **The count never reads 0.** It is `TurnSystem.get_night_progress().guests_until_midnight()` (`NightProgress`): the core guests still queued minus the midnight threshold, `floor(initial core guests × midnight_threshold_fraction)`, from the same counts as the midnight rule. The arrival that brings it to 0 is the one that fires Midnight, so the badge shows the Full Moon instead. The Ox Hour Bell's earlier threshold is set at level start, so the countdown starts at the early number (3 of 6, not 6).
-  - No permanent Turn counter: the badge's tooltip shows **Night N · Turn N**, the exact guests until Midnight (or **Midnight active**) and what Midnight does. The stamp shows the same tooltip.
+- **Top-centre: one compact row**, every tag centred on the charms' midline, so the sky above and around it stays open. It never shows the same number twice and never a lone moon icon:
+
+  | When | Row |
+  |---|---|
+  | Dusk, countdown = Arriving (the default) | `[Night 1] [spirit 6]` |
+  | Dusk, countdown ≠ Arriving (Ox Hour Bell, non-core guests queued) | `[Night 1] [spirit 6] [crescent 3]` |
+  | At / after Midnight | `[full moon Night 1] [spirit 5]` |
+
+  - The **Night N** stamp. At Dusk a warm vermilion woodblock stamp. At Midnight it eases into a luminous midnight-indigo plaque with a silver-gold rim, a faint warm halo and a glowing Full Moon emblem left of "Night N". On `EventBus.midnight_reached` the halo pulses once, in step with the street's midnight shift. A new night snaps it back to vermilion.
+  - The **Arriving** badge: a miniature spirit plus the guests still queued (`BoardSystem.guest_queue`). Clicking it toggles the guest queue overlay (also Tab).
+  - The **Midnight countdown**: a charm like Reputation / Jade with a clean silver crescent and the guests still to arrive before Midnight. It shows only when that number differs from the one the Arriving badge displays. By default every queued guest is core and the threshold is 0, so the two match and it stays hidden. It fades and slides in and out, and the row eases to stay centred, including when the stamp widens for the moon.
+  - **The countdown never reads 0.** It is `TurnSystem.get_night_progress().guests_until_midnight()` (`NightProgress`): the core guests still queued minus the midnight threshold, `floor(initial core guests × midnight_threshold_fraction)`, from the same counts as the midnight rule. The arrival that brings it to 0 is the one that fires Midnight, so the countdown leaves the row and the stamp turns moonlit instead. The Ox Hour Bell's earlier threshold is set at level start, so its countdown starts at the early number (3 of 6).
+  - No permanent Turn counter: hovering the stamp (or the countdown, when shown) shows **Night N · Turn N**, the exact guests until Midnight (or **Midnight active**) and what Midnight does.
+  - The stamp-borne Midnight replaced a standalone Midnight badge (crescent, then a square Full Moon seal), which repeated the Arriving number and left an orphaned icon after Midnight. That badge had replaced the Dusk → Midnight → Dawn Moon Arc.
 - **Top-right:** open sky. No phase label.
-- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the stamp and the two badges take the mouse; everything else lets clicks through.
+- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the stamp and the badges take the mouse; everything else lets clicks through.
 - **Safe band:** the pieces fit a 56 px band (720 px reference, `SAFE_HEIGHT`), which the Fit Safe Board camera keeps clear of stalls and spirits. The sky behind it stays visible.
 
 ### Layout requirements

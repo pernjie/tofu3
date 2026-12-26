@@ -9,7 +9,7 @@ extends Node
 ##
 ## The board is the 3D terraced street (Street3DView, any BoardView works);
 ## the hand is the Tall Hanafuda CardHandDisplay and the floating Edo Top HUD
-## (Reputation, Jade, Night N, Arriving and the Midnight badge) sits above the
+## (Reputation, Jade, the Night N stamp, Arriving and Midnight) sits above the
 ## street with no backing strip. Cards play two ways:
 ## drag a card onto a highlighted slot / tile (untargeted spells: release
 ## anywhere above the hand), or click a card, then click its target.

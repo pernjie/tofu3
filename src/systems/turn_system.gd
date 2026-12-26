@@ -41,7 +41,7 @@ func is_after_midnight() -> bool:
 
 
 func get_night_progress() -> NightProgress:
-	## Read-only night progress for the Top HUD's Midnight badge, from the same counts the
+	## Read-only night progress for the Top HUD's Midnight state, from the same counts the
 	## midnight check uses (see _execute_guest_spawn and NightProgress).
 	var progress := NightProgress.new()
 	progress.turn = current_turn

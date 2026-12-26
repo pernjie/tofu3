@@ -282,8 +282,14 @@ func _check_top_hud(game: Node) -> bool:
 		"Jade": [hud.get_jade_control().value, GameManager.tokens],
 		"Arriving": [hud.get_arriving_control().value, BoardSystem.guest_queue.size()],
 		"Night": [hud.get_night_stamp().night, RunProgression.get_night_number(GameManager.current_run)],
-		"Midnight": [hud.get_midnight_badge().value, TurnSystem.get_night_progress().guests_until_midnight()],
 	}
+	# Centre row: the crescent countdown only when it differs from Arriving; Midnight lives in the stamp.
+	var progress: NightProgress = TurnSystem.get_night_progress()
+	var until := progress.guests_until_midnight()
+	checks["Midnight countdown shown"] = [hud.is_countdown_shown(), until > 0 and until != BoardSystem.guest_queue.size()]
+	checks["Moonlit stamp"] = [hud.get_night_stamp().is_midnight(), progress.is_midnight()]
+	if hud.is_countdown_shown():
+		checks["Midnight countdown"] = [hud.get_midnight_badge().value, until]
 	for what: String in checks:
 		var pair: Array = checks[what]
 		if pair[0] != pair[1]:
@@ -292,6 +298,10 @@ func _check_top_hud(game: Node) -> bool:
 	robot.move_mouse(hud.get_reputation_control().get_global_rect().get_center())
 	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
 			and hud.get_tooltip_rows()[0][0] == "Reputation", "Reputation charm tooltip"):
+		return false
+	robot.move_mouse(hud.get_night_stamp().get_global_rect().get_center())
+	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
+			and hud.get_tooltip_rows()[0][0].begins_with("Night "), "Night stamp tooltip"):
 		return false
 	robot.park_mouse()
 	return await robot.wait_until(func() -> bool: return hud.get_tooltip_rows().is_empty(), "HUD tooltip to hide")
