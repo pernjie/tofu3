@@ -454,7 +454,7 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `hanafuda_tooltip_stack.gd`
   - `hanafuda_deck_stack.gd`
   - `hanafuda_gong.gd`
-  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_moon_arc.gd`: the live game's floating Top HUD
+  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_night_stamp.gd`, `hanafuda_midnight_badge.gd`: the live game's floating Top HUD
 - Sandbox-only scripts (`src/art_test/`):
   - `hanafuda_drag_overlay.gd`
   - `hanafuda_anatomy.gd`
@@ -484,15 +484,18 @@ Locked on 2026-12-26. No full-width backing strip: separate lacquer pieces float
 - **Top-left: charms.** Icon plus a crisp Fraunces number, no text labels. A small left reserve (72 px at 720p) is kept for a future Hero portrait medallion.
   - **Reputation:** a glowing vermilion shrine lantern (chochin) with lacquer caps and a cream crest. It flickers and the tag pulses vermilion when Reputation drops.
   - **Jade:** a carved deep-green jade teardrop with a bevel, cord hole and highlight: non-round and cool, unmistakable next to the round bronze guest Coins.
-- **Top-centre: the Night & Midnight Moon Arc.** A slim lacquered Dusk → Midnight → Dawn ribbon (dusk vermilion → indigo → dawn rose, untravelled part darker), with a setting sun at the Dusk end and a rising sun at the Dawn end.
-  - A glowing Moon travels the arc. It reaches the **Midnight notch** at the apex (a crisp tick and a small hanging bronze bell) exactly when midnight fires. Beads before the notch mark each core arrival still needed.
-  - On `EventBus.midnight_reached` the bell lights and the Moon blooms silver-gold, in step with the street's midnight shift. After midnight the Moon travels on to Dawn as the night's last core guests arrive and leave.
-  - Progress comes from `TurnSystem.get_night_progress()` (`NightProgress`), built from the same counts as the midnight rule, so the HUD never re-implements it.
-  - In the arc's bowl: a vermilion **Night N** woodblock stamp and the **Arriving** badge (a miniature spirit plus the count of guests still queued). Clicking the badge toggles the guest queue overlay (also Tab).
-  - No permanent Turn counter: the arc's tooltip shows the Night and Turn, the guests until Midnight, and Dusk / Midnight status.
+- **Top-centre: one compact row**, `[Night 1] [spirit 5] [crescent 3]`, every tag centred on the charms' midline, so the sky above and around it stays open.
+  - A vermilion **Night N** woodblock stamp.
+  - The **Arriving** badge: a miniature spirit plus the count of guests still queued. Clicking it toggles the guest queue overlay (also Tab).
+  - The ultra-minimal **Midnight badge**. It tracks the night only up to Midnight, because that is where the count stops being useful (by default every core guest has been drawn by then). It replaced the Dusk → Midnight → Dawn Moon Arc, which kept tracking past Midnight and confused players.
+- **Midnight badge.**
+  - **Before Midnight:** a charm like Reputation / Jade (same sumi lacquer edge, dark translucent woodblock plate, crisp Fraunces number): a clean silver crescent moon and the number of guests still to arrive before Midnight.
+  - **At / after Midnight:** the tag folds into a square, glowing **Full Moon seal**: a luminous silver-gold full moon with a warm, subtle halo and no number. The glowing moon alone says "Midnight is active". On `EventBus.midnight_reached` it blooms once, in step with the street's midnight shift.
+  - **The count never reads 0.** It is `TurnSystem.get_night_progress().guests_until_midnight()` (`NightProgress`): the core guests still queued minus the midnight threshold, `floor(initial core guests × midnight_threshold_fraction)`, from the same counts as the midnight rule. The arrival that brings it to 0 is the one that fires Midnight, so the badge shows the Full Moon instead. The Ox Hour Bell's earlier threshold is set at level start, so the countdown starts at the early number (3 of 6, not 6).
+  - No permanent Turn counter: the badge's tooltip shows **Night N · Turn N**, the exact guests until Midnight (or **Midnight active**) and what Midnight does. The stamp shows the same tooltip.
 - **Top-right:** open sky. No phase label.
-- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the arc ribbon / Moon / stamp and the badge take the mouse; everything else lets clicks through.
-- **Safe band:** the pieces fit a 64 px band (720 px reference, `SAFE_HEIGHT`), which the Fit Safe Board camera keeps clear of stalls and spirits. The sky behind it stays visible.
+- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the stamp and the two badges take the mouse; everything else lets clicks through.
+- **Safe band:** the pieces fit a 56 px band (720 px reference, `SAFE_HEIGHT`), which the Fit Safe Board camera keeps clear of stalls and spirits. The sky behind it stays visible.
 
 ### Layout requirements
 
@@ -531,7 +534,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - `spirit_rig.gd`, `street_guest.gd`: the Basic Spirit Guest
   - `street_fx.gd`, `edo_materials.gd`, `street_camera.gd`
   - `street_lights.gd`: the real lantern / interior / route lights (see [Lighting](#lighting-real-godot-lights-forward))
-- **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between the floating Top HUD's 64 px safe band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
+- **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between the floating Top HUD's 56 px safe band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
 - **Guests.** Spirits rise from the river at the dock archway and walk the walkway. They peek at Product counters, step under Service archways, and leave through the moon gate (or rise / sink in place). Feedback is short rising ink text: needs met, blocked, status changes. Hovering a spirit, stall or relic shows a keyword-style info box.
 - **Midnight.** Lighting eases Dusk → Midnight on `EventBus.midnight_reached` and resets to Dusk every level.
 - **Placement highlights.** Highlights are 3D quads on the slot pads (`assets/shaders/slot_highlight.gdshader`):

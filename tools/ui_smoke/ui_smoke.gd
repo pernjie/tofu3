@@ -281,7 +281,8 @@ func _check_top_hud(game: Node) -> bool:
 		"Reputation": [hud.get_reputation_control().value, GameManager.reputation],
 		"Jade": [hud.get_jade_control().value, GameManager.tokens],
 		"Arriving": [hud.get_arriving_control().value, BoardSystem.guest_queue.size()],
-		"Night": [hud.get_moon_arc().night, RunProgression.get_night_number(GameManager.current_run)],
+		"Night": [hud.get_night_stamp().night, RunProgression.get_night_number(GameManager.current_run)],
+		"Midnight": [hud.get_midnight_badge().value, TurnSystem.get_night_progress().guests_until_midnight()],
 	}
 	for what: String in checks:
 		var pair: Array = checks[what]

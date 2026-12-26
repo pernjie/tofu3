@@ -4,57 +4,62 @@ extends Control
 ##
 ##   top-left    Reputation charm (shrine lantern) and Jade charm (jade teardrop), icon +
 ##               number only, after a small reserve for a future Hero portrait medallion
-##   top-centre  the Night & Midnight Moon Arc with its "Night N" stamp and the clickable
-##               Arriving badge
+##   top-centre  one row on the charms' midline: the "Night N" stamp, the clickable Arriving
+##               badge and the Midnight badge (crescent countdown, then the Full Moon seal)
 ##   top-right   open sky
 ##
 ## Pure view: game.gd feeds the numbers in. Every piece shows a Hanafuda tooltip stack on
-## hover; only the charms, the arc and the badge take the mouse, the rest lets clicks through.
+## hover; only the pieces take the mouse, the rest lets clicks through.
 
 signal arriving_pressed
 
 const Charm = preload("res://src/ui/hanafuda/hanafuda_hud_charm.gd")
-const MoonArc = preload("res://src/ui/hanafuda/hanafuda_moon_arc.gd")
+const MidnightBadge = preload("res://src/ui/hanafuda/hanafuda_midnight_badge.gd")
+const NightStamp = preload("res://src/ui/hanafuda/hanafuda_night_stamp.gd")
 const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
 
-## Height of the top band the street camera keeps clear of stalls (720 px reference).
-const SAFE_HEIGHT: float = 64.0
+## Height of the top band the street camera keeps clear of stalls (720 px reference): the
+## charms' tags and shadows (TOP_MARGIN + 42 px) plus a little air.
+const SAFE_HEIGHT: float = 56.0
 ## Left reserve for the future Hero portrait medallion.
 const HERO_RESERVE: float = 72.0
 const TOP_MARGIN: float = 10.0
 const CHARM_GAP: float = 10.0
+## Tag height of the centre row's badges (the corner charms are 38).
+const BADGE_HEIGHT: float = 30.0
+const CLUSTER_GAP: float = 8.0
 
 var _reputation: Charm
 var _jade: Charm
-var _arc: MoonArc
+var _stamp: NightStamp
+var _arriving: Charm
+var _midnight: MidnightBadge
 var _tooltip: TooltipStack
 var _progress: NightProgress = NightProgress.new()
 var _has_reputation: bool = false
-## Pieces under the mouse, last entered last (the badge sits inside the arc); the last one
-## shows its tooltip.
-var _hover_stack: Array[Control] = []
+var _hovered: Control = null
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	offset_bottom = SAFE_HEIGHT
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reputation = _add_charm("ReputationCharm", "reputation")
-	_jade = _add_charm("JadeCharm", "jade")
+	_reputation = _add_charm(Charm.new(), "ReputationCharm", "reputation")
+	_jade = _add_charm(Charm.new(), "JadeCharm", "jade")
 	_reputation.minimum_size_changed.connect(_layout_charms)
 	_layout_charms()
-	_arc = MoonArc.new()
-	_arc.name = "MoonArc"
-	add_child(_arc)
-	_arc.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_arc.offset_left = -MoonArc.ARC_SIZE.x * 0.5
-	_arc.offset_right = MoonArc.ARC_SIZE.x * 0.5
-	_arc.offset_top = 0.0
-	_arc.offset_bottom = MoonArc.ARC_SIZE.y
-	_arc.hover_changed.connect(_on_hover.bind(_arc))
-	var badge := _arc.get_arriving_badge()
-	badge.hover_changed.connect(_on_hover.bind(badge))
-	badge.pressed.connect(func() -> void: arriving_pressed.emit())
+	_stamp = NightStamp.new()
+	_add_piece(_stamp, "NightStamp")
+	_arriving = Charm.new()
+	_arriving.clickable = true
+	_add_charm(_arriving, "ArrivingBadge", "arriving", BADGE_HEIGHT)
+	_arriving.pressed.connect(func() -> void: arriving_pressed.emit())
+	_midnight = MidnightBadge.new()
+	_add_charm(_midnight, "MidnightBadge", "midnight", BADGE_HEIGHT)
+	for piece: Control in [_stamp, _arriving, _midnight]:
+		piece.minimum_size_changed.connect(_layout_cluster)
+	resized.connect(_layout_cluster)
+	_layout_cluster()
 	_tooltip = TooltipStack.new()
 	_tooltip.name = "Tooltip"
 	_tooltip.visible = false
@@ -82,31 +87,32 @@ func set_jade(value: int) -> void:
 
 ## Guests still queued to arrive tonight.
 func set_arriving(count: int) -> void:
-	_arc.get_arriving_badge().value = count
+	_arriving.value = count
 	_refresh_tooltip()
 
 
 func set_night(number: int) -> void:
-	_arc.night = number
+	_stamp.night = number
 	_refresh_tooltip()
 
 
+## Live night progress: the Midnight countdown, or the Full Moon once Midnight fires.
 func set_night_progress(progress: NightProgress) -> void:
 	_progress = progress
-	_arc.set_progress(progress)
+	_midnight.set_progress(progress)
 	_refresh_tooltip()
 
 
-## A new night begins: the Moon starts at Dusk without sliding back.
+## A new night begins: the Midnight badge snaps to its countdown.
 func reset_night(progress: NightProgress) -> void:
 	_progress = progress
-	_arc.reset(progress)
+	_midnight.reset(progress)
 	_refresh_tooltip()
 
 
-## EventBus.midnight_reached: the Moon blooms and the Midnight bell lights.
+## EventBus.midnight_reached: the Full Moon seal blooms.
 func strike_midnight() -> void:
-	_arc.strike_midnight()
+	_midnight.strike_midnight()
 	_refresh_tooltip()
 
 
@@ -115,7 +121,7 @@ func strike_midnight() -> void:
 # =============================================================================
 
 func get_arriving_control() -> Control:
-	return _arc.get_arriving_badge()
+	return _arriving
 
 
 func get_reputation_control() -> Control:
@@ -126,8 +132,12 @@ func get_jade_control() -> Control:
 	return _jade
 
 
-func get_moon_arc() -> MoonArc:
-	return _arc
+func get_night_stamp() -> NightStamp:
+	return _stamp
+
+
+func get_midnight_badge() -> MidnightBadge:
+	return _midnight
 
 
 ## Rows of the tooltip stack on screen ([[header, line], ...]; empty when hidden).
@@ -139,13 +149,17 @@ func get_tooltip_rows() -> Array:
 # Internals
 # =============================================================================
 
-func _add_charm(node_name: String, kind: String) -> Charm:
-	var charm := Charm.new()
-	charm.name = node_name
+func _add_charm(charm: Charm, node_name: String, kind: String, plaque_height: float = 38.0) -> Charm:
 	charm.kind = kind
-	add_child(charm)
-	charm.hover_changed.connect(_on_hover.bind(charm))
+	charm.plaque_height = plaque_height
+	_add_piece(charm, node_name)
 	return charm
+
+
+func _add_piece(piece: Control, node_name: String) -> void:
+	piece.name = node_name
+	add_child(piece)
+	piece.hover_changed.connect(_on_hover.bind(piece))
 
 
 func _layout_charms() -> void:
@@ -155,27 +169,39 @@ func _layout_charms() -> void:
 	_jade.position = Vector2(HERO_RESERVE + _reputation.size.x + CHARM_GAP, TOP_MARGIN)
 
 
+## Centre row: [Night N] [Arriving] [Midnight], centred on screen, every tag centred on the
+## corner charms' midline, on whole pixels.
+func _layout_cluster() -> void:
+	if _midnight == null:
+		return
+	var pieces: Array[Control] = [_stamp, _arriving, _midnight]
+	var total := CLUSTER_GAP * (pieces.size() - 1)
+	for piece in pieces:
+		total += piece.size.x
+	var mid_y := TOP_MARGIN + 2.0 + _reputation.plaque_height * 0.5
+	var x := roundf((size.x - total) * 0.5)
+	for piece in pieces:
+		piece.position = Vector2(x, roundf(mid_y - piece.size.y * 0.5))
+		x += piece.size.x + CLUSTER_GAP
+
+
 func _on_hover(on: bool, piece: Control) -> void:
-	_hover_stack.erase(piece)
 	if on:
-		_hover_stack.append(piece)
+		_hovered = piece
+	elif _hovered == piece:
+		_hovered = null
 	_refresh_tooltip()
 
 
 func _refresh_tooltip() -> void:
 	if _tooltip == null:
 		return
-	var hovered: Control = _hover_stack.back() if not _hover_stack.is_empty() else null
-	var rows := _rows_for(hovered)
+	var rows := _rows_for(_hovered)
 	_tooltip.visible = not rows.is_empty()
 	if rows.is_empty():
 		return
 	_tooltip.set_rows(rows)
-	var origin := get_global_rect().position
-	var rect := Rect2(hovered.get_global_rect().position - origin, hovered.size)
-	if hovered == _arc:
-		# Anchor under the arc's stamp row rather than the full arc rect.
-		rect = Rect2(rect.position + Vector2(0.0, rect.size.y - 8.0), Vector2(rect.size.x, 1.0))
+	var rect := Rect2(_hovered.get_global_rect().position - get_global_rect().position, _hovered.size)
 	_tooltip.place_below(rect, Rect2(Vector2.ZERO, get_viewport_rect().size))
 
 
@@ -192,26 +218,25 @@ func _rows_for(piece: Control) -> Array:
 			["Jade", "Spend in the Shop between nights."],
 			["Earned each night", "Hosting a night pays Jade; flawless nights pay more."],
 		]
-	if piece == _arc.get_arriving_badge():
+	if piece == _arriving:
 		return [
-			["Arriving · %d" % _arc.get_arriving_badge().value, "Guests still to come tonight."],
+			["Arriving · %d" % _arriving.value, "Guests still to come tonight."],
 			["Click to see who", "Opens the arriving guests (Tab)."],
 		]
-	if piece == _arc:
+	if piece == _midnight or piece == _stamp:
 		return _night_rows()
 	return []
 
 
 func _night_rows() -> Array:
-	var header := "Night %d · Turn %d" % [_arc.night, _progress.turn]
-	if not _progress.after_midnight:
-		var until := _progress.guests_until_midnight()
+	var header := "Night %d · Turn %d" % [_stamp.night, _progress.turn]
+	var until := _progress.guests_until_midnight()
+	if until > 0:
 		return [
-			[header, "Dusk · %d %s until Midnight" % [until, "guest" if until == 1 else "guests"]],
-			["Midnight", "Strikes when the Moon reaches the bell."],
+			[header, "%d %s until Midnight" % [until, "guest" if until == 1 else "guests"]],
+			["Midnight", "Midnight effects trigger; the Parade's Beasts arrive each turn."],
 		]
-	var left := _progress.core_left
 	return [
-		[header, "Midnight · %d %s still to go" % [left, "guest" if left == 1 else "guests"]],
-		["Dawn", "The night ends once every guest has gone."],
+		[header, "Midnight active"],
+		["Midnight", "Midnight effects are on; the Parade's Beasts arrive each turn."],
 	]

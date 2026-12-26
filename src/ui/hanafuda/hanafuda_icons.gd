@@ -176,6 +176,32 @@ static func spirit(ci: CanvasItem, c: Vector2, u: float, body: Color = Color("ee
 		ci.draw_circle(c + Vector2(x, -0.6) * u, 0.75 * u, OUTLINE, true, -1.0, true)
 
 
+## Top HUD Midnight countdown: a clean silver crescent, lit on the lower left, over the faint
+## earthshine ghost of the full disc it will become. `alpha` fades the whole icon.
+static func crescent_moon(ci: CanvasItem, c: Vector2, u: float, alpha: float = 1.0) -> void:
+	var r := 5.0 * u
+	ci.draw_circle(c, r, Color(0.78, 0.8, 0.95, 0.1 * alpha), true, -1.0, true)
+	var pts := _crescent(c, r, c + Vector2(2.3, -1.2) * u, 4.3 * u)
+	ci.draw_colored_polygon(pts, Color(0.93, 0.92, 0.88, alpha))
+	ci.draw_arc(c, r - 0.9 * u, PI * 0.62, PI * 1.12, 8, Color(1.0, 1.0, 1.0, 0.75 * alpha), 0.7 * u, true)
+	_outline(ci, pts, 0.8 * u, Color(OUTLINE, OUTLINE.a * alpha))
+
+
+## Top HUD Midnight: a luminous silver-gold full moon (warm gold rim, silver core, soft maria,
+## top-lit rim). `glow` (0..1) brightens it toward pale gold.
+static func full_moon(ci: CanvasItem, c: Vector2, u: float, alpha: float = 1.0, glow: float = 0.0) -> void:
+	var r := 5.0 * u
+	ci.draw_circle(c, r + 0.8 * u, Color(OUTLINE, OUTLINE.a * alpha), true, -1.0, true)
+	ci.draw_circle(c, r, Color(Color("f2cf7e").lerp(Color("ffe7a8"), glow), alpha), true, -1.0, true)
+	var core := Color("fbf3dc").lerp(Color("fff8e6"), glow)
+	ci.draw_circle(c + Vector2(-0.35, -0.45) * u, r * 0.8, Color(core, alpha), true, -1.0, true)
+	var maria := Color(0.78, 0.68, 0.5, 0.3 * alpha * (1.0 - glow * 0.4))
+	ci.draw_circle(c + Vector2(1.5, 1.2) * u, 1.5 * u, maria, true, -1.0, true)
+	ci.draw_circle(c + Vector2(-1.7, 1.9) * u, 0.9 * u, maria, true, -1.0, true)
+	ci.draw_circle(c + Vector2(0.6, -1.9) * u, 0.75 * u, maria, true, -1.0, true)
+	ci.draw_arc(c, r - 0.9 * u, PI * 1.08, PI * 1.62, 10, Color(1.0, 1.0, 1.0, 0.8 * alpha), 0.7 * u, true)
+
+
 ## Hanging lantern-tag charm: cord from `hook`, tiny top ring + knot, then the tag body.
 ## kind "fresh" = jade tag with a gold leaf, "exotic" = amber chochin with a gold 4-point star.
 static func charm(ci: CanvasItem, hook: Vector2, u: float, kind: String) -> void:
@@ -266,6 +292,25 @@ static func _teardrop(c: Vector2, w: float, h: float) -> PackedVector2Array:
 	for i in 28:
 		var a := TAU * float(i) / 28.0
 		pts.append(c + Vector2(w * sin(a) * pow(sin(a * 0.5), 0.9), -h * cos(a)))
+	return pts
+
+
+## Crescent: the disc (c, r) minus the cutting disc (cut_c, cut_r); the cut must overlap the
+## disc's edge. Outer arc away from the cut, then the cut's inner arc back.
+static func _crescent(c: Vector2, r: float, cut_c: Vector2, cut_r: float, steps: int = 20) -> PackedVector2Array:
+	var d := cut_c - c
+	var dist := d.length()
+	var theta := d.angle()
+	var a := (dist * dist + r * r - cut_r * cut_r) / (2.0 * dist)
+	var phi := acos(clampf(a / r, -1.0, 1.0))
+	var beta := atan2(sqrt(maxf(r * r - a * a, 0.0)), dist - a)
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var t := theta + phi + (TAU - 2.0 * phi) * float(i) / steps
+		pts.append(c + Vector2(cos(t), sin(t)) * r)
+	for i in range(1, steps):
+		var t := theta + PI + beta - 2.0 * beta * float(i) / steps
+		pts.append(cut_c + Vector2(cos(t), sin(t)) * cut_r)
 	return pts
 
 

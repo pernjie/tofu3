@@ -9,7 +9,7 @@ extends Node
 ##
 ## The board is the 3D terraced street (Street3DView, any BoardView works);
 ## the hand is the Tall Hanafuda CardHandDisplay and the floating Edo Top HUD
-## (Reputation, Jade, the Night & Midnight Moon Arc, Arriving) sits above the
+## (Reputation, Jade, Night N, Arriving and the Midnight badge) sits above the
 ## street with no backing strip. Cards play two ways:
 ## drag a card onto a highlighted slot / tile (untargeted spells: release
 ## anywhere above the hand), or click a card, then click its target.
@@ -348,7 +348,7 @@ func _on_phase_changed(_phase: String) -> void:
 
 
 func _on_level_started() -> void:
-	# TurnSystem has just counted the new night's core guests: the Moon starts at Dusk.
+	# TurnSystem has just counted the new night's core guests: the Midnight countdown starts.
 	_night_started = true
 	top_hud.reset_night(TurnSystem.get_night_progress())
 

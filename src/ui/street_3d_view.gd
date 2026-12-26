@@ -35,11 +35,11 @@ const StreetLights = preload("res://src/street3d/street_lights.gd")
 const HIGHLIGHT_SHADER: Shader = preload("res://assets/shaders/slot_highlight.gdshader")
 
 ## Safe margins at the 720 px reference height (scaled with the viewport): the floating Top
-## HUD's charms and Moon Arc (hanafuda_top_hud.gd SAFE_HEIGHT) and the bottom hand zone
+## HUD's charms and centre row (hanafuda_top_hud.gd SAFE_HEIGHT) and the bottom hand zone
 ## (CardHandDisplay.SAFE_HEIGHT), so no stall or spirit ever sits under them. The sky behind
 ## the HUD stays open; only the framing keeps the lanes below it.
 const REF_H: float = 720.0
-const TOP_SAFE: float = 64.0
+const TOP_SAFE: float = 56.0
 const BOTTOM_SAFE: float = 190.0
 const SIDE_SAFE: float = 18.0
 const LOCKED_MIST: float = 0.8

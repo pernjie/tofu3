@@ -7,6 +7,8 @@ extends Control
 ##   jade        carved deep-green jade teardrop (player currency)
 ##   arriving    miniature spirit (guests still to come); `clickable` makes it a button
 ##
+## The Midnight badge (hanafuda_midnight_badge.gd) extends this charm with its own icon states.
+##
 ## The charm sizes itself (custom_minimum_size) to fit its number. Hovering emits
 ## hover_changed so the Top HUD can show its Hanafuda tooltip stack; clicking a clickable
 ## charm emits `pressed`.
@@ -83,12 +85,20 @@ func _icon_box() -> float:
 
 
 func _resize() -> void:
-	var text_w := maxf(Style.text_width("display", str(value), _number_size()),
-			Style.text_width("display", "0", _number_size()))
-	var pad := plaque_height * 0.3
-	custom_minimum_size = Vector2(ceilf(_icon_box() + text_w + pad * 1.6), ceilf(plaque_height + 4.0))
+	custom_minimum_size = Vector2(_width_for(str(value)), ceilf(plaque_height + 4.0))
 	size = custom_minimum_size
 	queue_redraw()
+
+
+## Width of the charm showing `text` (never narrower than one digit).
+func _width_for(text: String) -> float:
+	var text_w := maxf(Style.text_width("display", text, _number_size()),
+			Style.text_width("display", "0", _number_size()))
+	return ceilf(_icon_box() + text_w + plaque_height * 0.3 * 1.6)
+
+
+func _icon_center() -> Vector2:
+	return Vector2(plaque_height * 0.5, 2.0 + plaque_height * 0.5)
 
 
 func _draw() -> void:
@@ -96,14 +106,10 @@ func _draw() -> void:
 	var flash := 0.0
 	if _flash_t >= 0.0:
 		flash = sin(_flash_t / FLASH_TIME * PI)
-	var plaque := Rect2(h * 0.42, 2.0, size.x - h * 0.42, h)
-	var shadow := Style.chamfer_points(Rect2(plaque.position + Vector2(0.0, 2.0), plaque.size), h * 0.12)
-	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.3))
 	var hair := Color(Style.ANTIQUE_BRONZE, 0.95).lerp(Style.CHAMPAGNE, _hover * 0.5)
-	hair = hair.lerp(Color("ff6a45"), flash)
-	Style.draw_cartouche(self, plaque, h * 0.12, PLAQUE_FILL.lerp(Color(0.35, 0.07, 0.05, 0.92), flash * 0.6),
-			Style.SUMI, hair, 1.5, 1.0, 2.6)
-	var icon_c := Vector2(h * 0.5, 2.0 + h * 0.5)
+	_draw_plaque(Rect2(h * 0.42, 2.0, size.x - h * 0.42, h),
+			PLAQUE_FILL.lerp(Color(0.35, 0.07, 0.05, 0.92), flash * 0.6), hair.lerp(Color("ff6a45"), flash))
+	var icon_c := _icon_center()
 	match kind:
 		"reputation":
 			# Flicker: the lit paper gutters, then flares back.
@@ -113,9 +119,21 @@ func _draw() -> void:
 			Icons.jade_tablet(self, icon_c, h / 16.0)
 		"arriving":
 			Icons.spirit(self, icon_c + Vector2(0.0, -0.04 * h), h / 13.5)
-	var num := str(value)
-	var pad := h * 0.3
-	var text_c := Vector2(_icon_box() + pad * 0.1 + (size.x - _icon_box() - pad * 0.5) * 0.5, icon_c.y)
+	_draw_number(str(value), NUMBER_INK.lerp(Color("ffb59a"), flash), size.x)
+
+
+## The dark-lacquer tag: drop shadow, sumi edge, `hair` inner hairline.
+func _draw_plaque(plaque: Rect2, fill: Color, hair: Color) -> void:
+	var chamfer := plaque_height * 0.12
+	var shadow := Style.chamfer_points(Rect2(plaque.position + Vector2(0.0, 2.0), plaque.size), chamfer)
+	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.3))
+	Style.draw_cartouche(self, plaque, chamfer, fill, Style.SUMI, hair, 1.5, 1.0, 2.6)
+
+
+## The crisp Fraunces number, centred in the tag right of the icon of a charm `width` wide.
+func _draw_number(text: String, ink: Color, width: float) -> void:
+	var pad := plaque_height * 0.3
+	var text_c := Vector2(_icon_box() + pad * 0.1 + (width - _icon_box() - pad * 0.5) * 0.5, _icon_center().y)
 	var ns := _number_size()
-	Style.draw_centered(self, "display", num, text_c + Vector2(0.0, 1.5), ns, Color(0.0, 0.0, 0.0, 0.55))
-	Style.draw_centered(self, "display", num, text_c, ns, NUMBER_INK.lerp(Color("ffb59a"), flash))
+	Style.draw_centered(self, "display", text, text_c + Vector2(0.0, 1.5), ns, Color(0.0, 0.0, 0.0, 0.55 * ink.a))
+	Style.draw_centered(self, "display", text, text_c, ns, ink)

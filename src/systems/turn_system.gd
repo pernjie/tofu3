@@ -29,7 +29,6 @@ var _level_complete_emitted: bool = false
 var _midnight_emitted: bool = false
 var midnight_threshold_fraction: float = 0.0
 var _initial_core_guest_count: int = 0
-var _core_left_at_midnight: int = 0
 # Incremented by start_level(); a turn coroutine started for an earlier level
 # stops at its next phase boundary instead of running on the new level.
 var _level_epoch: int = 0
@@ -42,15 +41,12 @@ func is_after_midnight() -> bool:
 
 
 func get_night_progress() -> NightProgress:
-	## Read-only night progress for the Top HUD's Moon Arc, from the same counts the
+	## Read-only night progress for the Top HUD's Midnight badge, from the same counts the
 	## midnight check uses (see _execute_guest_spawn and NightProgress).
 	var progress := NightProgress.new()
 	progress.turn = current_turn
-	progress.core_total = _initial_core_guest_count
-	progress.core_arrived = maxi(_initial_core_guest_count - _core_guests_in_queue(), 0)
-	progress.midnight_arrivals = _initial_core_guest_count - _midnight_threshold_count()
-	progress.core_left = _core_guests_left()
-	progress.core_left_at_midnight = _core_left_at_midnight
+	progress.core_queued = _core_guests_in_queue()
+	progress.midnight_threshold = _midnight_threshold_count()
 	progress.after_midnight = _midnight_emitted
 	return progress
 
@@ -304,7 +300,6 @@ func start_level() -> void:
 	_midnight_emitted = false
 	midnight_threshold_fraction = 0.0
 	_initial_core_guest_count = 0
-	_core_left_at_midnight = 0
 	if board_system:
 		for guest_def in board_system.guest_queue:
 			if guest_def.is_core_guest:
@@ -1092,7 +1087,6 @@ func _execute_guest_spawn() -> void:
 	# Check for midnight: core guests depleted past threshold
 	if not _midnight_emitted and _core_guests_in_queue() <= _midnight_threshold_count():
 		_midnight_emitted = true
-		_core_left_at_midnight = _core_guests_left()
 		EventBus.midnight_reached.emit()
 		await flush_and_sweep()
 
