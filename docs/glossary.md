@@ -2,7 +2,7 @@
 
 This is the canonical vocabulary for everything the player reads: UI, card text, hover rows, content JSON (`description`, display names) and docs that describe the player's view. **This glossary governs future UI, card and content text.** When an internal code name differs (`money`, `tokens`, `interact`), the code may keep it, but player-facing text uses the term here.
 
-Existing UI and data text predates this glossary and is migrated when the new Top HUD and Shop are built (see [Known drift](#known-doc--code-drift-to-reconcile-later)).
+The in-game Top HUD and End gong follow it (migrated 2026-12-26). Other existing UI and data text predates this glossary and is migrated when the new Shop and screens are built (see [Known drift](#known-doc--code-drift-to-reconcile-later)).
 
 ## Currencies
 
@@ -69,8 +69,8 @@ These are open ideas only. Do not use them until they are decided.
 - **"fun" for Joy:** the design doc still says "fun" in places (`docs/design-doc.md:823,882,921,930`).
 - **Title:** "Patrons of the Night" on the start screen (`src/ui/screens/start/start_screen.tscn:38`) vs "Tofu" in the docs (`docs/design-doc.md:1`).
 - **Skill text says "money":** `encounter_give_money` reads "Give 1 money to target." (`data/skills/encounter_give_money.json`, `docs/skill-descriptions.md:99`). Qilin overrides it with its own description ("Give 3 coins"), because skill text isn't filled from parameters.
-- **Existing UI predates this glossary**, to be migrated when the Top HUD and Shop are rebuilt:
-  - "Tokens: N" and "Queue: N" in the HUD, raw phase label (`src/game/game.gd:108,111,323`)
+- **Migrated (2026-12-26):** the in-game HUD's "Tokens: N", "Reputation: N", "Turn: N", "Queue: N" and raw phase label are gone. The floating Top HUD shows Reputation and Jade charms, a **Night N** stamp, the **Arriving** badge and the Moon Arc (Turn, guests until **Midnight** and Dusk / Midnight status live in its tooltip). The End gong face reads **End** (short for End Turn) and its "N Play(s) Left" slip is gone (see `docs/art-direction.md`, "Floating Top HUD" and "End gong").
+- **Existing UI predates this glossary**, to be migrated when the Shop and screens are rebuilt:
   - "Day N", "N tokens", "Remove a Card (N tokens)" in the interlude (`src/ui/screens/interlude/interlude_screen.gd:93,97,166`)
   - "Levels Completed", "Guests Descended" on the end screens (`src/ui/screens/game_over/game_over_screen.gd:16`, `src/ui/screens/victory/victory_screen.gd:16`)
   - "N tokens" on shop slots and the reroll/remove buttons (`src/ui/components/shop_slot.gd:50`, `src/ui/components/shop_panel.gd:65,132`)

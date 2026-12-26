@@ -5,14 +5,14 @@ extends RefCounted
 ## The camera keeps the ~20 deg game pitch and a narrow vertical FOV; only its distance and
 ## look target change. fit() solves, in closed form, the smallest distance at which every
 ## gameplay point of the active lanes lands inside a safe NDC rectangle (the playable window
-## between the top HUD bar and the bottom card hand), i.e. max(dist_for_width,
+## between the floating Top HUD and the bottom card hand), i.e. max(dist_for_width,
 ## dist_for_height), then slides the target in the camera plane to sit the board in that
 ## window. Lane switches ease the camera smoothly; drag-orbit / scroll-zoom ride on top as
 ## offsets that Reset clears.
 
 const PITCH_DEG: float = 20.0
 const FOV_DEG: float = 20.0
-## 0 = board hugs the top bar, 1 = board sits right on the card hand (Lane 1 lowest).
+## 0 = board hugs the Top HUD, 1 = board sits right on the card hand (Lane 1 lowest).
 const ANCHOR_Y: float = 0.85
 const MIN_DIST: float = 12.0
 const EASE: float = 3.2

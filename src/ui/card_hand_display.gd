@@ -2,8 +2,9 @@ class_name CardHandDisplay
 extends Control
 
 ## The level's bottom HUD: the Tall Hanafuda hand of live CardInstances fanned over the
-## river, the tied-slip Deck (draw pile count) on the left and the hanging bronze End Turn
-## gong (plays left) on the right. See docs/art-direction.md, "Hand framing".
+## river, the tied-slip Deck (draw pile count) on the left and the hanging bronze "End"
+## gong on the right, whose look tells the turn state without text (plays left / every play
+## spent / market resolving). See docs/art-direction.md, "Hand framing" and "End gong".
 ##
 ## Pure view: game.gd owns the rules. It feeds cards in (add_card / remove_card), marks the
 ## selected card and the playable ones, and listens for clicks, drags and the gong.
@@ -115,8 +116,16 @@ func is_card_dimmed(card: CardInstance) -> bool:
 	return _hand.is_dimmed(card.instance_id)
 
 
-func set_plays_left(plays: int) -> void:
-	_gong.plays_left = maxi(plays, 0)
+## Feeds the End gong: `plays_left` this turn and whether it's the player's action phase.
+## Calm aged bronze while plays remain (brass pips for bonus plays), lantern-gold glow once
+## every play is spent, dim and swaying while the market resolves.
+func set_turn_state(plays_left: int, can_act: bool) -> void:
+	_gong.set_turn_state(plays_left, can_act)
+
+
+## The gong's current state (Gong.State: PLAYS_LEFT, NO_PLAYS or RESOLVING).
+func get_gong_state() -> int:
+	return _gong.state
 
 
 func set_deck_count(count: int) -> void:
@@ -176,9 +185,10 @@ func get_tooltip_rect() -> Rect2:
 	return _hand.tooltip_rect()
 
 
-## Jump every card to its resting place (deterministic screenshots).
+## Jump every card to its resting place and the gong to its state's look (screenshots).
 func snap() -> void:
 	_hand.snap()
+	_gong.snap()
 
 
 # =============================================================================

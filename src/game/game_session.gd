@@ -166,9 +166,14 @@ func is_level_over() -> bool:
 
 func can_act() -> bool:
 	## True when the player may play a card or end the turn.
-	return is_level_active and level_result == "" and not is_resolving_action \
-		and TurnSystem.is_running and TurnSystem.waiting_for_player \
-		and TurnSystem.current_phase == TurnSystem.Phase.PLAYER_ACTION
+	return is_player_turn() and not is_resolving_action
+
+
+func is_player_turn() -> bool:
+	## True during the PLAYER_ACTION phase of a live level, even while a played card is
+	## still resolving (the End gong reads this; can_act() also waits for the card).
+	return is_level_active and level_result == "" and TurnSystem.is_running \
+		and TurnSystem.waiting_for_player and TurnSystem.current_phase == TurnSystem.Phase.PLAYER_ACTION
 
 
 func can_play_card(card: CardInstance) -> bool:

@@ -16,7 +16,7 @@ extends BoardView
 ## entry is the dock archway (left of Lane 1) and the exit the moon gate at the far end of
 ## the highest open lane. The route between tiles follows the snake (stairs between lanes).
 ## Every lane is built; lanes the act hasn't opened recede into violet mist and the "Fit Safe
-## Board" camera frames only the open ones, between the top HUD bar and the card hand.
+## Board" camera frames only the open ones, between the Top HUD and the card hand.
 ##
 ## Lighting eases Dusk -> Midnight on EventBus.midnight_reached and back to Dusk on every
 ## new level (setup / level_started).
@@ -34,8 +34,10 @@ const StreetFX = preload("res://src/street3d/street_fx.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
 const HIGHLIGHT_SHADER: Shader = preload("res://assets/shaders/slot_highlight.gdshader")
 
-## Safe margins at the 720 px reference height (scaled with the viewport): top HUD bar and
-## the bottom hand zone (CardHandDisplay.SAFE_HEIGHT), so no stall ever sits under them.
+## Safe margins at the 720 px reference height (scaled with the viewport): the floating Top
+## HUD's charms and Moon Arc (hanafuda_top_hud.gd SAFE_HEIGHT) and the bottom hand zone
+## (CardHandDisplay.SAFE_HEIGHT), so no stall or spirit ever sits under them. The sky behind
+## the HUD stays open; only the framing keeps the lanes below it.
 const REF_H: float = 720.0
 const TOP_SAFE: float = 64.0
 const BOTTOM_SAFE: float = 190.0
@@ -159,7 +161,7 @@ func fit_to_viewport() -> void:
 	_rig.apply(_camera)
 
 
-## The playable window between the top HUD bar and the card hand, in NDC (x right, y up).
+## The playable window between the Top HUD and the card hand, in NDC (x right, y up).
 static func safe_ndc(view_size: Vector2) -> Rect2:
 	var k := view_size.y / REF_H
 	var x0 := SIDE_SAFE * k / view_size.x * 2.0 - 1.0

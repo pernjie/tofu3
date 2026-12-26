@@ -8,20 +8,19 @@ extends Node
 ## LevelFlowManager.
 ##
 ## The board is the 3D terraced street (Street3DView, any BoardView works);
-## the hand is the Tall Hanafuda CardHandDisplay. Cards play two ways:
+## the hand is the Tall Hanafuda CardHandDisplay and the floating Edo Top HUD
+## (Reputation, Jade, the Night & Midnight Moon Arc, Arriving) sits above the
+## street with no backing strip. Cards play two ways:
 ## drag a card onto a highlighted slot / tile (untargeted spells: release
 ## anywhere above the hand), or click a card, then click its target.
 
 const TierPreviewOverlayScene = preload("res://src/ui/overlays/tier_preview_overlay.tscn")
 const CardPreviewOverlayScene = preload("res://src/ui/overlays/card_preview_overlay.tscn")
 const CardDisplayScene = preload("res://src/ui/components/card_display.tscn")
+const TopHud = preload("res://src/ui/hanafuda/hanafuda_top_hud.gd")
 
 @onready var board_view: BoardView = $BoardView
-@onready var tokens_label: Label = $HUD/TopBar/TokensLabel
-@onready var reputation_label: Label = $HUD/TopBar/ReputationLabel
-@onready var turn_label: Label = $HUD/TopBar/TurnLabel
-@onready var queue_label: Label = $HUD/TopBar/QueueLabel
-@onready var phase_label: Label = $HUD/PhaseLabel
+@onready var top_hud: TopHud = $HUD/TopHud
 @onready var debug_panel: DebugInfoPanel = $HUD/DebugInfoPanel
 @onready var hand_display: CardHandDisplay = $HandLayer/HandDisplay
 @onready var end_turn_button: Control = hand_display.get_end_turn_control()
@@ -32,6 +31,12 @@ var selected_card: CardInstance = null
 var _queue_overlay: Panel = null
 ## The card being dragged out of the hand (null when no drag is live).
 var _drag_card: CardInstance = null
+## A deferred Top HUD refresh is queued (see _request_hud_update).
+var _hud_update_queued: bool = false
+## A deferred hand / gong refresh is queued (see _on_phase_changed).
+var _hand_refresh_queued: bool = false
+## TurnSystem has counted this level's guests (its night progress is this level's).
+var _night_started: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +55,8 @@ func _connect_signals() -> void:
 	EventBus.reputation_changed.connect(_on_reputation_changed)
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.phase_changed.connect(_on_phase_changed)
+	EventBus.level_started.connect(_on_level_started)
+	EventBus.midnight_reached.connect(_on_midnight_reached)
 	EventBus.card_drawn.connect(_on_card_drawn)
 	EventBus.card_played.connect(_on_card_played)
 	EventBus.guest_spawned.connect(_on_guest_spawned)
@@ -72,6 +79,7 @@ func _connect_signals() -> void:
 	# UI connections
 	board_view.slot_clicked.connect(_on_slot_clicked)
 	hand_display.end_turn_pressed.connect(_on_end_turn_pressed)
+	top_hud.arriving_pressed.connect(_toggle_guest_queue_overlay)
 	hand_display.card_clicked.connect(_on_card_clicked)
 	hand_display.card_drag_started.connect(_on_card_drag_started)
 	hand_display.card_drag_moved.connect(_on_card_drag_moved)
@@ -93,6 +101,7 @@ func _start_game() -> void:
 		return
 
 	board_view.fit_to_viewport()
+	top_hud.set_night(RunProgression.get_night_number(GameManager.current_run))
 	_update_hud()
 
 	# Start first turn
@@ -105,22 +114,33 @@ func _on_level_ended(won: bool) -> void:
 
 
 func _update_hud() -> void:
-	tokens_label.text = "Tokens: %d" % GameManager.tokens
-	reputation_label.text = "Reputation: %d" % GameManager.reputation
-	turn_label.text = "Turn: %d" % TurnSystem.current_turn
-	queue_label.text = "Queue: %d" % BoardSystem.guest_queue.size()
+	_hud_update_queued = false
+	top_hud.set_reputation(GameManager.reputation)
+	top_hud.set_jade(GameManager.tokens)
+	top_hud.set_arriving(BoardSystem.guest_queue.size())
+	if _night_started:
+		top_hud.set_night_progress(TurnSystem.get_night_progress())
+
+
+func _request_hud_update() -> void:
+	## Refresh the Top HUD once at the end of this frame. Guest events fire before
+	## BoardSystem drops the guest, so the deferred read sees the settled counts.
+	if not _hud_update_queued:
+		_hud_update_queued = true
+		_update_hud.call_deferred()
 
 
 func _refresh_hand_dimming() -> void:
 	## Playable cards keep their lantern rim; the rest dim (play spent, not the
-	## player's action, no valid target). Also the gong's plays-left slip and the
-	## Deck count.
+	## player's action, no valid target). Also the End gong's state and the Deck
+	## count.
+	_hand_refresh_queued = false
 	if session == null or session.deck_system == null:
 		return
 	var deck := session.deck_system
 	hand_display.refresh_playable(func(card: CardInstance) -> bool:
 		return session.can_play_card(card) and session.has_any_target(card))
-	hand_display.set_plays_left(deck.max_plays_per_turn - deck.cards_played_this_turn)
+	hand_display.set_turn_state(deck.max_plays_per_turn - deck.cards_played_this_turn, session.is_player_turn())
 	hand_display.set_deck_count(deck.get_draw_pile_size())
 
 
@@ -319,9 +339,23 @@ func _on_turn_started(_turn: int) -> void:
 	_refresh_hand_dimming()
 
 
-func _on_phase_changed(phase: String) -> void:
-	phase_label.text = phase.replace("_", " ").capitalize()
-	_refresh_hand_dimming()
+func _on_phase_changed(_phase: String) -> void:
+	# TurnSystem announces PLAYER_ACTION before it starts waiting for the player, so
+	# read the turn state once at the end of the frame (cards and the End gong).
+	if not _hand_refresh_queued:
+		_hand_refresh_queued = true
+		_refresh_hand_dimming.call_deferred()
+
+
+func _on_level_started() -> void:
+	# TurnSystem has just counted the new night's core guests: the Moon starts at Dusk.
+	_night_started = true
+	top_hud.reset_night(TurnSystem.get_night_progress())
+
+
+func _on_midnight_reached() -> void:
+	top_hud.set_night_progress(TurnSystem.get_night_progress())
+	top_hud.strike_midnight()
 
 
 func _on_card_drawn(card: CardInstance) -> void:
@@ -335,7 +369,7 @@ func _on_card_played(card: CardInstance) -> void:
 
 
 func _on_guest_spawned(_guest: GuestInstance) -> void:
-	_update_hud()
+	_request_hud_update()
 
 
 func _on_guest_moved(guest: GuestInstance, _from: Tile, _to: Tile) -> void:
@@ -348,18 +382,21 @@ func _on_guest_ascended(guest: GuestInstance) -> void:
 	print("Guest ascended: %s" % guest.definition.id)
 	# Animation already played - just remove entity
 	board_view.remove_guest(guest)
+	_request_hud_update()
 
 
 func _on_guest_descended(guest: GuestInstance) -> void:
 	print("Guest descended: %s" % guest.definition.id)
 	# Animation already played - just remove entity
 	board_view.remove_guest(guest)
+	_request_hud_update()
 
 
 func _on_guest_banished(guest: GuestInstance) -> void:
 	print("Guest banished: %s" % guest.definition.id)
 	# Animation already played - just remove entity
 	board_view.remove_guest(guest)
+	_request_hud_update()
 
 
 func _on_stall_restocked(_stall: StallInstance) -> void:

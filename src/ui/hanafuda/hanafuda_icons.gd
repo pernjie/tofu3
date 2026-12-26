@@ -115,6 +115,67 @@ static func hourglass(ci: CanvasItem, c: Vector2, u: float) -> void:
 		ci.draw_line(c + Vector2(-5.2, y) * u, c + Vector2(5.2, y) * u, OUTLINE, 1.5 * u, true)
 
 
+## Top HUD Reputation: a glowing vermilion shrine lantern (chochin) with lacquer caps and a
+## cream crest. `glow` (0..1+) brightens the lit paper and its halo (flicker on a drop).
+static func shrine_lantern(ci: CanvasItem, c: Vector2, u: float, glow: float = 1.0) -> void:
+	for i in 5:
+		ci.draw_circle(c, (6.4 + i * 1.5) * u, Color(1.0, 0.62, 0.25, 0.05 * glow), true, -1.0, true)
+	var hook := c + Vector2(0.0, -8.6) * u
+	ci.draw_circle(hook, 0.9 * u, Color("d9b062"), false, 0.6 * u, true)
+	var body := PackedVector2Array()
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		body.append(c + Vector2(cos(a) * 5.4, sin(a) * 6.0) * u)
+	ci.draw_colored_polygon(body, Color("b3301f").lerp(Color("d8452a"), clampf(glow, 0.0, 1.0)))
+	_ellipse(ci, c + Vector2(0.0, 0.3) * u, Vector2(3.9, 4.7) * u, Color(0.97, 0.52, 0.2, 0.75 * clampf(glow, 0.0, 1.0)))
+	_ellipse(ci, c + Vector2(0.0, 0.5) * u, Vector2(2.0, 2.9) * u, Color(1.0, 0.85, 0.5, 0.7 * clampf(glow, 0.0, 1.0)))
+	for y: float in [-3.8, -1.3, 1.3, 3.8]:
+		var half := 5.4 * sqrt(maxf(1.0 - pow(y / 6.0, 2.0), 0.0))
+		ci.draw_line(c + Vector2(-half, y) * u, c + Vector2(half, y) * u, Color(0.45, 0.1, 0.06, 0.45), 0.5 * u, true)
+	ci.draw_circle(c + Vector2(0.0, 0.2) * u, 1.6 * u, Color("fbefd9"), false, 0.7 * u, true)
+	ci.draw_circle(c + Vector2(0.0, 0.2) * u, 0.55 * u, Color("fbefd9"), true, -1.0, true)
+	_outline(ci, body, 0.8 * u)
+	for y: float in [-7.4, 5.8]:
+		var cap := Rect2(c + Vector2(-3.4, y) * u, Vector2(6.8, 1.6) * u)
+		ci.draw_rect(cap, SUMI_LACQUER)
+		ci.draw_line(cap.position + Vector2(0.6 * u, 0.4 * u), Vector2(cap.end.x - 0.6 * u, cap.position.y + 0.4 * u),
+				Color(0.85, 0.66, 0.38, 0.55), 0.4 * u, true)
+	ci.draw_line(c + Vector2(0.0, 7.4) * u, c + Vector2(0.0, 9.6) * u, Color("e0b04f"), 0.9 * u, true)
+
+
+## Top HUD Jade: a carved deep-green jade teardrop pendant with a bevel, a cord hole and a
+## highlight; non-round and cool, never mistaken for a bronze guest Coin.
+static func jade_tablet(ci: CanvasItem, c: Vector2, u: float) -> void:
+	var outer := _teardrop(c + Vector2(0.0, 0.6) * u, 5.4 * u, 7.2 * u)
+	ci.draw_colored_polygon(outer, Color("1d6a52"))
+	ci.draw_colored_polygon(_teardrop(c + Vector2(-0.5, 0.1) * u, 3.8 * u, 5.5 * u), Color("358f6d"))
+	ci.draw_colored_polygon(_teardrop(c + Vector2(-0.9, -0.3) * u, 2.0 * u, 3.4 * u), Color("5cb08b"))
+	ci.draw_arc(c + Vector2(0.4, 2.0) * u, 3.4 * u, 0.15, 1.5, 10, Color(0.05, 0.22, 0.16, 0.8), 0.6 * u, true)
+	ci.draw_arc(c + Vector2(-0.6, 0.8) * u, 3.2 * u, PI * 1.05, PI * 1.45, 8, Color(0.84, 0.97, 0.88, 0.85), 0.8 * u, true)
+	ci.draw_circle(c + Vector2(0.0, -4.0) * u, 0.85 * u, Color(0.04, 0.14, 0.1), true, -1.0, true)
+	ci.draw_circle(c + Vector2(0.0, -4.0) * u, 0.85 * u, Color(0.75, 0.92, 0.8, 0.5), false, 0.35 * u, true)
+	_outline(ci, outer, 0.85 * u)
+
+
+## Top HUD Arriving: a miniature Basic Spirit (domed head, scalloped tail, ink-dot eyes).
+static func spirit(ci: CanvasItem, c: Vector2, u: float, body: Color = Color("eee8f6")) -> void:
+	var pts := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * float(i) / 12.0
+		pts.append(c + Vector2(cos(a) * 4.8, -1.0 + sin(a) * 4.8) * u)
+	pts.append(c + Vector2(4.8, 3.8) * u)
+	for i in 13:
+		var tt := float(i) / 12.0
+		var x := lerpf(4.8, -4.8, tt)
+		var y := 4.6 + absf(sin(tt * PI * 3.0)) * 1.5
+		pts.append(c + Vector2(x, y) * u)
+	ci.draw_colored_polygon(pts, body)
+	ci.draw_arc(c + Vector2(-1.2, -2.2) * u, 2.6 * u, PI * 1.1, PI * 1.5, 6, Color(1.0, 1.0, 1.0, 0.7), 0.7 * u, true)
+	_outline(ci, pts, 0.8 * u)
+	for x: float in [-1.7, 1.7]:
+		ci.draw_circle(c + Vector2(x, -0.6) * u, 0.75 * u, OUTLINE, true, -1.0, true)
+
+
 ## Hanging lantern-tag charm: cord from `hook`, tiny top ring + knot, then the tag body.
 ## kind "fresh" = jade tag with a gold leaf, "exotic" = amber chochin with a gold 4-point star.
 static func charm(ci: CanvasItem, hook: Vector2, u: float, kind: String) -> void:
@@ -189,6 +250,23 @@ static func _outline(ci: CanvasItem, pts: PackedVector2Array, width: float, col:
 	var loop := pts.duplicate()
 	loop.append(pts[0])
 	ci.draw_polyline(loop, col, width, true)
+
+
+static func _ellipse(ci: CanvasItem, c: Vector2, radii: Vector2, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * float(i) / 20.0
+		pts.append(c + Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	ci.draw_colored_polygon(pts, col)
+
+
+## Teardrop pointing up: half-width `w`, half-height `h`, centred on `c`.
+static func _teardrop(c: Vector2, w: float, h: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 28:
+		var a := TAU * float(i) / 28.0
+		pts.append(c + Vector2(w * sin(a) * pow(sin(a * 0.5), 0.9), -h * cos(a)))
+	return pts
 
 
 static func _rect_pts(r: Rect2) -> PackedVector2Array:

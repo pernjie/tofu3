@@ -7,9 +7,10 @@ extends RefCounted
 ## buttons/cards/tiles, key presses) and screenshots each key screen:
 ##
 ##   Start screen -> Start -> Interlude shop (deck view, guest preview, buy a card)
-##   -> Continue -> Game board (hover a card: keyword tooltip stack, tier preview,
-##   click-to-place a stall, end turn, drag-to-place a stall, spirits walking and
-##   being served, beast_call choice overlay, guest queue overlay, debug console)
+##   -> Continue -> Game board (Top HUD values + charm tooltip, hover a card: keyword
+##   tooltip stack, tier preview, click-to-place a stall (End gong lights up), end
+##   turn, drag-to-place a stall, spirits walking and being served, beast_call choice
+##   overlay, guest queue overlay (Tab opens, the Arriving badge closes), debug console)
 ##   -> console "win" each level -> Interlude day 2 ... -> Victory screen
 ##   -> Return -> Start (new run, same seed) -> Interlude -> Game
 ##   -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
@@ -19,6 +20,7 @@ extends RefCounted
 
 const ErrorCounter = preload("res://tools/sim/error_counter.gd")
 const UiRobot = preload("res://tools/ui_smoke/ui_robot.gd")
+const Gong = preload("res://src/ui/hanafuda/hanafuda_gong.gd")
 
 const START_SCENE: String = "res://src/ui/screens/start/start_screen.tscn"
 const INTERLUDE_SCENE: String = "res://src/ui/screens/interlude/interlude_screen.tscn"
@@ -194,6 +196,10 @@ func _step_game_board() -> void:
 	if not await robot.screenshot("game_initial_board"):
 		return
 	screens_covered.append("Gameplay board & HUD")
+	if not _check_gong(game, Gong.State.PLAYS_LEFT, "turn start"):
+		return
+	if not await _check_top_hud(game):
+		return
 
 	# Hover a card: it lifts out of the fan with its stacked keyword tooltip.
 	var hover_card := _first_hand_card(game, func(c: CardInstance) -> bool: return c.definition is StallDefinition)
@@ -253,7 +259,41 @@ func _step_play_stall() -> void:
 	if not await robot.wait_until(func() -> bool: return BoardSystem.get_stall_at(action.target) != null \
 			and session.can_act(), "stall %s placed at %s" % [card.definition.id, action.target]):
 		return
+	if not _check_gong(game, Gong.State.NO_PLAYS, "after the turn's only play"):
+		return
 	await robot.screenshot("game_after_stall_played")
+
+
+func _check_gong(game: Node, expected: Gong.State, when: String) -> bool:
+	## The End gong reads the turn state with no text: calm bronze while plays remain,
+	## lantern-gold once every play is spent.
+	var state: int = game.hand_display.get_gong_state()
+	if state != expected:
+		robot.fail("End gong is %s at %s, expected %s" % [Gong.State.keys()[state], when, Gong.State.keys()[expected]])
+		return false
+	return true
+
+
+func _check_top_hud(game: Node) -> bool:
+	## The floating Top HUD shows the live numbers and a Hanafuda tooltip on hover.
+	var hud: Node = game.top_hud
+	var checks := {
+		"Reputation": [hud.get_reputation_control().value, GameManager.reputation],
+		"Jade": [hud.get_jade_control().value, GameManager.tokens],
+		"Arriving": [hud.get_arriving_control().value, BoardSystem.guest_queue.size()],
+		"Night": [hud.get_moon_arc().night, RunProgression.get_night_number(GameManager.current_run)],
+	}
+	for what: String in checks:
+		var pair: Array = checks[what]
+		if pair[0] != pair[1]:
+			robot.fail("Top HUD %s shows %s, expected %s" % [what, pair[0], pair[1]])
+			return false
+	robot.move_mouse(hud.get_reputation_control().get_global_rect().get_center())
+	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
+			and hud.get_tooltip_rows()[0][0] == "Reputation", "Reputation charm tooltip"):
+		return false
+	robot.park_mouse()
+	return await robot.wait_until(func() -> bool: return hud.get_tooltip_rows().is_empty(), "HUD tooltip to hide")
 
 
 func _check_hand_blocks_board_clicks(game: Node, selected: CardInstance) -> bool:
@@ -446,7 +486,9 @@ func _step_guest_queue() -> void:
 		return
 	if not await robot.screenshot("game_guest_queue_overlay"):
 		return
-	await robot.press_key(KEY_TAB)
+	# The Top HUD's Arriving badge toggles the same overlay.
+	if not await robot.click_control(game.top_hud.get_arriving_control(), "Arriving badge"):
+		return
 	await robot.wait_until(func() -> bool: return game.get("_queue_overlay") == null, "guest queue overlay to close")
 
 

@@ -1,11 +1,21 @@
 extends Control
 ## Right hand anchor: a hanging bronze festival gong that ends the turn (custom-drawn).
 ##
-## Dark lacquered wooden stand with an upturned top beam, rope hangers, a hammered bronze disc
-## with an incised ring carrying "End Turn", and a washi slip below with the plays left.
+## Dark lacquered wooden stand with an upturned top beam, rope hangers and a hammered bronze
+## disc carrying one crisp Fraunces word, "End". The turn state reads with zero text
+## (Hearthstone-style), see docs/art-direction.md, "End gong":
+##   PLAYS_LEFT  calm, muted aged bronze that recedes while the player thinks; tiny glowing
+##               brass pips on the top beam when more than one play is left (bonus plays)
+##   NO_PLAYS    every play spent: warm lantern-gold / vermilion rim glow with a gentle
+##               breathing pulse ("strike the gong!")
+##   RESOLVING   the market is resolving (not the player's action): dim, desaturated, and the
+##               disc sways gently on its ropes
 ## Hover warms a lantern halo behind the disc; a click swings it and sends ripple rings out.
+## The gong always emits `pressed`; the game decides whether the turn may end.
 
 signal pressed
+
+enum State { PLAYS_LEFT, NO_PLAYS, RESOLVING }
 
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const WOOD: Color = Color("3b2419")
@@ -14,13 +24,29 @@ const ROPE: Color = Color("cfa66a")
 const BRONZE_DARK: Color = Color("6e4420")
 const BRONZE: Color = Color("b47b34")
 const BRONZE_LIGHT: Color = Color("e7b866")
-const SLIP: Color = Color("f1e3c6")
+const LANTERN_GOLD: Color = Color("ffc764")
+const VERMILION: Color = Color("e0472e")
+const BRASS_PIP: Color = Color("f3cf7a")
+const TEXT_INK: Color = Color("2a170b")
 const DISC_R: float = 47.0
+const PIVOT_Y: float = 34.0
+const DISC_Y: float = 88.0
+const MAX_PIPS: int = 5
+## Tone per state: [desaturate, darken]. Plays-left recedes a little; resolving dims hard.
+const TONE: Dictionary = {
+	State.PLAYS_LEFT: Vector2(0.34, 0.18),
+	State.NO_PLAYS: Vector2(0.0, 0.0),
+	State.RESOLVING: Vector2(0.62, 0.38),
+}
+const BLEND_RATE: float = 7.0
+const BREATH_SPEED: float = 2.6
+const SWAY_SPEED: float = 1.5
+const SWAY_ANGLE: float = 0.04
 
-var plays_left: int = 1:
-	set(value):
-		plays_left = value
-		queue_redraw()
+## Read-only: set through set_turn_state().
+var plays_left: int = 1
+var can_act: bool = true
+var state: State = State.PLAYS_LEFT
 var hover: float = 0.0:
 	set(value):
 		if not is_equal_approx(hover, value):
@@ -29,106 +55,200 @@ var hover: float = 0.0:
 ## Seconds since the last strike (drives the swing and ripples); < 0 = idle.
 var strike_t: float = -1.0
 
+## Eased presentation values (approach the state's targets every frame).
+var _tone: Vector2 = TONE[State.PLAYS_LEFT]
+var _glow: float = 0.0
+var _sway: float = 0.0
+## Free-running clock for the breathing pulse and the sway.
+var _clock: float = 0.0
+
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(172.0, 176.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_entered.connect(func() -> void: create_tween().tween_property(self, "hover", 1.0, 0.15))
 	mouse_exited.connect(func() -> void: create_tween().tween_property(self, "hover", 0.0, 0.2))
+	_update_processing()
+
+
+## plays: plays the player has left this turn; acting: whether it's the player's action phase.
+func set_turn_state(plays: int, acting: bool) -> void:
+	plays_left = maxi(plays, 0)
+	can_act = acting
+	state = state_for(plays_left, can_act)
+	_update_processing()
+	queue_redraw()
+
+
+static func state_for(plays: int, acting: bool) -> State:
+	if not acting:
+		return State.RESOLVING
+	return State.NO_PLAYS if plays <= 0 else State.PLAYS_LEFT
+
+
+## Brass pips on the top beam: one per play, only when bonus plays are up (> 1 play left).
+func pip_count() -> int:
+	return mini(plays_left, MAX_PIPS) if state == State.PLAYS_LEFT and plays_left > 1 else 0
+
+
+## Jump every eased value to its state's target (deterministic screenshots).
+func snap() -> void:
+	_tone = TONE[state]
+	_glow = 1.0 if state == State.NO_PLAYS else 0.0
+	_sway = 1.0 if state == State.RESOLVING else 0.0
+	_update_processing()
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	_clock += delta
+	var k := 1.0 - exp(-delta * BLEND_RATE)
+	_tone = _tone.lerp(TONE[state], k)
+	_glow = lerpf(_glow, 1.0 if state == State.NO_PLAYS else 0.0, k)
+	_sway = lerpf(_sway, 1.0 if state == State.RESOLVING else 0.0, k)
 	if strike_t >= 0.0:
 		strike_t += delta
 		if strike_t > 1.6:
 			strike_t = -1.0
-		queue_redraw()
+	queue_redraw()
+	_update_processing()
 
 
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		strike_t = 0.0
+		if state != State.RESOLVING:
+			strike_t = 0.0
+			_update_processing()
 		pressed.emit()
 		accept_event()
 
 
+## Redraw every frame only while something moves: the pulse, the sway, a strike or a blend.
+func _update_processing() -> void:
+	var settled := _tone.is_equal_approx(TONE[state]) \
+		and is_equal_approx(_glow, 1.0 if state == State.NO_PLAYS else 0.0) \
+		and is_equal_approx(_sway, 1.0 if state == State.RESOLVING else 0.0)
+	set_process(state != State.PLAYS_LEFT or strike_t >= 0.0 or not settled)
+
+
 func _draw() -> void:
 	var cx := size.x * 0.5
-	var disc_c := Vector2(cx, 88.0)
+	var disc_c := Vector2(cx, DISC_Y)
 	draw_set_transform(Vector2(cx, size.y - 8.0), 0.0, Vector2(1.0, 0.22))
 	draw_circle(Vector2.ZERO, 74.0, Color(0.0, 0.0, 0.0, 0.3), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var breath := 0.5 + 0.5 * sin(_clock * BREATH_SPEED)
+	_draw_lantern_glow(disc_c, breath)
 	_draw_stand(cx)
+	_draw_pips(cx)
 	if hover > 0.01:
 		for i in 8:
 			draw_circle(disc_c, DISC_R + 4.0 + i * 3.0, Color(1.0, 0.7, 0.35, 0.05 * hover), true, -1.0, true)
-	var swing := 0.0
+	var swing := sin(_clock * SWAY_SPEED) * SWAY_ANGLE * _sway
 	if strike_t >= 0.0:
-		swing = sin(strike_t * 11.0) * exp(-strike_t * 3.0) * 0.07
-	var pivot := Vector2(cx, 34.0)
+		swing += sin(strike_t * 11.0) * exp(-strike_t * 3.0) * 0.07
+	var pivot := Vector2(cx, PIVOT_Y)
 	draw_set_transform(pivot, swing, Vector2.ONE)
 	_draw_ropes(disc_c - pivot)
-	_draw_disc(disc_c - pivot)
+	_draw_disc(disc_c - pivot, breath)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if strike_t >= 0.0:
 		for i in 3:
 			var k := clampf(strike_t * 1.4 - i * 0.22, 0.0, 1.0)
 			if k > 0.0 and k < 1.0:
 				draw_circle(disc_c, DISC_R + k * 40.0, Color(1.0, 0.82, 0.5, (1.0 - k) * 0.6), false, 2.0, true)
-	_draw_slip(cx)
+
+
+## Applies the state's tone (desaturate, then darken) to a palette colour.
+func _toned(col: Color) -> Color:
+	var grey := col.get_luminance()
+	var out := col.lerp(Color(grey, grey, grey, col.a), _tone.x)
+	return out.darkened(_tone.y)
+
+
+## NO_PLAYS: a warm lantern halo blooms behind the disc and breathes.
+func _draw_lantern_glow(disc_c: Vector2, breath: float) -> void:
+	if _glow < 0.01:
+		return
+	var strength := _glow * (0.7 + 0.3 * breath)
+	for i in 10:
+		var r := DISC_R + 2.0 + i * 3.4 + breath * 3.0
+		var col := LANTERN_GOLD.lerp(VERMILION, float(i) / 12.0)
+		draw_circle(disc_c, r, Color(col, 0.095 * strength * (1.0 - i / 11.0)), true, -1.0, true)
 
 
 func _draw_stand(cx: float) -> void:
+	var wood := _toned(WOOD)
+	var wood_light := _toned(WOOD_LIGHT)
 	for side: float in [-1.0, 1.0]:
 		var x := cx + side * 70.0
-		draw_rect(Rect2(x - 4.0, 22.0, 8.0, 136.0), WOOD)
-		draw_line(Vector2(x - side * 2.5, 24.0), Vector2(x - side * 2.5, 156.0), WOOD_LIGHT, 1.0, true)
-		draw_rect(Rect2(x - 9.0, 154.0, 18.0, 6.0), WOOD)
+		draw_rect(Rect2(x - 4.0, 22.0, 8.0, 136.0), wood)
+		draw_line(Vector2(x - side * 2.5, 24.0), Vector2(x - side * 2.5, 156.0), wood_light, 1.0, true)
+		draw_rect(Rect2(x - 9.0, 154.0, 18.0, 6.0), wood)
 	var beam := PackedVector2Array([Vector2(cx - 84.0, 12.0), Vector2(cx - 74.0, 17.0), Vector2(cx + 74.0, 17.0),
 			Vector2(cx + 84.0, 12.0), Vector2(cx + 80.0, 24.0), Vector2(cx - 80.0, 24.0)])
-	draw_colored_polygon(beam, WOOD)
+	draw_colored_polygon(beam, wood)
 	var edge := beam.duplicate()
 	edge.append(beam[0])
 	draw_polyline(edge, Color(0.06, 0.03, 0.03), 1.0, true)
-	draw_line(Vector2(cx - 74.0, 18.5), Vector2(cx + 74.0, 18.5), WOOD_LIGHT, 1.0, true)
-	draw_rect(Rect2(cx - 74.0, 30.0, 148.0, 5.0), WOOD)
-	draw_rect(Rect2(cx - 9.0, 24.0, 18.0, 6.0), Style.CINNABAR)
+	draw_line(Vector2(cx - 74.0, 18.5), Vector2(cx + 74.0, 18.5), wood_light, 1.0, true)
+	draw_rect(Rect2(cx - 74.0, 30.0, 148.0, 5.0), wood)
+	draw_rect(Rect2(cx - 9.0, 24.0, 18.0, 6.0), _toned(Style.CINNABAR))
+
+
+## Bonus plays: tiny glowing brass studs along the top beam, centred.
+func _draw_pips(cx: float) -> void:
+	var count := pip_count()
+	if count == 0:
+		return
+	var spacing := 13.0
+	var x0 := cx - spacing * (count - 1) * 0.5
+	for i in count:
+		var p := Vector2(x0 + i * spacing, 19.5)
+		for g in 3:
+			draw_circle(p, 3.6 + g * 2.0, Color(BRASS_PIP, 0.18 - g * 0.05), true, -1.0, true)
+		draw_circle(p, 3.2, BRASS_PIP, true, -1.0, true)
+		draw_circle(p + Vector2(-0.9, -1.0), 1.2, Color(1.0, 0.97, 0.85), true, -1.0, true)
+		draw_circle(p, 3.2, Color(0.12, 0.06, 0.03, 0.95), false, 1.0, true)
 
 
 func _draw_ropes(c: Vector2) -> void:
+	var rope := _toned(ROPE)
 	for side: float in [-1.0, 1.0]:
 		var top := Vector2(side * 24.0, 1.0)
 		var rim := c + Vector2(side * sin(0.6), -cos(0.6)) * DISC_R
-		draw_line(top, rim, ROPE, 1.6, true)
-		draw_circle(rim, 2.2, ROPE, true, -1.0, true)
+		draw_line(top, rim, rope, 1.6, true)
+		draw_circle(rim, 2.2, rope, true, -1.0, true)
 
 
-func _draw_disc(c: Vector2) -> void:
+func _draw_disc(c: Vector2, breath: float) -> void:
+	var warm := _glow * (0.12 + 0.1 * breath)
 	var steps := 18
 	for i in steps:
 		var k := float(i) / float(steps - 1)
 		var r := lerpf(DISC_R, 3.0, k)
 		var col := BRONZE_DARK.lerp(BRONZE, smoothstep(0.0, 0.25, k)).lerp(BRONZE_LIGHT, smoothstep(0.45, 1.0, k) * 0.7)
-		col = col.lerp(Color(1.0, 0.86, 0.55), hover * 0.08)
+		col = _toned(col).lerp(Color(1.0, 0.86, 0.55), hover * 0.08 + warm)
 		draw_circle(c + Vector2(-7.0, -8.0) * k, r, col, true, -1.0, true)
 	draw_circle(c, DISC_R, Color(0.1, 0.05, 0.02, 0.95), false, 1.6, true)
 	draw_circle(c, DISC_R - 5.0, Color(0.35, 0.2, 0.08, 0.7), false, 1.0, true)
-	draw_circle(c, DISC_R - 6.4, Color(1.0, 0.86, 0.6, 0.35), false, 0.8, true)
+	draw_circle(c, DISC_R - 6.4, Color(1.0, 0.86, 0.6, 0.35 * (1.0 - _tone.y)), false, 0.8, true)
 	for i in 7:
 		var a := 0.4 + i * 0.83
 		var p := c + Vector2(cos(a), sin(a)) * (18.0 + (i % 3) * 7.0)
-		draw_arc(p, 4.5, a + 1.0, a + 2.6, 8, Color(1.0, 0.9, 0.7, 0.18), 1.0, true)
-	draw_arc(c, 31.0, PI * 1.12, PI * 1.88, 24, Color(1.0, 0.92, 0.72, 0.5), 1.2, true)
+		draw_arc(p, 4.5, a + 1.0, a + 2.6, 8, Color(1.0, 0.9, 0.7, 0.18 * (1.0 - _tone.y)), 1.0, true)
+	draw_arc(c, 31.0, PI * 1.12, PI * 1.88, 24, Color(1.0, 0.92, 0.72, 0.5 * (1.0 - _tone.y)), 1.2, true)
 	draw_arc(c, 31.0, PI * 0.12, PI * 0.88, 24, Color(0.3, 0.16, 0.06, 0.55), 1.2, true)
-	Style.draw_centered(self, "title", "End", c + Vector2(0.0, -8.0), 16, Color("2a170b"))
-	Style.draw_centered(self, "title", "Turn", c + Vector2(0.0, 10.0), 16, Color("2a170b"))
+	_draw_rim_glow(c, breath)
+	Style.draw_centered(self, "display", "End", c + Vector2(0.0, -1.0), 22, _toned(TEXT_INK))
 
 
-func _draw_slip(cx: float) -> void:
-	var label := "%d Play%s Left" % [plays_left, "" if plays_left == 1 else "s"]
-	var w := Style.text_width("bold", label, 12) + 20.0
-	var r := Rect2(cx - w * 0.5, 141.0, w, 19.0)
-	draw_rect(Rect2(r.position + Vector2(0.0, 2.0), r.size), Color(0.0, 0.0, 0.0, 0.3))
-	Style.draw_cartouche(self, r, 3.0, SLIP, Style.SUMI, Color(Style.CINNABAR, 0.7), 1.0, 0.8, 2.2)
-	Style.draw_centered(self, "bold", label, r.get_center(), 12, Style.INK)
+## NO_PLAYS: a lantern-gold rim with a vermilion edge, breathing with the halo.
+func _draw_rim_glow(c: Vector2, breath: float) -> void:
+	if _glow < 0.01:
+		return
+	var a := _glow * (0.65 + 0.35 * breath)
+	draw_circle(c, DISC_R + 2.2, Color(VERMILION, 0.75 * a), false, 2.4, true)
+	draw_circle(c, DISC_R - 0.6, Color(LANTERN_GOLD, 0.95 * a), false, 2.2, true)
+	draw_circle(c, DISC_R - 3.4, Color(1.0, 0.93, 0.7, 0.35 * a), false, 1.2, true)

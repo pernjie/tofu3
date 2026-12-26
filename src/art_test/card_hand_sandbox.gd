@@ -3,7 +3,8 @@ extends Node
 ##
 ## Layers the live 8-card fanned hand over the locked 3-lane terraced street
 ## (street_lanes_sandbox.tscn, embedded unmodified with its debug HUD hidden), with the
-## tied-slip Deck on the bottom-left river and the bronze End Turn gong on the bottom-right.
+## tied-slip Deck on the bottom-left river and the bronze "End" gong (its default calm,
+## plays-left look) on the bottom-right.
 ## A top-right toggle (or F6) switches to the "Card Anatomy Close-Up" studio view.
 ##
 ## Layers: street 3D + its guides (5) / drag overlay (15) / hand, deck, gong (20) /

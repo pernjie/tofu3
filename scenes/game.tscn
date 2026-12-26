@@ -5,15 +5,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/debug_info_panel.tscn" id="4_debug"]
 [ext_resource type="Script" path="res://src/ui/card_hand_display.gd" id="5_hand"]
 [ext_resource type="Script" uid="uid://nwweop77b03f" path="res://src/ui/components/debug_console.gd" id="6_debug_console"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_topbar"]
-bg_color = Color(0.0745, 0.0549, 0.1098, 0.86)
-border_width_bottom = 2
-border_color = Color(0.851, 0.69, 0.384, 0.55)
-content_margin_left = 20.0
-content_margin_top = 8.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
+[ext_resource type="Script" path="res://src/ui/hanafuda/hanafuda_top_hud.gd" id="7_top_hud"]
 
 [node name="Game" type="Node"]
 script = ExtResource("1_game")
@@ -23,66 +15,14 @@ script = ExtResource("1_game")
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 2
 
-[node name="TopBarBacking" type="PanelContainer" parent="HUD"]
+[node name="TopHud" type="Control" parent="HUD"]
+layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 52.0
+offset_bottom = 64.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_topbar")
-
-[node name="TopBar" type="HBoxContainer" parent="HUD"]
-offset_left = 20.0
-offset_top = 8.0
-offset_right = 860.0
-offset_bottom = 44.0
-mouse_filter = 2
-theme_override_constants/separation = 50
-
-[node name="TokensLabel" type="Label" parent="HUD/TopBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "Tokens: 100"
-
-[node name="ReputationLabel" type="Label" parent="HUD/TopBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "Reputation: 10"
-
-[node name="TurnLabel" type="Label" parent="HUD/TopBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "Turn: 1"
-
-[node name="QueueLabel" type="Label" parent="HUD/TopBar"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.976, 0.925, 0.82, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "Queue: 0"
-
-[node name="PhaseLabel" type="Label" parent="HUD"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -320.0
-offset_top = 10.0
-offset_right = -20.0
-offset_bottom = 42.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.851, 0.69, 0.384, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 18
-text = "Phase: Idle"
-horizontal_alignment = 2
-vertical_alignment = 1
+script = ExtResource("7_top_hud")
 
 [node name="DebugInfoPanel" parent="HUD" instance=ExtResource("4_debug")]
 

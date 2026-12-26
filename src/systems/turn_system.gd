@@ -29,6 +29,7 @@ var _level_complete_emitted: bool = false
 var _midnight_emitted: bool = false
 var midnight_threshold_fraction: float = 0.0
 var _initial_core_guest_count: int = 0
+var _core_left_at_midnight: int = 0
 # Incremented by start_level(); a turn coroutine started for an earlier level
 # stops at its next phase boundary instead of running on the new level.
 var _level_epoch: int = 0
@@ -38,6 +39,20 @@ var _active_turn_coroutines: int = 0
 
 func is_after_midnight() -> bool:
 	return _midnight_emitted
+
+
+func get_night_progress() -> NightProgress:
+	## Read-only night progress for the Top HUD's Moon Arc, from the same counts the
+	## midnight check uses (see _execute_guest_spawn and NightProgress).
+	var progress := NightProgress.new()
+	progress.turn = current_turn
+	progress.core_total = _initial_core_guest_count
+	progress.core_arrived = maxi(_initial_core_guest_count - _core_guests_in_queue(), 0)
+	progress.midnight_arrivals = _initial_core_guest_count - _midnight_threshold_count()
+	progress.core_left = _core_guests_left()
+	progress.core_left_at_midnight = _core_left_at_midnight
+	progress.after_midnight = _midnight_emitted
+	return progress
 
 
 func is_busy() -> bool:
@@ -289,6 +304,7 @@ func start_level() -> void:
 	_midnight_emitted = false
 	midnight_threshold_fraction = 0.0
 	_initial_core_guest_count = 0
+	_core_left_at_midnight = 0
 	if board_system:
 		for guest_def in board_system.guest_queue:
 			if guest_def.is_core_guest:
@@ -1074,16 +1090,11 @@ func _execute_guest_spawn() -> void:
 		await flush_and_sweep()
 
 	# Check for midnight: core guests depleted past threshold
-	if not _midnight_emitted:
-		var core_remaining: int = 0
-		for guest_def in board_system.guest_queue:
-			if guest_def.is_core_guest:
-				core_remaining += 1
-		var threshold_count: int = int(floor(_initial_core_guest_count * midnight_threshold_fraction))
-		if core_remaining <= threshold_count:
-			_midnight_emitted = true
-			EventBus.midnight_reached.emit()
-			await flush_and_sweep()
+	if not _midnight_emitted and _core_guests_in_queue() <= _midnight_threshold_count():
+		_midnight_emitted = true
+		_core_left_at_midnight = _core_guests_left()
+		EventBus.midnight_reached.emit()
+		await flush_and_sweep()
 
 	# Spawn beast from beast queue (after midnight)
 	if _midnight_emitted:
@@ -1131,14 +1142,32 @@ func _check_level_complete() -> void:
 
 func _has_core_guests_remaining() -> bool:
 	## Returns true if any core guests are still in the spawn queue or on the board.
+	return _core_guests_left() > 0
+
+
+func _midnight_threshold_count() -> int:
+	## Midnight fires once the queued core guests drop to this many.
+	return int(floor(_initial_core_guest_count * midnight_threshold_fraction))
+
+
+func _core_guests_in_queue() -> int:
 	if not board_system:
-		return false
+		return 0
+	var count := 0
 	for guest_def in board_system.guest_queue:
 		if guest_def.is_core_guest:
-			return true
+			count += 1
+	return count
+
+
+func _core_guests_left() -> int:
+	## Core guests still queued or on the street.
+	if not board_system:
+		return 0
+	var count := _core_guests_in_queue()
 	for guest in board_system.active_guests:
 		if guest.is_core_guest():
-			return true
-	return false
+			count += 1
+	return count
 
 

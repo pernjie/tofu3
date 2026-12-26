@@ -70,6 +70,15 @@ static func get_level_plan(run: GameManager.RunState) -> Dictionary:
 	return run.level_plan
 
 
+static func get_night_number(run: GameManager.RunState) -> int:
+	## The player-facing "Night N" of the run's current level (its level_number; 1 without
+	## a run or level definition). The interlude title reads the same number.
+	if run == null:
+		return 1
+	var level_def: LevelDefinition = ContentRegistry.get_definition("levels", run.get_current_level_id())
+	return level_def.level_number if level_def else 1
+
+
 static func get_guest_preview(run: GameManager.RunState) -> Array:
 	## Upcoming guests for the interlude: the planned group (listed order),
 	## then the boss. Array of GuestDefinition.

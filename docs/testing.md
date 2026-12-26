@@ -190,13 +190,13 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 | 01 | `start_screen` | `change_scene_to_file(start_screen.tscn)` |
 | — | hero selection | **Not in the game yet**: Start begins an `angry_bull` run. Reported under `screens_missing` in the manifest |
 | 02–05 | `interlude_shop_day1`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Click Start, View Deck/Close, View Guests/Close, then click the first affordable shop slot |
-| 06–08 | `game_initial_board`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
-| 09–10 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed |
-| 11 | `game_after_end_turn` | Click the End Turn gong |
+| 06–08 | `game_initial_board`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; checks the End gong is in its calm plays-left state and the Top HUD shows the live Reputation, Jade, Arriving and Night numbers (hovers the Reputation charm for its tooltip); hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
+| 09–10 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed. After placing, checks the End gong is lit (no plays left) |
+| 11 | `game_after_end_turn` | Click the End gong |
 | 12–13 | `game_drag_to_place`, `game_after_drag_place` | Drag a stall card onto an empty slot (button held; checks the drag target under the card), capture, release |
 | 14–15 | `game_spirits_walking`, `game_spirits_served` | Click-place a product stall when one is playable, then End Turn until `EventBus.guest_served` fires (capturing the street mid-turn once) |
 | 16–17 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
-| 18 | `game_guest_queue_overlay` | Tab |
+| 18 | `game_guest_queue_overlay` | Tab opens it; clicking the Top HUD's Arriving badge closes it |
 | 19–21 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
 | 22 | `game_over_screen` | Click Start again (same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out. Then click Return |
 

@@ -95,7 +95,7 @@ One continuous route climbs the hillside, so guest flow is unmistakable:
 Agreed target for Godot 4.7+. `project.godot` uses `window/stretch/mode="canvas_items"` with `window/stretch/aspect="expand"` on a 1280×720 base. The Fit Safe Board camera, the capped hand width and outline scaling below come with the 3D street.
 
 - **Stretch mode:** move `window/stretch/mode` from `"viewport"` to `"canvas_items"`, with `window/stretch/aspect="expand"`. 3D renders at native resolution, so sumi-ink outlines stay crisp at 1080p, 1440p and 4K. 16:10 and 21:9 screens get no black letterbox bars; they reveal extra scenic street and sky at the edges, which follows the [backdrop rules](#foreground--background-separation).
-- **"Fit Safe Board" camera:** set the camera distance to `max(dist_for_width, dist_for_height)` against the bounds of the active lanes and slots, plus reserved safe margins for the top HUD and the bottom card hand. Recompute on window resize and on lane unlock, so every active stall and lane stays fully visible at any aspect ratio. Shift the vertical framing so the lanes sit in the playable window between the top bar and the card hand.
+- **"Fit Safe Board" camera:** set the camera distance to `max(dist_for_width, dist_for_height)` against the bounds of the active lanes and slots, plus reserved safe margins for the top HUD and the bottom card hand. Recompute on window resize and on lane unlock, so every active stall and lane stays fully visible at any aspect ratio. Shift the vertical framing so the lanes sit in the playable window between the floating Top HUD and the card hand.
   - The bounds run from the T3 finial height down to the curb, and horizontally just past the route pieces (entry archway, stairs, moon gate), with no extra padding.
   - The dock steps and river below Lane 1 may sit behind the card hand: they are backdrop.
 - **Anchored HUD:** the top and corner HUD are pinned to viewport anchors. The bottom card hand has a capped max width, so it stays compact on ultrawides.
@@ -403,7 +403,7 @@ On the 150 × 240 design grid: art field to y 128, with the fixed 44 × 12.5 typ
 **Hand framing**
 
 - The hand is a gently fanned arc tucked into the bottom HUD safe zone, over the dark-indigo river. No opaque dark bottom bar.
-- Left: a tied-slip Deck stack. Right: a hanging bronze festival gong for End Turn.
+- Left: a tied-slip Deck stack. Right: the hanging bronze [End gong](#end-gong-locked).
 - At 720p the resting cards are 113 px wide. They fan gently (1.2° tilt per card, 96 px spacing) across the open river between the Deck and the Gong. Each card's bottom sumi-lacquer wrap stays on screen, and the card tops stay clear of Lane 1's stalls and spirits. The hovered card grows to ~180 px and keeps a 16 px bottom margin.
 
 #### Craft polish (locked)
@@ -431,13 +431,13 @@ These keep the cards unmistakably handmade Edo / pan-Asian hanafuda, never gener
    - the double-hairline woodblock rule with tiny diamond terminals
    - 3–4 unit inner L-brackets in the bottom plate corners
    - top-right hanging lantern-tag charms with a tiny top ring and knot: Fresh is a jade tag with a gold leaf, Exotic an amber chochin with a gold four-point star
-5. **Matching hover and HUD language.** The keyword stack uses uniform dark-lacquer boxes, each with a bold champagne-gold header and 1 plain warm-cream line. Boxes have a crisp sumi edge, an antique-bronze hairline and small chamfered corners. They are sized so every line fits, never clip, and sit beside the hovered card. The deck slip, gong slip, Merge cartouche and mode toggle reuse the same chamfered cartouche.
+5. **Matching hover and HUD language.** The keyword stack uses uniform dark-lacquer boxes, each with a bold champagne-gold header and 1 plain warm-cream line. Boxes have a crisp sumi edge, an antique-bronze hairline and small chamfered corners. They are sized so every line fits, never clip, and sit beside the hovered card. The deck slip, Merge cartouche, mode toggle and the [Top HUD](#floating-top-hud-locked) charms, stamp and tooltips reuse the same chamfered cartouche.
 
 #### Godot look-dev: `src/art_test/card_hand_sandbox.tscn`
 
 Standalone, not part of the game flow. It embeds the locked street (`street_lanes_sandbox.tscn`) unmodified, with its debug HUD hidden. At runtime it switches the root window to `canvas_items` + `expand`, like the street sandbox, so text and vector art are rasterised at native resolution.
 
-- **Hand Over Street:** the live 8-card fanned hand over the 3-lane street, with the tied-slip Deck (`14`) on the bottom-left river and the bronze gong (`End Turn` / `1 Play Left`) on the bottom-right. Hovering lifts and scales a card, parts its neighbours and shows its keyword stack. Dragging a Stall shows valid pads and Merge targets.
+- **Hand Over Street:** the live 8-card fanned hand over the 3-lane street, with the tied-slip Deck (`14`) on the bottom-left river and the bronze `End` gong (calm aged bronze: a play is left) on the bottom-right. Hovering lifts and scales a card, parts its neighbours and shows its keyword stack. Dragging a Stall shows valid pads and Merge targets.
 - **Card Anatomy Close-Up:** 5 representative cards at 1:1 on a dark sumi studio backdrop, with zone guides, an annotated legend and an enlarged hover preview with its keyword stack below. The 5 cards are Product with charms, Service with `*`, Relic, Spell, and Spell with **Instant.**
 - Switch views with F6 or the top-right toggle.
 - CLI flags (after `--`):
@@ -454,12 +454,45 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `hanafuda_tooltip_stack.gd`
   - `hanafuda_deck_stack.gd`
   - `hanafuda_gong.gd`
+  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_moon_arc.gd`: the live game's floating Top HUD
 - Sandbox-only scripts (`src/art_test/`):
   - `hanafuda_drag_overlay.gd`
   - `hanafuda_anatomy.gd`
   - `hanafuda_mode_toggle.gd`
   - `hanafuda_cards.gd`: look-dev card specs, not game data
   - `street_market.gd`: the sandbox street's look-dev stall layout
+
+### End gong (locked)
+
+Locked on 2026-12-26. The bottom-right hanging bronze gong ends the turn. Its disc carries one crisp Fraunces word, **End**, centred; there is no plays-left slip. The turn state reads Hearthstone-style, with zero text:
+
+| State | When | Look |
+|---|---|---|
+| Plays left | Player's action, 1+ plays left | Calm, muted aged bronze that recedes while the player thinks. More than 1 play left (bonus plays from relics / effects): tiny glowing brass pips on the top beam, one per play. A normal 1-play turn shows none |
+| No plays left | Player's action, every play spent | Warm lantern-gold / vermilion rim glow and halo with a gentle breathing pulse: "strike the gong!" |
+| Market resolving | Any other phase | Dim and desaturated; the disc sways gently on its ropes (disabled look). Replaces the old phase label |
+
+- States ease into each other; the gong only redraws every frame while it pulses, sways, strikes or blends.
+- Hover warms a lantern halo; a click swings the disc and sends ripple rings out (not while resolving).
+- The gong is clickable in every state; the game decides whether the turn may end (rules unchanged). Space also ends the turn.
+- Fed by `CardHandDisplay.set_turn_state(plays_left, can_act)` from `game.gd`: `max_plays_per_turn - cards_played_this_turn` and `GameSession.is_player_turn()`.
+
+### Floating Top HUD (locked)
+
+Locked on 2026-12-26. No full-width backing strip: separate lacquer pieces float over the street, so the ukiyo-e bokashi sky breathes across the top. Every piece is custom-drawn in the Hanafuda craft language (chamfered dark-lacquer tags, sumi edges, antique-bronze hairlines, Fraunces numerals) and anchored to the top of the viewport.
+
+- **Top-left: charms.** Icon plus a crisp Fraunces number, no text labels. A small left reserve (72 px at 720p) is kept for a future Hero portrait medallion.
+  - **Reputation:** a glowing vermilion shrine lantern (chochin) with lacquer caps and a cream crest. It flickers and the tag pulses vermilion when Reputation drops.
+  - **Jade:** a carved deep-green jade teardrop with a bevel, cord hole and highlight: non-round and cool, unmistakable next to the round bronze guest Coins.
+- **Top-centre: the Night & Midnight Moon Arc.** A slim lacquered Dusk → Midnight → Dawn ribbon (dusk vermilion → indigo → dawn rose, untravelled part darker), with a setting sun at the Dusk end and a rising sun at the Dawn end.
+  - A glowing Moon travels the arc. It reaches the **Midnight notch** at the apex (a crisp tick and a small hanging bronze bell) exactly when midnight fires. Beads before the notch mark each core arrival still needed.
+  - On `EventBus.midnight_reached` the bell lights and the Moon blooms silver-gold, in step with the street's midnight shift. After midnight the Moon travels on to Dawn as the night's last core guests arrive and leave.
+  - Progress comes from `TurnSystem.get_night_progress()` (`NightProgress`), built from the same counts as the midnight rule, so the HUD never re-implements it.
+  - In the arc's bowl: a vermilion **Night N** woodblock stamp and the **Arriving** badge (a miniature spirit plus the count of guests still queued). Clicking the badge toggles the guest queue overlay (also Tab).
+  - No permanent Turn counter: the arc's tooltip shows the Night and Turn, the guests until Midnight, and Dusk / Midnight status.
+- **Top-right:** open sky. No phase label.
+- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the arc ribbon / Moon / stamp and the badge take the mouse; everything else lets clicks through.
+- **Safe band:** the pieces fit a 64 px band (720 px reference, `SAFE_HEIGHT`), which the Fit Safe Board camera keeps clear of stalls and spirits. The sky behind it stays visible.
 
 ### Layout requirements
 
@@ -484,6 +517,7 @@ Locked on **2026-12-25**. The `.html` studies are standalone WebGL prototypes ke
 | Product vs. Service Stall baseline | `tofu-stall-study.html` | Readability split, reference stalls, sightline rules, diegetic tiers, pips and lanterns |
 | 3-Lane Terraced Street | `src/art_test/street_lanes_sandbox.tscn` | [Terraced layout](#board-layout-terraced-market-rows), [camera reframe](#camera), [foreground / background separation](#foreground--background-separation) |
 | Tall Hanafuda Cards & Hand UI | `src/art_test/card_hand_sandbox.tscn` | [Card proportions, 3-zone grid, frames, stall stat row, keywords, hover and inspect, hand framing, craft polish](#tall-hanafuda-cards--hand-ui-locked) |
+| Floating Top HUD & End gong (2026-12-26) | `scenes/game.tscn` (live game) | [Top HUD](#floating-top-hud-locked), [End gong](#end-gong-locked) |
 
 ## In-game build
 
@@ -497,7 +531,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - `spirit_rig.gd`, `street_guest.gd`: the Basic Spirit Guest
   - `street_fx.gd`, `edo_materials.gd`, `street_camera.gd`
   - `street_lights.gd`: the real lantern / interior / route lights (see [Lighting](#lighting-real-godot-lights-forward))
-- **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between a 64 px top HUD band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
+- **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between the floating Top HUD's 64 px safe band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
 - **Guests.** Spirits rise from the river at the dock archway and walk the walkway. They peek at Product counters, step under Service archways, and leave through the moon gate (or rise / sink in place). Feedback is short rising ink text: needs met, blocked, status changes. Hovering a spirit, stall or relic shows a keyword-style info box.
 - **Midnight.** Lighting eases Dusk → Midnight on `EventBus.midnight_reached` and resets to Dusk every level.
 - **Placement highlights.** Highlights are 3D quads on the slot pads (`assets/shaders/slot_highlight.gdshader`):
@@ -516,10 +550,11 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - Cards play by drag-to-place or by click-card-then-click-target.
   - Right-click opens the tier / card preview.
   - Unplayable cards dim and lose their lantern rim.
-  - The gong slip shows the plays left; the Deck shows the live draw pile.
+  - The [End gong](#end-gong-locked) shows the turn state; the Deck shows the live draw pile.
+- **Top HUD (`src/ui/hanafuda/hanafuda_top_hud.gd`, `HUD/TopHud` in `game.tscn`).** The [floating Top HUD](#floating-top-hud-locked), fed by `game.gd` from `GameManager`, `BoardSystem.guest_queue`, `TurnSystem.get_night_progress()` and `RunProgression.get_night_number()`.
 - **Not yet designed (placeholders).** These keep their current look:
   - Title, Shop, Victory and Game Over screens
-  - Top HUD bar (the 4 labels on a dark backing strip)
+  - the Hero portrait medallion (the Top HUD keeps its space)
   - card 2D art windows
   - custom relic, beast and per-stall meshes
   - guest props for every guest but the Samurai
