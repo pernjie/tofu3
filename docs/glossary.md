@@ -4,6 +4,8 @@ This is the canonical vocabulary for everything the player reads: UI, card text,
 
 The in-game Top HUD and End gong follow it (migrated 2026-12-26). Other existing UI and data text predates this glossary and is migrated when the new Shop and screens are built (see [Known drift](#known-doc--code-drift-to-reconcile-later)).
 
+Per-entity naming and rename proposals live in [archetypes-and-themes.md](archetypes-and-themes.md); text bugs against this glossary are listed in [content-catalog.md](content-catalog.md#actual-datatext-bugs-to-fix).
+
 ## Currencies
 
 The two currencies **never convert into each other**. Guests' coins go nowhere when spent; the player never receives them.

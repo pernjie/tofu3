@@ -198,6 +198,8 @@ The debug scene (`src/debug/debug_scene.tscn`) also tests instance classes:
 - `docs/design-doc.md` is the ground truth for game design (its "Build status" section tracks what the code does today)
 - `docs/art-direction.md` is the art direction (visual style, camera, terraced board layout, palette and lighting, spirit character system, UI layout rules)
 - `docs/glossary.md` is the canonical player-facing terminology (Coins vs Jade, Fee vs Price, outcomes, locked terms); all UI, card and content text follows it
+- `docs/content-catalog.md` is the living catalog of every entity in `data/` (stats, skills, decision puzzle per entity, overlap/strict-dominance audit, verified text bugs); update it with any data change
+- `docs/archetypes-and-themes.md` is the living reference for hero pools (Tamer / Hustler / Monk), naming and category rules, motif families, rename proposals and open design calls
 - Use the context7 MCP to look up latest documentation or best practices when needed
 
 ## Behavior
