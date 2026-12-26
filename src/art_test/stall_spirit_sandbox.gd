@@ -15,6 +15,7 @@ extends Node3D
 
 const LookdevSpirit = preload("res://src/street3d/spirit_rig.gd")
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
+const StreetLights = preload("res://src/street3d/street_lights.gd")
 const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_fresh.glb"),
 	preload("res://assets/models/lantern_exotic.glb"),
@@ -34,7 +35,6 @@ const VIEWS: Dictionary = {
 const STOCK: Array[String] = ["full", "half", "empty"]
 const TIER_BOOST: Array[float] = LookdevMaterials.TIER_BOOST
 const LIGHTING: Dictionary = LookdevMaterials.STALL_LIGHTING
-const LIGHT_SLOTS: int = LookdevMaterials.LIGHT_SLOTS
 const LANTERN_DROP: Vector3 = LookdevMaterials.LANTERN_DROP
 const TOFU_PIP_ON: Vector3 = LookdevMaterials.TOFU_PIP_ON
 const TOFU_PIP_OFF: Vector3 = LookdevMaterials.TOFU_PIP_OFF
@@ -203,7 +203,7 @@ func resume() -> void:
 # ---------------------------------------------------------------- setup
 
 func _setup_stall(root: Node3D, key: String, material: ShaderMaterial) -> Dictionary:
-	_mats.apply_stall(root, material)
+	_mats.apply_stall(root, material, null, true)
 	var hooks: Array[Node3D] = [root.find_child("LanternHook_L") as Node3D, root.find_child("LanternHook_R") as Node3D]
 	var lantern_nodes: Array[Node3D] = []
 	for i in 2:
@@ -235,7 +235,6 @@ func _setup_spirit(node: Node3D, cfg: Dictionary, stall: Dictionary) -> LookdevS
 	_mats.apply_spirit(node, spirit_set)
 	var spirit := LookdevSpirit.new(node, cfg)
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
-	spirit.lantern_materials = [spirit_set["body"], spirit_set["arm"]]
 	spirit.body_ink = spirit_set["body_ink"]
 	return spirit
 
@@ -365,15 +364,14 @@ func _render_frame() -> void:
 	_mats.screen.set_shader_parameter("glow", levels["screen"])
 	_mats.screen.set_shader_parameter("show", levels["show"])
 
-	# spirits (each lit by its stall's main light)
+	# spirits (lit by the stalls' real lights around them)
 	var spirit_visible: Array[bool] = [show_tofu, show_theatre and levels["guest"] > 0.5]
-	var spirit_glow: Array[Vector3] = [_light("tofu_glow"), _light("screen_glow")]
 	var active: Array = []
 	for i in 2:
 		var spirit: LookdevSpirit = _spirits[i]
 		spirit.node.visible = spirit_visible[i]
 		if spirit_visible[i]:
-			spirit.update(t, _stalls[i]["light_main"], spirit_glow[i], flick)
+			spirit.update(t)
 			active.append(spirit)
 		else:
 			active.append(null)
@@ -432,47 +430,45 @@ func _update_camera() -> void:
 	_sky_material.set_shader_parameter("tan_half_fov", tan(deg_to_rad(_camera.fov) * 0.5))
 
 
-## Fills the 8-slot stall light rig; returns the lit lanterns as [world pos, Color] pairs.
+## Drives the stalls' real lights (street_lights.gd: interior + hanging lanterns); returns the
+## lit lanterns as [world pos, Color] pairs.
 func _push_lights(flick: float, show_tofu: bool, show_theatre: bool) -> Array:
 	var k: float = _light("stall_light")
-	var pos := PackedVector4Array()
-	var cols := PackedVector3Array()
-	pos.resize(LIGHT_SLOTS)
-	cols.resize(LIGHT_SLOTS)
-	pos.fill(Vector4(0.0, -50.0, 0.0, 1.0))
-	cols.fill(Vector3.ZERO)
 	var tofu: Dictionary = _stalls[0]
 	var theatre: Dictionary = _stalls[1]
-	if show_tofu:
-		_set_light(pos, cols, 0, tofu["light_main"], 3.5, _light("tofu_glow") * (1.05 * levels["tofu_interior"] * k))
-		_set_light(pos, cols, 1, tofu["light_aux"], 2.0, _light("tofu_hot") * (0.9 * levels["tofu_hot"] * k * flick))
-	if show_theatre:
-		_set_light(pos, cols, 2, theatre["light_main"], 3.6, _light("screen_glow") * (levels["screen"] * k))
-		_set_light(pos, cols, 3, theatre["light_aux"], 2.4,
-				_light("theatre_accent") * (0.55 * (0.5 + 0.5 * levels["screen"]) * k))
+	for stall in _stalls:
+		if not stall.has("interior"):
+			var root: Node3D = stall["root"]
+			var interior := StreetLights.make(StreetLights.INTERIOR, Vector3.ZERO)
+			interior.position = (stall["light_main"] as Vector3) - root.position + Vector3(0.0, 0.0, 0.85)
+			root.add_child(interior)
+			stall["interior"] = interior
+			var lamps: Array[OmniLight3D] = []
+			for hook: Node3D in stall["hooks"]:
+				var lamp := StreetLights.make(StreetLights.LANTERN, Vector3.ZERO)
+				lamp.position = hook.position + LANTERN_DROP
+				root.add_child(lamp)
+				lamps.append(lamp)
+			stall["lamps"] = lamps
+	var hot: Vector3 = _light("tofu_hot") * (0.35 * levels["tofu_hot"] * flick)
+	StreetLights.set_color(tofu["interior"], (_light("tofu_glow") * (1.05 * levels["tofu_interior"]) + hot) * k)
+	(tofu["interior"] as OmniLight3D).visible = show_tofu
+	var accent: Vector3 = _light("theatre_accent") * (0.3 * (0.5 + 0.5 * levels["screen"]))
+	StreetLights.set_color(theatre["interior"], (_light("screen_glow") * levels["screen"] + accent) * k)
+	(theatre["interior"] as OmniLight3D).visible = show_theatre
 	var lit: Array = []
-	var slot := 4
 	for stall in _stalls:
-		if not _visible(stall):
-			continue
-		var hooks: Array = stall["hooks"]
-		for i in lanterns:
-			var p: Vector3 = (stall["root"] as Node3D).position + (hooks[i] as Node3D).position + LANTERN_DROP
+		var lamps: Array[OmniLight3D] = stall["lamps"]
+		for i in lamps.size():
+			var on := _visible(stall) and i < lanterns
+			lamps[i].visible = on
+			if not on:
+				continue
+			var p: Vector3 = (stall["root"] as Node3D).position + (stall["hooks"][i] as Node3D).position + LANTERN_DROP
 			var c: Vector3 = _light("lantern_fresh") if i == 0 else _light("lantern_exotic")
-			_set_light(pos, cols, slot, p, 1.6, c * (0.7 * k * flick))
-			slot += 1
+			StreetLights.set_color(lamps[i], c * (0.7 * k * flick))
 			lit.append([p, Color(c.x, c.y, c.z)])
-	for stall in _stalls:
-		var mat: ShaderMaterial = stall["material"]
-		mat.set_shader_parameter("lights", pos)
-		mat.set_shader_parameter("light_cols", cols)
 	return lit
-
-
-func _set_light(pos: PackedVector4Array, cols: PackedVector3Array, slot: int, p: Vector3, range_val: float,
-		c: Vector3) -> void:
-	pos[slot] = Vector4(p.x, p.y, p.z, range_val)
-	cols[slot] = c
 
 
 func _push_street(flick: float, show_tofu: bool, show_theatre: bool, lantern_lights: Array,

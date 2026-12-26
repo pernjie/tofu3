@@ -65,7 +65,6 @@ var hold_r: bool = false
 var hold_l: bool = false
 
 var body_materials: Array[ShaderMaterial] = []
-var lantern_materials: Array[ShaderMaterial] = []
 var body_ink: ShaderMaterial
 
 var _face: Node3D
@@ -138,7 +137,10 @@ func hem_tip_world(index: int) -> Vector3:
 	return body_to_world(deform_local(_hem_tips[i], HEM_TIP_S, th))
 
 
-func update(t: float, lantern_pos: Vector3, lantern_color: Vector3, flicker: float) -> void:
+## Poses the rig at t. Warm light comes from the real lights around it (street_lights.gd); the
+## lantern arguments are kept for older callers and ignored.
+func update(t: float, _lantern_pos: Vector3 = Vector3.ZERO, _lantern_color: Vector3 = Vector3.ZERO,
+		_flicker: float = 1.0) -> void:
 	var tt := t + phase
 	pose_time = tt
 	var p := raw_pose(tt)
@@ -180,10 +182,6 @@ func update(t: float, lantern_pos: Vector3, lantern_color: Vector3, flicker: flo
 	body_ink.set_shader_parameter("arm_d0", axes[1])
 	body_ink.set_shader_parameter("arm_o1", axes[2])
 	body_ink.set_shader_parameter("arm_d1", axes[3])
-	for mat in lantern_materials:
-		mat.set_shader_parameter("lantern_pos", lantern_pos)
-		mat.set_shader_parameter("lantern_color", lantern_color)
-		mat.set_shader_parameter("lantern_flicker", flicker)
 
 
 func raw_pose(t: float) -> Dictionary:

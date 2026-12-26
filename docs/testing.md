@@ -164,7 +164,7 @@ If two runs of a seed hash differently, rerun with `--trace-dir` and diff the tw
 
 ## Rendered UI smoke test (`tools/verify_ui.sh`, Layer 4)
 
-`tools/verify_ui.sh` boots the real game with the `gl_compatibility` renderer (not `--headless`) under `xvfb-run` with Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 2 minutes (the 3D street under llvmpipe; the defeat run is about half of it), plus about 2s for `godot --import`.
+`tools/verify_ui.sh` boots the real game with the Forward+ renderer (not `--headless`) under `xvfb-run` with Mesa's software Vulkan (lavapipe: `apt install mesa-vulkan-drivers`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 2 minutes (the 3D street under llvmpipe; the defeat run is about half of it), plus about 2s for `godot --import`.
 
 ```bash
 bash tools/verify_ui.sh                        # -> artifacts/ui_screenshots/ (gitignored)
@@ -209,7 +209,7 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 Run the runner directly (needs a display):
 
 ```bash
-LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus \
     -s tools/ui_smoke/run_ui_smoke.gd -- --out=/tmp/shots --seed=3 --timeout=300 --step-timeout=30
 ```
 

@@ -116,6 +116,23 @@ Agreed target for Godot 4.7+. `project.godot` uses `window/stretch/mode="canvas_
 - Spirits must stand out clearly against both the dark stone paths and the warm wooden stalls.
 - Sparkles and motes never overlap a spirit's silhouette (face or crown).
 
+### Lighting: real Godot lights (Forward+)
+
+The project renders with **Forward+** on PC (and later consoles); the Mobile renderer stays possible for phones. No web build.
+
+- **Warm light is real Godot lights.** Every stall interior, hanging chōchin, route light (entry lanterns, stair tōrō, moon-gate glow, brazier) and relic firebox is an `OmniLight3D` made by `src/street3d/street_lights.gd`. The Edo shaders (`edo_toon`, `street_terrain`) turn every light that reaches them into banded toon pools in their `light()` function, so a stall's glow spills onto its neighbours, the walkway, the wall beside it, the spirits and their props automatically.
+- **The cool moonlit base stays in the shaders.** Key direction, ambient, shadow tint, pigment pooling and rims are computed in `fragment()` and written as `EMISSION`; real lights add on top through `ALBEDO`.
+- **Anything that glows adds a light.** A held lantern, a new stall or a relic just adds a `StreetLights.make(...)` child; nothing else needs wiring.
+- **Shadows:** stall bodies cast shadows from their interior light on Forward+ only. Spirits never cast shadows (they're spirits). Lanterns and route lights are unshadowed.
+- **Glow:** the environment blooms only HDR surfaces (glow threshold 1.05). Interiors, embers, chōchin paper and lit pips are lifted past it (`EdoMaterials.EMISSIVE_HDR`), so lanterns glow and pale spirits don't.
+- **Light budget** (Mobile lights at most 8 omni lights per mesh): 1 interior light per stall + 1 per hanging lantern (0–2), 5 route lights, 1 per relic. Keep new lights inside this budget.
+
+### Sky and backdrop: ukiyo-e
+
+- **Bokashi sky** (`night_sky.gdshader`): a band of Prussian blue (*bero-ai*) across the top, graded quickly to a pale washi indigo, over a soft *beni*-rose town glow (deep plum at midnight), with a wandering printer's wipe edge and faint woodblock grain. Few stars.
+- **Flat distance planes** (`street_haze.gdshader`): each skyline layer is one flat indigo / Prussian-blue tone, stepped by depth like separate colour blocks, with a wavy *kasumi* mist band across its feet.
+- At the 3-lane game view only a strip of sky shows; the haze layers carry most of the print feel there.
+
 ### Foreground / background separation
 
 The backdrop and anything non-interactable must never distract from play. Four rules, in priority order:
@@ -427,7 +444,7 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `--hover=N`: pre-hover card N
   - `--drag=N`: pre-drag card N onto its Merge target
   - `--shot=PATH.png`: freeze the street clock, settle, capture 1280×720 and quit
-- To render screenshots: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png`
+- To render screenshots: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus --resolution 1280x720 res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png`
 - Scripts shared with the live game (`src/ui/hanafuda/`):
   - `hanafuda_card.gd`: card grid and ink layer
   - `hanafuda_style.gd`: palette, fonts and cartouche helpers
@@ -478,6 +495,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - `street_stall.gd`: diegetic tiers, stock / occupancy and enhancement lanterns
   - `spirit_rig.gd`, `street_guest.gd`: the Basic Spirit Guest
   - `street_fx.gd`, `edo_materials.gd`, `street_camera.gd`
+  - `street_lights.gd`: the real lantern / interior / route lights (see [Lighting](#lighting-real-godot-lights-forward))
 - **Board mapping.** Act 1 opens 1 lane (6 slots). The other terraces are built but recede into the locked-lane mist. The Fit Safe Board camera frames only the open lanes, between a 64 px top HUD band and the 190 px hand zone (720 px reference). 2 and 3 lanes reframe from the same code.
 - **Guests.** Spirits rise from the river at the dock archway and walk the walkway. They peek at Product counters, step under Service archways, and leave through the moon gate (or rise / sink in place). Feedback is short rising ink text: needs met, blocked, status changes. Hovering a spirit, stall or relic shows a keyword-style info box.
 - **Midnight.** Lighting eases Dusk → Midnight on `EventBus.midnight_reached` and resets to Dusk every level.

@@ -31,6 +31,7 @@ const StreetCamera = preload("res://src/street3d/street_camera.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetGuest = preload("res://src/street3d/street_guest.gd")
 const StreetFX = preload("res://src/street3d/street_fx.gd")
+const StreetLights = preload("res://src/street3d/street_lights.gd")
 const HIGHLIGHT_SHADER: Shader = preload("res://assets/shaders/slot_highlight.gdshader")
 
 ## Safe margins at the 720 px reference height (scaled with the viewport): top HUD bar and
@@ -81,7 +82,8 @@ var _kit: StreetKit
 var _rig: StreetCamera
 var _lanes: int = 1
 var _stalls: Dictionary = {}  # Vector2i -> {"instance": StallInstance, "visual": StreetStall, "steam": StreetFX}
-var _relics: Dictionary = {}  # Vector2i -> {"instance": RelicInstance, "node": Node3D, "material": ShaderMaterial}
+## Vector2i -> {"instance": RelicInstance, "node": Node3D, "material": ShaderMaterial, "light": OmniLight3D}
+var _relics: Dictionary = {}
 var _guests: Dictionary = {}  # instance_id -> StreetGuest
 var _highlights: Dictionary = {}  # Vector2i -> MeshInstance3D
 var _route: Array[Vector3] = []
@@ -260,7 +262,12 @@ func add_relic(relic: RelicInstance, pos: Vector2i) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = slot_origin(pos) + Vector3(0.0, 0.0, layout.pad_cz)
 	_stall_root.add_child(node)
-	_relics[pos] = {"instance": relic, "node": node, "material": material}
+	material.set_shader_parameter("glow", Vector3(1.0, 0.0, 1.0))
+	var lamp := StreetLights.make(StreetLights.RELIC, Vector3.ZERO)
+	lamp.name = "FireboxLight"
+	lamp.position = StreetModels.RELIC_LIGHT + Vector3(0.0, 0.0, 0.5)
+	node.add_child(lamp)
+	_relics[pos] = {"instance": relic, "node": node, "material": material, "light": lamp}
 	_kit.set_slot_occupied(_kit_key(pos), true)
 
 
@@ -1105,11 +1112,8 @@ func _render_frame(dt: float) -> void:
 	_kit.broadcast("anim_time", clock)
 
 	var pools := PackedVector4Array()
-	var pool_cols := PackedVector3Array()
 	pools.resize(24)
-	pool_cols.resize(24)
 	pools.fill(Vector4(0.0, -1000.0, 0.0, 0.0))
-	pool_cols.fill(Vector3.ZERO)
 	var refl := PackedVector4Array()
 	var refl_cols := PackedVector3Array()
 	refl.resize(12)
@@ -1126,7 +1130,6 @@ func _render_frame(dt: float) -> void:
 		var o := visual.root.position
 		if n_pool < 24:
 			pools[n_pool] = Vector4(o.x, o.y, o.z, spill[1])
-			pool_cols[n_pool] = spill[0]
 			n_pool += 1
 		if visual.lane == 0 and n_refl < 8:
 			refl[n_refl] = Vector4(o.x, spill[1] * 1.1, 0.75, 3.4)
@@ -1139,23 +1142,10 @@ func _render_frame(dt: float) -> void:
 		var node: Node3D = entry["node"]
 		var lamp := node.position + StreetModels.RELIC_LIGHT
 		var col: Vector3 = StreetStall.light("lantern_exotic", midnight)
-		_light_relic(entry["material"], lamp, col * (0.8 * flick))
+		StreetLights.set_color(entry["light"], col * (0.8 * flick * StreetStall.light("stall_light", midnight)))
 		lit_lanterns.append([lamp, Color(col.x, col.y, col.z)])
-		if n_pool < 24:
-			pools[n_pool] = Vector4(node.position.x, node.position.y, node.position.z, 0.32 * flick)
-			pool_cols[n_pool] = col
-			n_pool += 1
 
-	var gate_lights := PackedVector4Array()
-	var gate_cols := PackedVector3Array()
-	gate_lights.resize(6)
-	gate_cols.resize(6)
-	var route: Array = _kit.route_lights(flick)
-	for i in mini(route.size(), 6):
-		var r: Array = route[i]
-		var p: Vector3 = r[0]
-		gate_lights[i] = Vector4(p.x, p.y, p.z, r[2])
-		gate_cols[i] = r[1]
+	_kit.update_lights(flick, StreetStall.light("stall_light", midnight))
 	for i in 2:
 		refl[8 + i] = Vector4(_kit.entry_lights[i].x, 0.3 * flick, 0.35, 2.6)
 		refl_cols[8 + i] = StreetKit.ENTRY_LIGHT
@@ -1174,9 +1164,7 @@ func _render_frame(dt: float) -> void:
 	for entity: StreetGuest in _guests.values():
 		if not is_instance_valid(entity.node):
 			continue
-		var lane := _lane_at_height(entity.pos.y)
-		var lamp := _nearest_light(lane, entity.pos)
-		entity.update(clock, lamp[0], lamp[1], flick)
+		entity.update(clock)
 		if not entity.is_shown():
 			continue
 		spirits.append(entity.spirit)
@@ -1187,9 +1175,6 @@ func _render_frame(dt: float) -> void:
 
 	var terrain := _kit.terrain
 	terrain.set_shader_parameter("pools", pools)
-	terrain.set_shader_parameter("pool_cols", pool_cols)
-	terrain.set_shader_parameter("gate_lights", gate_lights)
-	terrain.set_shader_parameter("gate_cols", gate_cols)
 	terrain.set_shader_parameter("shadows", shadows)
 	var hover_vec := Vector4(0.0, -1000.0, 0.0, 0.0)
 	if hover_pad:
@@ -1212,44 +1197,6 @@ func _render_frame(dt: float) -> void:
 	})
 	_update_highlights()
 	_update_info()
-
-
-func _light_relic(material: ShaderMaterial, lamp: Vector3, color: Vector3) -> void:
-	var pos := PackedVector4Array()
-	var cols := PackedVector3Array()
-	pos.resize(EdoMaterials.LIGHT_SLOTS)
-	cols.resize(EdoMaterials.LIGHT_SLOTS)
-	pos.fill(Vector4(0.0, -50.0, 0.0, 1.0))
-	cols.fill(Vector3.ZERO)
-	pos[0] = Vector4(lamp.x, lamp.y, lamp.z + 0.5, 2.4)
-	cols[0] = color
-	material.set_shader_parameter("lights", pos)
-	material.set_shader_parameter("light_cols", cols)
-	material.set_shader_parameter("glow", Vector3(1.0, 0.0, 1.0))
-
-
-func _lane_at_height(y: float) -> int:
-	return clampi(roundi(y / layout.rise), 0, StreetLayout.LANE_COUNT - 1)
-
-
-## The stall light a guest is lit by: the nearest stall interior on its lane (fading with
-## distance), else a faint warm street glow.
-func _nearest_light(lane: int, p: Vector3) -> Array:
-	var best := Vector3(p.x, p.y + 2.2, p.z - 1.5)
-	var best_col := Vector3(1.0, 0.62, 0.3) * 0.35
-	var best_d := 4.5
-	for entry: Dictionary in _stalls.values():
-		var visual: StreetStall = entry["visual"]
-		var d := absf(visual.light_main.x - p.x)
-		if visual.lane != lane or d >= best_d:
-			continue
-		best_d = d
-		best = visual.light_main
-		var tofu := visual.kind == "tofu"
-		var c: Vector3 = StreetStall.light("tofu_glow" if tofu else "screen_glow", midnight)
-		var level: float = visual.levels["tofu_interior" if tofu else "screen"]
-		best_col = c * (0.45 + 0.55 * clampf(level, 0.0, 1.0))
-	return [best, best_col]
 
 
 func _update_sky() -> void:

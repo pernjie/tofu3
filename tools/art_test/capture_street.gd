@@ -3,10 +3,10 @@ extends SceneTree
 ## Renders the 3-lane terraced street look-dev (src/art_test/street_lanes_sandbox.tscn) to
 ## PNGs at fixed states and checks the T3 occlusion rule. Needs a real renderer (run under a
 ## display, never --headless); tools/art_test/capture_street.sh wraps it with xvfb-run +
-## Mesa llvmpipe:
+## Mesa lavapipe (software Vulkan, apt: mesa-vulkan-drivers):
 ##
-##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 \
-##       --rendering-method gl_compatibility -s tools/art_test/capture_street.gd -- --out=/tmp/shots
+##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-method forward_plus \
+##       -s tools/art_test/capture_street.gd -- --out=/tmp/shots
 ##
 ## Options (after --):
 ##   --out=DIR      output directory (absolute or res://; default /workspace/tofu-godot-street-shots)

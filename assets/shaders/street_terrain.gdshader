@@ -11,11 +11,14 @@
 // under the hovered pad). Locked lanes and the street beyond the route pieces fade into a
 // soft violet mist.
 //
+// The warm stall / route light is real Godot lights (src/street3d/street_lights.gd) turned into
+// banded toon pools by light(); the cool moonlit stone stays in fragment() as EMISSION.
+//
 // Mesh channels (tools/blender/edo_street_kit.py): COLOR = rgb + emissive, UV2.x = street
 // material code, UV = metres (x = lane-local x, y = lane-local z on decks / y on walls).
 // Patterns use WORLD x so tiled SLOT_W segments never show a seam.
 shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_opaque;
+render_mode cull_back, depth_draw_opaque, ambient_light_disabled;
 
 #include "res://assets/shaders/edo_common.gdshaderinc"
 
@@ -44,15 +47,13 @@ uniform vec3 glow_core = vec3(0.74, 0.92, 0.84);
 uniform vec3 glow_mist = vec3(0.56, 0.58, 0.7);
 
 group_uniforms stall_spill;
-// One entry per placed stall: xyz = slot origin (lane deck, slot centre), w = light strength
-// (0 = dark but present -> footprint contact shade only; y < -500 = no stall).
+// One entry per placed stall: xyz = slot origin (lane deck, slot centre) for its footprint
+// contact shade (y < -500 = no stall). The warm spill itself is real lights.
 uniform vec4 pools[24];
-uniform vec3 pool_cols[24];
-uniform vec2 pool_radius = vec2(2.2, 1.55);
-uniform float pool_front = 1.0;
-// Route lights (entry chochin, stair toro, moon-gate glow, brazier): xyz world position, w strength.
-uniform vec4 gate_lights[6];
-uniform vec3 gate_cols[6];
+// Real Godot lights on the stone (warm pools).
+uniform float light_gain = 1.0;
+// HDR lift on the route's chochin paper so it crosses the glow threshold.
+uniform float emissive_hdr = 1.0;
 // Spirit contact shadows: xyz world foot point, w radius (0 = off).
 uniform vec4 shadows[16];
 
@@ -233,8 +234,7 @@ void fragment() {
 	col *= 1.0 + (n_a * 0.55 + n_b * 0.45 - 0.5) * 0.08 * (1.0 - lit);
 	col *= 1.0 - 0.22 * smoothstep(0.05, -0.9, N.y);
 
-	// warm stall spill: deck pools in front of each stall + a soft wash up the wall behind
-	vec3 warm = vec3(0.0);
+	// stall footprint contact shade (the warm spill is real lights, see light())
 	float foot = 0.0;
 	for (int i = 0; i < 24; i++) {
 		vec4 L = pools[i];
@@ -243,27 +243,12 @@ void fragment() {
 		}
 		vec3 d = P - L.xyz;
 		float on_deck = top_face * (1.0 - smoothstep(0.12, 0.3, abs(d.y)));
-		vec2 q = vec2(d.x / pool_radius.x, (d.z - pool_front) / pool_radius.y);
-		float f = clamp(1.0 - length(q), 0.0, 1.0);
-		float pool = (f * f * 0.55 + edo_band(f, 0.22) * 0.22 + edo_band(f, 0.5) * 0.16) * on_deck;
-		float wall = (1.0 - smoothstep(0.0, 0.5, abs(d.z + 1.75))) * smoothstep(0.3, 0.9, N.z);
-		float wf = clamp(1.0 - length(vec2(d.x / 3.4, (d.y - 1.4) / 3.4)), 0.0, 1.0);
-		pool += wf * wf * 0.45 * wall;
-		warm += pool_cols[i] * pool * L.w;
 		float r = sd_box2(vec2(d.x, d.z + 0.06), vec2(1.62, 1.16));
 		foot = max(foot, (1.0 - smoothstep(0.0, 0.42, r)) * step(0.0, r) * on_deck);
 	}
-	for (int i = 0; i < 6; i++) {
-		vec4 G = gate_lights[i];
-		if (G.w <= 0.0) {
-			continue;
-		}
-		vec3 d = P - G.xyz;
-		float f = clamp(1.0 - length(d * vec3(1.0, 0.7, 1.0)) / 2.3, 0.0, 1.0);
-		warm += gate_cols[i] * (f * f * 0.5 + edo_band(f, 0.35) * 0.15) * G.w;
-	}
-	col += (base * 1.9 + 0.08) * warm;
 	col *= 1.0 - 0.38 * foot;
+	vec3 surf = (base * 1.9 + 0.08) * relief;
+	float recv = 1.0 - 0.38 * foot;
 
 	// spirit contact shadows
 	float sh = 0.0;
@@ -277,6 +262,7 @@ void fragment() {
 		sh = max(sh, g * 0.42);
 	}
 	col *= 1.0 - sh * top_face;
+	recv *= 1.0 - sh * top_face;
 
 	// hovered pad (only the pad under the cursor; inlays light up, the slab warms softly)
 	vec3 hp = P - hover_pad.xyz;
@@ -289,6 +275,7 @@ void fragment() {
 		vec3 e = base * (0.7 + 0.3 * face);
 		col = mix(col, e, clamp(emis + hov * 0.75, 0.0, 1.0));
 		col += vec3(1.0, 0.72, 0.4) * hov * 0.22;
+		recv *= 1.0 - clamp(emis + hov * 0.75, 0.0, 1.0);
 	} else if (code == 4.0 || code == 3.0) {
 		// soft warm wash over the slab + a glowing inner rim (lantern light, not a neon grid)
 		float rim = 1.0 - smoothstep(0.0, 0.3, abs(sd_box2(hp.xz, pad_half - 0.16)));
@@ -298,8 +285,9 @@ void fragment() {
 		// lantern paper (gate chochin) / niche toro window
 		float face = clamp(dot(N, V), 0.0, 1.0);
 		float k = emis > 0.6 ? 1.0 : niche_glow;
-		vec3 e = base * (0.78 + 0.3 * face);
+		vec3 e = base * (0.78 + 0.3 * face) * mix(1.0, emissive_hdr, step(0.6, emis));
 		col = mix(col, e, clamp(emis * k, 0.0, 1.0));
+		recv *= 1.0 - clamp(emis * k, 0.0, 1.0);
 	} else if (code == 7.0) {
 		col = base * (0.8 + 0.4 * smoothstep(-0.4, 0.4, P.y - floor(P.y / rise) * rise - (rise - 1.6)));
 		col += vec3(1.0, 0.62, 0.32) * 0.035 * niche_glow;
@@ -318,8 +306,10 @@ void fragment() {
 		g = mix(g, glow_mist, 0.32 * veil);
 		float lum = 0.58 + 0.14 * swirl + 0.08 * wisp + 0.16 * (1.0 - smoothstep(0.0, 0.7, r));
 		col = g * lum * mix(1.0, 1.1, midnight_blend);
+		recv = 0.0;
 	} else if (code == 0.0) {
 		col = mix(col, base, emis);
+		recv *= 1.0 - emis;
 	}
 
 	// locked lanes + the street beyond the gates dissolve into violet mist
@@ -328,5 +318,19 @@ void fragment() {
 	float mist = max(smoothstep(mist_z, mist_z - 1.4, P.z), lip_mist) * mist_amount;
 	mist = max(mist, smoothstep(board_half_w + 1.5, board_half_w + 10.0, abs(P.x)) * edge_haze);
 	col = mix(col, mist_col, clamp(mist, 0.0, 0.92));
-	ALBEDO = edo_to_output(col);
+	recv *= 1.0 - clamp(mist, 0.0, 1.0);
+	EMISSION = edo_to_output(col);
+	ALBEDO = edo_albedo(surf) * recv;
+	ROUGHNESS = 1.0;
+}
+
+// Real warm lights (street_lights.gd): banded pools that wrap a little past the terminator so
+// a stall's glow washes the wall beside it and the walkway in front.
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float wrap = smoothstep(-0.12, 0.04, ndl) * 0.8 + 0.2;
+	// walls (and the stall fronts' backdrop) read the wash a little stronger than the deck, so
+	// each stall's glow climbs the retaining wall beside it
+	float wall = 1.0 + 0.7 * (1.0 - smoothstep(0.3, 0.7, abs(dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz))));
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * edo_pool(ATTENUATION) * wrap * wall * light_gain;
 }

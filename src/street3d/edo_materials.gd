@@ -36,7 +36,9 @@ const STALL_LIGHTING: Dictionary = {
 }
 ## Interior glow boost per tier (index = tier).
 const TIER_BOOST: Array[float] = [0.0, 0.0, 0.05, 0.14]
-const LIGHT_SLOTS: int = 8
+## HDR lift on glowing surfaces (interiors, embers, chochin paper, lit pips) so only they cross
+## the environment's glow threshold (street_3d_view.tscn: glow_hdr_threshold 1.0).
+const EMISSIVE_HDR: float = 1.45
 ## Lantern paper centre below its eave hook.
 const LANTERN_DROP: Vector3 = Vector3(0.0, -0.47, 0.0)
 const TOFU_PIP_ON: Vector3 = Vector3(1.0, 0.9, 0.62)
@@ -59,7 +61,8 @@ func _init() -> void:
 
 
 func make_stall(pip_on: Vector3, pip_off: Vector3) -> ShaderMaterial:
-	var mat := _material(TOON_SHADER, {"toon_mode": TOON_STALL, "pip_on": pip_on, "pip_off": pip_off})
+	var mat := _material(TOON_SHADER, {"toon_mode": TOON_STALL, "pip_on": pip_on, "pip_off": pip_off,
+			"emissive_hdr": EMISSIVE_HDR})
 	mat.next_pass = stall_ink
 	return mat
 
@@ -88,13 +91,16 @@ func make_screen() -> ShaderMaterial:
 
 
 ## Stall / lantern trees: every mesh gets the stall material, the puppet screen its own shader
-## (the shared `screen` unless a per-stall screen_material is given).
-func apply_stall(root: Node, stall_material: ShaderMaterial, screen_material: ShaderMaterial = null) -> void:
+## (the shared `screen` unless a per-stall screen_material is given). Stall bodies cast shadows
+## from the real lantern lights (street_lights.gd); lanterns and held props don't.
+func apply_stall(root: Node, stall_material: ShaderMaterial, screen_material: ShaderMaterial = null,
+		cast_shadows: bool = false) -> void:
 	var screen_mat := screen_material if screen_material != null else screen
 	for mesh in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := mesh as MeshInstance3D
 		mi.material_override = screen_mat if mi.name == &"Screen" else stall_material
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 
 
 func apply_plinth(root: Node) -> void:

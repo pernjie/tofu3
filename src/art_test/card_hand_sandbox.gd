@@ -16,8 +16,8 @@ extends Node
 ##   --shot=PATH.png       settle, capture the 1280x720 viewport to PATH and quit
 ##                         (exit 0 ok, 1 blank / save failure)
 ##
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
-##       --rendering-method gl_compatibility --resolution 1280x720 \
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus \
+##       --resolution 1280x720 \
 ##       res://src/art_test/card_hand_sandbox.tscn -- --mode=hand --hover=0 --shot=/tmp/hand.png
 
 const StreetLayout = preload("res://src/street3d/street_layout.gd")

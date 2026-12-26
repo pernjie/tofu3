@@ -63,7 +63,6 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	mats.apply_spirit(node, spirit_set)
 	spirit = SpiritRig.new(node, {"state": "idle", "phase": phase})
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
-	spirit.lantern_materials = [spirit_set["body"], spirit_set["arm"]]
 	spirit.body_ink = spirit_set["body_ink"]
 	var def := guest.definition as GuestDefinition
 	if def:
@@ -88,8 +87,8 @@ func set_happy(now: float) -> void:
 	happy_until = now + HAPPY_TIME
 
 
-## Per frame: pose the rig at `now` lit by the nearest stall light.
-func update(now: float, lamp: Vector3, lamp_color: Vector3, flick: float) -> void:
+## Per frame: pose the rig at `now` (the real lantern lights around it light it).
+func update(now: float) -> void:
 	var want := "happy" if now < happy_until else mood
 	if spirit.state != want:
 		spirit.set_state(want)
@@ -97,9 +96,7 @@ func update(now: float, lamp: Vector3, lamp_color: Vector3, flick: float) -> voi
 	spirit.yaw = yaw
 	var base_r := Basis(Vector3.UP, yaw)
 	spirit.travel_trail = base_r.inverse() * travel
-	spirit.update(now, lamp, lamp_color, flick)
-	if prop_material:
-		GuestProps.light_props(prop_material, lamp, lamp_color * flick)
+	spirit.update(now)
 	node.scale = Vector3.ONE * maxf(fade * look_scale, 0.001)
 	node.visible = fade > 0.01
 

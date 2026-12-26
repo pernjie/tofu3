@@ -63,6 +63,22 @@ vec3 edo_to_output_at(vec3 c, vec2 frag) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+// Display-space colour -> the renderer's working space for ALBEDO (no dither): the surface
+// colour that real Godot lights multiply in light() (see street_lights.gd).
+vec3 edo_albedo(vec3 c) {
+	c = clamp(c, vec3(0.0), vec3(1.0));
+	if (OUTPUT_IS_SRGB) {
+		return c;
+	}
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+// Toon pool from a real light's ATTENUATION (distance falloff x shadow): a soft core plus two
+// stepped bands, like the studies' hand-banded lantern pools. light() only.
+float edo_pool(float a) {
+	return a * 0.6 + smoothstep(0.14, 0.2, a) * 0.22 + smoothstep(0.44, 0.5, a) * 0.18;
+}
+
 // FRAGCOORD is only visible inside fragment() itself, so it is passed in at the call site.
 // Fragment only: a call from vertex() fails to compile.
 #define edo_to_output(c) edo_to_output_at(c, FRAGCOORD.xy)

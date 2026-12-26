@@ -38,6 +38,9 @@ const ENTRY_LIGHT: Vector3 = Vector3(1.0, 0.66, 0.34)
 const TORO_LIGHT: Vector3 = Vector3(1.0, 0.6, 0.3)
 const GLOW_LIGHT: Vector3 = Vector3(0.9, 0.9, 0.66)
 const BRAZIER_LIGHT: Vector3 = Vector3(1.0, 0.54, 0.26)
+const StreetLights = preload("res://src/street3d/street_lights.gd")
+## Route light strength on the real lights (entry chochin, stair toro, moon-gate glow, brazier).
+const ROUTE_GAIN: float = 1.6
 ## Side-buffer props per lane end: [piece, distance beyond the board edge, lane-local z, yaw,
 ## x scale]. Three arrangements rotate by lane / side so the periphery never reads as a
 ## stamped column of identical townhouses.
@@ -60,6 +63,9 @@ var skyline: Node3D
 var pads: Dictionary = {}
 ## Vector2i(lane, slot) -> the wall culvert behind that slot's pad (lanes below the top).
 var culverts: Dictionary = {}
+## Real route lights: [OmniLight3D, colour, strength, flickers]. Each is a child of its route
+## piece, so it shows and hides with the stairs / moon gate for the active lanes.
+var _route_lights: Array = []
 var entry: Node3D
 ## Stair flight from lane i up to lane i + 1.
 var stairs: Array[Node3D] = []
@@ -87,6 +93,7 @@ func build(parent: Node3D, layout: StreetLayout) -> void:
 	terrain = _material(TERRAIN_SHADER, {
 		"rise": layout.rise, "walk_z": layout.walk_z, "pad_half": layout.pad_half,
 		"board_half_w": layout.board_half_w() + layout.route_gap + StreetLayout.ROUTE_HALF_W,
+		"emissive_hdr": 1.35,
 	})
 	river = _material(RIVER_SHADER, {})
 	haze = _material(HAZE_SHADER, {})
@@ -156,7 +163,7 @@ func set_slot_occupied(key: Vector2i, occupied: bool) -> void:
 		(culverts[key] as Node3D).visible = not occupied
 
 
-## Route lights for the terrain spill: [[world pos, colour, strength], ...] (at most 6).
+## Route lights: [[world pos, colour, strength], ...] for the river reflections and FX.
 func route_lights(flick: float) -> Array:
 	var out: Array = []
 	for p in entry_lights:
@@ -167,6 +174,13 @@ func route_lights(flick: float) -> Array:
 	out.append([ex[0], GLOW_LIGHT, 0.5])
 	out.append([ex[1], BRAZIER_LIGHT, 0.3 * flick])
 	return out
+
+
+## Pushes the route lights' flicker / midnight strength (k = the stall light midnight boost).
+func update_lights(flick: float, k: float = 1.0) -> void:
+	for entry_light: Array in _route_lights:
+		var f: float = flick if entry_light[3] else 1.0
+		StreetLights.set_color(entry_light[0], (entry_light[1] as Vector3) * (float(entry_light[2]) * f * k * ROUTE_GAIN))
 
 
 func broadcast(param: StringName, value: Variant) -> void:
@@ -181,6 +195,8 @@ func _build_route(parent: Node3D, layout: StreetLayout) -> void:
 	entry = _place(ENTRY_SCENE, route, layout.entry_origin(), terrain)
 	entry.name = "EntryDock"
 	entry_lights = [_anchor(entry, "Light_0"), _anchor(entry, "Light_1")]
+	for p in entry_lights:
+		_add_route_light(entry, p, ENTRY_LIGHT, 0.55, true)
 	for lower in StreetLayout.LANE_COUNT - 1:
 		var flight := _place(STAIRS_SCENE, route, layout.stair_origin(lower), terrain)
 		flight.name = "Stairs_L%d_L%d" % [lower + 1, lower + 2]
@@ -189,6 +205,7 @@ func _build_route(parent: Node3D, layout: StreetLayout) -> void:
 		_child(flight, "Lantern_R").visible = outer == "R"
 		stairs.append(flight)
 		stair_lights.append(_anchor(flight, "Light_" + outer))
+		_add_route_light(flight, stair_lights[-1], TORO_LIGHT, 0.24, true)
 	for active in range(1, StreetLayout.LANE_COUNT + 1):
 		var gate := _place(EXIT_SCENE, route, layout.exit_origin(active), terrain)
 		gate.name = "MoonGate_%dLanes" % active
@@ -197,6 +214,8 @@ func _build_route(parent: Node3D, layout: StreetLayout) -> void:
 		_child(gate, "Brazier_R").visible = outer == "R"
 		exits.append(gate)
 		exit_lights.append([_anchor(gate, "Light_Glow"), _anchor(gate, "Light_Brazier_" + outer)])
+		_add_route_light(gate, exit_lights[-1][0], GLOW_LIGHT, 0.3, false)
+		_add_route_light(gate, exit_lights[-1][1], BRAZIER_LIGHT, 0.3, true)
 
 
 func _place_buffer(lane_node: Node3D, layout: StreetLayout, lane: int) -> void:
@@ -241,6 +260,14 @@ func _place(scene: PackedScene, parent: Node3D, pos: Vector3, mat: ShaderMateria
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+
+func _add_route_light(piece: Node3D, world_pos: Vector3, rgb: Vector3, strength: float, flickers: bool) -> void:
+	var light := StreetLights.make(StreetLights.ROUTE, rgb * strength * ROUTE_GAIN)
+	light.name = "RouteLight_%d" % _route_lights.size()
+	light.position = piece.transform.affine_inverse() * world_pos
+	piece.add_child(light)
+	_route_lights.append([light, rgb, strength, flickers])
 
 
 static func _child(node: Node, child_name: String) -> Node3D:

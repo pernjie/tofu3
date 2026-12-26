@@ -3,13 +3,17 @@ extends RefCounted
 ##
 ## Same diegetic state as the two-stall sandbox (stall_spirit_sandbox.gd): nested roof tiers,
 ## stock / occupancy pips, counter goods, puppet-screen glow and 0-2 chochin enhancement
-## lanterns, lit by its own warm interior + lantern rig (edo_toon `lights`). Each placed
-## stall owns its materials so neighbouring stalls can show different states.
+## lanterns. Its warm interior and each hanging lantern are real OmniLight3Ds
+## (street_lights.gd), so their glow also falls on neighbouring stalls, the street and passing
+## spirits. Each placed stall owns its materials so neighbouring stalls can show different states.
 ##
 ## State comes either from a look-dev spec ({kind, tier, lanterns, stock: full / half /
 ## empty}) or, in the live game, from set_state() (Street3DView maps a StallInstance).
 
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
+const StreetLights = preload("res://src/street3d/street_lights.gd")
+## Interior light sits just inside the front opening, so its pool spills out onto the walkway.
+const INTERIOR_FORWARD: float = 1.45
 const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_fresh.glb"),
 	preload("res://assets/models/lantern_exotic.glb"),
@@ -43,6 +47,8 @@ var _lanterns: Array[Node3D] = []
 var _roofs: Array[Node3D] = []
 var _stock_full: Array[Node3D] = []
 var _stock_half: Array[Node3D] = []
+var _interior: OmniLight3D
+var _lantern_lights: Array[OmniLight3D] = []
 
 
 func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spec: Dictionary, lane_index: int,
@@ -59,7 +65,7 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	material = mats.make_stall(LookdevMaterials.TOFU_PIP_ON if tofu else LookdevMaterials.THEATRE_PIP_ON,
 			LookdevMaterials.TOFU_PIP_OFF if tofu else LookdevMaterials.THEATRE_PIP_OFF)
 	screen = null if tofu else mats.make_screen()
-	mats.apply_stall(root, material, screen)
+	mats.apply_stall(root, material, screen, true)
 	_hooks = [root.find_child("LanternHook_L") as Node3D, root.find_child("LanternHook_R") as Node3D]
 	for i in 2:
 		var lantern := LANTERN_SCENES[i].instantiate() as Node3D
@@ -67,8 +73,17 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 		_hooks[i].add_child(lantern)
 		mats.apply_stall(lantern, material)
 		_lanterns.append(lantern)
+		var lamp := StreetLights.make(StreetLights.LANTERN, Vector3.ZERO)
+		lamp.name = "Light"
+		lamp.position = _hooks[i].basis.inverse() * LookdevMaterials.LANTERN_DROP
+		lantern.add_child(lamp)
+		_lantern_lights.append(lamp)
 	_roofs = [root.find_child("Roof_T2") as Node3D, root.find_child("Roof_T3") as Node3D]
 	light_main = origin + (root.find_child("Anchor_LightMain") as Node3D).position
+	_interior = StreetLights.make(StreetLights.INTERIOR, Vector3.ZERO)
+	_interior.name = "InteriorLight"
+	_interior.position = light_main - origin + Vector3(0.0, 0.0, INTERIOR_FORWARD)
+	root.add_child(_interior)
 	if tofu:
 		light_aux = origin + (root.find_child("Anchor_LightHot") as Node3D).position
 		_stock_full = [root.find_child("Griddle_Full") as Node3D, root.find_child("Counter_Full") as Node3D]
@@ -114,28 +129,22 @@ func lantern_count() -> int:
 	return lantern_total
 
 
-## Pushes glow / pips / lights; returns the lit lanterns as [[world pos, Color], ...].
+## Pushes glow / pips / light energies; returns the lit lanterns as [[world pos, Color], ...].
 func update(t: float, midnight: float, flick: float) -> Array:
 	for node in _stock_full:
 		node.visible = fill > 0.75
 	for node in _stock_half:
 		node.visible = fill > 0.0 and fill <= 0.75
 	var k: float = light("stall_light", midnight)
-	var pos := PackedVector4Array()
-	var cols := PackedVector3Array()
-	pos.resize(LookdevMaterials.LIGHT_SLOTS)
-	cols.resize(LookdevMaterials.LIGHT_SLOTS)
-	pos.fill(Vector4(0.0, -50.0, 0.0, 1.0))
-	cols.fill(Vector3.ZERO)
 	if kind == "tofu":
-		_set_light(pos, cols, 0, light_main, 3.5, light("tofu_glow", midnight) * (1.05 * levels["tofu_interior"] * k))
-		_set_light(pos, cols, 1, light_aux, 2.0, light("tofu_hot", midnight) * (0.9 * levels["tofu_hot"] * k * flick))
+		# the interior glow, with the charcoal's flicker riding on it
+		var hot: Vector3 = light("tofu_hot", midnight) * (0.35 * levels["tofu_hot"] * flick)
+		StreetLights.set_color(_interior, light("tofu_glow", midnight) * (1.05 * levels["tofu_interior"] * k) + hot * k)
 		material.set_shader_parameter("glow", Vector3(levels["tofu_interior"], levels["tofu_hot"], 1.0))
 		material.set_shader_parameter("pip_lit", float(levels["tofu_pips"]))
 	else:
-		_set_light(pos, cols, 0, light_main, 3.6, light("screen_glow", midnight) * (levels["screen"] * k))
-		_set_light(pos, cols, 1, light_aux, 2.4,
-				light("theatre_accent", midnight) * (0.55 * (0.5 + 0.5 * levels["screen"]) * k))
+		var accent: Vector3 = light("theatre_accent", midnight) * (0.3 * (0.5 + 0.5 * levels["screen"]))
+		StreetLights.set_color(_interior, (light("screen_glow", midnight) * levels["screen"] + accent) * k)
 		material.set_shader_parameter("glow", Vector3(levels["screen"], 0.0, 1.0))
 		material.set_shader_parameter("pip_lit", float(levels["theatre_pips"]))
 		screen.set_shader_parameter("glow", levels["screen"])
@@ -149,10 +158,8 @@ func update(t: float, midnight: float, flick: float) -> Array:
 		if lantern.visible:
 			var p := root.position + _hooks[i].position + LookdevMaterials.LANTERN_DROP
 			var c: Vector3 = light("lantern_fresh" if i == 0 else "lantern_exotic", midnight)
-			_set_light(pos, cols, 2 + i, p, 1.6, c * (0.7 * k * flick))
+			StreetLights.set_color(_lantern_lights[i], c * (0.7 * k * flick))
 			lit.append([p, Color(c.x, c.y, c.z)])
-	material.set_shader_parameter("lights", pos)
-	material.set_shader_parameter("light_cols", cols)
 	return lit
 
 
@@ -199,9 +206,3 @@ static func light(key: String, midnight: float) -> Variant:
 	if pair[0] is float:
 		return lerpf(pair[0], pair[1], midnight)
 	return (pair[0] as Vector3).lerp(pair[1], midnight)
-
-
-static func _set_light(pos: PackedVector4Array, cols: PackedVector3Array, index: int, p: Vector3, range_val: float,
-		c: Vector3) -> void:
-	pos[index] = Vector4(p.x, p.y, p.z, range_val)
-	cols[index] = c

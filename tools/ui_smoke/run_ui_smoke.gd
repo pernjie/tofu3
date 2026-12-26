@@ -3,7 +3,7 @@ extends SceneTree
 ## Rendered UI smoke test entry point (Layer 4). Needs a real renderer, so run
 ## it under a display (tools/verify_ui.sh uses xvfb-run), never --headless:
 ##
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus \
 ##       -s tools/ui_smoke/run_ui_smoke.gd -- --out=artifacts/ui_screenshots --seed=3
 ##
 ## Options (after --):

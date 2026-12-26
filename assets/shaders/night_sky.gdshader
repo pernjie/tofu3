@@ -1,4 +1,5 @@
-// Velvety twilight / starlit-midnight backdrop for the look-dev sandbox.
+// Ukiyo-e night sky: a Prussian-blue bokashi band over a beni-rose town glow (Hiroshige's
+// graded skies), with faint woodblock grain. Velvety twilight / starlit-midnight backdrop.
 //
 // Port of skyFS (tofu-stall-study/src/02_shaders.js): deep indigo-violet gradient with a warm
 // plum horizon, a faint distant market roofline with warm bokeh lanterns, a few stars at
@@ -30,6 +31,15 @@ vec3 sky_to_output(vec3 c, vec2 frag) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+// 2D value noise for the woodblock grain.
+float sky_n2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(sky_h21(i), sky_h21(i + vec2(1.0, 0.0)), u.x),
+			mix(sky_h21(i + vec2(0.0, 1.0)), sky_h21(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
 uniform float anim_time = 0.0;
 uniform float midnight_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float horizon = 0.55;
@@ -51,12 +61,22 @@ void sky() {
 		vec2 uv = ndc * 0.5 + 0.5;
 		float m = midnight_blend;
 		float y = uv.y - horizon;
-		vec3 top = mix(vec3(0.090, 0.078, 0.200), vec3(0.035, 0.030, 0.110), m);
-		vec3 mid = mix(vec3(0.205, 0.150, 0.330), vec3(0.105, 0.075, 0.235), m);
-		vec3 low = mix(vec3(0.420, 0.255, 0.390), vec3(0.230, 0.130, 0.300), m);
-		vec3 col = mix(mid, top, smoothstep(0.0, 0.75, y));
-		col = mix(col, low, smoothstep(0.12, -0.08, y) * 0.85);
-		col = mix(col, mix(vec3(0.13, 0.095, 0.22), vec3(0.085, 0.06, 0.17), m), smoothstep(-0.02, -0.35, y));
+		// ukiyo-e bokashi: a band of Prussian blue (bero-ai) across the top, graded quickly down
+		// to a pale washi-indigo, then a soft beni-rose glow over the town (deep plum at midnight).
+		// Graded in bands like a printer's wiped block, not a smooth photographic sky.
+		vec3 top = mix(vec3(0.070, 0.110, 0.270), vec3(0.028, 0.048, 0.150), m);
+		vec3 mid = mix(vec3(0.200, 0.195, 0.355), vec3(0.090, 0.088, 0.215), m);
+		vec3 low = mix(vec3(0.420, 0.240, 0.360), vec3(0.200, 0.120, 0.260), m);
+		// the printer's wiped edge wanders a little across the block
+		float edge = 0.32 + 0.025 * sin(uv.x * aspect * 2.1 + 0.7) + 0.012 * sin(uv.x * aspect * 5.3);
+		vec3 col = mix(mid, top, smoothstep(edge - 0.16, edge + 0.1, y));
+		col = mix(col, top * 0.82, smoothstep(edge + 0.25, edge + 0.6, y));
+		col = mix(col, low, smoothstep(0.14, -0.06, y) * 0.85);
+		col = mix(col, mix(vec3(0.13, 0.11, 0.23), vec3(0.075, 0.06, 0.17), m), smoothstep(-0.02, -0.35, y));
+		// woodblock grain + washi fibres, whisper-faint (rides with the screen, never swims)
+		vec2 gp = vec2(uv.x * aspect, uv.y);
+		float grain = sky_n2(vec2(gp.x * 3.0, gp.y * 46.0)) * 0.6 + sky_n2(gp * vec2(90.0, 70.0)) * 0.4;
+		col *= 1.0 + (grain - 0.5) * 0.07;
 
 		// distant lantern street: rooftop silhouettes + warm bokeh
 		float xs = uv.x * aspect + azim * 0.35;
@@ -80,7 +100,7 @@ void sky() {
 		vec2 sp = vec2(uv.x * aspect + azim * 0.12, uv.y) * 70.0;
 		vec2 cell = floor(sp);
 		float rnd = sky_h21(cell);
-		float dens = mix(0.035, 0.14, m);
+		float dens = mix(0.025, 0.09, m);
 		if (rnd < dens && y > 0.04) {
 			vec2 f = fract(sp) - vec2(sky_h21(cell + 1.7), sky_h21(cell + 3.1)) * 0.6 - 0.2;
 			float tw = 0.55 + 0.45 * sin(anim_time * (1.5 + rnd * 9.0) + rnd * 40.0);

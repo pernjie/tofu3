@@ -18,8 +18,6 @@ const MODELS_DIR: String = "res://assets/models/"
 const ANCHORS: Dictionary = {"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L"}
 const KEYS: Array[String] = ["model", "anchor", "offset", "rotation_deg", "scale"]
 const MAX_PROPS: int = 2
-## Reach of the warm light the props pick up from the guest's nearest stall.
-const LIGHT_RANGE: float = 3.0
 
 static var _table: Dictionary = {}
 static var _loaded: bool = false
@@ -65,8 +63,9 @@ static func prop_transform(entry: Dictionary) -> Transform3D:
 
 ## Parents the guest's props under the anchors of a spirit driven by `rig` (SpiritRig adds the
 ## hand anchors) and switches the rig's holding arms to their steady carrying pose. Returns the
-## props' shared toon material, or null when the guest wears nothing; feed it light with
-## light_props().
+## props' shared toon material, or null when the guest wears nothing. The real lantern lights
+## around the guest light the props (street_lights.gd); a prop that glows itself (a held
+## lantern) adds a StreetLights light as its child.
 static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> ShaderMaterial:
 	var spirit_root := rig.node
 	var entries := props_for(guest_id)
@@ -90,20 +89,6 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 			"hand_l":
 				rig.hold_l = true
 	return material
-
-
-## Light a guest's props with its nearest stall's warm light (the edo_toon stall pools).
-static func light_props(material: ShaderMaterial, lamp: Vector3, lamp_color: Vector3) -> void:
-	var pos := PackedVector4Array()
-	var cols := PackedVector3Array()
-	pos.resize(EdoMaterials.LIGHT_SLOTS)
-	cols.resize(EdoMaterials.LIGHT_SLOTS)
-	pos.fill(Vector4(0.0, -50.0, 0.0, 1.0))
-	cols.fill(Vector3.ZERO)
-	pos[0] = Vector4(lamp.x, lamp.y, lamp.z, LIGHT_RANGE)
-	cols[0] = lamp_color
-	material.set_shader_parameter("lights", pos)
-	material.set_shader_parameter("light_cols", cols)
 
 
 static func _vec3(v: Variant) -> Vector3:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the stall + spirit look-dev sandbox to PNGs (tools/art_test/capture_lookdev.gd)
-# with the gl_compatibility renderer under xvfb-run + Mesa llvmpipe.
+# with the Forward+ renderer under xvfb-run + Mesa's software Vulkan (lavapipe).
 #
 #   bash tools/art_test/capture_lookdev.sh                    # -> artifacts/lookdev_shots/
 #   bash tools/art_test/capture_lookdev.sh --out=/tmp/shots --only=02_game
@@ -23,11 +23,11 @@ elif [[ -z "${DISPLAY:-}" ]]; then
 	echo "capture_lookdev: xvfb-run not found and no DISPLAY" >&2
 	exit 2
 fi
-export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GODOT_DISABLE_LEAK_CHECKS=1
+export GODOT_DISABLE_LEAK_CHECKS=1
 
 log="$(mktemp "${TMPDIR:-/tmp}/capture_lookdev.XXXXXX.log")"
 timeout --kill-after=10 300 "${DISPLAY_WRAP[@]}" "$GODOT" --path . \
-	--rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1280x720 \
+	--rendering-method forward_plus --resolution 1280x720 \
 	-s tools/art_test/capture_lookdev.gd -- "$@" >"$log" 2>&1
 rc=$?
 grep -E '^\[capture_lookdev\]' "$log"

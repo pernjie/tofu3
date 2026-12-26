@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Layer 4: rendered UI smoke test + screenshots (tools/ui_smoke/).
 #
-# Runs the real game with the gl_compatibility renderer (NOT --headless) under
-# xvfb-run with Mesa llvmpipe, drives the actual screens with real clicks and
+# Runs the real game with the Forward+ renderer (NOT --headless) under
+# xvfb-run with Mesa's software Vulkan (lavapipe, apt: mesa-vulkan-drivers), drives the actual screens with real clicks and
 # key presses (start -> interlude shop -> board/HUD/overlays -> victory, and a
 # second run to game over), and saves numbered PNG screenshots plus a
 # manifest.json. Kept out of tools/verify.sh, which stays fast and headless.
@@ -76,8 +76,8 @@ fi
 TIMEOUT_WRAP=()
 have timeout && TIMEOUT_WRAP=(timeout --kill-after=10 "$((UI_TIMEOUT + 60))")
 
-# Software GL (no GPU): Mesa llvmpipe. Godot's own leak checks are noisy at exit.
-export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GODOT_DISABLE_LEAK_CHECKS=1
+# Software Vulkan (no GPU): Mesa lavapipe. Godot's own leak checks are noisy at exit.
+export GODOT_DISABLE_LEAK_CHECKS=1
 
 # Error lines Godot prints at exit for the pre-existing BaseInstance <->
 # SkillInstance.owner reference cycle (also printed by the headless sim).
@@ -99,7 +99,7 @@ run_once() { # label out_dir -> sets overall
 	echo "${C_BOLD}==> UI smoke ($label): seed=$SEED out=$out${C_RESET}"
 	local started=$SECONDS
 	"${TIMEOUT_WRAP[@]}" "${DISPLAY_WRAP[@]}" "$GODOT" --path . \
-		--rendering-driver opengl3 --rendering-method gl_compatibility \
+		--rendering-method forward_plus \
 		-s tools/ui_smoke/run_ui_smoke.gd -- --out="$out" --seed="$SEED" --timeout="$UI_TIMEOUT" >"$log" 2>&1
 	local rc=$?
 	local elapsed=$((SECONDS - started))

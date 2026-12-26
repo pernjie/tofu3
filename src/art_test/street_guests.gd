@@ -67,7 +67,7 @@ func _init(parent: Node3D, mats: LookdevMaterials, layout: StreetLayout, stalls:
 
 
 ## Moves every spirit to time t. Returns walker contact shadows (xyz foot, w radius).
-func update(t: float, active_lanes: int, midnight: float, flick: float) -> Array[Vector4]:
+func update(t: float, active_lanes: int, _midnight: float, _flick: float) -> Array[Vector4]:
 	active.clear()
 	var shadows: Array[Vector4] = []
 	var plan: Dictionary = _plans[clampi(active_lanes, 1, StreetLayout.LANE_COUNT)]
@@ -90,8 +90,7 @@ func update(t: float, active_lanes: int, midnight: float, flick: float) -> Array
 		spirit.yaw = pose["yaw"]
 		var base_r := Basis(Vector3.UP, spirit.yaw)
 		spirit.travel_trail = base_r.inverse() * (pose["trail"] as Vector3)
-		var lamp := _nearest_light(pose["lane"], pose["pos"], midnight)
-		spirit.update(t, lamp[0], lamp[1], flick)
+		spirit.update(t)
 		var s: float = pose["scale"]
 		spirit.node.scale = Vector3.ONE * s
 		active.append(spirit)
@@ -104,7 +103,7 @@ func update(t: float, active_lanes: int, midnight: float, flick: float) -> Array
 		spirit.node.visible = shown
 		var shadow := Vector4(0.0, 0.0, 1.0, 0.0)
 		if shown:
-			spirit.update(t, stall.light_main, StreetStall.light("screen_glow", midnight), flick)
+			spirit.update(t)
 			active.append(spirit)
 			shadow = Vector4(spirit.root_world.x + 0.06, spirit.root_world.z + 0.06, 0.48, 0.4)
 		stall.material.set_shader_parameter("guest_shadow", shadow)
@@ -122,7 +121,6 @@ func _make_spirit(parent: Node3D, mats: LookdevMaterials, node_name: String, cfg
 	mats.apply_spirit(node, spirit_set)
 	var spirit := LookdevSpirit.new(node, cfg)
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
-	spirit.lantern_materials = [spirit_set["body"], spirit_set["arm"]]
 	spirit.body_ink = spirit_set["body_ink"]
 	return spirit
 
@@ -240,25 +238,6 @@ func _pose(segs: Array, lt: float) -> Dictionary:
 		"out": scale = 1.0 - smoothstep(0.25, 1.0, k)
 	var yaw := lerp_angle(float(seg["prev_yaw"]), float(seg["yaw"]), smoothstep(0.0, TURN_TIME, lt - t0))
 	return {"scale": scale, "state": seg["state"], "pos": pos, "yaw": yaw, "trail": seg["trail"], "lane": seg["lane"]}
-
-
-## The stall light a guest is lit by: the nearest stall interior on its lane (fading with
-## distance), else a faint warm street glow.
-func _nearest_light(lane: int, p: Vector3, midnight: float) -> Array:
-	var best := Vector3(p.x, p.y + 2.2, p.z - 1.5)
-	var best_col := Vector3(1.0, 0.62, 0.3) * 0.35
-	var best_d := 4.5
-	for stall: StreetStall in _stalls:
-		var d := absf(stall.light_main.x - p.x)
-		if stall.lane != lane or d >= best_d:
-			continue
-		best_d = d
-		best = stall.light_main
-		var tofu := stall.kind == "tofu"
-		var c: Vector3 = StreetStall.light("tofu_glow" if tofu else "screen_glow", midnight)
-		var level: float = stall.levels["tofu_interior" if tofu else "screen"]
-		best_col = c * (0.45 + 0.55 * clampf(level, 0.0, 1.0))
-	return [best, best_col]
 
 
 static func _hash(n: float) -> float:

@@ -2,10 +2,10 @@ extends SceneTree
 
 ## Renders the stall + spirit look-dev sandbox (src/art_test/stall_spirit_sandbox.tscn) to
 ## PNGs at fixed states. Needs a real renderer (run under a display, never --headless);
-## tools/art_test/capture_lookdev.sh wraps it with xvfb-run + Mesa llvmpipe:
+## tools/art_test/capture_lookdev.sh wraps it with xvfb-run + Mesa lavapipe (software Vulkan):
 ##
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
-##       --rendering-method gl_compatibility -s tools/art_test/capture_lookdev.gd -- --out=/tmp/shots
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus \
+##       -s tools/art_test/capture_lookdev.gd -- --out=/tmp/shots
 ##
 ## Options (after --):
 ##   --out=DIR      output directory (absolute or res://; default res://artifacts/lookdev_shots)

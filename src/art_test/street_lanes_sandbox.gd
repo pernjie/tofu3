@@ -374,11 +374,8 @@ func _render_frame() -> void:
 	_kit.broadcast("anim_time", t)
 
 	var pools := PackedVector4Array()
-	var pool_cols := PackedVector3Array()
 	pools.resize(24)
-	pool_cols.resize(24)
 	pools.fill(Vector4(0.0, -1000.0, 0.0, 0.0))
-	pool_cols.fill(Vector3.ZERO)
 	var refl := PackedVector4Array()
 	var refl_cols := PackedVector3Array()
 	refl.resize(12)
@@ -398,25 +395,15 @@ func _render_frame() -> void:
 		if n_pool < 24:
 			var o := stall.root.position
 			pools[n_pool] = Vector4(o.x, o.y, o.z, spill[1])
-			pool_cols[n_pool] = spill[0]
 			n_pool += 1
 		if stall.lane == 0 and n_refl < 8:
 			refl[n_refl] = Vector4(stall.root.position.x, spill[1] * 1.1, 0.75, 3.4)
 			refl_cols[n_refl] = spill[0]
 			n_refl += 1
 
-	# route lights (entry chochin, stair toro, moon-gate glow, brazier) warm the street; the
+	# route lights (entry chochin, stair toro, moon-gate glow, brazier) are real lights; the
 	# entry lanterns (and a Lane 1 moon gate / stair toro) also reflect in the river
-	var gate_lights := PackedVector4Array()
-	var gate_cols := PackedVector3Array()
-	gate_lights.resize(6)
-	gate_cols.resize(6)
-	var route: Array = _kit.route_lights(flick)
-	for i in mini(route.size(), 6):
-		var r: Array = route[i]
-		var p: Vector3 = r[0]
-		gate_lights[i] = Vector4(p.x, p.y, p.z, r[2])
-		gate_cols[i] = r[1]
+	_kit.update_lights(flick, StreetStall.light("stall_light", midnight))
 	for i in 2:
 		refl[8 + i] = Vector4(_kit.entry_lights[i].x, 0.3 * flick, 0.35, 2.6)
 		refl_cols[8 + i] = StreetKit.ENTRY_LIGHT
@@ -439,9 +426,6 @@ func _render_frame() -> void:
 
 	var terrain := _kit.terrain
 	terrain.set_shader_parameter("pools", pools)
-	terrain.set_shader_parameter("pool_cols", pool_cols)
-	terrain.set_shader_parameter("gate_lights", gate_lights)
-	terrain.set_shader_parameter("gate_cols", gate_cols)
 	terrain.set_shader_parameter("shadows", shadows)
 	var hover_pos := Vector4(0.0, -1000.0, 0.0, 0.0)
 	if hover_slot.x >= 0:
