@@ -1,7 +1,7 @@
 {
-  "_doc": "Props each guest wears on the shared Basic Spirit Guest (see docs/art-direction.md, Guest props). Keys are guest ids. At most one prop per anchor and two per guest. Anchors: hat (crown top), hand_r, hand_l (stubby hand grips; hand_l mirrors the right-hand transform). offset is in anchor space (spirit_base.glb units), rotation_deg is Godot YXZ euler degrees, scale is uniform. Body colour is never set here: it is reserved for game state (rarity, status, bosses).",
+  "_doc": "Props each guest wears on the shared Basic Spirit Guest (see docs/art-direction.md, Guest props). Keys are guest ids. At most one prop per anchor and two per guest. Anchors: hat (crown top), hand_r, hand_l (stubby hand grips; hand_l mirrors the right-hand transform). A hand prop also puts that arm in SpiritRig's steady carrying pose. offset is in anchor space (spirit_base.glb units), rotation_deg is Godot YXZ euler degrees, scale is uniform. Body colour is never set here: it is reserved for game state (rarity, status, bosses).",
   "samurai": [
     {"model": "prop_kabuto", "anchor": "hat"},
-    {"model": "prop_katana", "anchor": "hand_r", "offset": [0.0, 0.0, 0.06], "rotation_deg": [0.0, 0.0, 20.0]}
+    {"model": "prop_katana", "anchor": "hand_r", "offset": [0.02, 0.0, 0.02], "rotation_deg": [12.0, 0.0, -28.0]}
   ]
 }

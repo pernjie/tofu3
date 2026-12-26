@@ -22,6 +22,15 @@ const ARM_PIVOT: float = 0.1
 ## guest props (GuestProps) swing with the arm poses. Arm = 0.44 body units incl. its 0.1
 ## buried root, so the rounded tip ends 0.34 out; the grip sits one tip radius inside it.
 const HAND_GRIP: Vector3 = Vector3(0.27 * RIG_SCALE, -0.02, 0.0)
+## How much a hand anchor turns with its arm (0 = stays upright in the body frame, 1 = turns
+## fully with the arm). The anchor always moves with the hand; keeping most of its turn in the
+## body frame stops long held props (a sword) swinging into the head or body as the arms flap.
+const HAND_FOLLOW: float = 0.15
+## An arm holding a prop (hold_r / hold_l) eases its pose toward a steady carrying pose
+## (raise, fwd, twist) by HOLD_BLEND. It still floats, lifts and peeks, only less, so a held
+## sword never swings into the head, helmet or cloak. The free arm animates as before.
+const HOLD_POSE: Vector3 = Vector3(-0.35, 0.45, 0.0)
+const HOLD_BLEND: float = 0.65
 ## Body-local pivot the pose rotations turn about.
 const POSE_PIVOT_Y: float = -0.35
 ## Spine arc length of the hem emitter points (B + qr + 0.02).
@@ -51,6 +60,10 @@ var pose_time: float = 0.0
 ## Extra hem trail from world travel (body units, in the yaw frame); 0 for standing guests.
 var travel_trail: Vector3 = Vector3.ZERO
 
+## Arms holding a prop (set by GuestProps.attach).
+var hold_r: bool = false
+var hold_l: bool = false
+
 var body_materials: Array[ShaderMaterial] = []
 var lantern_materials: Array[ShaderMaterial] = []
 var body_ink: ShaderMaterial
@@ -62,6 +75,8 @@ var _arm_r: Node3D
 var _arm_l: Node3D
 var _arm_r_origin: Vector3
 var _arm_l_origin: Vector3
+var _hand_r: Node3D
+var _hand_l: Node3D
 var _hem_tips: Array[Vector3] = []
 
 
@@ -80,8 +95,8 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 	_arm_l = node.find_child("Arm_L", true, false) as Node3D
 	_arm_r_origin = _arm_r.position
 	_arm_l_origin = _arm_l.position
-	_add_anchor(_arm_r, "Anchor_Hand_R", HAND_GRIP)
-	_add_anchor(_arm_l, "Anchor_Hand_L", Vector3(-HAND_GRIP.x, HAND_GRIP.y, HAND_GRIP.z))
+	_hand_r = _add_anchor(_arm_r, "Anchor_Hand_R", HAND_GRIP)
+	_hand_l = _add_anchor(_arm_l, "Anchor_Hand_L", Vector3(-HAND_GRIP.x, HAND_GRIP.y, HAND_GRIP.z))
 	for i in range(1, 6):
 		var tip := node.find_child("Anchor_HemTip_%d" % i, true, false) as Node3D
 		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, RIG_ORIGIN_Y, 0.0))
@@ -89,13 +104,15 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 	set_state(state)
 
 
-static func _add_anchor(arm: Node3D, anchor_name: String, at: Vector3) -> void:
-	if arm.find_child(anchor_name, false, false):
-		return
-	var anchor := Node3D.new()
+static func _add_anchor(arm: Node3D, anchor_name: String, at: Vector3) -> Node3D:
+	var anchor := arm.find_child(anchor_name, false, false) as Node3D
+	if anchor:
+		return anchor
+	anchor = Node3D.new()
 	anchor.name = anchor_name
 	anchor.position = at
 	arm.add_child(anchor)
+	return anchor
 
 
 func set_state(value: String) -> void:
@@ -147,7 +164,13 @@ func update(t: float, lantern_pos: Vector3, lantern_color: Vector3, flicker: flo
 	var h: Vector3 = p["hem"]
 	hem = Vector4(h.x, h.y, h.z, 1.0)
 
-	var axes := _apply_arms(p["arm_r"], p["arm_l"])
+	var arm_r: Vector3 = p["arm_r"]
+	var arm_l: Vector3 = p["arm_l"]
+	if hold_r:
+		arm_r = arm_r.lerp(HOLD_POSE, HOLD_BLEND)
+	if hold_l:
+		arm_l = arm_l.lerp(HOLD_POSE, HOLD_BLEND)
+	var axes := _apply_arms(arm_r, arm_l)
 	_apply_face(tt, p, lag)
 	for mat in body_materials:
 		mat.set_shader_parameter("anim_time", tt)
@@ -198,9 +221,17 @@ func _apply_arms(arm_r: Vector3, arm_l: Vector3) -> Array[Vector3]:
 	_arm_r.transform = Transform3D(rr, _arm_r_origin)
 	# the left arm mesh is baked already turned by rotY(pi)
 	_arm_l.transform = Transform3D(rl * Basis(Vector3.UP, -PI), _arm_l_origin)
+	_hand_r.basis = _hand_basis(rr)
+	_hand_l.basis = _hand_basis(_arm_l.basis)
 	var sh_l := Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z)
 	return [SHOULDER + rr * Vector3(-ARM_PIVOT, 0.0, 0.0), rr * Vector3.RIGHT,
 		sh_l + rl * Vector3(-ARM_PIVOT, 0.0, 0.0), rl * Vector3.RIGHT]
+
+
+## Local basis of a hand anchor under an arm whose body-space basis is `arm`: the anchor ends up
+## turned HAND_FOLLOW of the way from the body frame toward the arm.
+static func _hand_basis(arm: Basis) -> Basis:
+	return arm.inverse() * Basis.IDENTITY.slerp(arm, HAND_FOLLOW)
 
 
 func _apply_face(tt: float, p: Dictionary, lag: Vector2) -> void:

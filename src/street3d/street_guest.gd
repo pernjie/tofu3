@@ -67,7 +67,7 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	spirit.body_ink = spirit_set["body_ink"]
 	var def := guest.definition as GuestDefinition
 	if def:
-		prop_material = GuestProps.attach(node, def.id, mats)
+		prop_material = GuestProps.attach(spirit, def.id, mats)
 
 
 func free_node() -> void:

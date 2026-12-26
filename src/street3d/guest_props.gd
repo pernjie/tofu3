@@ -11,6 +11,7 @@ extends RefCounted
 ## Body colour is never set per guest: it is reserved for game state (StreetModels.guest_look).
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
+const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
 
 const TABLE_PATH: String = "res://assets/models/guest_props.json"
 const MODELS_DIR: String = "res://assets/models/"
@@ -62,10 +63,12 @@ static func prop_transform(entry: Dictionary) -> Transform3D:
 	return Transform3D(basis.scaled(Vector3.ONE * float(entry.get("scale", 1.0))), off)
 
 
-## Parents the guest's props under the anchors of an instanced spirit (after SpiritRig has
-## added the hand anchors). Returns the props' shared toon material, or null when the guest
-## wears nothing; feed it light with light_props().
-static func attach(spirit_root: Node3D, guest_id: String, mats: EdoMaterials) -> ShaderMaterial:
+## Parents the guest's props under the anchors of a spirit driven by `rig` (SpiritRig adds the
+## hand anchors) and switches the rig's holding arms to their steady carrying pose. Returns the
+## props' shared toon material, or null when the guest wears nothing; feed it light with
+## light_props().
+static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> ShaderMaterial:
+	var spirit_root := rig.node
 	var entries := props_for(guest_id)
 	if entries.is_empty():
 		return null
@@ -81,6 +84,11 @@ static func attach(spirit_root: Node3D, guest_id: String, mats: EdoMaterials) ->
 		prop.transform = prop_transform(entry)
 		anchor.add_child(prop)
 		mats.apply_stall(prop, material)
+		match entry["anchor"]:
+			"hand_r":
+				rig.hold_r = true
+			"hand_l":
+				rig.hold_l = true
 	return material
 
 

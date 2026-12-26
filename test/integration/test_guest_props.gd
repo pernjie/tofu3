@@ -37,10 +37,13 @@ func test_samurai_props_ride_the_spirit_anchors():
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	rig.body_ink = ShaderMaterial.new()
 	assert_not_null(spirit.find_child("Anchor_Hand_R", true, false), "rig adds the right hand anchor")
 	assert_not_null(spirit.find_child("Anchor_Hand_L", true, false), "rig adds the left hand anchor")
-	var material := GuestProps.attach(spirit, "samurai", mats)
+	var material := GuestProps.attach(rig, "samurai", mats)
 	assert_not_null(material, "the samurai wears props")
+	assert_true(rig.hold_r, "the sword arm switches to the carrying pose")
+	assert_false(rig.hold_l, "the free arm keeps its full animation")
 	var hat := spirit.find_child("Anchor_Hat", true, false)
 	var hand := spirit.find_child("Anchor_Hand_R", true, false)
 	assert_not_null(hat.find_child("Prop_prop_kabuto", false, false), "kabuto sits on the crown")
@@ -56,8 +59,9 @@ func test_guests_without_props_stay_plain():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
-	SpiritRig.new(spirit, {"state": "idle"})
-	assert_null(GuestProps.attach(spirit, "no_such_guest", mats), "no props, no material")
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_null(GuestProps.attach(rig, "no_such_guest", mats), "no props, no material")
+	assert_false(rig.hold_r or rig.hold_l, "no props, arms animate as before")
 
 
 func test_left_hand_mirrors_the_right_hand_transform():
