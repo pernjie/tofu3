@@ -33,6 +33,9 @@ from edo_geo import (  # noqa: E402
     MAT,
     Geom,
     Kit,
+    clamp,
+    col,
+    empty,
     export_glb,
     kit_object,
     lathe_smooth,
@@ -43,8 +46,9 @@ from edo_geo import (  # noqa: E402
     surface,
     superellipsoid,
     v_norm,
+    wrap_emblem,
 )
-from edo_stall_kit import PAL  # noqa: E402
+from edo_stall_kit import PAL, tassel  # noqa: E402
 
 # Head of the baked spirit (build_spirit.py A, B, C x RIG_SCALE), relative to the crown top.
 HEAD = {"rx": 0.69 * 0.66, "ry": 0.68 * 0.66, "rz": 0.655 * 0.66}
@@ -234,9 +238,151 @@ def katana_kit():
     return k
 
 
+# --------------------------------------------------------------------------
+# Lantern Bearer (the lantern herald): after the Edo lantern carrier who walked ahead of guests on
+# dark roads, and the okuri-chochin, the ghost lantern of the Seven Wonders of Honjo that floats
+# ahead of night travellers. Black lacquer, washi cream, vermilion and gold only (stall palette).
+# --------------------------------------------------------------------------
+
+LACQUER = col("#2a1d2e")  # black lacquer (plum-black, never pure black)
+LACQUER_HI = col("#3d2a40")
+WASHI = col("#fbe7bc", 0.86)  # lit washi paper (emissive)
+VERMILION = col("#d2412f")
+
+# A real jingasa is a shallow cone (about 23 degrees) worn on the head. The underside's slope is
+# set so it rests on the crown between r 0.14 and 0.22 and the brim stands about 15 cm clear of
+# the head outside that, so the hat sits on the head instead of hovering above it.
+JINGASA = {"R": 0.5, "yApex": 0.06, "slope": 0.42, "round": 0.06, "thick": 0.024}
+
+
+def jingasa_y(r):
+    """Top surface of the jingasa: a straight cone with a softly rounded apex."""
+    e = JINGASA["round"]
+    return JINGASA["yApex"] - JINGASA["slope"] * (math.hypot(r, e) - e)
+
+
+def jingasa_kit():
+    """Lightweight lacquered travel hat (jingasa) with a gold crest on the brow, a gold-lined rim
+    and a vermilion underside. It rests on the crown; a dark inner band hides the seam."""
+    k = Kit()
+    R, t = JINGASA["R"], JINGASA["thick"]
+    gold = PAL["gold"]
+    top = [(0.0, JINGASA["yApex"])] + [(R * i / 20, jingasa_y(R * i / 20)) for i in range(1, 21)]
+
+    def lacquer_col(p):
+        r = math.hypot(p[0], p[2])
+        return LACQUER_HI if 0.62 * R < r < 0.7 * R else LACQUER  # one soft lacquer ring
+
+    k.lathe(list(reversed(top)), (0.0, 0.0, 0.0), LACQUER, segs=72, color_fn=lacquer_col)
+    k.lathe([(r, y - t) for r, y in top], (0.0, 0.0, 0.0), VERMILION, segs=72, ow=0.0)
+    # gold-lined rolled rim
+    k.tube(ring(R - 0.006, jingasa_y(R) - t * 0.5, 1.0, 72), gold, rx=0.018, ry=0.018, segs=8, closed=True,
+           mat=MAT["gold"], ow=0.7)
+    # small gold finial
+    k.lathe([(0.0, -0.015), (0.04, -0.015), (0.038, 0.01), (0.02, 0.028), (0.0, 0.034)],
+            (0.0, JINGASA["yApex"], 0.0), gold, segs=20, mat=MAT["gold"])
+    # gold janome crest on the front slope: dark backing, gold ring, lacquer eye (stacked reliefs)
+    a = 0.0
+    r_c = R * 0.5
+
+    def slope_map(u, v, h):
+        # u across, v up the slope, h out of the surface; centred on the front at radius r_c
+        r = r_c - v * 1.6
+        y = jingasa_y(r)
+        ang = a + u / max(r, 1e-3)
+        n = v_norm((math.sin(ang) * 0.42, 1.0, math.cos(ang) * 0.42))
+        return (math.sin(ang) * r + n[0] * h, y + n[1] * h, math.cos(ang) * r + n[2] * h)
+
+    def disc(rad):
+        return lambda u, v: math.hypot(u, v) < rad
+
+    k.add(wrap_emblem(disc(0.075), slope_map, (0.0, 0.0), 0.1, 48, 4, 0.006, -0.012), None, LACQUER, ow=0.0)
+    k.add(wrap_emblem(disc(0.064), slope_map, (0.0, 0.0), 0.09, 48, 4, 0.012, -0.008), None, gold,
+          mat=MAT["gold"], ow=0.0)
+    k.add(wrap_emblem(disc(0.032), slope_map, (0.0, 0.0), 0.05, 40, 3, 0.017, -0.004), None, LACQUER, ow=0.0)
+    # inner band: from the underside down to just above the head surface
+    y_in = -0.085
+    dy = y_in + HEAD["ry"]
+    r_head = HEAD["rx"] * math.sqrt(max(0.0, 1 - (dy / HEAD["ry"]) ** 2))
+    r_top = max(r_head + 0.012, 0.29)
+    k.add(scaled(lathe_smooth([(r_head + 0.014, y_in), (r_top, jingasa_y(r_top) - t - 0.004)], 48), 1.0, 1.0,
+                 HEAD["rz"] / HEAD["rx"]), m_ident(), LACQUER, ow=0.0)
+    return k
+
+
+YUMIHARI = {"R": 0.12, "H": 0.4, "yBot": 0.16, "grip": 0.075, "bowOut": 0.11}
+
+
+def yumihari_kit():
+    """Bow lantern (yumihari-chochin): a ribbed washi cylinder held taut between lacquer caps by a
+    bamboo bow whose lower end is the handle. Origin = the grip on the handle; the lantern stands
+    upright above the fist, so nothing dangles into the body. Returns (kit, light centre)."""
+    k = Kit()
+    R, H, y_b = YUMIHARI["R"], YUMIHARI["H"], YUMIHARI["yBot"]
+    y_t = y_b + H
+    gold, bamboo, bamboo_dark = PAL["gold"], col("#c9a061"), col("#8a5f2c")
+
+    # ribbed washi body (the ribs are real geometry, like the stall lanterns)
+    def r_at(y):
+        tt = clamp((y - y_b) / H, 0.0, 1.0)
+        rib = 1 - 0.028 * (abs(math.sin(math.pi * tt * 11)) ** 0.7)
+        return R * (0.9 + 0.1 * math.sin(math.pi * tt)) * rib
+
+    prof = [(0.0, y_b)] + [(r_at(y_b + H * i / 120), y_b + H * i / 120) for i in range(121)] + [(0.0, y_t)]
+    k.lathe(prof, (0.0, 0.0, 0.0), WASHI, segs=40, mat=MAT["paper"], ow=0.85)
+
+    # lacquer caps with gold edge rings
+    for y, up in ((y_t, 1), (y_b, -1)):
+        k.lathe([(0.0, 0.0), (R * 0.98, 0.0), (R * 1.04, 0.012 * up), (R * 1.04, 0.034 * up), (R * 0.9, 0.046 * up),
+                 (0.0, 0.046 * up)], (0.0, y - 0.006 * up, 0.0), LACQUER, segs=40)
+        k.tube(ring(R * 1.045, y + 0.012 * up, 1.0, 40), gold, rx=0.008, ry=0.008, segs=6, closed=True,
+               mat=MAT["gold"], ow=0.0)
+
+    # vermilion janome crest on the front: dark backing, vermilion ring, washi eye (stacked reliefs)
+    y_mid = (y_t + y_b) / 2
+
+    def body_map(u, v, h):
+        y = y_mid + v
+        r = r_at(y) + h
+        ang = u / max(r_at(y), 1e-3)
+        return (r * math.sin(ang), y, r * math.cos(ang))
+
+    def disc(rad):
+        return lambda u, v: math.hypot(u, v) < rad
+
+    k.add(wrap_emblem(disc(0.1), body_map, (0.0, 0.0), 0.13, 64, 5, 0.006, -0.02), None, LACQUER, ow=0.0)
+    # the crest is painted on the paper, so it glows with the lantern
+    k.add(wrap_emblem(disc(0.088), body_map, (0.0, 0.0), 0.12, 64, 5, 0.012, -0.015), None, col("#e0452f", 0.55),
+          mat=MAT["paper"], ow=0.0)
+    k.add(wrap_emblem(disc(0.044), body_map, (0.0, 0.0), 0.06, 48, 4, 0.018, -0.01), None, WASHI,
+          mat=MAT["paper"], ow=0.0)
+
+    # bamboo bow: the handle below the bottom cap, then an arc out to the side and back up to a
+    # hook over the top cap (outward = +x, behind = -z, so it shows in the 2.5D view)
+    g = YUMIHARI["grip"]
+    k.tube([(0.0, -g, 0.0), (0.0, 0.0, 0.0), (0.0, y_b - 0.05, 0.0)], bamboo_dark, rx=0.022, ry=0.022, segs=10)
+    k.lathe([(0.0, 0.0), (0.026, 0.0), (0.026, 0.02), (0.0, 0.024)], (0.0, -g - 0.012, 0.0), gold, segs=14,
+            mat=MAT["gold"])
+    out = YUMIHARI["bowOut"]
+    bow = []
+    for i in range(25):
+        f = i / 24
+        y = (y_b - 0.05) + (y_t + 0.07 - (y_b - 0.05)) * f
+        s = math.sin(math.pi * f)
+        d = R + out * s if 0.08 < f < 0.92 else R * (f / 0.08 if f <= 0.08 else (1 - f) / 0.08)
+        bow.append((d * 0.72, y, -d * 0.69))
+    k.tube(bow, bamboo, rx=0.014, ry=0.014, segs=8, ow=0.8)
+    # top hook over the cap, and a short cord with a vermilion tassel at the bottom
+    k.tube([bow[-1], (0.0, y_t + 0.07, 0.0), (0.0, y_t + 0.04, 0.0)], bamboo, rx=0.012, ry=0.012, segs=8, ow=0.6)
+    tassel(k, (R * 0.98, y_b - 0.02, 0.0), 0.15, VERMILION, gold)
+    return k, (0.0, y_mid, 0.0)
+
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
+    "jingasa": jingasa_kit,
+    "yumihari": yumihari_kit,
 }
 
 
@@ -251,7 +397,11 @@ def out_dir():
 def main():
     for name, build in PROPS.items():
         reset_scene()
-        kit_object("Prop_%s" % name.capitalize(), build())
+        built = build()
+        kit, light = built if isinstance(built, tuple) else (built, None)
+        root = kit_object("Prop_%s" % name.capitalize(), kit)
+        if light is not None:
+            empty("Anchor_Light", light, root)  # GuestProps hangs the prop's light here
         path = os.path.join(out_dir(), "prop_%s.glb" % name)
         export_glb(path)
         print("[edo] prop_%s.glb" % name)

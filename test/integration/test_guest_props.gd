@@ -55,6 +55,23 @@ func test_samurai_props_ride_the_spirit_anchors():
 	assert_ne((hand as Node3D).global_position, before, "hand props move with the arm pose")
 
 
+func test_lantern_bearer_carries_one_real_light():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "lantern_bearer", mats), "the lantern bearer wears props")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_jingasa", false, false), "jingasa sits on the crown")
+	var light := GuestProps.carried_light(spirit)
+	assert_not_null(light, "the lantern carries a light")
+	if light:
+		assert_eq(String(light.get_parent().name), "Anchor_Light", "light hangs at the lantern's centre")
+		assert_false(light.shadow_enabled, "carried lights cast no shadow (light budget)")
+	var lights := spirit.find_children(GuestProps.LIGHT_NAME, "OmniLight3D", true, false)
+	assert_eq(lights.size(), 1, "one carried light per guest")
+
+
 func test_guests_without_props_stay_plain():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D

@@ -12,11 +12,15 @@ extends RefCounted
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
+const StreetLights = preload("res://src/street3d/street_lights.gd")
 
 const TABLE_PATH: String = "res://assets/models/guest_props.json"
 const MODELS_DIR: String = "res://assets/models/"
 const ANCHORS: Dictionary = {"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L"}
-const KEYS: Array[String] = ["model", "anchor", "offset", "rotation_deg", "scale"]
+const KEYS: Array[String] = ["model", "anchor", "offset", "rotation_deg", "scale", "light"]
+## Name of the light a glowing prop (a held lantern) gets at its Anchor_Light: one shadowless
+## StreetLights lantern light, at most one per guest, so it fits the street's light budget.
+const LIGHT_NAME: String = "PropLight"
 const MAX_PROPS: int = 2
 
 static var _table: Dictionary = {}
@@ -83,12 +87,33 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 		prop.transform = prop_transform(entry)
 		anchor.add_child(prop)
 		mats.apply_stall(prop, material)
+		if entry.has("light"):
+			_add_light(prop, entry["light"])
 		match entry["anchor"]:
 			"hand_r":
 				rig.hold_r = true
 			"hand_l":
 				rig.hold_l = true
 	return material
+
+
+## The light a guest carries (a glowing prop's PropLight), or null.
+static func carried_light(spirit_root: Node3D) -> OmniLight3D:
+	return spirit_root.find_child(LIGHT_NAME, true, false) as OmniLight3D
+
+
+static func _add_light(prop: Node3D, spec: Variant) -> void:
+	var at := prop.find_child("Anchor_Light", true, false) as Node3D
+	if at == null or not spec is Dictionary:
+		push_warning("GuestProps: %s has a light but no Anchor_Light" % prop.name)
+		return
+	var light := StreetLights.make(StreetLights.LANTERN, _vec3(spec.get("color", [1.0, 0.72, 0.42])),
+			float(spec.get("energy", 1.0)))
+	light.name = LIGHT_NAME
+	light.shadow_enabled = false
+	if spec.has("range"):
+		light.omni_range = float(spec["range"])
+	at.add_child(light)
 
 
 static func _vec3(v: Variant) -> Vector3:
