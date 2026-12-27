@@ -1112,6 +1112,126 @@ def pinwheel_kit():
     return {"kit": k, "parts": {"Spin_Head": (wheel, top)}}
 
 
+# ---------------------------------------------------------------------------
+# Elder: one idea, a long, soft white beard, the kindly old man of folk tales. It grows from the
+# cheeks and a crescent just under the mouth, so every expression stays clear, and flows down in
+# long strands to one soft rounded point; it sways a touch. Built on the body's own front surface (sampled from
+# spirit_base.glb), in Anchor_Hat space (crown top = origin).
+# ---------------------------------------------------------------------------
+
+BEARD = col("#fbf2e0", 0.42)  # warm cream white, self-lit (paper channel) so it stays white at night
+BEARD_SHADE = col("#e0d2b6", 0.22)  # the underside tone
+CROWN_Y = 1.33035  # crown top (Anchor_Hat) height in the glb
+# body front z on the centre line, by height (glb units), and how it falls away to the sides
+_BODY_FRONT = [(0.28, 0.421), (0.32, 0.408), (0.36, 0.397), (0.40, 0.389), (0.44, 0.385), (0.48, 0.384), (0.52, 0.387), (0.56, 0.393), (0.60, 0.401),
+               (0.64, 0.412), (0.68, 0.418), (0.72, 0.425), (0.76, 0.428), (0.80, 0.428)]
+
+
+def _head_front_z(x, y):
+    """Front of the head ellipsoid (HEAD, centred one radius below the crown top), glb units."""
+    dy = (y - CROWN_Y + HEAD["ry"]) / HEAD["ry"]
+    q = max(0.0, 1.0 - dy * dy - (x / HEAD["rx"]) ** 2)
+    return HEAD["rz"] * math.sqrt(q)
+
+
+def _body_z(x, y):
+    pts = _BODY_FRONT
+    y = clamp(y, pts[0][0], pts[-1][0])
+    for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+        if y <= y1:
+            zc = z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+            break
+    return zc - 1.05 * x * x
+
+
+def _sheet_pair(kit, fn, nu, nv, ow, front=None, back=None):
+    """A soft mass lying on the body: fn(u, v, lift) with lift 1 for its front, 0 for its seat."""
+    kit.add(surface(lambda u, v: fn(u, v, 1.0), nu, nv, hint=(0.0, 0.0, 1.0)), m_ident(), front or BEARD,
+            mat=MAT["paper"], ow=ow)
+    kit.add(surface(lambda u, v: fn(u, v, 0.0), nu, nv, hint=(0.0, 0.0, -1.0)), m_ident(), back or BEARD_SHADE,
+            mat=MAT["paper"], ow=0.0)
+
+
+def _beard_point(u, v, lift=1.0):
+    """A narrow, wispy sage's beard: u across (-1 .. 1), v from the top (just under the mouth,
+    between the moustache's drooping ends) down to a long, soft point with a slight curl. The top
+    edge starts just inside the body, so it grows out of the face with no step and no ink line."""
+    y_top = 0.7 + 0.022 * u * u  # the top corners tuck up under the moustache's drooping ends
+    y = y_top + (0.372 - y_top) * v
+    xc = 0.014 * math.sin(math.pi * v ** 1.2)  # a gentle sway
+    half = 0.07 * (1.0 + 0.2 * math.sin(math.pi * min(1.0, v / 0.5))) * (1.0 - v ** 1.8) ** 0.55
+    x = xc + half * u
+    edge = math.sqrt(max(0.0, 1.0 - u * u))
+    groove = 1.0 - 0.3 * min(1.0, max(0.0, (v - 0.12) / 0.2)) * math.exp(-(((u - 0.15 * (1 - v)) / 0.22) ** 2))
+    depth = 0.045 * edge ** 0.6 * min(1.0, v / 0.12) ** 0.5 * (1.0 - v) ** 0.6 * groove
+    seat = -0.004 + 0.01 * min(1.0, v / 0.15)
+    return (x, y - CROWN_Y, _body_z(x, y) + seat + lift * depth)
+
+
+def _moustache_point(sx, u, v, lift=1.0):
+    """One side of a bushy moustache: a soft lobe starting at the middle just above the mouth,
+    sweeping out and drooping down past the mouth's corner. u along it (0 = middle), v across."""
+    t = u
+    # centreline: out along the top of the mouth, then down past its corner
+    cx = 0.006 + 0.1 * math.sin(math.pi / 2 * min(1.0, t * 1.25))
+    cy = 0.796 - 0.012 * t - 0.11 * max(0.0, t - 0.42) ** 1.3 / 0.58 ** 1.3
+    w = 0.042 * math.sin(math.pi * (0.06 + 0.94 * t)) ** 0.5 * (1.15 - 0.35 * t)
+    # across: perpendicular-ish to the centreline (mostly vertical at the middle, sideways low down)
+    ang = math.radians(90 - 70 * max(0.0, t - 0.4) / 0.6)
+    off = (v - 0.5) * 2 * w
+    x = sx * (cx - off * math.cos(ang) * 0.6)
+    y = cy + off * math.sin(ang)
+    d = 0.042 * math.sin(math.pi * v) ** 0.7 * math.sin(math.pi * (0.06 + 0.94 * t)) ** 0.5
+    return (x, y - CROWN_Y, _body_z(x, y) + 0.003 + lift * d)
+
+
+def _brow_point(sx, u, v, lift=1.0):
+    """A bushy brow: thick, its inner end raised and its outer end drooping down past the corner
+    of the eye, so he looks gentle (inner ends lower would look stern)."""
+    x = sx * (0.085 + 0.175 * u)
+    w = 0.082 * math.sin(math.pi * (0.04 + 0.96 * u)) ** 0.55 * (0.8 + 0.3 * u)
+    top = 1.0 - 0.025 * u - 0.12 * max(0.0, u - 0.5) ** 1.4 / 0.5 ** 1.4
+    y = top - (1.0 - v) * w + 0.008 * math.sin(3.5 * math.pi * u) * (v - 0.3)
+    d = 0.04 * math.sin(math.pi * v) ** 0.75 * math.sin(math.pi * (0.04 + 0.96 * u)) ** 0.5
+    return (x, y - CROWN_Y, _head_front_z(x, y) + 0.004 + lift * d)
+
+
+def elder_beard_kit():
+    """The Elder's face: bushy drooping brows and moustache (fixed to the face) and a narrow sage's
+    beard, its own moving part (Sway_Beard) hung from just under the mouth. The beard's top band
+    has no ink line, so it grows out of the face instead of reading as a lip."""
+    k = Kit()
+    for sx in (1.0, -1.0):
+        _sheet_pair(k, lambda u, v, lift, sx=sx: _brow_point(sx, u, v, lift), 26, 9, 0.75)
+        _sheet_pair(k, lambda u, v, lift, sx=sx: _moustache_point(sx, u, v, lift), 26, 9, 0.75)
+    beard = Kit()
+    split = 0.15
+    for v0, v1, ow, nv in ((0.0, split, 0.0, 4), (split, 1.0, 0.8, 24)):
+        _sheet_pair(beard, lambda u, v, lift, v0=v0, v1=v1: _beard_point(2 * u - 1, v0 + (v1 - v0) * v, lift), 24, nv,
+                    ow)
+    pivot = (0.0, 0.702 - CROWN_Y, _body_z(0.0, 0.702))
+    return {"kit": k, "parts": {"Sway_Beard": _part(beard, pivot)}}
+
+
+# A bent wooden walking stick: a gnarled shaft with a hooked crook above the grip (origin).
+CANE = col("#b07a42", 0.08)  # warm, fairly light wood so it reads against the night street
+CANE_DARK = col("#7a4e28")
+
+
+def walking_stick_kit():
+    k = Kit()
+    shaft = [(0.0, -0.62, 0.0), (0.006, -0.42, 0.004), (-0.004, -0.2, -0.003), (0.0, 0.0, 0.0), (0.0, 0.07, 0.0)]
+    k.tube(_catmull(shaft, 8), CANE, rx=0.028, segs=12, radius_fn=lambda t: 0.85 + 0.15 * t, ow=0.7)
+    k.sphere(shaft[0], 0.024, CANE_DARK, ow=0.6)  # worn tip
+    # the crook: curls forward over the paw and hooks down
+    hx, hz = -0.85, 0.53  # the hook's direction: outward (the stick is held in the left paw), a little forward
+    crook = [(hx * a, y, hz * a) for a, y in ((0.0, 0.07), (0.02, 0.12), (0.065, 0.14), (0.1, 0.115), (0.1, 0.075))]
+    k.tube(_catmull(crook, 8), CANE, rx=0.028, segs=12, ow=0.7)
+    k.sphere(crook[-1], 0.028, CANE, ow=0.7)
+    for y in (-0.33, -0.12):  # a couple of knots
+        k.add(superellipsoid(0.034, 0.022, 0.034, 1, 1, 12, 6), m_translate((0.0, y, 0.0)), CANE_DARK, ow=0.5)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1125,6 +1245,8 @@ PROPS = {
     "rice_bowl": rice_bowl_kit,
     "chopsticks": chopsticks_kit,
     "pinwheel": pinwheel_kit,
+    "elder_beard": elder_beard_kit,
+    "walking_stick": walking_stick_kit,
 }
 
 

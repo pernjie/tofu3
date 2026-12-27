@@ -183,6 +183,21 @@ func test_playful_child_pinwheel_spins_and_speeds_up_when_happy():
 	assert_not_null(centre)
 
 
+func test_elder_wears_a_swaying_beard_and_leans_on_a_stick():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "old_man", mats), "the elder wears a prop")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_elder_beard", false, false), "the beard rides the crown anchor")
+	assert_eq(rig.prop_motions.size(), 1, "the beard sways")
+	var hand_l := spirit.find_child("Anchor_Hand_L", true, false)
+	assert_not_null(hand_l.find_child("Prop_prop_walking_stick", false, false), "the stick is in the left paw")
+	assert_true(rig.hold_l, "the stick arm takes its own pose")
+	assert_false(rig.hold_r, "the free arm keeps the base animation")
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
 	for guest_id in ["samurai", "lantern_bearer", "dancer", "ninja"]:

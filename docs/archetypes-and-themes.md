@@ -497,7 +497,7 @@ This follows `docs/design-doc.md:61` strictly.
 | Hungry Ghost | F3 | **Hungry Traveler** (was Hungry Ghost: too scary, and no pair with the Joy guest; "Hungry" says Food) | **Built:** a bowl of plain white rice held out and chopsticks raised (`prop_rice_bowl`, `prop_chopsticks`): he has only plain rice and wants something to go with it |
 | Playful Spirit | J3 | **Playful Child** (was Pinwheel Child; "Playful" says Joy and pairs with Hungry Traveler) | **Built:** a big four-colour paper pinwheel raised in one paw (`prop_pinwheel`) |
 | Wandering Shade | F2 J2 | **Pilgrim** ("Shade" is a Western underworld term) | Rice-ball bundle on the staff (Food) and a paper fan (Joy) |
-| Old Man | F1 J4 | **Elder** (was Village Elder) | A go board under his arm (Joy-heavy), and a small teacup |
+| Old Man | F1 J4 | **Elder** (was Village Elder) | **Built:** bushy white brows, a drooping moustache and a narrow sage's beard (`prop_elder_beard`), and a bent walking stick (`prop_walking_stick`); a go board and teacup stay ideas |
 | Drunkard | J4 | **Drunkard** (was Sake Reveller: too stiff) | **Built:** the lacquered *hyōtan* gourd (`prop_medicine_gourd`, moved from the Apothecary 2026-12-27), a sake flask. A sake cup and festival headband stay ideas |
 | Apothecary | F4 | **Peddler**: he restocks stalls, which isn't an apothecary's job | Shoulder-pole baskets (not built; plain spirit today) |
 
