@@ -229,7 +229,7 @@ The body colour is **not** a per-guest variation. It stays the base ice-blue to 
 
 Distinct enough to tell apart at a glance, still one family:
 
-1. **Body unchanged.** Same shroud, face rules, ink line and body colour for every guest.
+1. **Shared body by default.** Start from the same shroud, face rules, ink line and body colour. Change one only when it's key to who the guest is (see [Guest model best practices](#guest-model-best-practices)); later guest types may get their own body templates or colours.
 2. **One silhouette hook.** Each guest has one big prop that identifies it from its black silhouette alone at the ~20° game view (a spirit is about 210 px tall).
 3. **At most two props:** one on the crown, one in a hand.
 4. **Colour lives on the props.** Each guest's identity colour plus one warm accent sit on its props, chosen to stand out against the pale body.
