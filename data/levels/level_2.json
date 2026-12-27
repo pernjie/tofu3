@@ -38,6 +38,18 @@
         "playful_child",
         "playful_child"
       ]
+    },
+    {
+      "id": "tasting_menu",
+      "weight": 2,
+      "guests": [
+        "taster",
+        "taster",
+        "pilgrim",
+        "pilgrim",
+        "hungry_traveler",
+        "playful_child"
+      ]
     }
   ],
   "boss_guests": [],

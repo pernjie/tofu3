@@ -16,6 +16,11 @@
       "id": "spider_lady",
       "weight": 3,
       "guests": ["spider_lady", "spider_lady", "spider_lady", "dancer", "playful_child", "playful_child"]
+    },
+    {
+      "id": "tasting_night",
+      "weight": 2,
+      "guests": ["taster", "taster", "taster", "tea_master", "elder", "playful_child"]
     }
   ],
   "boss_guests": [],

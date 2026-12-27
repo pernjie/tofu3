@@ -70,6 +70,8 @@ Where `skill_adjustment` is:
 **Strategy Guests** — Their skill creates a puzzle. Tight budget that only works if you solve it.
 
 - *Example: Tea Master (`tea_master`)* — 4 needs (2 food + 2 joy), 2 money. Terrible deal normally. But perfectionist triggers ascension on exactly 2 VU served — so the right stall tier skips all remaining needs. The player must build toward that exact number.
+- *Example: Merchant (`merchant`)* — 6 needs (3 food + 3 joy), 12 money, pays double Fees. 12 = 2 × needs: doubling halves his buying power, so at baseline efficiency (Fee = Serving) he breaks even exactly, with nothing to spare. Free stalls (still Free) and stalls with more Serving than Fee leave him money for Coin-scalers; Fee-over-Serving stalls strand him. He reads as rich, but only a solved board profits from it.
+- *Example: Taster (`taster`)* — 3 needs (2 food + 1 joy), 3 money, enters only stalls whose Serving is exactly 1. Baseline money: Serving-1 stalls charge at most 1 per point (except Candied Fruit T1), so Coins are never her problem. Needs stay small because every Serving-1 stop fulfills only 1 and a lane has 6 slots; the puzzle is routing (one Serving-1 Joy stop, or Smelly Tofu dropping a Serving-2 neighbour to 1), not the budget.
 - *Example: Dancer* — 3 joy needs, 3 money. Fair budget — the Bewitched AOE on ascend is already a net negative for the player by default (blocks service on other guests). Good players can leverage it with Yoga Mat synergy, but forcing that synergy would be too punishing. Fair value lets the dancer exist as a "build-around if you want" rather than "must combo or lose".
 
 ### Multi-Need Guests

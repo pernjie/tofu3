@@ -1,0 +1,23 @@
+{
+  "$schema": "./_schema.json",
+  "id": "taster",
+  "display_name_key": "GUEST_TASTER_NAME",
+  "description_key": "GUEST_TASTER_DESC",
+  "rarity": "common",
+  "tier": 2,
+  "is_core_guest": true,
+  "base_stats": {
+    "needs": {
+      "food": 2,
+      "joy": 1
+    },
+    "money": 3,
+    "movement_speed": 1
+  },
+  "skills": [
+    {
+      "skill_id": "taster_serving_one_only"
+    }
+  ],
+  "tags": []
+}

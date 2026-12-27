@@ -21,6 +21,11 @@
       "id": "peddler",
       "weight": 3,
       "guests": ["peddler", "peddler", "hungry_traveler", "hungry_traveler", "hungry_traveler", "playful_child", "playful_child", "playful_child"]
+    },
+    {
+      "id": "merchant_caravan",
+      "weight": 2,
+      "guests": ["merchant", "merchant", "pilgrim", "pilgrim", "hungry_traveler", "playful_child"]
     }
   ],
   "boss_guests": [],

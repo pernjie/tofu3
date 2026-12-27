@@ -23,6 +23,8 @@ static func create(condition_data: Dictionary) -> SkillCondition:
 			return NeedThresholdCondition.new(condition_data)
 		"stall_stock_check":
 			return StallStockCheckCondition.new(condition_data)
+		"stall_stat_check":
+			return StallStatCheckCondition.new(condition_data)
 		"has_debuff":
 			return HasDebuffCondition.new(condition_data)
 		"compare_needs":

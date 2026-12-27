@@ -1,0 +1,36 @@
+{
+  "$schema": "./_schema.json",
+  "id": "taster_serving_one_only",
+  "display_name_key": "SKILL_TASTER_SERVING_ONE_ONLY_NAME",
+  "description_key": "SKILL_TASTER_SERVING_ONE_ONLY_DESC",
+  "description": "Enters only stalls with Serving {serving}.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "on_pre_enter_stall",
+
+  "parameters": {
+    "serving": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 10
+    }
+  },
+
+  "conditions": [
+    {
+      "type": "stall_stat_check",
+      "stat": "value",
+      "comparison": "equal",
+      "value": "{serving}",
+      "invert": true
+    }
+  ],
+
+  "effects": [
+    { "type": "block_entry" }
+  ],
+
+  "tags": ["entry_block"]
+}

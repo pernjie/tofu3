@@ -171,7 +171,7 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 		}
 
 	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
-	var cost = stall.get_cost_to_guest()
+	var cost = stall.get_fee_for_guest(guest)
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)
 	guest.spend_money(cost)
 
@@ -561,7 +561,7 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	## Does NOT emit events — caller controls timing.
 	var need_type = stall.resolve_need_type_for_guest(guest)
 	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
-	var cost = stall.get_cost_to_guest()
+	var cost = stall.get_fee_for_guest(guest)
 
 	# Fulfill the need (state + animation)
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)

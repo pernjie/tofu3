@@ -134,3 +134,142 @@ class TestBlockEntry:
 
 		assert_false(context.entry_result.get("blocked", false),
 			"Guest should enter stall after wet expires")
+
+
+class TestTasterServingOneOnly:
+	extends "res://test/helpers/test_base.gd"
+
+	## The Taster's on_pre_enter_stall skill blocks entry unless the stall's effective
+	## Serving is exactly 1 at the moment it tries to enter.
+
+	var aura_system: AuraSystem
+
+	func before_each():
+		super.before_each()
+		aura_system = AuraSystem.new()
+		add_child(aura_system)
+		aura_system.set_board_system(BoardSystem)
+		aura_system.set_status_effect_system(status_effect_system)
+		BoardSystem.set_aura_system(aura_system)
+
+	func after_each():
+		BoardSystem.set_aura_system(null)
+		if aura_system:
+			aura_system.clear_all()
+			remove_child(aura_system)
+			aura_system.free()
+			aura_system = null
+		TurnSystem._midnight_emitted = false
+		super.after_each()
+
+	func _place(stall_id: String, slot_x: int) -> StallInstance:
+		return BoardSystem.deploy_stall(ContentRegistry.get_definition("stalls", stall_id), Vector2i(slot_x, 1))
+
+	func _blocked(guest: GuestInstance, stall: StallInstance) -> bool:
+		var context = TriggerContext.create("on_pre_enter_stall") \
+			.with_guest(guest).with_stall(stall).with_source(guest) \
+			.with_target(guest).with_entry_result()
+		fire_for("on_pre_enter_stall", context, [guest, stall])
+		return context.entry_result.get("blocked", false)
+
+	func _taster(x: int = 2) -> GuestInstance:
+		var taster = create_guest("taster")
+		register_guest(taster, Vector2i(x, 0))
+		return taster
+
+	func test_enters_serving_1_stalls():
+		var taster = _taster()
+		for id in ["barley_tea", "red_bean", "teahouse", "zen_garden", "mooncakes", "moon_terrace"]:
+			var stall = create_stall(id)
+			assert_eq(stall.get_value(), 1, "%s is Serving 1" % id)
+			assert_false(_blocked(taster, stall), "Taster enters %s" % id)
+
+	func test_blocked_from_serving_2_plus_stalls():
+		var taster = _taster()
+		for id in ["stone_stacking", "spicy_skewers", "smelly_tofu", "ghost_stories", "footbath"]:
+			var stall = create_stall(id)
+			assert_ne(stall.get_value(), 1, "%s is not Serving 1" % id)
+			assert_true(_blocked(taster, stall), "Taster won't enter %s" % id)
+
+	func test_blocked_from_serving_0():
+		var taster = _taster()
+		var tea = create_stall("barley_tea")
+		register_stall(tea, Vector2i(2, 1))
+		BoardSystem.inflict_status(tea, "smelly", 1)
+		assert_eq(tea.get_value(), 0, "Smelly drops Barley Tea to 0")
+		assert_true(_blocked(taster, tea), "Serving 0 is not Serving 1")
+
+	func test_other_guests_are_unaffected():
+		var pilgrim = create_guest("pilgrim")
+		register_guest(pilgrim, Vector2i(2, 0))
+		assert_false(_blocked(pilgrim, create_stall("stone_stacking")))
+
+	func test_smelly_tofu_opens_a_serving_2_neighbour():
+		var taster = _taster(1)
+		var stones = _place("stone_stacking", 1)
+		assert_true(_blocked(taster, stones), "Stone Stacking is Serving 2")
+		_place("smelly_tofu", 2)
+		assert_true(stones.has_status("smelly"), "Smelly Tofu's aura reaches its neighbour")
+		assert_eq(stones.get_value(), 1, "Smelly drops Serving 2 to 1")
+		assert_false(_blocked(taster, stones), "now the Taster enters")
+
+	func test_moonlit_locks_out_a_serving_1_stall():
+		var taster = _taster(1)
+		var tea = _place("barley_tea", 1)
+		_place("moon_terrace", 2)
+		assert_false(_blocked(taster, tea), "Moonlit is dormant before Midnight")
+		TurnSystem._midnight_emitted = true
+		EventBus.midnight_reached.emit()
+		assert_true(tea.has_status("moonlit_1"), "Moon Terrace buffs its neighbour at Midnight")
+		assert_eq(tea.get_value(), 2)
+		assert_true(_blocked(taster, tea), "Serving 2: the Taster walks past")
+
+	func test_lucky_frog_locks_out_a_serving_1_stall():
+		var taster = _taster()
+		var tea = create_stall("barley_tea")
+		register_stall(tea, Vector2i(2, 1))
+		BoardSystem.inflict_status(tea, "lucky_frog_buff", 1)
+		assert_true(_blocked(taster, tea), "Lucky Frog lifts 1 to 2")
+		BoardSystem.revoke_status(tea, "lucky_frog_buff")
+		assert_false(_blocked(taster, tea), "checked live: back to 1, the Taster enters again")
+
+	func test_mooncakes_lock_out_at_midnight():
+		var taster = _taster(1)
+		var mooncakes = _place("mooncakes", 1)
+		assert_false(_blocked(taster, mooncakes), "Serving 1 before Midnight")
+		TurnSystem._midnight_emitted = true
+		EventBus.midnight_reached.emit()
+		assert_eq(mooncakes.get_value(), 2, "Midnight doubles Mooncakes' Serving")
+		assert_true(_blocked(taster, mooncakes), "Serving 2 after Midnight")
+
+	func test_well_rested_and_zen_garden_bonuses_do_not_change_serving():
+		# Fulfillment bonuses act after entry; the stall's Serving stays 1.
+		var taster = _taster()
+		BoardSystem.inflict_status(taster, "well_rested", 1)
+		BoardSystem.inflict_status(taster, "tingling", 2)
+		assert_false(_blocked(taster, create_stall("zen_garden")), "Zen Garden is Serving 1")
+		assert_false(_blocked(taster, create_stall("barley_tea")), "Well Rested doesn't change Serving")
+
+	func test_spells_and_beasts_still_fulfill_the_taster():
+		var taster = _taster()
+		# Blessing: fulfill 1 random need of a guest on the target tile.
+		var blessing: SpellDefinition = ContentRegistry.get_definition("spells", "blessing")
+		var context = TriggerContext.create("spell_cast").with_tile(taster.current_tile)
+		for effect in SkillEffectFactory.create_all(blessing.effects):
+			assert_true(effect.execute(context, null).success, "Blessing fulfills the Taster")
+		assert_eq(taster.get_total_remaining_needs(), 2, "3 needs - 1")
+		# Nine-Tailed Fox Encounter: +2 Joy on the walkway, no stall entry involved.
+		var fox = create_guest("nine_tailed_fox")
+		register_guest(fox, taster.current_tile.position)
+		taster.current_needs["joy"] = 1
+		fire_for("on_encounter", TriggerContext.create("on_encounter") \
+			.with_guest(taster).with_source(fox).with_target(taster), [fox])
+		assert_lt(taster.get_remaining_need("joy"), 1, "the Fox fulfills the Taster's Joy")
+
+	func test_serving_parameter_override():
+		var taster = _taster()
+		for skill in taster.skill_instances:
+			if skill.definition.id == "taster_serving_one_only":
+				skill.parameter_overrides["serving"] = 2
+		assert_false(_blocked(taster, create_stall("stone_stacking")), "override: Serving 2 only")
+		assert_true(_blocked(taster, create_stall("barley_tea")))

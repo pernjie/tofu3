@@ -160,6 +160,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `on_pre_serve` | Before service resolves (can block) | guest, stall | guest, stall, service_result |
 | `on_pre_fulfill` | Before need fulfillment resolves (can block/modify) | guest, source | guest, need_type, amount, fulfillment_result |
 | `on_need_fulfilled` | A guest need is satisfied | guest, source | guest, need_type, amount |
+| `on_pre_enter_stall` | Before a guest enters a stall it can afford and has a need for (can block via `block_entry`) | guest, stall | guest, stall, entry_result |
 | `on_enter_stall` | Guest enters a stall | guest, stall | guest, stall |
 | `on_ascend` | Guest leaves satisfied | guest | guest |
 | `on_descended` | Guest leaves unsatisfied | guest | guest |
@@ -184,6 +185,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `always` | Always passes | — |
 | `need_threshold` | Guest's remaining need vs threshold | `target`, `need_type`, `comparison`, `value` |
 | `stall_stock_check` | Stall's current stock vs threshold | `comparison`, `value` |
+| `stall_stat_check` | A live stall stat vs threshold: `value` (Serving), `cost_to_guest` (Fee), `capacity`, `service_duration`, `restock_amount`, `restock_duration`. Modifiers count (auras, statuses, Midnight, enhancements). The Taster uses it | `stat`, `comparison`, `value`, `invert` |
 | `has_status` | Whether target has a status effect | `target`, `status_id` |
 | `state_greater_than` | Skill state counter > threshold | `state_key`, `value` |
 | `state_less_than` | Skill state counter < threshold | `state_key`, `value` |
@@ -218,6 +220,18 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `force_ascend` | Forces a guest to ascend regardless of remaining needs (sweep handles animation/lifecycle) | `target` |
 | `block_status` | Blocks a status effect from being applied (sets status_result.blocked) | — |
 | `block_banish` | Blocks a guest from being banished (sets banish_result.blocked) | — |
+| `block_entry` | Blocks a guest from entering a stall (sets entry_result.blocked; use with `on_pre_enter_stall`) | — |
+
+### Guest stats read by systems
+
+Apply these with `modify_stat` (usually `on_spawn`, like the Elder's `slow_service`); systems read them through `get_stat`, so statuses and skills stack on them:
+
+| Stat | Read by | Effect |
+|------|---------|--------|
+| `movement_speed` | `GuestInstance.get_movement_speed` | Tiles moved per turn |
+| `service_duration_multiplier` | `BoardSystem.reset_guest_service`, Crowd stalls | Service duration multiplier (Elder ×2) |
+| `fee_multiplier` | `StallInstance.get_fee_for_guest` | Multiplies every Fee the guest pays, for the entry check and the Coins charged (Merchant ×2). Free stays Free. Any new stall that charges a Fee (per round, per piece) must use `get_fee_for_guest` |
+| `money` | `GuestInstance.get_effective_money` | Coins available |
 
 ## Creating New Building Blocks
 

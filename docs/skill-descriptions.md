@@ -104,6 +104,8 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `transform_need_on_fulfill` | `Need fulfilled: Transform one need type into another.` |
 | `spider_transform` | `Midnight: Transform Joy needs into Food.` |
 | `high_hopes_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
+| `merchant_double_fee` | `Arrive: Pays Fees x{multiplier}.` |
+| `taster_serving_one_only` | `Enters only stalls with Serving {serving}.` |
 | `samurai_banish_immunity` | `Block banish.` |
 | `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
 | `lost_reverse_movement` | `25% chance to reverse movement.` |

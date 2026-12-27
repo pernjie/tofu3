@@ -237,3 +237,59 @@ class TestStateLessThan:
 		var ctx = TriggerContext.create("on_restock")
 		assert_false(condition.evaluate(ctx, skill),
 			"state_less_than should fail when state(3) > threshold(1)")
+
+
+class TestStallStatCheck:
+	extends "res://test/helpers/test_base.gd"
+
+	## Reads the stall's live getters, so modifiers count.
+
+	var _skill: SkillInstance
+
+	func before_each():
+		super.before_each()
+		var skill_def = ContentRegistry.get_definition("skills", "taster_serving_one_only")
+		_skill = SkillInstance.new(skill_def, create_guest("taster"))
+
+	func _check(stall: StallInstance, data: Dictionary) -> bool:
+		data["type"] = "stall_stat_check"
+		var ctx = TriggerContext.create("on_pre_enter_stall").with_stall(stall)
+		return StallStatCheckCondition.new(data).evaluate(ctx, _skill)
+
+	func test_value_equal_reads_serving():
+		var tea = create_stall("barley_tea")  # Serving 1
+		var stones = create_stall("stone_stacking")  # Serving 2
+		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": 1}))
+		assert_false(_check(stones, {"stat": "value", "comparison": "equal", "value": 1}))
+
+	func test_invert_flips_the_result():
+		var tea = create_stall("barley_tea")
+		var stones = create_stall("stone_stacking")
+		var data := {"stat": "value", "comparison": "equal", "value": 1, "invert": true}
+		assert_false(_check(tea, data.duplicate()), "Serving 1 fails the inverted check")
+		assert_true(_check(stones, data.duplicate()), "Serving 2 passes the inverted check")
+
+	func test_value_follows_modifiers():
+		var tea = create_stall("barley_tea")
+		register_stall(tea, Vector2i(2, 1))
+		BoardSystem.inflict_status(tea, "lucky_frog_buff", 1)
+		assert_eq(tea.get_value(), 2, "Lucky Frog lifts Serving to 2")
+		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": 2}))
+
+	func test_parameter_reference_resolves():
+		var tea = create_stall("barley_tea")
+		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": "{serving}"}),
+			"{serving} resolves to the skill default 1")
+
+	func test_other_stats():
+		var footbath = create_stall("footbath")  # Fee 2, Cap 2, Dur 3
+		assert_true(_check(footbath, {"stat": "cost_to_guest", "comparison": "equal", "value": 2}))
+		assert_true(_check(footbath, {"stat": "capacity", "comparison": "greater_or_equal", "value": 2}))
+		assert_true(_check(footbath, {"stat": "service_duration", "comparison": "less_than", "value": 4}))
+
+	func test_fails_without_stall_or_with_unknown_stat():
+		var ctx = TriggerContext.create("on_pre_enter_stall")
+		var condition = StallStatCheckCondition.new({"type": "stall_stat_check", "value": 1})
+		assert_false(condition.evaluate(ctx, _skill), "no stall in context")
+		var tea = create_stall("barley_tea")
+		assert_false(_check(tea, {"stat": "no_such_stat", "comparison": "equal", "value": 1}))

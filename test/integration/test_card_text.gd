@@ -67,6 +67,10 @@ class TestShippedCardText:
 		assert_eq(_guest("akashita").get_description(),
 			"Arrive: Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.")
 
+	func test_merchant_and_taster_text():
+		assert_eq(_guest("merchant").get_description(), "Arrive: Pays Fees x2.")
+		assert_eq(_guest("taster").get_description(), "Enters only stalls with Serving 1.")
+
 	func test_beast_text_matches_their_parameters():
 		# Guard against the numbers in the text drifting from the skill entries
 		var expected := {

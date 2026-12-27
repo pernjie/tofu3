@@ -16,6 +16,11 @@
       "id": "spawners",
       "weight": 2,
       "guests": ["lantern_bearer", "lantern_bearer", "cat_lady", "cat_lady", "cat_lady", "peddler"]
+    },
+    {
+      "id": "merchant_guild",
+      "weight": 2,
+      "guests": ["merchant", "merchant", "merchant", "drunkard", "drunkard", "peddler"]
     }
   ],
   "boss_guests": ["tengu", "monkey_king"],

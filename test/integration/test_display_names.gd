@@ -9,7 +9,8 @@ extends GutTest
 
 const CSV_PATH := "res://locales/en.csv"
 
-## [content type, id, expected display name] for every renamed entity.
+## [content type, id, expected display name] for every renamed entity, and new entities
+## whose names come from a CSV row (Merchant, Taster).
 const RENAMED: Array = [
 	["stalls", "mooncakes", "Mooncakes"],
 	["stalls", "pickles", "Pickles"],
@@ -47,6 +48,8 @@ const RENAMED: Array = [
 	["guests", "tea_master", "Tea Master"],
 	["guests", "nine_tailed_fox", "Nine-Tailed Fox"],
 	["guests", "matchmaker", "Matchmaker"],
+	["guests", "merchant", "Merchant"],
+	["guests", "taster", "Taster"],
 	["status_effects", "bewitched", "Bewitched"],
 	["status_effects", "trance", "Trance"],
 	["status_effects", "high_hopes", "High Hopes"],
