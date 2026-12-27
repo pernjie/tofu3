@@ -245,6 +245,36 @@ Distinct enough to tell apart at a glance, still one family:
 | Lantern Bearer | Black-lacquer *jingasa* (the flat conical hat of Edo officials and night watchmen): gold rim and finial, gold *janome* crest on top | Tall *yumihari-chōchin* (bow lantern) on a bamboo grip: ribbed washi, black-lacquer caps with gold rings, raised vermilion crest, cord and vermilion tassel; carries its own light | Black lacquer, warm washi, vermilion and gold (the stall palette) |
 | Samurai | Crimson-lacquer *kabuto*: gold rim band, wide flared neck guard with gilded hem, turned-back side flaps, gold *kuwagata* horns and sun disc | Sheathed *katana*: crimson-lacquer scabbard, brass guard, gold fittings, indigo grip | Crimson and gold |
 
+#### Guest model best practices
+
+Lessons from the first guests (Samurai, Lantern Bearer, Dancer). These are habits that make a guest look good, not extra rules: guests vary a lot, so use judgment.
+
+**Start from a story.**
+- Root each guest in a historical, folk or mythical source, and ideally one that echoes its role in the game (the Dancer ascends; the lantern herald lights the way). Agree the inspiration and the approach before modelling.
+- When the design copies a real object or hairstyle, work from a reference picture. If none is to hand, say so up front rather than guessing its shape.
+
+**Judge it where the player sees it.**
+- Check the guest at game size on the street first, then close up. If it only reads when zoomed in, it doesn't read.
+- Look at it from the front, three-quarter and side, and through idle, peek (both sides) and happy.
+- Check colours under the real street lighting: warm lantern light and the cool night base shift colours (straw can turn pink, near-black can turn purple).
+
+**Bold and simple, but finished.**
+- Minimal isn't plain. Polish comes from clean, deliberate shapes and good proportions, not from more parts.
+- Prefer a few large ornaments to many small ones. Beads, dots and tiny flowers vanish at game size; as a rough check, a detail smaller than a guest's eye won't read.
+- One clear shape should still say who the guest is in silhouette.
+
+**Things should sit where they belong.**
+- Worn props rest on the body: hats sit on the head (on a pad or band if they need one), with no floating gaps, and held props sit in the hand.
+- Hair is sculpted as a few rounded masses that frame the face, never one even shell over the head (that reads as a cap). Keep it above the eyes.
+
+**Colour and finish.**
+- Use the stall palette and put a dark next to every bright part.
+- Avoid pure black. Use a lifted dark (blue-black, plum-black, deep brown) so the toon shading can show the form.
+- Make highlights, bands and painted stripes crisp: build them as their own thin shapes or along mesh edges. Colour painted across a surface blurs between vertices and looks like a smudge.
+
+**Keep the family, by default.**
+- Start from the shared body, face and body colour, and let props carry most of the identity: that keeps expressions readable and the guests looking like one family. This is a default, not a hard rule. A face or body element can change when it's key to who a guest is, and later guest types may get their own body templates or colours.
+
 **Shared animation:** layered, not whole-model rubber stretching. Anticipation and follow-through, head tilt into motion, hem ripple and trail, arms lift when happy. Reused by every guest:
 
 - Float and bob
