@@ -50,7 +50,7 @@ Mechanics are proposals from the [Hustler backlog](archetypes-and-themes.md#hust
 - [ ] **Hotpot** (Hustler Food Service stall): when a service ends, the guest automatically starts a new one while it still has Coins for the Fee and Food left; each round is a separate duration (not one combined duration)
   - Puzzle: **Shines** as the last Food stop for a rich, very hungry guest. **Trap:** clogging: one guest holds it for many rounds (worse with an Elder or Drunkard); every round clones the Monkey King
 - [ ] **Sushi** (Hustler Food Stocked stall): multi-hit. The guest eats 3/4/5 stock in one visit, paying the Fee for each piece; each piece is a separate low-Serving hit
-  - Puzzle: **Shines** for rich, hungry guests, with Well Rested (×2 per piece) and the Serving-1-only guest. **Trap:** a 1-Food guest wastes the rest of the stock; Tingling cuts every piece; Tengu flips after the first piece
+  - Puzzle: **Shines** for rich, hungry guests, with Well Rested (×2 per piece) and the Taster. **Trap:** a 1-Food guest wastes the rest of the stock; Tingling cuts every piece; Tengu flips after the first piece
 - [ ] **Oden** (Hustler Food stall): high base Serving (e.g. 3+) at a low base Fee; +1/2/3 extra Fee if the guest can pay it
   - Puzzle: **Shines** on the last slot or for poor guests (5 Coins and 5 Food left with one slot to go: take Oden). **Trap:** ahead of Coin-scalers, where it drains rich guests' Coins
   - Open: do the extras add Serving? If not, Oden at a lane end beats Smelly Tofu ([call 17](archetypes-and-themes.md#open-design-calls-living-checklist))
@@ -76,10 +76,10 @@ Mechanics are proposals from the [Hustler backlog](archetypes-and-themes.md#hust
 **New guests**
 - [ ] **Merchant** (Hustler enemy-pool guest): many Coins, pays double Fees
   - Puzzle: **Beat by** Coin-scalers before Fees drain him. **Punishes** Oden, Hotpot and Sushi at double Fee
-- [ ] **Gourmet** (placeholder name; can be renamed to Scholar or another name. "Picky Guest" was rejected): enters only stalls with Serving 1
+- [ ] **Taster** (`taster`; Neutral guest): enters only stalls with Serving 1
   - Puzzle: **Beat by** Serving-1 stalls (Barley Tea, Red Bean, Teahouse, Candied Fruit, Sushi pieces); Smelly Tofu drops a neighbour to 1. **Punishes** Moonlit, Lucky Frog and Mooncakes at Midnight (they lift 1 to 2)
-  - Name: [call 14](archetypes-and-themes.md#open-design-calls-living-checklist)
-- [ ] Place the Merchant and the Gourmet in Act 1 guest groups (`data/levels/`)
+  - Name: **Decided: Taster** (Pern Jie 2026-12-27; [call 14](archetypes-and-themes.md#open-design-calls-living-checklist)). Gourmet, Scholar and Ascetic were ruled out because they already name other concepts in `docs/design-doc.md` (Scholar: needs fill faster at upgraded stalls; Ascetic: needs halved at every stall visit; the Gourmand food sprite: refining taste, which Gourmet would echo). "Picky Guest" was rejected earlier
+- [ ] Place the Merchant and the Taster in Act 1 guest groups (`data/levels/`)
 
 **Boss 1: Tengu** (`tengu`)
 - [x] Implemented in data: T5 legendary boss, J10, 8 Coins. **Joy fulfilled:** remaining Joy becomes Food; **Food fulfilled:** remaining Food becomes Joy (`data/guests/tengu.json`)
@@ -106,3 +106,4 @@ The shared core (shop, deck, Next Night) plus the Hustler's two Market perks ([B
 ## Changelog
 
 - 2026-12-27: created. Slice 1 locked (Pern Jie): Hustler-first 5-Night Act 1 ending at Boss 1: Tengu; 8 new cards, 2 new guests, Interest and Hold. Shipped lists verified against `data/`.
+- 2026-12-27: the Serving-1-only guest is named **Taster** (`taster`; Pern Jie). Gourmet, Scholar and Ascetic were ruled out because they already name other design-doc concepts; "Picky Guest" stays rejected. Docs only.
