@@ -21,8 +21,9 @@ A living table of every entity in `data/`, with each entity's decision puzzle an
 10. [Heroes (2 in data)](#heroes-2-in-data)
 11. [Overlap & Strict-Dominance Audit](#overlap--strict-dominance-audit)
 12. [Actual data/text bugs to fix](#actual-datatext-bugs-to-fix)
-13. [How to maintain this doc](#how-to-maintain-this-doc)
-14. [Changelog](#changelog)
+13. [Backlog (not in game data yet)](#backlog-not-in-game-data-yet)
+14. [How to maintain this doc](#how-to-maintain-this-doc)
+15. [Changelog](#changelog)
 
 ---
 
@@ -160,9 +161,9 @@ Needs are F = Food, J = Joy. Speed is in tiles per turn. "Nights" are the levels
 | Lantern Bearer (`lantern_bearer`) | T4 · R | F2 J5 · 8 · 1 | **Arrive:** summon 2 copies of one random queued guest type (not a boss or Lantern Bearer). Each has one of that type's needs at 1 and 1 Coin; the queue is unchanged | 4, 5 | Two extra 1-need core guests with 1 Coin: they want Free stalls, and each drift back costs Reputation | Text: see bugs |
 | Spider Lady (`spider_lady`) | T4 · R | J8 · 8 · 1 | **Midnight:** all remaining Joy becomes Food (arriving after Midnight: Food at once) | 4 | Plan two halves: Joy before Midnight, Food after. The Silk Market follows her. With the Midnight Bell or Red Bean she can arrive after Midnight, already wanting 8 Food | OK |
 | Cat (`cat`, summoned) | T0 · C, not core | F1 · **0** · 1 | **Ascend:** +1 Joy to guests within 1 walkway step | 2, 4, 5 (via Cat Lady) | 0 Coins, so only Free Food feeds it (Barley Tea, Pickles, Paper Offerings, Mooncakes after Midnight). Feed it near Joy guests. It costs nothing if it leaves wanting | Pet template (archetypes doc) |
-| Matchmaker (`matchmaker`, **placeholder**) | T2 · C | F2 J2 · 3 · 1 | none | **none:** not in any level, run, discover pool or the Parade, so Act 1 is unchanged | Placeholder unit, no puzzle yet | **Prop:** holds the red thread spool (`prop_thread_spool`). Design pending |
+| Matchmaker (`matchmaker`, **placeholder**) | T2 · C | F2 J2 · 3 · 1 | none | **none:** not in any level, run, discover pool or the Parade, so Act 1 is unchanged | Placeholder unit, no puzzle yet | **Prop:** holds the red thread spool (`prop_thread_spool`). Design pending: planned as the guest half of a Matchmaker guest + stall **Thematic Synergy Pair** around the red thread of fate ([archetypes doc](archetypes-and-themes.md#thematic-synergy-pairs)) |
 
-The Matchmaker (`data/guests/matchmaker.json`, added 2026-12-27) is a placeholder: a vanilla F2 J2 body that exists so the thread-spool prop has a guest. It is not counted in the 13 core guests above.
+The Matchmaker (`data/guests/matchmaker.json`, added 2026-12-27) is a placeholder: a vanilla F2 J2 body that exists so the thread-spool prop has a guest. It is not counted in the 13 core guests above. It is planned to pair with the Monk's backlog Matchmaker stall (Bonded, the red thread of fate) as a Thematic Synergy Pair; how the mechanics split between guest and stall is still to design (see [archetypes doc](archetypes-and-themes.md#thematic-synergy-pairs)).
 
 ## Bosses (2)
 
@@ -288,6 +289,21 @@ None open. The card-text, glossary and status-tooltip pass on 2026-12-27 fixed e
 
 ---
 
+## Backlog (not in game data yet)
+
+An index only, so overlap audits catch duplicates before a card is built. The full backlog (source, status, mechanics and decisions) lives in [archetypes-and-themes.md](archetypes-and-themes.md#heroes). Names are backlog names, not display names. Audit a backlog card against this catalog's closest shipped entity before it ships: for example, the shipped **Sumo Ring** (`dojo`) already covers the v1 Dojo duel, so that duel was cut as a duplicate.
+
+| Pool | Planned additions (by category) |
+|---|---|
+| **Hustler** | Stalls: Fortune Slips, Lion Dance, Portraits, Palm Reading, Hotpot, Banquet, Sushi, **Oden**, **Private Show**, Ring Toss, Prawn Fishing, Toys, Fireworks, Street Opera, Dumplings, Noodles, Matcha. Relics: **Treasure Ship**, Merchant Seal, Beckoning Cat, Lucky Mallet, Conch, Compass, Lucky Mirror, Supply Cart; Tour Group (category TBD). Spells: Red Envelopes, Rearrange, Extra Hands, Staff cards (Greeter, Grand Opening, Barker, Cook, Runner, Cashier). Systems: Interest, shop perks (rerolls, Hold, Gift Wrap, fifth offer, Sell Back). Guest: Merchant |
+| **Tamer** | Stalls: Century Eggs, Charms, Haunted Broom. Relics: Rabbit Amulet, Hairpin, Old Umbrella, Jade Flask, Golden Rope, Palm Fan, Star Sword, Stone Lion, Sweep. Spells: Kappa Favor, Last Batch, Tanuki Trick, Harpoon. Systems: Zodiac Rondel, Nian / Happy Nian, New Year choice, Sign heralds, Bargain, the Wounded: condition, Fireflies (non-guest entity). Tuning: Mooncakes tiering |
+| **Monk** | Stalls: Calligraphy, Lotus Pond (Calm), Bamboo Grove, Temple Stay, Peaches, **Matchmaker** (Bonded), Rice Porridge, Koi Pond. Relics: Temple Gate, Prayer Beads, Fruit Tree, Split Mirror, **Wooden Fish**, Balance Stone, Magpie Bridge, the Karma hero relic. Spells and outlets: **Let Go**, Pass It On, Quiet Arrivals. Guests and statuses: Ascetic, Monk → **Zen Master**, Meditate, Followers, Karmic Vessel, stackable buffs. Systems: the Pure Land, Fate |
+| **Neutral** | Stalls: **Stargazing** (source of Celestial), Roasted Chestnuts, Rice Wine, Pagoda (uncapped upgrades), Bao Shop, Treasure Hall, Lantern Stall (later). Relic: Bottomless Jar. Enhancements: Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh, Celestial. Keyword: Cameo (optional) |
+| **Bosses** | Snow Witch, Giant Octopus, Bamboo, Imperial Envoy |
+| **Guests** | Photographer, Martial Artist, **Patron**; the Matchmaker (`matchmaker`) placeholder gets its mechanic as the guest half of the Matchmaker Thematic Synergy Pair |
+
+---
+
 ## How to maintain this doc
 
 - **Update it in the same commit as any change to `data/**/*.json`, or to a skill effect/condition that changes what a card does.** Change the row, re-check its audit entry, and add a changelog line.
@@ -306,3 +322,4 @@ None open. The card-text, glossary and status-tooltip pass on 2026-12-27 fixed e
 - 2026-12-27: applied the 1-2 word Naming Standard (see [archetypes doc](archetypes-and-themes.md#naming-standard)); display names only, ids unchanged. Stalls: Mooncakes (`mooncake_stand`), Pickles (`pickle_stand`), Red Bean (`red_bean_stand`), Smelly Tofu (`smelly_tofu_stand`), Spicy Skewers (`spicy_skewer_stand`), Mochi (`magic_mochi_stand`), Pufferfish (`pufferfish_stand`), Unagi (`unagi_stand`), Barley Tea (`warm_water`), Candied Fruit (`candy_nuts_stand`), Footbath (`fish_spa`), Zen Garden (`yoga_mats`), Ghost Stories (`ancient_theatre`), Paper Offerings (`whispering_altar`), Spirit Medium (`spirit_hall`), Silk Market (`silk_market`, back from Silk Weaving Tent), Moon Terrace (`moon_shrine`), Parade Deck (`beast_shrine`). Guests: Elder (`old_man`), Drunkard (`drunkard`); Pinwheel Child kept. Relics: Midnight Bell (`ox_hour_bell`), Parade Scroll (`mystical_scroll`). Spell: Delivery (`instant_restock`). Every row above now uses the new names; no card text named the old ones.
 - 2026-12-27: basic Food/Joy starter pair: Hungry Traveler (`hungry_ghost`, was Hungry Ghost, which had no CSV row) and Playful Child (`playful_spirit`, was Pinwheel Child). Display names only (rows in `locales/en.csv`); ids, stats and skills unchanged. Every current reference above uses the new names; no card text named the old ones.
 - 2026-12-27: card text, glossary and status tooltips. Card and skill text now states the missing numbers (Moon Terrace +1/+2/+3 Serving by tier, Lucky Frog +1 Serving, Mochi +1 Serving for the rest of the run, Lantern Bearer copies one Arriving guest type) and uses the glossary: Coins, Fee/Free, Serving, Arrive:, the Parade, Encounters, Stocked Stall, Crowd, Drifted back, Night. Samurai and Blacksmith now say they ignore all statuses, good and bad. The Qilin's card names High Hopes and its Reputation penalty, and the unused `curse` tag is gone from `gilded_burden`. All 14 statuses have descriptions in `locales/en.csv`; `STATUS_CLOSED_DESC` is quoted so its comma stays intact. Hover tooltips show status names and descriptions. UI text now says Night, Jade, Coins, Stocked Stall, Crowd and Encounters. Deleted the fixed rows under Actual data/text bugs to fix.
+- 2026-12-27: docs only, no data change. Added the [Backlog (not in game data yet)](#backlog-not-in-game-data-yet) index (planned hero and Neutral additions by category, using the audit names: Oden, Treasure Ship, Private Show, Wooden Fish, Let Go, Zen Master, Stargazing, Patron), noting that the shipped Sumo Ring already covers the cut v1 Dojo duel. The Matchmaker (`matchmaker`) row and note now describe the planned Matchmaker guest + stall Thematic Synergy Pair (red thread of fate).

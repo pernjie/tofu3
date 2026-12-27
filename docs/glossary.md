@@ -30,7 +30,7 @@ Rules:
 | Term | Meaning |
 |---|---|
 | **Ascend** | Fulfilled: a happy departure |
-| **Banish** | Forcibly removed mid-street. The destroy/knockout mechanic that triggers synergies (Dojo duel loser, poisoned pufferfish, Beast removal). Tone: a playful spirit *poof*. Distinct from Ascend |
+| **Banish** | Forcibly removed mid-street. The destroy/knockout mechanic that triggers synergies (Sumo Ring loser, poisoned pufferfish, Beast removal). Tone: a playful spirit *poof*. Distinct from Ascend |
 | **Drifted back** / **Left wanting** | Unfulfilled at the exit; loses Reputation |
 
 ## Locked terms (keep as-is)
