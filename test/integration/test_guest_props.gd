@@ -122,9 +122,22 @@ func test_ninja_wears_the_hood_and_darts_with_arms_back():
 		assert_eq(spirit.find_child(anchor, true, false).get_child_count(), 0, "her hands stay empty")
 
 
+func test_seamstress_holds_the_thread_spool_in_both_paws():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "seamstress", mats), "the seamstress holds a prop")
+	var body := spirit.find_child("Anchor_Body", true, false)
+	assert_not_null(body.find_child("Prop_prop_thread_spool", false, false), "the spool is held in front of her")
+	assert_true(rig.hold_r and rig.hold_l, "both paws hold the spool")
+	assert_gt(rig.shoulder_turn, 0.0, "her shoulders come a little forward to reach it")
+	assert_eq(spirit.find_child("Anchor_Hat", true, false).get_child_count(), 0, "nothing on the crown")
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
-	for guest_id in ["samurai", "lantern_bearer", "dancer"]:
+	for guest_id in ["samurai", "lantern_bearer", "dancer", "ninja"]:
 		var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 		add_child_autofree(spirit)
 		var rig := SpiritRig.new(spirit, {"state": "idle"})

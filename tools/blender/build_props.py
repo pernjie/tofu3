@@ -41,7 +41,9 @@ from edo_geo import (  # noqa: E402
     lathe_smooth,
     m_from_basis,
     m_ident,
+    m_chain,
     m_rot_x,
+    m_rot_z,
     v_dot,
     m_translate,
     out_path,
@@ -866,6 +868,64 @@ def ninja_hood_kit():
         k.add(surface(tail, 36, 4, thick=0.012), m_ident(), HOOD_TAIL, mat=MAT["cloth"], ow=0.7)
     return k
 
+# ---------------------------------------------------------------------------
+# Seamstress: Orihime, the weaver princess of the Tanabata star festival. One idea: a big spool
+# of bold red thread held between her paws, with a small gold needle pushed through the thread.
+# The spool's chunky round shape and its red carry the read at game size (a needle alone is a
+# thin line that vanishes); the needle is only a detail.
+# ---------------------------------------------------------------------------
+
+THREAD = col("#e23a44")  # bright red, so the thread stays red under the night light
+THREAD_DEEP = col("#a8222f")  # the grooves between turns of thread
+SPOOL_WOOD = col("#d9a45c")  # honey wood, warm enough to stay wood-coloured at night
+SPOOL_WOOD_DEEP = col("#9a6a34")
+SPOOL_HALF = 0.15  # half the spool's length (flange to flange), along x
+SPOOL_R = 0.125  # flange radius
+SPOOL_CORE = 0.104  # radius of the wound thread
+
+
+def thread_spool_kit():
+    """Spool lying along x, origin at its centre."""
+    k = Kit()
+    gold = PAL["gold"]
+    to_x = m_rot_z(-math.pi / 2)  # lathes run along y; turn them to lie along x
+    # wound thread: a fat drum with a few soft grooves between bands of turns
+    w = SPOOL_HALF - 0.032
+    prof = [(0.0, -w), (SPOOL_CORE - 0.006, -w), (SPOOL_CORE, -w + 0.008)]
+    n = 4
+    for i in range(n):
+        y0 = -w + 2 * w * i / n
+        y1 = -w + 2 * w * (i + 1) / n
+        prof += [(SPOOL_CORE, y0 + 0.012), (SPOOL_CORE + 0.002, (y0 + y1) / 2), (SPOOL_CORE, y1 - 0.012),
+                 (SPOOL_CORE - 0.002, y1)]
+    prof[-1] = (SPOOL_CORE - 0.006, w)
+    prof.append((0.0, w))
+    k.add(lathe_smooth(prof, 48), to_x, THREAD, ow=0.8)
+    # the flanges: chunky rounded discs with a raised rim, and a dark bore in the middle
+    for sx in (1.0, -1.0):
+        fl = [(0.0, 0.0), (SPOOL_R - 0.012, 0.0), (SPOOL_R, 0.008), (SPOOL_R, 0.024), (SPOOL_R - 0.012, 0.032),
+              (0.035, 0.032), (0.0, 0.03)]
+        if sx < 0:
+            fl = [(r, -y) for r, y in fl]
+        k.add(_outward(lathe_smooth(fl, 48), (0.0, 0.0, 0.0)), m_chain(m_translate((sx * w, 0.0, 0.0)), to_x),
+              SPOOL_WOOD, ow=0.85)
+        k.add(superellipsoid(0.008, 0.03, 0.03, 1, 1, 16, 8), m_translate((sx * (w + 0.031), 0.0, 0.0)),
+              SPOOL_WOOD_DEEP, ow=0.0)
+    # a small gold needle pushed through the thread, its eye standing out at the top front
+    nd = v_norm((0.55, 0.62, 0.56))
+    base = (-0.03, 0.02, 0.0)
+    pts = [tuple(base[j] + nd[j] * t for j in range(3)) for t in (-0.02, 0.06, 0.13, 0.19)]
+    k.tube(pts, gold, rx=0.011, segs=10, radius_fn=lambda t: 1.0 - 0.15 * t, mat=MAT["gold"], ow=0.6)
+    eye = tuple(base[j] + nd[j] * 0.215 for j in range(3))
+    k.add(superellipsoid(0.02, 0.028, 0.011, 1, 1, 14, 8),
+          m_from_basis(v_norm((nd[2], 0.0, -nd[0])), nd, v_norm((-nd[0], 0.0, nd[2] + 1e-6)), eye),
+          gold, mat=MAT["gold"], ow=0.6)
+    # one short loose end of thread curling off the front of the drum
+    end = [(0.04, -0.06, SPOOL_CORE - 0.004), (0.06, -0.1, SPOOL_CORE + 0.02), (0.05, -0.15, SPOOL_CORE + 0.035),
+           (0.02, -0.18, SPOOL_CORE + 0.03)]
+    k.tube(_catmull(end, 6), THREAD, rx=0.014, segs=10, radius_fn=lambda t: 1.0 - 0.3 * t ** 2, ow=0.6)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -875,6 +935,7 @@ PROPS = {
     "maiogi": maiogi_kit,
     "medicine_gourd": medicine_gourd_kit,
     "ninja_hood": ninja_hood_kit,
+    "thread_spool": thread_spool_kit,
 }
 
 

@@ -1,7 +1,7 @@
 {
   "_doc": "Props each guest wears on the shared Basic Spirit Guest (see docs/art-direction.md, Guest props). Keys are guest ids. At most one prop per anchor and two per guest. Anchors: hat (crown top), hand_r, hand_l (stubby hand grips; hand_l mirrors the right-hand transform). A hand prop also puts that arm in SpiritRig's steady carrying pose. offset is in anchor space (spirit_base.glb units), rotation_deg is Godot YXZ euler degrees, scale is uniform. light (optional) hangs an OmniLight3D at the prop's Anchor_Light: color, energy, range. Body colour is never set here: it is reserved for game state (rarity, status, bosses).",
   "apothecary": [
-    {"model": "prop_medicine_gourd", "anchor": "body", "offset": [-0.077, 0.457, 0.58], "rotation_deg": [0.0, 0.0, -44.0], "scale": 1.1, "hold": [-0.6, 1.4, 0.0], "hold_l": [-0.35, 1.2, 0.0], "hold_blend": 0.95, "shoulder_turn_deg": 46.0}
+    {"model": "prop_medicine_gourd", "anchor": "body", "offset": [-0.077, 0.457, 0.58], "rotation_deg": [0.0, 0.0, -44.0], "scale": 1.1, "hold": [-0.6, 1.4, 0.0], "hold_l": [-0.3, 1.6, 0.0], "hold_blend": 0.95, "shoulder_turn_deg": 46.0}
   ],
   "dancer": [
     {"model": "prop_maiko_hair", "anchor": "hat"},
@@ -14,6 +14,9 @@
   ],
   "ninja": [
     {"model": "prop_ninja_hood", "anchor": "hat", "hold": [-0.9, -0.4, 0.0], "hold_blend": 0.75}
+  ],
+  "seamstress": [
+    {"model": "prop_thread_spool", "anchor": "body", "offset": [0.0, 0.422, 0.62], "scale": 1.3, "hold": [-0.2, 1.6, 0.0], "hold_blend": 0.92, "shoulder_turn_deg": 40.0}
   ],
   "samurai": [
     {"model": "prop_kabuto", "anchor": "hat"},
