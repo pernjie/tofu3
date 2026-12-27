@@ -86,6 +86,37 @@ func test_dancer_wears_the_maiko_hair_and_holds_the_fan():
 	assert_null(GuestProps.carried_light(spirit), "the dancer carries no light")
 
 
+func test_apothecary_holds_the_medicine_gourd():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "apothecary", mats), "the apothecary holds a prop")
+	var body := spirit.find_child("Anchor_Body", true, false)
+	assert_not_null(body.find_child("Prop_prop_medicine_gourd", false, false), "the gourd is held in front of the body")
+	assert_true(rig.hold_r and rig.hold_l, "both arms hug the gourd")
+	assert_ne(rig.hold_pose_r, SpiritRig.HOLD_POSE, "the arms have their own hug pose, not the sword carry")
+	assert_gt(rig.hold_blend_l, SpiritRig.HOLD_BLEND, "the hugging arms stay almost still around the gourd")
+	assert_ne(rig.hold_pose_l, rig.hold_pose_r, "the tilted gourd sits lower on one side, so each arm has its own pose")
+	assert_gt(rig.shoulder_turn, 0.0, "her shoulders come round to the front so the stubs meet")
+	rig.body_ink = ShaderMaterial.new()
+	rig.update(1.0)
+	var arm_r := spirit.find_child("Arm_R", true, false) as Node3D
+	assert_gt(arm_r.position.z, 0.2, "the right shoulder sits toward the front")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_eq(hat.get_child_count(), 0, "the apothecary wears nothing on the crown")
+
+
+func test_other_guests_keep_the_side_shoulders():
+	var mats := EdoMaterials.new()
+	for guest_id in ["samurai", "lantern_bearer", "dancer"]:
+		var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+		add_child_autofree(spirit)
+		var rig := SpiritRig.new(spirit, {"state": "idle"})
+		GuestProps.attach(rig, guest_id, mats)
+		assert_eq(rig.shoulder_turn, 0.0, "%s keeps the base shoulders" % guest_id)
+
+
 func test_guests_without_props_stay_plain():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D

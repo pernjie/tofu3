@@ -16,8 +16,12 @@ const StreetLights = preload("res://src/street3d/street_lights.gd")
 
 const TABLE_PATH: String = "res://assets/models/guest_props.json"
 const MODELS_DIR: String = "res://assets/models/"
-const ANCHORS: Dictionary = {"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L"}
-const KEYS: Array[String] = ["model", "anchor", "offset", "rotation_deg", "scale", "light"]
+const ANCHORS: Dictionary = {
+	"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L", "body": "Anchor_Body",
+}
+const KEYS: Array[String] = [
+	"model", "anchor", "offset", "rotation_deg", "scale", "light", "hold", "hold_l", "hold_blend", "shoulder_turn_deg",
+]
 ## Name of the light a glowing prop (a held lantern) gets at its Anchor_Light: one shadowless
 ## StreetLights lantern light, at most one per guest, so it fits the street's light budget.
 const LIGHT_NAME: String = "PropLight"
@@ -89,12 +93,39 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 		mats.apply_stall(prop, material)
 		if entry.has("light"):
 			_add_light(prop, entry["light"])
-		match entry["anchor"]:
-			"hand_r":
-				rig.hold_r = true
-			"hand_l":
-				rig.hold_l = true
+		_set_hold(rig, entry)
 	return material
+
+
+## Switches the arms that hold this prop to its carrying pose: the hand it rides, or both arms
+## for a prop on Anchor_Body (held in front, like the Apothecary's gourd; "hold_l" can give the
+## left arm its own pose). Only those arms leave
+## the base animation, and only by "hold_blend"; "shoulder_turn_deg" brings both shoulders
+## round toward the front so short arms can meet in front.
+static func _set_hold(rig: SpiritRig, entry: Dictionary) -> void:
+	var pose := _hold_pose(entry)
+	var blend := clampf(float(entry.get("hold_blend", SpiritRig.HOLD_BLEND)), 0.0, 1.0)
+	var anchor: String = entry["anchor"]
+	if anchor == "hand_r" or anchor == "body":
+		rig.hold_r = true
+		rig.hold_pose_r = pose
+		rig.hold_blend_r = blend
+	if anchor == "hand_l" or anchor == "body":
+		rig.hold_l = true
+		# a two-armed hold can give the left arm its own pose (a tilted gourd sits lower on one side)
+		rig.hold_pose_l = _vec3(entry["hold_l"]) if anchor == "body" and entry.has("hold_l") else pose
+		rig.hold_blend_l = blend
+	if entry.has("shoulder_turn_deg"):
+		rig.shoulder_turn = deg_to_rad(float(entry["shoulder_turn_deg"]))
+
+
+## The carrying pose (raise, fwd, twist) for the arm holding this prop: the entry's "hold",
+## or SpiritRig.HOLD_POSE.
+static func _hold_pose(entry: Dictionary) -> Vector3:
+	var h: Variant = entry.get("hold")
+	if h is Array and (h as Array).size() == 3:
+		return Vector3(float(h[0]), float(h[1]), float(h[2]))
+	return SpiritRig.HOLD_POSE
 
 
 ## The light a guest carries (a glowing prop's PropLight), or null.

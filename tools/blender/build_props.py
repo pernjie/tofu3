@@ -661,6 +661,77 @@ def maiogi_kit():
     return k
 
 
+
+# --- Apothecary: one big medicine gourd -------------------------------------------------------
+# Gourds held medicine across East Asia, and the two-bulb hyotan is the clearest "potion" shape
+# there is, even at game size. One idea, done well: a large vermilion lacquer gourd sitting upright
+# on the little hand, the way a child holds up a prize (the stub arms are too short for it to hang
+# beside the body), one gold cord tied at the waist, and a honey-wood stopper in a dark lacquer
+# collar. The Toyama medicine peddler story stays in the guest's background.
+
+GOURD_VERMILION = col("#e2502f")  # a touch brighter than stall vermilion so it stays red, not maroon, at night
+GOURD_SHINE = col("#fffaf2", 0.8)  # crisp white gloss: self-lit (paper channel) so the cool night light cannot tint it
+STOPPER = col("#d6a25a")  # honey wood: warm enough to stay wood-coloured under the cool night base
+
+# outline (radius, height) of the gourd, origin at the base the fist holds: a full bottom bulb,
+# a clear waist, a smaller top bulb (about two thirds the width), a short neck
+GOURD = [(0.0, 0.0), (0.05, 0.003), (0.09, 0.022), (0.115, 0.06), (0.123, 0.105), (0.116, 0.148),
+         (0.092, 0.185), (0.062, 0.21), (0.048, 0.226), (0.05, 0.24), (0.066, 0.26), (0.08, 0.287),
+         (0.084, 0.318), (0.076, 0.35), (0.055, 0.374), (0.036, 0.388), (0.032, 0.398)]
+
+
+def _catmull(points, per=6):
+    """A smooth curve through the points (Catmull-Rom), for a clean lathe outline."""
+    out = []
+    pts = [points[0]] + list(points) + [points[-1]]
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        for j in range(per):
+            t = j / per
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in range(2)))
+    out.append(points[-1])
+    return out
+
+
+def _gourd_r(y):
+    prof = _catmull(GOURD)
+    for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+        if y0 <= y <= y1 and y1 > y0:
+            return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+    return 0.0
+
+
+def medicine_gourd_kit():
+    """Origin = the middle of the base, which sits on the palm."""
+    k = Kit()
+    gold = PAL["gold"]
+    top = GOURD[-1][1]
+    k.lathe(_catmull(GOURD) + [(0.0, top)], (0.0, 0.0, 0.0), GOURD_VERMILION, segs=48, ow=0.9)
+    # lacquer shine: one crisp tapered stroke down the lit side of each bulb
+    for y0, y1 in ((0.045, 0.165), (0.262, 0.342)):
+        def shine(u, v, y0=y0, y1=y1):
+            y = y0 + (y1 - y0) * u
+            a = math.radians(-38) + math.radians(14) * (2.0 * v - 1.0) * math.sin(math.pi * u) ** 0.8
+            r = _gourd_r(y) * 1.008 + 0.0015
+            return (math.sin(a) * r, y, math.cos(a) * r)
+
+        k.add(surface(shine, 14, 2, hint=(-0.6, 0.0, 0.8)), m_ident(), GOURD_SHINE, mat=MAT["paper"], ow=0.0)
+    # the gold cord tied round the waist, with a knot and two short ends
+    wy = 0.228
+    k.tube(ring(0.054, wy, 1.0, 40), gold, rx=0.009, ry=0.009, segs=8, closed=True, mat=MAT["gold"], ow=0.5)
+    k.sphere((0.0, wy - 0.002, 0.058), 0.014, gold, mat=MAT["gold"], ow=0.5)
+    for sx in (-1.0, 1.0):
+        k.tube([(sx * 0.006, wy - 0.008, 0.062), (sx * 0.02, wy - 0.035, 0.07), (sx * 0.024, wy - 0.06, 0.068)],
+               gold, rx=0.0075, ry=0.0075, segs=6, mat=MAT["gold"], ow=0.4)
+    # dark lacquer collar and the pale wooden stopper
+    k.lathe([(0.0, 0.0), (0.038, 0.0), (0.04, 0.012), (0.036, 0.02), (0.0, 0.02)], (0.0, top - 0.006, 0.0), LACQUER,
+            segs=28, ow=0.6)
+    k.lathe([(0.0, 0.0), (0.027, 0.0), (0.03, 0.03), (0.024, 0.042), (0.0, 0.044)], (0.0, top + 0.012, 0.0), STOPPER,
+            segs=24, ow=0.6)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -668,6 +739,7 @@ PROPS = {
     "yumihari": yumihari_kit,
     "maiko_hair": maiko_hair_kit,
     "maiogi": maiogi_kit,
+    "medicine_gourd": medicine_gourd_kit,
 }
 
 
