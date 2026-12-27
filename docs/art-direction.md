@@ -253,6 +253,7 @@ Lessons from the first guests (Samurai, Lantern Bearer, Dancer). These are habit
 **Start from a story.**
 - Root each guest in a historical, folk or mythical source, and ideally one that echoes its role in the game (the Dancer ascends; the lantern herald lights the way). Agree the inspiration and the approach before modelling.
 - When the design copies a real object or hairstyle, work from a reference picture. If none is to hand, say so up front rather than guessing its shape.
+- One idea per guest: the main prop comes from who the guest is. Supporting details stay quiet or get left out.
 
 **Judge it where the player sees it.**
 - Check the guest at game size on the street first, then close up. If it only reads when zoomed in, it doesn't read.
@@ -267,6 +268,7 @@ Lessons from the first guests (Samurai, Lantern Bearer, Dancer). These are habit
 **Things should sit where they belong.**
 - Worn props rest on the body: hats sit on the head (on a pad or band if they need one), with no floating gaps, and held props sit in the hand.
 - Hair is sculpted as a few rounded masses that frame the face, never one even shell over the head (that reads as a cap). Keep it above the eyes.
+- Design each pose fresh: work out how this guest would naturally hold or wear its prop, rather than reusing an earlier guest's pose. Relaxed and slightly angled beats stiff and symmetrical.
 
 **Colour and finish.**
 - Use the stall palette and put a dark next to every bright part.
