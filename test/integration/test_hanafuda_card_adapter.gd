@@ -49,10 +49,10 @@ func test_no_auto_restock_shows_dash():
 
 func test_bulk_service_gets_bold_keyword_and_row():
 	var card := _card("dojo")
-	assert_eq(HanafudaCardAdapter.spec_for(card)["bold"], "Bulk.")
+	assert_eq(HanafudaCardAdapter.spec_for(card)["bold"], "Crowd.")
 	var headers := _headers(HanafudaCardAdapter.tooltip_rows(card))
 	assert_eq(headers[0], "Service Stall")
-	assert_has(headers, "Bulk")
+	assert_has(headers, "Crowd")
 
 
 func test_spells_and_relics():

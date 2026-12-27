@@ -62,7 +62,7 @@ func _build_ui() -> void:
 	_remove_slot.add_child(_remove_button)
 
 	_remove_price_label = Label.new()
-	_remove_price_label.text = "%d tokens" % ShopSystem.REMOVE_CARD_COST
+	_remove_price_label.text = "%d Jade" % ShopSystem.REMOVE_CARD_COST
 	_remove_price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_remove_slot.add_child(_remove_price_label)
 
@@ -129,7 +129,7 @@ func _refresh() -> void:
 func _update_reroll_button() -> void:
 	if _shop_system.has_offerings():
 		_reroll_button.visible = true
-		_reroll_button.text = "Reroll - %d tokens" % _shop_system.get_reroll_cost()
+		_reroll_button.text = "Reroll · %d Jade" % _shop_system.get_reroll_cost()
 		_reroll_button.disabled = not _shop_system.can_afford_reroll()
 	else:
 		_reroll_button.visible = false

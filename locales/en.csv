@@ -40,3 +40,15 @@ STATUS_SPIRIT_ATTUNED_NAME,Trance
 STATUS_GILDED_BURDEN_NAME,High Hopes
 STATUS_MOONLIT_NAME,Moonlit
 STATUS_LUCKY_FROG_BUFF_NAME,Lucky Frog
+STATUS_CHARMED_DESC,25% chance a serve fulfills nothing. Loses 1 stack each turn.
+STATUS_CLOSED_DESC,"Guests can't enter, and it serves no one."
+STATUS_GILDED_BURDEN_DESC,Drifted back: -1 Reputation per stack.
+STATUS_LOST_DESC,25% chance to walk backwards. Loses 1 stack each turn.
+STATUS_LUCKY_FROG_BUFF_DESC,+1 Serving.
+STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."
+STATUS_SMELLY_DESC,-1 Serving.
+STATUS_SPIRIT_ATTUNED_DESC,Can't enter stalls. Encounter boons x2.
+STATUS_SPOOKED_DESC,Joy fulfillment -1. Loses 1 stack each turn.
+STATUS_TINGLING_DESC,Food fulfillment -1. Loses 1 stack each turn.
+STATUS_WELL_RESTED_DESC,Fulfillment x2.
+STATUS_WET_DESC,Can't enter stalls. Loses 1 stack each turn.

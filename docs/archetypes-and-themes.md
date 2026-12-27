@@ -254,16 +254,16 @@ Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Jo
 - Optionally let the body grow a little by tier (e.g. cap 1 / 2 / 2) so T2/T3 feel worth it before Midnight.
 - Don't make it a relic.
 
-### Qilin and Gilded Burden (Open, with recommendation)
+### Qilin and Gilded Burden (Resolved 2026-12-27: option A, High Hopes)
 
 Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 
 **What Gilded Burden does (verified):**
-- It is a passive debuff (tags `debuff`, `curse`, max 99). The Qilin adds 1 stack per Encounter, on top of +3 Coins (×2 on Spirit Attuned guests).
+- It is a passive debuff (tags `debuff`, max 99; the unused `curse` tag was removed 2026-12-27). The Qilin adds 1 stack per Encounter, on top of +3 Coins (×2 on Spirit Attuned guests).
 - **If that guest drifts back, the player loses 1 Reputation per stack, on top of the normal −1** (`gilded_burden_extra_penalty`, trigger `on_descended`).
 - No effect on Ascend or Banish.
 - Cleansable (Fish Spa, Healthy, Baku); Samurai blocks it.
-- The Qilin's card text never names it (catalog bugs).
+- The Qilin's card text names High Hopes and its Reputation penalty (fixed 2026-12-27).
 
 **Options:**
 
@@ -275,7 +275,7 @@ Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 
 **Recommendation: A (High Hopes).** It fixes the tone with no balance change. Revisit B only if sims show Reputation spikes from stacked Qilin Encounters.
 
-**Applied 2026-12-27 (name only):** `gilded_burden` displays as **High Hopes**, and the descend-penalty skill text says High Hopes. Still to do for option A: drop the `curse` tag from `data/status_effects/gilded_burden.json`, and make the Qilin's card text name High Hopes and its Reputation cost.
+**Resolved 2026-12-27 (option A):** `gilded_burden` displays as **High Hopes**, the drifted-back penalty skill text says High Hopes, the `curse` tag is removed from `data/status_effects/gilded_burden.json`, and the Qilin's card text names High Hopes and its Reputation penalty ("Apply 1 High Hopes (-1 Reputation per stack if drifted back)").
 
 ---
 
@@ -374,7 +374,7 @@ These came from the earlier sweep and are now overruled:
 | # | Call | Options | Recommendation |
 |---|---|---|---|
 | 1 | Moon Shrine: stall or relic | Keep stall / move to relic | **Keep stall**, fix text, maybe grow its body by tier. **Rename applied 2026-12-27:** Moon Terrace |
-| 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **A. Name applied 2026-12-27** (High Hopes); dropping the `curse` tag and naming it on the Qilin's card are still to do |
+| 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **Resolved 2026-12-27: A.** High Hopes applied; the `curse` tag is removed, and the Qilin's card names High Hopes and its Reputation penalty |
 | 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | **Resolved 2026-12-27:** Weaver's Shuttle, Parade Deck, Paper Offerings, Spirit Medium + Trance (applied with the rest of the Agreed and Proposed tables) |
 | 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
 | 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Traveler, Playful Child (the Food/Joy starter pair), Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |

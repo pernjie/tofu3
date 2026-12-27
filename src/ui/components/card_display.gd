@@ -147,10 +147,16 @@ func _apply_unit_common(guest_def: GuestDefinition) -> void:
 	_stats_box.visible = false
 
 
+const MODEL_LABELS := {
+	"product": "Stocked",
+	"service": "Service",
+	"bulk_service": "Crowd",
+}
+
 const NEED_LABELS := {
 	"food": "Food",
 	"joy": "Joy",
-	"interact": "Interact",
+	"interact": "Encounters",
 }
 
 func _build_needs_row(guest_def: GuestDefinition) -> void:
@@ -172,7 +178,7 @@ func _build_needs_row(guest_def: GuestDefinition) -> void:
 	# Money
 	if guest_def.base_money > 0:
 		var money_label := Label.new()
-		money_label.text = "%d¢" % guest_def.base_money
+		money_label.text = "1 Coin" if guest_def.base_money == 1 else "%d Coins" % guest_def.base_money
 		money_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		money_label.add_theme_font_size_override("font_size", font_size)
 		money_label.add_theme_color_override("font_color", Color(0.9, 0.8, 0.4))
@@ -259,13 +265,13 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 		child.queue_free()
 	_stats_box.visible = true
 
-	# Line 1: "Product · Food" (never changes between tiers)
-	var type_text := stall_def.operation_model.capitalize()
+	# Line 1: "Stocked · Food" (never changes between tiers)
+	var type_text: String = MODEL_LABELS.get(stall_def.operation_model, stall_def.operation_model.capitalize())
 	if stall_def.need_type:
 		type_text += " · " + stall_def.need_type.capitalize()
 	_add_stat_line(type_text)
 
-	# Line 2: "2 food for 1¢" — apply enhancement modifiers if available
+	# Line 2: "2 food for 1 Coin" (Free when the Fee is 0) — apply enhancement modifiers if available
 	var display_value: int = tier.value
 	var display_cost: int = tier.cost_to_guest
 	if card:
@@ -274,7 +280,8 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 	var value_changed := prev_tier != null \
 			and (tier.value != prev_tier.value or tier.cost_to_guest != prev_tier.cost_to_guest)
 	var enhanced := card != null and (display_value != tier.value or display_cost != tier.cost_to_guest)
-	var value_text := "%d %s for %d¢" % [display_value, stall_def.need_type, display_cost]
+	var fee_text := "Free" if display_cost == 0 else ("1 Coin" if display_cost == 1 else "%d Coins" % display_cost)
+	var value_text := "%d %s for %s" % [display_value, stall_def.need_type, fee_text]
 	_add_stat_line(value_text, value_changed or enhanced)
 
 	# Line 3: model-specific — apply enhancement modifiers if available

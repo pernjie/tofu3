@@ -57,7 +57,7 @@ class TestShippedCardText:
 
 	func test_beast_shrine_counts_parade_and_street():
 		assert_eq(_stall("beast_shrine").get_description(),
-			"Each turn: +1 value per beast in the Parade or on the street.")
+			"Each turn: +1 Serving per beast in the Parade or on the street.")
 
 	func test_beast_text_names_real_numbers():
 		assert_eq(_guest("nine_tailed_fox").get_description(),

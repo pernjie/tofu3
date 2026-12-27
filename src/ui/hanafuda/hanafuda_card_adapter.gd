@@ -19,10 +19,10 @@ const NO_RESTOCK: String = "—"
 const CHARMS: Dictionary = {"healthy": "fresh", "economical": "exotic"}
 const FALLBACK_CHARM: String = "fresh"
 const ROWS: Dictionary = {
-	"product": ["Product Stall", "Sells from stock; restocks on a timer."],
+	"product": ["Stocked Stall", "Sells from stock; restocks on a timer."],
 	"service": ["Service Stall", "Holds guests for several turns."],
-	"bulk": ["Bulk", "Waits for a full crowd, then serves them all."],
-	"dynamic": ["Dynamic  *", "Value changes with the street around it."],
+	"bulk": ["Crowd", "Waits for a full crowd, then serves them all."],
+	"dynamic": ["Dynamic  *", "Serving changes with the street around it."],
 	"no_restock": ["No Restock", "Never restocks on its own."],
 	"relic": ["Relic", "Placed on a slot; never serves guests."],
 	"instant": ["Instant", "Resolves the moment it is played."],
@@ -80,10 +80,114 @@ static func tooltip_rows(card: CardInstance, street_stalls: Array = []) -> Array
 		rows.append(ROWS["instant"])
 	for enhancement: EnhancementDefinition in card.enhancements:
 		rows.append([enhancement.get_display_name(), enhancement.get_description()])
+	rows.append_array(status_rows(def))
 	var merge_tier := merge_target_tier(card, street_stalls)
 	if merge_tier > 0:
 		rows.append(["Merge → Tier %d" % (merge_tier + 1), MERGE_LINE])
 	return rows
+
+
+## Status keyword rows ([[display name, description], ...]) for every status the card applies
+## or names in its text, in tier then skill order, each status once (Moonlit's three tier ids
+## share one name). Applied statuses come from the data: apply_status / spawn effects and aura
+## parameters (status_id, status_effect_id), resolved through the skill entry's overrides.
+static func status_rows(def: BaseDefinition) -> Array:
+	var ids: Array[String] = []
+	var entries: Array = []
+	if def is StallDefinition:
+		for tier: StallTierData in (def as StallDefinition).tiers:
+			entries.append_array(tier.skill_data)
+	elif "skill_data" in def:
+		entries.append_array(def.get("skill_data"))
+	for entry: Variant in entries:
+		var skill_id: String = entry if entry is String else str((entry as Dictionary).get("skill_id", ""))
+		var overrides: Dictionary = {} if entry is String else (entry as Dictionary).get("parameters", {})
+		var skill := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
+		if skill == null:
+			continue
+		for status_id: String in _skill_status_ids(skill, overrides):
+			if status_id not in ids:
+				ids.append(status_id)
+	var text := def.get_description()
+	var statuses: Dictionary = ContentRegistry.status_effects
+	for status_id: String in statuses:
+		var status := statuses[status_id] as StatusEffectDefinition
+		if status and status_id not in ids and _mentions(text, status.get_display_name()):
+			ids.append(status_id)
+	var rows: Array = []
+	var seen: Array[String] = []
+	for status_id: String in ids:
+		var status := ContentRegistry.get_definition("status_effects", status_id) as StatusEffectDefinition
+		if status == null:
+			continue
+		var status_name := status.get_display_name()
+		if status_name in seen:
+			continue
+		seen.append(status_name)
+		rows.append([status_name, status.get_description()])
+	return rows
+
+
+## Hover rows for the statuses currently on a guest or stall: [[name, description], ...],
+## with the stack count after the name when it is above 1.
+static func active_status_rows(entity: BaseInstance) -> Array:
+	var rows: Array = []
+	if entity == null:
+		return rows
+	for effect: Variant in entity.status_effects:
+		var instance := effect as StatusEffectInstance
+		if instance == null or instance.definition == null:
+			continue
+		var status_name := instance.definition.get_display_name()
+		if instance.stacks > 1:
+			status_name += " %d" % instance.stacks
+		rows.append([status_name, instance.definition.get_description()])
+	return rows
+
+
+static func _skill_status_ids(skill: SkillDefinition, overrides: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var raw: Array = []
+	for effect: Dictionary in skill.effects:
+		for key: String in ["status_id", "status_effect_id"]:
+			if effect.has(key):
+				raw.append(effect[key])
+	for key: String in ["status_id", "status_effect_id"]:
+		if skill.parameters.has(key):
+			raw.append(overrides.get(key, skill.get_parameter_default(key)))
+	for value: Variant in raw:
+		if not value is String:
+			continue
+		var status_id: String = value
+		if status_id.begins_with("{") and status_id.ends_with("}"):
+			var param := status_id.substr(1, status_id.length() - 2)
+			var resolved: Variant = overrides.get(param, skill.get_parameter_default(param))
+			status_id = str(resolved) if resolved != null else ""
+		if not status_id.is_empty() and status_id not in found:
+			found.append(status_id)
+	return found
+
+
+## True when text contains word as a whole word.
+static func _mentions(text: String, word: String) -> bool:
+	if word.is_empty():
+		return false
+	var from := 0
+	while true:
+		var at := text.find(word, from)
+		if at < 0:
+			return false
+		var before := text[at - 1] if at > 0 else " "
+		var after_i := at + word.length()
+		var after := text[after_i] if after_i < text.length() else " "
+		if not _is_word_char(before) and not _is_word_char(after):
+			return true
+		from = at + 1
+	return false
+
+
+static func _is_word_char(c: String) -> bool:
+	return c.to_lower() != c.to_upper() or c.is_valid_int()
 
 
 ## Lowest tier among the street's stalls this card can merge into (same stall, below the
@@ -117,7 +221,7 @@ static func _fill_stall(spec: Dictionary, card: CardInstance, def: StallDefiniti
 		charms.append(charm_for(enhancement))
 	spec["charms"] = charms
 	if def.operation_model == "bulk_service":
-		bold.append("Bulk.")
+		bold.append("Crowd.")
 	if def.tiers.is_empty():
 		return
 	var tier: StallTierData = def.tiers[0]

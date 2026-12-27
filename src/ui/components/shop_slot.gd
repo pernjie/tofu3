@@ -47,7 +47,7 @@ func setup_offering(offering: ShopOffering) -> void:
 		_card_display.scale = Vector2.ONE
 		_card_display.setup(_card)
 
-	_price_label.text = "%d tokens" % offering.get_price()
+	_price_label.text = "%d Jade" % offering.get_price()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 

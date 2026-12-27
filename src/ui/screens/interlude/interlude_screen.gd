@@ -90,11 +90,11 @@ func setup(level_id: String, guests: Array, player_deck: Array[CardInstance] = [
 func _update_title() -> void:
 	var level_def = ContentRegistry.get_definition("levels", next_level_id)
 	if level_def:
-		title_label.text = "Day %d" % level_def.level_number
+		title_label.text = "Night %d" % level_def.level_number
 
 
 func _update_token_display() -> void:
-	token_label.text = "%d tokens" % GameManager.tokens
+	token_label.text = "%d Jade" % GameManager.tokens
 
 
 func _setup_shop_panel() -> void:
@@ -163,7 +163,7 @@ func _update_remove_card_list() -> void:
 	for child in remove_grid.get_children():
 		child.queue_free()
 
-	remove_title.text = "Remove a Card (%d tokens)" % ShopSystem.REMOVE_CARD_COST
+	remove_title.text = "Remove a Card (%d Jade)" % ShopSystem.REMOVE_CARD_COST
 
 	var sorted_deck := deck.duplicate()
 	sorted_deck.sort_custom(func(a, b): return a.definition.id < b.definition.id)

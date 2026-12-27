@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func _update_stats() -> void:
 	var stats = GameManager.run_stats
-	stats_label.text = "Final Reputation: %d\nLevels Completed: %d\nGuests Ascended: %d\nGuests Descended: %d" % [
+	stats_label.text = "Final Reputation: %d\nNights hosted: %d\nGuests Ascended: %d\nGuests Drifted Back: %d" % [
 		GameManager.reputation,
 		stats.get("levels_completed", 0),
 		stats.get("guests_ascended", 0),

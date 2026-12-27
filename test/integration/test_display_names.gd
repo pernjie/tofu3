@@ -138,10 +138,11 @@ func test_every_csv_row_is_used_by_a_definition():
 		var defs: Dictionary = ContentRegistry.get(type_name)
 		for id in defs:
 			used[(defs[id] as BaseDefinition).display_name_key] = true
+			used[(defs[id] as BaseDefinition).description_key] = true
 	var rows := _csv_rows()
 	assert_gt(rows.size(), 0, "the CSV has rows")
 	for key: String in rows:
-		assert_true(used.has(key), "%s names a real display_name_key" % key)
+		assert_true(used.has(key), "%s names a real display_name_key or description_key" % key)
 		assert_eq(TranslationServer.translate(key), rows[key], "%s is imported" % key)
 
 
@@ -174,7 +175,7 @@ func test_shipped_text_uses_the_new_status_names():
 	assert_eq(ContentRegistry.get_definition("skills", "spirit_hall_apply_attuned").get_description(),
 			"Serve: Apply Trance.")
 	assert_eq(ContentRegistry.get_definition("skills", "gilded_burden_extra_penalty").get_description(),
-			"Descend: -1 reputation per stack of High Hopes.")
+			"Drifted back: -1 Reputation per stack of High Hopes.")
 	assert_eq(ContentRegistry.get_definition("skills", "dancer_ascend_charm").get_description(),
 			"Ascend: Apply 8 Bewitched to nearby guests.")
 

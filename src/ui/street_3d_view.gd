@@ -1034,11 +1034,7 @@ func _info_rows(hit: Dictionary) -> Array:
 			parts.append("%s %d/%d" % [need.capitalize(), base - guest.get_remaining_need(need), base])
 		parts.append(_coins_text(guest.get_effective_money()))
 		var rows: Array = [[guest.definition.get_display_name(), "  ·  ".join(parts)]]
-		var statuses: Array[String] = []
-		for effect in guest.status_effects:
-			statuses.append("%s %d" % [effect.definition.get_display_name(), effect.stacks])
-		if not statuses.is_empty():
-			rows.append(["Status", ", ".join(statuses)])
+		rows.append_array(HanafudaCardAdapter.active_status_rows(guest))
 		return rows
 	if hit.has("stall"):
 		var stall: StallInstance = hit["stall"]
@@ -1052,7 +1048,9 @@ func _info_rows(hit: Dictionary) -> Array:
 		var fee: int = stall.get_cost_to_guest()
 		var fee_text: String = "Free" if fee == 0 else _coins_text(fee)
 		line += "  ·  %d %s for %s" % [stall.get_value(), stall.get_need_type(), fee_text]
-		return [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
+		var stall_rows: Array = [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
+		stall_rows.append_array(HanafudaCardAdapter.active_status_rows(stall))
+		return stall_rows
 	if hit.has("relic"):
 		var relic: RelicInstance = hit["relic"]
 		return [[relic.definition.get_display_name(), relic.definition.get_description().replace("\n", " ")]]
