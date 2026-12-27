@@ -149,6 +149,18 @@ func test_hungry_traveler_holds_out_a_rice_bowl_and_chopsticks():
 	assert_ne(rig.hold_pose_r, rig.hold_pose_l, "the bowl arm and the chopstick arm pose differently")
 
 
+func test_playful_child_raises_a_pinwheel():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "playful_spirit", mats), "the playful child holds a prop")
+	var hand := spirit.find_child("Anchor_Hand_R", true, false)
+	assert_not_null(hand.find_child("Prop_prop_pinwheel", false, false), "the pinwheel is in the right paw")
+	assert_gt(rig.hold_pose_r.x, 0.0, "the pinwheel arm is raised")
+	assert_false(rig.hold_l, "the free arm keeps the base animation")
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
 	for guest_id in ["samurai", "lantern_bearer", "dancer", "ninja"]:

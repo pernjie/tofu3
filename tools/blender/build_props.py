@@ -1014,6 +1014,45 @@ def chopsticks_kit():
         k.sphere(a, 0.016, CHOPSTICK, ow=0.6)
     return k
 
+# ---------------------------------------------------------------------------
+# Playful Child: one idea, a big paper pinwheel (kazaguruma, the festival toy) on a short stick,
+# raised as if running with it. Four broad, bright petals curl forward round a gold pin; the
+# round shape and the colours say "play" at game size.
+# ---------------------------------------------------------------------------
+
+PINWHEEL_COLOURS = [col("#ef4a3c", 0.3), col("#f6c443", 0.3), col("#3fbcb2", 0.3), col("#f58fb0", 0.3)]
+PIN_STICK = col("#d9a45c")
+PINWHEEL_STICK = 0.33  # stick length above the grip
+PINWHEEL_R = 0.215
+
+
+def pinwheel_kit():
+    """Stick up +y from the grip (origin); the wheel faces +z at the top."""
+    k = Kit()
+    gold = PAL["gold"]
+    top = (0.0, PINWHEEL_STICK, 0.0)
+    k.tube([(0.0, -0.06, 0.0), (0.0, PINWHEEL_STICK + 0.01, 0.0)], PIN_STICK, rx=0.014, segs=10, ow=0.6)
+    k.sphere((0.0, -0.06, 0.0), 0.016, PIN_STICK, ow=0.6)
+    c = (top[0], top[1], top[2] + 0.03)
+    R = PINWHEEL_R
+    for i in range(4):
+        a0 = math.pi / 2 * i + 0.3
+        a1 = a0 + math.radians(78)
+        p1 = (math.cos(a0) * R, math.sin(a0) * R)
+        p2 = (math.cos(a1) * R * 0.82, math.sin(a1) * R * 0.82)
+
+        def petal(u, v, p1=p1, p2=p2):
+            # u: centre -> outer edge, v: across the blade; the leading corner (v = 0) curls forward
+            x = p1[0] + (p2[0] - p1[0]) * v
+            y = p1[1] + (p2[1] - p1[1]) * v
+            curl = 0.09 * u ** 2 * (1.0 - v) ** 1.5
+            return (c[0] + x * u, c[1] + y * u, c[2] + curl - 0.004 * u)
+        k.add(surface(petal, 10, 8, thick=0.006), m_ident(), PINWHEEL_COLOURS[i], mat=MAT["paper"], ow=0.75)
+    # the gold pin through the middle, its round head in front
+    k.tube([(0.0, top[1], 0.0), (0.0, top[1], 0.05)], gold, rx=0.008, segs=8, mat=MAT["gold"], ow=0.5)
+    k.sphere((0.0, top[1], 0.052), 0.028, gold, mat=MAT["gold"], ow=0.6)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1026,6 +1065,7 @@ PROPS = {
     "thread_spool": thread_spool_kit,
     "rice_bowl": rice_bowl_kit,
     "chopsticks": chopsticks_kit,
+    "pinwheel": pinwheel_kit,
 }
 
 
