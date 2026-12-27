@@ -31,9 +31,9 @@ Hero animals and masks are **placeholders, not locked**. Use the codenames in de
 
 | # | Codename | Repo id | Rule it bends | Pillars | Motif family | Avoid |
 |---|---|---|---|---|---|---|
-| 1 | **Hustler** (Night-Market Tycoon) | `fat_cat` ("Fat Cat" is a placeholder name and can change) | Coins stop being just a gate, the shop becomes a market you work, and slots gain identity | **Feng Shui** placement; the **Jade economy** (interest, surplus, shop perks, bundles); **Coin-pumping** guests and pricey **Coin-scaling** stalls; **festival games** and Joy spectacle; **Restock** engines (moved from Tamer; generic restock tools are Neutral); **Staff** as light 1-Night cards attached to stalls | Square-hole coins, the beckoning cat, fortune slips, palm reading, goldfish scooping, prawn fishing, ring toss, lion dance, fireworks, street performers, the treasure ship | Betting or gambling framing: it is fortune and festival games (design doc content guidelines). Shopkeepers or persistent staff on the board |
+| 1 | **Hustler** (Night-Market Tycoon) | `fat_cat` ("Fat Cat" is a placeholder name and can change) | Coins stop being just a gate, the shop becomes a market you work, and slots gain identity | **Feng Shui** placement; the **Jade economy** (interest, surplus, shop perks, bundles); **Coin-pumping** guests and pricey **Coin-scaling** stalls; **festival games** and Joy spectacle; **Restock** engines (moved from Tamer; generic restock tools are Neutral); **Staff** as reusable once-per-Night spells that buff one stall for the Night (the card stays in the deck) | Square-hole coins, the beckoning cat, fortune slips, palm reading, goldfish scooping, prawn fishing, ring toss, lion dance, fireworks, street performers, the treasure ship | Betting or gambling framing: it is fortune and festival games (design doc content guidelines). Shopkeepers or persistent staff on the board |
 | 2 | **Tamer** (Pact-Maker / Night Parade) | `angry_bull` | The queue stops being only the night's: the Tamer writes into it, and borrows power that comes due later | Mythical beasts and **the Parade**; **boon + downside** tradeoffs; **pacts** (borrowing from evil entities); the **Midnight** archetype; **non-guest entities** in the Arriving queue and the Parade (moved from Monk); the **Zodiac Rondel** and the **Nian Beast**; **Banish**. *Restock is no longer a Tamer pillar*; only beast-linked restock stays (Pickles, Akashita, Paper Offerings) | The Night Parade, the ox hour and Midnight, the zodiac and Lunar New Year (Nian), moon festival food, pungent and spicy street food, sumo, eel and fugu thrill-eating | Coins and luck as a payoff (Hustler); Free and karma payoffs (Monk) |
-| 3 | **Monk** (The Way of Emptiness) | *(planned; no hero JSON)* | Inverts the base game: win by leaving slots empty and shrinking needs, not by filling the street | **Reducing needs** (not fulfilling them); **empty-slot scaling**; the **Pure Land** second realm (**kept**, Pern Jie); **converting guests into monks** who meditate at empty slots (chain conversion, built on need-merging); **reincarnation** loops; **positive status stacking and transfer**; **Karma** (Karmic Ripple); optional **Fate** (queue curation); Free service and Cleanse; a shop twist through its hero relic (Jade stays under the hood; no second shop currency) | Rock gardens, temple tea, vegetarian temple fare, wooden fish (*mokugyo*), lotus, prayer beads, stone stacking, the temple gate, the pagoda, a misty lotus terrace, free hospitality to quiet spirits | Heavy doctrine; "cult", "sect" and "poverty" wording; worshipped figures on screen |
+| 3 | **Monk** (The Way of Emptiness) | *(planned; no hero JSON)* | Inverts the base game: win by leaving slots empty and shrinking needs, not by filling the street | **Reducing needs** (not fulfilling them); **empty-slot scaling**; the **Pure Land** second realm (**kept**, Pern Jie); **converting guests into monks** who meditate at empty slots (chain conversion, built on need-merging); **reincarnation** loops; **positive status stacking and transfer**; **Karma** (Karmic Ripple); optional **Fate** (queue curation); Free service and Cleanse; a shop twist through its hero relic (Jade stays under the hood; no second shop currency) | Rock gardens, temple tea, vegetarian temple fare, wooden fish (*mokugyo*), lotus, prayer beads, stone stacking, the temple gate, the prayer wheel, a misty lotus terrace, free hospitality to quiet spirits | Heavy doctrine; "cult", "sect" and "poverty" wording; worshipped figures on screen |
 
 ### Monk framing (Decided)
 
@@ -91,7 +91,8 @@ The newer Monk pillars follow the same rules:
 | Jade | **Wholesale** (relic: stall offers can come ×2 for 1.5× Price, rarely ×3 for 2×) | v2 | port | v2 rolled this on every offer. In v3 a ×2 is a guaranteed T2 Merge, so keep it Hustler-only |
 | Jade | **Shop perks**: linear rerolls (1, 2, 3…), **Hold** an offer for the next shop, a fifth offer, **Gift Wrap** (offers can arrive pre-enhanced for +1 Price) | v1, v2 | port | Both legacy shops had linear rerolls. Hold = v1's Freeze; Gift Wrap = v1's default shop; the fifth offer = v2's 3 + 2 layout |
 | Jade | **Sell Back** (remove a card and gain +1 Jade instead of paying) | v1 | adapt | v1 sold placed vendors for 1 token |
-| Jade | **Jade from triggers** (rule: Hustler earns Jade from stall and relic triggers, never from guests' Coins) | v1 | adapt | v1 paid tokens from triggers (Billboard, Rabbit Amulet). v1 also tried "guest payments become income" and disabled it. Fits the glossary's never-convert rule |
+| Jade | **Jade from triggers** (rule: Hustler earns Jade from stall and relic triggers, never from guests' Coins) | v1 | adapt | v1 paid tokens from triggers (Billboard, now Merchant Seal; Rabbit Amulet). v1 also tried "guest payments become income" and disabled it. Fits the glossary's never-convert rule |
+| Jade | **Merchant Seal** (relic: chance to Promote nearby stalls; every 5 Promotions, +1 Jade). Alt name: **Golden Abacus** | v1 | adapt | v1 Billboard. **Decided (Pern Jie 2026-12-27):** the earlier "Posters" name was rejected as unthematic for a relic; the mechanic is kept. Merchant Seal is a **placeholder mystical name** |
 | Coins | **Beckoning Cat** (relic: guests Arrive with +2 Coins) | v1 | port | v1 Lucky Cat (+3). The basic Coin pump. Check against the placeholder hero name |
 | Coins | **Red Envelopes** (spell: +2 Coins to every guest in one lane) | v3 | adapt | v3 proposal; reuses the existing give-Coins effect |
 | Coins | **Lion Dance** (Joy: Serve: +2 Coins to guests within 1 step) | v3 | adapt | v3 proposal (v2 sweep). Also Spectacle |
@@ -124,11 +125,12 @@ The newer Monk pillars follow the same rules:
 | Staff | **Grand Opening** (staff: the stall you place this turn gets +1 Serving and −1 Fee tonight) | v1 | port | v1 Opening Marketer contract (Opening Promo) |
 | Staff | **Extra Hands** (spell: +2 plays next turn) | v1 | adapt | v1 Intern contract (+3 actions). Size it for 1 play per turn |
 | Staff | **Barker / Cook / Runner / Cashier** (staff: +1 Capacity / +1 Serving / restock now and Restock −1 / Fee −1, tonight) | v3 | adapt | v3 proposals (v2 sweep). Runner uses v2's unused courier art idea |
-| Staff | **Posters** (staff or relic: chance to Promote nearby stalls; every 5 Promotions, +1 Jade) | v1 | adapt | v1 Billboard |
 
-**Staff rule.** Each staff card is a spell that attaches a status to one stall until Night end. No worker stands on the board. In v1, contracts were one-use cards held in a few slots, and each hero was meant to start with one as its hero power.
+**Staff rule (Decided, Pern Jie 2026-12-27).** Staff cards are **reusable once-per-Night spells**. Each can be played once per Night and attaches a status to one stall until Night end; the card then **stays in your deck** for later Nights. It is never consumed for the run, and it is not a Cameo card. No worker stands on the board. In v1, contracts were one-use cards held in a few slots, and each hero was meant to start with one as its hero power; v3 keeps the stall buff and drops the one-use rule. Follow-up: add a **Staff** entry to `docs/glossary.md` when the first staff card ships.
 
 **Suggested staging.** Starter kit (about 6 cards, all on existing effects): Interest, Beckoning Cat, Fortune Slips, Palm Reading, Greeter, Grand Opening. Second pool: festival games, Feng Shui, the Coin-scaling stalls and the shop perks.
+
+**Review outcome (Decided, Pern Jie 2026-12-27).** Every reviewed Hustler mechanic is kept: Interest, Wholesale bundles, Hold / Gift Wrap / Sell Back, Hotpot, Sushi, Banquet, Portraits, Palm Reading, Private Room, Ring Toss, Prawn Fishing, Toys, Fireworks, the Feng Shui Compass / Rearrange / Lucky Mirror / Dumplings, and the Staff cards. The only change is a re-theme: the v1 Billboard relic is **Merchant Seal** (placeholder; alt Golden Abacus), not Posters.
 
 ### Tamer (#2): Pact-Maker / Night Parade
 
@@ -151,7 +153,7 @@ The newer Monk pillars follow the same rules:
 |---|---|---|---|---|
 | Rondel | **Zodiac Rondel** (12 signs, advance 1/2/3 before each Night) | v3 | adapt | Locked. Start with 12 upside/downside pairs from existing levers before writing new effects. No legacy repo had a rondel |
 | Rondel | **Nian** and **Happy Nian** (the Rondel's capstone beast) | v1 | adapt | v1: Nian needs 4 Food; satisfied, it is replaced in the deck by Happy Nian, which blesses every guest when it walks |
-| Rondel | **New Year** choice (at the last sign: take the Nian, take Fireworks, or take Jade) | v1 | adapt | v1 New Year event (−2 money / Fireworks / Nian) |
+| Rondel | **New Year** choice (at the last sign: take the Nian, take Fireworks, or take Jade) | v1 | adapt | v1 New Year event (−2 money / Fireworks / Nian). A Rondel mechanic, not an Event Night, so it stays kept while Event Nights are discarded |
 | Rondel | **Sign heralds** (the current sign's animal walks with the Parade) | v3 | adapt | v3 proposal (v2 sweep). A non-guest entity |
 | Rondel | **Rabbit Amulet** (relic: Night end, +3 Jade if 3+ of your stalls have a Midnight: trigger) | v1 | port | v1 Jade Rabbit Money. The moon rabbit keeps it in the Midnight family |
 | Pact | **Kappa Favor** (spell: fulfill 2 needs of one guest; a Kappa joins the Parade) | v2 | adapt | v2 Fulfill Need spawned a Kappa. v3's Blessing kept the boon, dropped the Kappa and stays Monk |
@@ -174,9 +176,14 @@ The newer Monk pillars follow the same rules:
 | Banish | **Star Sword** (relic: a guest with 3+ debuffs is Banished) | v1 | adapt | v1 Stars Sword; the Taoist seven-star sword goes in flavour. Tone: a *poof* |
 | Banish | **Stone Lion** (relic: Banish a guest with a debuff within 1 slot, once per turn) | v1 | adapt | v1 Stone Guardian. The design doc already plans stone lions as a relic |
 | Banish | **Sweep** (boss-tier relic: at Midnight, Banish every guest with exactly 1 need left) | v1 | adapt | v1 Grass Sword ("banish all units with 1 remaining need") |
+| Banish | **Dojo duel** (name TBD: 2 guests enter; the one with fewer needs is Banished) | v1 | adapt | v1 Dojo's duel, rescued from Discarded (Pern Jie 2026-12-27). Distinct from the shipped Sumo Ring, which descends from the v1 Dojo *building*; check their overlap in the rebalance pass |
 | Banish | Sumo Ring, Pufferfish, Paper Offerings, Hanzaki | v1, v2 | shipped | v1 Dojo, Fugu Stall, Altar, Hanzaki |
 
 **Suggested staging.** Starter kit: the Rondel (a 6-sign Act 1 version if needed), Kappa Favor, Last Batch, Hairpin, Charms, Fireflies. Second pool: the Nian arc, eggs and brooms, Banish relics.
+
+**Rebalance & Rondel Design Note (Decided, Pern Jie 2026-12-27).**
+- **Kept:** every reviewed Tamer mechanic: the Zodiac Rondel and Pact nudges, Nian → Happy Nian, Rabbit Amulet, Kappa Favor, Last Batch, Old Umbrella, Harpoon, "Wounded:", Bargain, Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms, Palm Fan, Golden Rope, and Star Sword / Stone Lion / Sweep. The v1 Dojo duel is rescued into Banish (name TBD).
+- **Planned later pass:** the kit is getting crowded and messy, so it gets a dedicated **rebalance pass**, which also sorts out the exact mechanics of the **Zodiac Rondel** (the 12 signs, advance rules, how pacts nudge it) and the **Pact** cards (see Open questions 5 and 6). Until then, the rows above are a backlog, not a final kit.
 
 ### Monk (#3): The Way of Emptiness
 
@@ -216,9 +223,9 @@ The newer Monk pillars follow the same rules:
 | Convert | **Peaches** (Stocked, never restocks: Serve: all the guest's remaining needs become Joy, progress kept) | v1 | adapt | v1 Peach Garden. Need-merging on a stall |
 | Convert | **Split Mirror** (boss-tier relic: guests Arrive split into one-need guests, Coins shared) | v1 | adapt | v1 Eight Mirror / Split Soul. It feeds Temple Stay and reducers. The v1 name is an imperial regalia object |
 | Convert | **Followers** (a buff that copies itself to one adjacent guest each turn) | v1 | adapt | v1 Mystical Mask (a spreading status); the design doc's "belief that cultists spread", reframed. v1 also had an unused guest-fusion effect (merge several guests' needs into one) |
-| Karma | **Pagoda** (relic: overflow Serving passes to a random guest within 2 slots that still has that need) | v1 | port | v1 Pagoda's Karmic Ripple (area grew by tier) |
-| Karma | **Karmic Vessel** (status: this guest's overflow goes to another guest) | v1 | adapt | v1 status. The carried, per-guest version of Pagoda |
-| Karma | **Tea Ceremony** (Service, Cap 2, waits for 2 guests: they become **Bonded** and share every fulfillment, rounded up) | v1 | adapt | v1 Tea Ceremony and Soulbound. Tea names are crowded (Barley Tea, Teahouse, Tea Master), so check the name |
+| Karma | **Prayer Wheel** (relic: overflow Serving passes to a random guest within 2 slots that still has that need) | v1 | port | v1 Pagoda's Karmic Ripple (area grew by tier). Renamed from Pagoda (Pern Jie 2026-12-27), which frees the Pagoda name for the Neutral uncapped-upgrade card |
+| Karma | **Karmic Vessel** (status: this guest's overflow goes to another guest) | v1 | adapt | v1 status. The carried, per-guest version of Prayer Wheel |
+| Karma | **Matchmaker** (Service, Cap 2, waits for 2 guests: the red thread of fate ties them, they become **Bonded** and share every fulfillment, rounded up) | v1 | adapt | v1 Tea Ceremony and Soulbound. Re-themed from Tea Ceremony (Pern Jie 2026-12-27): it ties into the red-thread motif (`prop_thread_spool.glb`) and avoids crowding Teahouse / Barley Tea / Tea Master. **Name overlap:** the placeholder Matchmaker guest (`matchmaker`, no skills, in no pool) shares the name and the red thread; whether that guest folds into this mechanic or is renamed is settled in the later theme pass (see [Spider / Silk](#spider--silk-decided), call 13) |
 | Karma | **Pass It On** (spell: move 1 need from this guest to an adjacent guest) | v3 | adapt | v3 proposal (v2 sweep) |
 | Karma | **Balance Stone** (relic: turn start, your lowest-Serving stall +1, your highest −1) | v1 | adapt | v1 Comma Jewel (a regalia name). The middle way |
 | Karma | **Karma** hero relic (counts Free serves and reductions each Night; pays out as shop discounts and free rerolls) | v1, v3 | adapt | Locked: Jade stays. v1 had Free Reroll and 50%-off Shop Discount statuses; the design doc adds shop weighting and bans |
@@ -231,7 +238,12 @@ The newer Monk pillars follow the same rules:
 | Fate | **Fate** (look at the next 3 Arriving guests and reorder them; expansion: a run-long Monk guest bag) | v1, v2 | adapt | v1's deck *was* the guest deck (bought guests, arrive-first/last ordering, one-Night Cameo guests); v2 grew a run-long bag |
 | Fate | **Quiet Arrivals** (spell: the next 2 Arriving guests arrive with −1 need) | v2 | adapt | v2 Charm Next (a status waiting for the next arrival) |
 
-**Suggested staging.** Starter kit: Calligraphy, Temple Gate, Lotus Pond, Temple Stay with Monk / Enlightened Monk, Magpie Bridge, the Karma relic. Second pool: the Pure Land, Pagoda and Bonded karma, Fate, Split Mirror.
+**Suggested staging.** Starter kit: Calligraphy, Temple Gate, Lotus Pond, Temple Stay with Monk / Enlightened Monk, Magpie Bridge, the Karma relic. Second pool: the Pure Land, Prayer Wheel and Matchmaker (Bonded) karma, Fate, Split Mirror.
+
+**Review outcome and theme note (Decided, Pern Jie 2026-12-27).**
+- **Kept:** every reviewed Monk mechanic: Calligraphy, Temple Gate, Lotus Pond / Calm, Prayer Beads, Ascetic, the Pure Land, Bamboo Grove, Fruit Tree, Offer / hero power, Meditate and Monk → Enlightened Monk, Temple Stay, Peaches, Split Mirror, Followers, Karmic Vessel, Balance Stone, Rice Porridge, Magpie Bridge, the Karma hero relic, Koi Pond and stackable buffs, Fate / Quiet Arrivals.
+- **Re-themed:** the Karma overflow relic **Pagoda → Prayer Wheel** (the pagoda motif now belongs to the Neutral Pagoda card), and **Tea Ceremony → Matchmaker** (red thread of fate; name overlap with the placeholder Matchmaker guest still to settle).
+- **Planned later pass:** Monk's themes need a consolidation and rebalance pass (Pern Jie: "we need to review the themes later").
 
 ### Neutral and shared backlog
 
@@ -243,9 +255,10 @@ The newer Monk pillars follow the same rules:
 | **Bottomless Jar** (relic: adjacent Stocked Stalls have a 50% chance not to use stock) | v1 | adapt | v1 Recycling Station |
 | **Roasted Chestnuts** (Stocked: when the guest's Joy is next fulfilled, also +1/2/3 Food) | v1 | adapt | v1 Popcorn Stand |
 | **Rice Wine** (Food: Serving +1 per serve, max 5; resets on restock) | v1 | adapt | v1 Wine Bar. Pairs with the Drunkard |
-| **Event Nights** (a choice between Nights: a free reroll or a discount, moving stalls, a beast, New Year, a Merchant, a photographer) | v1 | adapt | v1 had Guest, Event and Boss days. New Year → Tamer; Merchant → Hustler. The design doc's "special events" |
-| **Cameo** keyword (a card or guest that leaves after one Night) | v1 | adapt | v1 keyword. A natural label for staff cards; needs a glossary call |
-| Bosses: **Snow Witch** (all stalls Serving 1; Snow Oni minions leave −1 miasma), **Giant Octopus** (swallows the Arriving queue and releases guests one by one), **Bamboo** (guests arrive poorer, then richer; minions raise Fees), **Imperial Envoy** (visits only Fee 3+ stalls; nearby guests can't enter stalls) | v1 | adapt | v1 Snow Witch, Angry Octopus, Bamboo and the Jade Emperor's mechanics (the deity itself is cut) |
+| **Cameo** keyword (a card or guest that leaves after one Night) | v1 | adapt | v1 keyword. An **optional, later** keyword for temporary event cards. **Not** a staff label: staff cards stay in the deck (see the Staff rule). Needs a glossary call if adopted |
+| Bosses: **Snow Witch** (all stalls Serving 1; Snow Oni minions leave −1 miasma), **Giant Octopus** (swallows the Arriving queue and releases guests one by one), **Bamboo** (guests arrive poorer, then richer; minions raise Fees), **Imperial Envoy** (visits only Fee 3+ stalls; nearby guests can't enter stalls) | v1 | adapt | v1 Snow Witch, Angry Octopus, Bamboo and the Jade Emperor's mechanics (the deity itself is cut). **Decided (2026-12-27):** keep all four; names may be revisited (e.g. Bamboo) |
+| **Pagoda** (flagship rulebreaker stall: **no upgrade cap**; each upgrade adds a roof tier, so it stacks higher and higher on the 3D board) | v3 | adapt | v3 proposal, **Decided (Pern Jie 2026-12-27)**. v3 shows card level as physical roof tiers, so the uncapped upgrades are visible (like Slay the Spire's Searing Blow). Takes the name freed by the Monk's Prayer Wheel. Check the name against the stall naming rule (a structure name) in the theme pass |
+| **Bao Shop**, **Treasure Hall**, **Lantern Stall** (enhancement eaters, payoffs and spawners) | v1 | adapt | **Later: once v3 has 6+ enhancements.** Rescued from Discarded (Pern Jie 2026-12-27). v1 names: rename on port (Shop / Hall / Stall break the Naming Standard, and lantern names are reserved) |
 | Guests not yet in the design doc: **Photographer** (a photo need; makes a stall Published), **Martial Artist** (3 Parrying), **Kuroshin** (restores Reputation when served) | v1 | adapt | Most other v1 guests already sit in the design doc's content pools |
 
 ### Draft pool mapping (DRAFT, not wired)
@@ -279,6 +292,15 @@ Both legacy repos have now been swept: v1 by a full read of its assets and effec
   - Stalls and decorations were filtered per hero (Angry Bull, Fat Cat, Monk Frog), but the hero files themselves were empty stubs: no deck and no power.
 - **v2 `tofu2`** (Godot 4.4, 2025-07 to 08). Turn-based, with no heroes. The direct ancestor of v3's Tamer content.
 
+### Design review decisions (2026-12-27)
+
+Pern Jie reviewed this summary in four parts (Hustler, Tamer, Monk, then Neutral / enhancements / bosses / Discarded). **Decided:**
+- **Hustler:** every reviewed mechanic kept. Staff cards are reusable once-per-Night spells that stay in the deck. The v1 Billboard relic is re-themed from "Posters" to **Merchant Seal** (placeholder mystical name; alt Golden Abacus).
+- **Tamer:** every reviewed mechanic kept; the v1 **Dojo duel** is rescued into Banish (name TBD). A dedicated rebalance pass, including the exact Zodiac Rondel and Pact mechanics, comes later.
+- **Monk:** every reviewed mechanic kept. **Pagoda → Prayer Wheel** (Karma overflow relic); **Tea Ceremony → Matchmaker** (Bonded, red thread of fate; overlaps the placeholder Matchmaker guest).
+- **Neutral:** **Pagoda** added as a flagship uncapped-upgrade rulebreaker. **Bao Shop, Treasure Hall and Lantern Stall** rescued for later (once v3 has 6+ enhancements). **Event Nights discarded for now.** Bottomless Jar, Roasted Chestnuts, Rice Wine, Cameo (optional, later), the eight enhancements + Celestial / Star Well, all four bosses and the three guests are kept. Walk Backwards stays discarded.
+- **Themes get reviewed later:** a theme pass across the heroes (Monk's themes especially, plus placeholder names such as Merchant Seal and the Matchmaker overlap) and the Tamer rebalance are planned passes, not open questions.
+
 ### Keep / Port
 
 Details are in each hero's backlog.
@@ -287,30 +309,35 @@ Details are in each hero's backlog.
   - **Coins:** Beckoning Cat (v1), Fortune Slips (v1), Lucky Mallet (v1), Merchant (v1)
   - **Coin-scaling stalls:** Portraits, Palm Reading, Hotpot, Banquet, Sushi, Roast Duck, Private Room (all v1)
   - **Festival games:** Ring Toss (v1 Slot Machine), Prawn Fishing (v1), Toys (v1), Fireworks (v1), Conch (v1), Tour Group (v1), Street Opera (v1)
-  - **Feng Shui:** Rearrange (v1), Lucky Mirror (v1), Dumplings (v1)
+  - **Feng Shui:** Compass (v3), Rearrange (v1), Lucky Mirror (v1), Dumplings (v1)
   - **Restock:** Supply Cart, Noodles, Matcha (all v1)
-  - **Staff:** Greeter, Grand Opening, Extra Hands, Posters (all v1 contracts or Billboard)
+  - **Staff** (reusable once-per-Night spells that stay in the deck): Greeter, Grand Opening, Extra Hands (all v1 contracts); Barker, Cook, Runner, Cashier (v3)
+  - **Jade from triggers:** Merchant Seal (v1 Billboard; placeholder mystical name, alt Golden Abacus)
   - **Shop:** Wholesale bundles (v2), linear rerolls (v1, v2), Hold (v1), Gift Wrap (v1), a fifth offer (v2), Sell Back (v1), Interest (v1, v2)
 - **Tamer:**
-  - **Rondel:** the Nian → Happy Nian arc and the New Year choice (v1), Rabbit Amulet (v1)
+  - **Rondel:** the Zodiac Rondel and Pact nudges (v3), the Nian → Happy Nian arc and the New Year choice (v1), Rabbit Amulet (v1)
   - **Pacts:** Kappa Favor and Last Batch (v2), Hairpin, Harpoon, Old Umbrella and Bargain (v1), the Wounded: condition (v2)
   - **Beasts and the Parade:** Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms (all v1)
   - **Midnight:** Golden Rope, Palm Fan, Mooncakes tiering (all v1)
-  - **Banish:** Star Sword, Stone Lion, Sweep (all v1)
+  - **Banish:** Star Sword, Stone Lion, Sweep, the Dojo duel (all v1; the duel's name is TBD)
+  - *Rebalance pass pending* (see the Tamer Rebalance & Rondel Design Note)
 - **Monk:**
   - **Reduction:** Calligraphy, Temple Gate, Lotus Pond and Calm, Prayer Beads, Ascetic (all v1)
   - **Meditation and conversion:** Meditate, Monk → Enlightened Monk, Temple Stay, Peaches, Split Mirror, Followers (all v1), need-merging (v2 Daitengu)
-  - **Empty slots:** Bamboo Grove, Fruit Tree (v1)
-  - **Karma:** Pagoda's Karmic Ripple, Karmic Vessel, Tea Ceremony and Bonded, Balance Stone, Rice Porridge (all v1)
-  - **Rebirth:** Magpie Bridge (v1)
-  - **Fate:** the guest deck (v1), the run-long bag and next-arrival statuses (v2)
+  - **Empty slots:** Bamboo Grove, Fruit Tree (v1), Offer / hero power (v3)
+  - **Karma:** Prayer Wheel (v1 Pagoda's Karmic Ripple), Karmic Vessel, Matchmaker and Bonded (v1 Tea Ceremony and Soulbound), Balance Stone, Rice Porridge (all v1)
+  - **Rebirth:** Magpie Bridge (v1), the Pure Land (v3)
+  - **Fate:** the guest deck (v1), the run-long bag and next-arrival statuses (v2 Charm Next, as Quiet Arrivals)
   - **Buffs:** stackable buffs (v1), status copy (v2), Koi Pond (v1)
-  - **Shop:** the Karma relic's discount and free-reroll statuses (v1)
+  - **Shop:** the Karma hero relic's discount and free-reroll statuses (v1)
+  - *Theme consolidation and rebalance pass pending* (see the Monk review note)
 - **Neutral:**
   - **Enhancements:** eight from v1 (already in the design doc); Celestial and Star Well (v1 Moon Well)
+  - **Enhancement payoffs (later: once v3 has 6+ enhancements):** Bao Shop, Treasure Hall, Lantern Stall (v1; rename on port)
   - **Stalls and relics:** Bottomless Jar, Roasted Chestnuts, Rice Wine (all v1)
-  - **Systems:** Event Nights and the Cameo keyword (v1)
-  - **Bosses:** Snow Witch, Giant Octopus, Bamboo, Imperial Envoy (all v1)
+  - **Rulebreaker:** Pagoda (v3; uncapped upgrades stacking roof tiers)
+  - **Systems:** the Cameo keyword (v1; optional, later, for temporary event cards)
+  - **Bosses:** Snow Witch, Giant Octopus, Bamboo, Imperial Envoy (all v1; all four kept, names may be revisited)
   - **Guests:** Photographer, Martial Artist, Kuroshin (v1)
 - **Already renamed or adapted into v3** (lineage only; nothing to do):
   - **Stalls:** Ghost Stories (v1 and v2 Ancient Theatre), Blacksmith (v1 Katana Workshop, v2 Blacksmith), Mooncakes, Pickles, Red Bean, Smelly Tofu (v1, v2), Spicy Skewers (v1 and v2 Rice Cake), Paper Boats (v1 and v2 Water Puppets), Zen Garden (v1 Yoga Space, v2 Onsen), Footbath (v1 Fish Spa), Pufferfish (v1 Fugu Stall), Unagi (v1 Grilled Eels), Silk Market (v1), Mochi (v1 Moon Mochi), Candied Fruit (v1 Candied Fruits), Sumo Ring (v1 Dojo), Shadow Puppets (v1), Paper Offerings (v1 Altar), Parade Deck (v1 Monster House), Teahouse (v2 Rest Pavilion), Barley Tea and Stone Stacking (v2 starters)
@@ -327,7 +354,7 @@ Details are in each hero's backlog.
 - v1 "Monster" keyword (beasts shuffled in, drawn after Midnight): this became v3's Parade, so it is shipped.
 - v1 guest payments as player income, a tax rate and stall salaries: v1 had already switched them off, and the glossary says Coins never become Jade. v3 has no upkeep.
 - v1 placed stalls that persist, sell and move between days: v3 stalls return to the deck every Night. Selling and moving survive as Sell Back and Rearrange.
-- v1 per-tier and per-day price creep, and contracts as their own shop slot: replaced by v3 rarity prices. Contracts became Hustler staff.
+- v1 per-tier and per-day price creep, and contracts as their own shop slot: replaced by v3 rarity prices. Contracts became Hustler staff (reusable once-per-Night spells).
 - v2 Reputation as the shop currency, with separate lives: v3 splits Jade (shop) from Reputation (health).
 - v2 separate decoration row: v3 relics compete for stall slots. It survives only as the layout precedent for the Pure Land.
 - v2 random bundles on every offer: Hustler-only Wholesale instead.
@@ -341,7 +368,6 @@ Details are in each hero's backlog.
 - v1 Tanuki (steals all Coins)
 - v1 Qilin (Growing Boredom)
 - v1 Baku (debuffs become Joy)
-- v1 Dojo (a duel in which the guest with fewer needs is destroyed)
 - v1 Weaver (restores 1 Reputation; the name now belongs to Weaver's Shuttle)
 - v1 Red Gourd (slower restock, +1 stock to neighbours)
 - v1 Vine Basket (first restock instant)
@@ -352,12 +378,12 @@ Details are in each hero's backlog.
 - v1 slows (Slowed, Lulled, Bombed, Rubik's Cube, Windchimes): speed tweaks read as noise in a turn game. Wet and Lost own routing.
 - v2 Wet as slower service, pulsing Smelly, one-shot Tingling, flat Testy, Rowdy eviction: v3's versions are sharper (v2 sweep).
 - v2 Fulfill Need's double randomness (random guest *and* random need): pick the guest; Kappa Favor keeps the pact.
+- Event Nights (v1 Guest, Event and Boss days; the design doc's "special events": a choice between Nights of a free reroll or a discount, moving stalls, a beast, New Year, a Merchant, a photographer): **discarded for now** (Pern Jie 2026-12-27), alongside the Duplicate event below. Parts live on elsewhere: the New Year choice is a Tamer Rondel mechanic, the Merchant a Hustler guest, the Photographer a Neutral guest.
 - v1 Duplicate event (double or halve your Jade; copy or remove a stall): an all-or-nothing gamble.
 - v1 Reminiscing (Mushroom World: walk backwards): Lost covers it.
 - v1 Seaweed Snack (Prepared Palate), Tipsy, Messy, Bento Service and the enhancement side-effects (Queasy, Unwinding): vague or no v3 hook. The design doc's status table still parks Queasy and Unwinding.
 - v1 Scary Grove (spreading vines that spook): terrain spread doesn't fit fixed slots.
 - v1 Baby Dragon (a starting penalty that resets nearby needs): the design doc's Heavenly Maiden covers need resets.
-- v1 Bao Shop, Treasure Hall and Lantern Stall (enhancement eaters and spawners): parked until v3 has more than 2 enhancements.
 
 **Rejected for tone or content rules**
 - v1 Jade Emperor boss and Jade Dragon: a worshipped deity on screen (content guidelines). The mechanics are kept as the Imperial Envoy.
@@ -367,7 +393,7 @@ Details are in each hero's backlog.
 - v1 Pig Curse ("becomes a pig"): it mocks a guest. Its rule shipped as Trance.
 - v1 names Torii Gate, Eight Mirror, Grass Sword and Comma Jewel: Shinto and imperial-regalia sacred objects. The mechanics are kept under plain names.
 - v1 Cockatrice and Weretiger: Western creatures. Weretiger's rule is parked in the design doc as Hopper.
-- v1 off-theme names (Escape Room, Nap Pods, Hot Dog Stand, Art Gallery, Lounge, Wine Bar, Bubble Tea Mascot, Billboard): their mechanics are kept above under new names, or dropped.
+- v1 off-theme names (Escape Room, Nap Pods, Hot Dog Stand, Art Gallery, Lounge, Wine Bar, Bubble Tea Mascot, Billboard): their mechanics are kept above under new names, or dropped. Billboard's mechanic is now the **Merchant Seal** relic (placeholder name).
 
 **Dead code and scaffolding**
 - v1 hero assets: names and one-line jokes only.
@@ -376,17 +402,21 @@ Details are in each hero's backlog.
 - v2 bugs (the Kappa never satisfied, Akashita's dead restock, the Gourd data bug, the Drunkard's dead hook, unreachable bosses, the deck persisting between runs): v3's versions work.
 - v2 unused art names (Rabbit Amulet, Bull Demon, Courier Girl and others): concept seeds only, already noted.
 
+**Rescued in the 2026-12-27 review** (moved back into the backlogs, no longer discarded)
+- v1 Dojo's duel (2 guests enter; the one with fewer needs is Banished) → Tamer Banish, as the **Dojo duel** (name TBD).
+- v1 Bao Shop, Treasure Hall and Lantern Stall (enhancement eaters, payoffs and spawners) → the Neutral backlog, for later (once v3 has 6+ enhancements).
+
 ### Open questions
 
-These merge the still-relevant v2-sweep questions with new ones from v1. Already-locked items are dropped.
+These merge the still-relevant v2-sweep questions with new ones from v1. Already-locked items are dropped; items settled in the 2026-12-27 review are marked **Decided** in place so their numbering stays stable.
 
 1. **Staging, not cuts.** Should the Hustler ship with the suggested starter kit (Jade, Coins, staff), with festival games and Feng Shui as its second pool? Same question for the Tamer and Monk kits.
 2. **Interest.** Use the passive "+1 per 5 Jade, max +2", or a relic? Bundles: relic or passive? (v1 coded interest and switched it off; there's no record why.)
 3. **Coins → Jade.** Keep "never convert" strictly (Jade only from triggers), or make a deliberate Hustler exception? v1 tried "guest payments are income" and disabled it.
-4. **Staff timing.** Ordinary spells that return each Night, or a **Cameo** keyword (the card leaves after one Night)? Either needs a glossary entry.
-5. **Pacts.** Does every Tamer spell carry a creditor, or only a named sub-family?
-6. **Rondel length.** A 12-sign cycle with the Nian at the end (reachable only with mostly 3-step advances, unless pacts push), or a shorter Act 1 cycle?
-7. **Nian.** Adopt v1's arc (a threat you satisfy, which then blesses every Night as Happy Nian)? Can the Hustler's Fireworks calm it, making Fireworks a cross-hero card?
+4. **Staff timing. Decided (Pern Jie 2026-12-27):** staff cards are reusable **once-per-Night spells** that stay in the deck across Nights; they are not Cameo cards (Cameo stays an optional later keyword for temporary event cards). Follow-up: a Staff glossary entry.
+5. **Pacts.** Does every Tamer spell carry a creditor, or only a named sub-family? (Settled in the Tamer rebalance pass, item 17.)
+6. **Rondel length.** A 12-sign cycle with the Nian at the end (reachable only with mostly 3-step advances, unless pacts push), or a shorter Act 1 cycle? (Settled in the Tamer rebalance pass, item 17.)
+7. **Nian.** v1's arc (a threat you satisfy, which then blesses every Night as Happy Nian) is **kept** (Decided 2026-12-27). Still open: can the Hustler's Fireworks calm it, making Fireworks a cross-hero card?
 8. **Non-guest entities.** Confirm they are non-core: they don't delay Midnight, don't count in Arriving and cost no Reputation.
 9. **Meditate.** A third need type (with glossary, icon and UI cost), or a Monk status layered on core needs?
 10. **Reduction.** Confirm that reducing a need never fires "Need fulfilled:", which makes the Monk the Monkey King counter.
@@ -394,8 +424,9 @@ These merge the still-relevant v2-sweep questions with new ones from v1. Already
 12. **The Monk's card outlet.** A hero action ("Offer") or Offer cards? And should every hero get one active **hero power**, as v1 intended with its starting contracts?
 13. **Fate depth.** Reorder Arriving only, or a run-long Monk guest bag (v1's guest deck)?
 14. **Pure Land in Acts 2–3.** Cap it at one row, or let it replace the back lane? Is **Lotus Lane** the display name?
-15. **Smaller calls.** Charms: Tamer or Neutral? Should Zen Garden move toward v2's Onsen (a Serving-0 floor with a big debuff bonus)? Event Nights between Nights? Which v1 bosses to adopt?
+15. **Smaller calls.** Charms: Tamer or Neutral? Should Zen Garden move toward v2's Onsen (a Serving-0 floor with a big debuff bonus)? **Decided (Pern Jie 2026-12-27):** Event Nights are discarded for now (see Discarded / Left Behind); all four v1 bosses are kept (Snow Witch, Giant Octopus, Bamboo, Imperial Envoy), and their names may be revisited (e.g. Bamboo).
 16. **Design doc follow-ups (outside this doc).** The build-status "Rice cake → Mochi" row (in v1 and v2, Rice Cake was the Tingling stall, so it's Spicy Skewers), the Monk Frog "cults/poverty" row, and the hero tables that still list Angry Bull first.
+17. **Planned later passes (Decided, Pern Jie 2026-12-27; scheduled work, not open questions).** A **Tamer rebalance pass** that also fixes the exact Zodiac Rondel and Pact mechanics (items 5 and 6); a **Monk theme consolidation and rebalance pass**; and a **theme review** across the heroes, covering placeholder names (Merchant Seal, the Dojo duel) and the Matchmaker stall / guest name overlap.
 
 ---
 
@@ -549,6 +580,7 @@ It stays a playful fugu thrill-eating gag, especially charming for ghosts (a fla
 Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Joy before Midnight, Food after. **"Jorōgumo" is not a display name** because it is obscure. It is fine in flavour text ("a beauty by day, the spider who feeds at night").
 - Keep other thread imagery off unrelated mechanics. The Seamstress's "exactly 2" is not a switch, so she was renamed **Tea Master** (`seamstress`, applied 2026-12-27) and no longer carries the thread spool.
 - The spool now belongs to the **Matchmaker** (`matchmaker`), a placeholder guest with no skills that is in no level, run, discover pool or the Parade. Its red thread is the red thread of fate, not silk; when it gets a mechanic, check it against this rule (Open call 13).
+- **Name overlap (2026-12-27):** the Monk's Tea Ceremony was re-themed to a **Matchmaker** stall (Bonded, the same red thread of fate). The stall and the placeholder guest now share the name and the motif; whether the guest folds into that mechanic or is renamed is settled in the later theme pass.
 - The Loom relic was renamed **Weaver's Shuttle** for the category rule (applied 2026-12-27).
 
 ### Moon Shrine: does the puzzle still hold? (Open, with recommendation)
@@ -706,7 +738,7 @@ These came from the earlier sweep and are now overruled:
 | 10 | Late-placed "Midnight:" stalls (Rest House never closed; Mooncakes and Silk Market never triggered) | Intended timing puzzle / add catch-up | **Resolved 2026-12-26: catch-up added.** A stall placed after Midnight fires its Midnight: skill once on placement (see catalog rules) |
 | 11 | Monk hero file and starting deck | Create `data/heroes/monk.json` | After the first Monk cards exist |
 | 12 | Hustler identity | First cards: Coin and Jade effects (`grant_tokens`), chance, festival games, Joy AoE | Hustler is the locked #1 starter. Build its suggested starter kit first (see the [Hustler backlog](#hustler-1-starter-night-market-tycoon)); remaining questions are in the [Legacy Sweep Summary](#open-questions) |
-| 13 | Matchmaker (`matchmaker`) design | Mechanic, rarity/tier, which Nights or pools it joins | Placeholder today (vanilla F2 J2, 3 Coins, no skills, in no pool), holding the red thread spool. Keep it out of Act 1 until designed; check its mechanic against the Spider/Silk thread rule |
+| 13 | Matchmaker (`matchmaker`) design | Mechanic, rarity/tier, which Nights or pools it joins | Placeholder today (vanilla F2 J2, 3 Coins, no skills, in no pool), holding the red thread spool. Keep it out of Act 1 until designed; check its mechanic against the Spider/Silk thread rule. **Name overlap (2026-12-27):** the Monk's Matchmaker stall (re-themed Tea Ceremony, Bonded) shares the name and red thread; fold the guest into it or rename it in the later theme pass |
 
 ---
 
@@ -718,3 +750,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-27: applied the 1-2 word **Naming Standard** (approved by Pern Jie) and added its section. Stalls drop Stand/Stall/Tent/Platform/Stage: Mooncakes, Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Mochi, Pufferfish, Unagi, Barley Tea, Candied Fruit, Footbath, Zen Garden, Ghost Stories, Paper Offerings, Spirit Medium, Silk Market (reverted from Silk Weaving Tent), Moon Terrace, Parade Deck. Guests: Elder (was Village Elder), Drunkard (was Sake Reveller); Pinwheel Child kept as the exception. Relics: Midnight Bell (was Ox-Hour Bell), Parade Scroll (was Night Parade Scroll). Spell: Delivery (was Porter's Delivery). Naming convention rule 5 now points to the standard. Rename tables show today's names; added the Naming Standard pass table and the list of names still outside the standard (not renamed).
 - 2026-12-27: basic Food/Joy starter pair (approved by Pern Jie): Hungry Ghost → **Hungry Traveler** (`hungry_ghost`; "Ghost" felt scary) and Pinwheel Child → **Playful Child** (`playful_spirit`), so the two starter guests read as a complementary pair that names the two basic needs. Rewrote the Naming Standard as four short rules, replacing the Pinwheel Child exception with the basic-guest rule. Updated the basic-guest table, rename tables, the "Spirit" note and call 5.
 - 2026-12-27: consolidated the legacy repos (v1 `tofu`, Unity; v2 `tofu2`, Godot) into this doc. Rewrote Heroes in the locked order (#1 Hustler, #2 Tamer, #3 Monk), each with its loop, signature subsystem, pillars, a sourced backlog (`v1`/`v2`/`v3`; `shipped`/`port`/`adapt`) and a suggested starter kit; added a Neutral backlog. Dropped Restock as a Tamer pillar: generic restock is now Neutral (Gourd, Delivery) or Hustler (Vine Basket, Unagi), and beast-linked restock stays Tamer (draft pool mapping and the Harvest & porters motif row updated). Moved non-guest queue entities to Tamer and added the Zodiac Rondel and Nian. Monk pillars now include the Pure Land (kept), conversion, reincarnation, status stacking and transfer, Karma and Fate, with framing rules for conversion and the Pure Land's display name. Added the Legacy Sweep Summary (Keep / Port, Discarded / Left Behind, Open questions) and updated call 12. Docs only.
+- 2026-12-27: recorded Pern Jie's 4-part design review of the Legacy Sweep Summary (added a Design review decisions section). **Hustler:** every reviewed mechanic kept; Staff cards are reusable once-per-Night spells that stay in the deck (Staff rule, hero-table pillar, Cameo row and Open question 4 updated; glossary follow-up noted); the v1 Billboard relic is **Merchant Seal** (placeholder; alt Golden Abacus), replacing Posters. **Tamer:** every reviewed mechanic kept; the v1 Dojo duel rescued from Discarded into Banish (name TBD); added the Rebalance & Rondel Design Note. **Monk:** every reviewed mechanic kept; Pagoda → **Prayer Wheel**; Tea Ceremony → **Matchmaker** (Bonded, red thread), with its name overlap with the placeholder Matchmaker guest flagged in the Spider / Silk section and call 13; theme pass noted. **Neutral:** added **Pagoda** (uncapped-upgrade rulebreaker); rescued Bao Shop, Treasure Hall and Lantern Stall for later (once v3 has 6+ enhancements); discarded Event Nights for now; kept all four v1 bosses (Open question 15). Open question 7 records the Nian arc as kept; added item 17 for the planned later passes. Docs only.
