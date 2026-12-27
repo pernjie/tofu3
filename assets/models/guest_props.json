@@ -7,6 +7,10 @@
   "drunkard": [
     {"model": "prop_medicine_gourd", "anchor": "body", "offset": [-0.077, 0.457, 0.58], "rotation_deg": [0.0, 0.0, -44.0], "scale": 1.1, "hold": [-0.6, 1.4, 0.0], "hold_l": [-0.3, 1.6, 0.0], "hold_blend": 0.95, "shoulder_turn_deg": 46.0}
   ],
+  "hungry_ghost": [
+    {"model": "prop_rice_bowl", "anchor": "hand_r", "offset": [0.087, 0.058, 0.143], "rotation_deg": [4.9, 4.6, 3.8], "scale": 1.35, "hold": [-0.45, 0.5, 0.0], "hold_blend": 0.9},
+    {"model": "prop_chopsticks", "anchor": "hand_l", "offset": [0.02, 0.0, 0.03], "rotation_deg": [15.0, 0.0, -25.0], "hold": [0.4, 0.8, 0.0], "hold_blend": 0.8}
+  ],
   "lantern_bearer": [
     {"model": "prop_jingasa", "anchor": "hat"},
     {"model": "prop_yumihari", "anchor": "hand_r", "offset": [0.03, 0.0, 0.03], "rotation_deg": [10.0, 0.0, -16.0], "scale": 1.15,

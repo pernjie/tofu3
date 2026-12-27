@@ -24,6 +24,7 @@ Node layout: Prop_<Name> (one mesh, origin at the attach point).
 """
 
 import math
+import random
 import os
 import sys
 
@@ -929,6 +930,90 @@ def thread_spool_kit():
     k.tube(_catmull(end, 6), THREAD, rx=0.014, segs=10, radius_fn=lambda t: 1.0 - 0.3 * t ** 2, ow=0.6)
     return k
 
+# ---------------------------------------------------------------------------
+# Hungry Traveler: one idea, a bowl of plain white rice held out toward you, chopsticks raised
+# in the other paw. He has only plain rice and is looking for something to go with it: the white
+# dome against the vermilion inside of a black lacquer bowl says food at game size, and the
+# held-out bowl says "more, please".
+# ---------------------------------------------------------------------------
+
+RICE_GRAIN = col("#ece4d2", 0.64)  # grain marks: a shade duller than the rice (warm, so they never read as dirt)
+RICE = col("#fffaf0", 0.72)  # warm white, self-lit (paper channel) so the cool night base can't grey it
+BOWL_RED = col("#d8432f")
+BOWL_LACQUER = col("#2a1d2e")  # plum-black lacquer, never pure black
+CHOPSTICK = col("#b5652f")  # vermilion-brown lacquered wood
+
+
+def rice_bowl_kit():
+    """Bowl upright, origin = the middle of its foot, which sits on the palm."""
+    k = Kit()
+    gold = PAL["gold"]
+    # outer wall and foot ring: a deep, rounded donburi shape
+    outer = [(0.0, 0.0), (0.052, 0.0), (0.056, 0.006), (0.054, 0.016), (0.07, 0.022), (0.1, 0.04),
+             (0.122, 0.07), (0.134, 0.104), (0.138, 0.13)]
+    inner = [(0.126, 0.13), (0.122, 0.106), (0.11, 0.076), (0.088, 0.05), (0.056, 0.036), (0.0, 0.032)]
+    k.add(lathe_smooth(outer, 48), m_ident(), BOWL_LACQUER, ow=0.85)
+    k.add(_outward(lathe_smooth(inner, 48), (0.0, 0.5, 0.0)), m_ident(), BOWL_RED, ow=0.0)
+    # a rolled gold rim joining the two walls
+    k.tube(ring(0.132, 0.131, 1.0, 48), gold, rx=0.0075, segs=8, closed=True, mat=MAT["gold"], ow=0.6)
+    # one bold vermilion band round the outside, a little below the rim
+    band = [(0.1255, 0.074), (0.131, 0.088), (0.1345, 0.1), (0.13, 0.102)]
+    k.add(lathe_smooth([(0.123, 0.072)] + band, 48), m_ident(), BOWL_RED, ow=0.0)
+    # the rice: one clean, generous dome rising well above the rim
+    # the rice: one generous dome rising well above the rim, softly lumpy all over (and so along its
+    # outline) like a heap of cooked rice, not a smooth ball; one mesh, no separate grains
+    k.add(surface(_rice_point, 96, 32, hint=(0.0, 1.0, 0.0)), m_ident(), RICE, mat=MAT["paper"], ow=0.7)
+    k.add(superellipsoid(0.124, 0.004, 0.124, 1, 1, 40, 4), m_translate((0.0, 0.12, 0.0)), RICE, mat=MAT["paper"],
+          ow=0.0)  # closes the bottom of the dome inside the bowl
+    # a sprinkle of grain marks lying flat on the dome: small crisp ovals a shade cooler than the
+    # rice, low contrast (crisp shapes, because a painted vertex colour would only smudge)
+    rng = random.Random(7)
+    for _ in range(44):
+        u, v = rng.random(), 0.06 + 0.8 * rng.random() ** 0.8
+        p = _rice_point(u, v, 0.0012)
+        n = v_norm((p[0] * 0.9, (p[1] - 0.12) * 1.6, p[2] * 0.9))
+        t0 = v_norm((-n[2], 0.0, n[0])) if abs(n[1]) < 0.98 else (1.0, 0.0, 0.0)
+        b0 = (n[1] * t0[2] - n[2] * t0[1], n[2] * t0[0] - n[0] * t0[2], n[0] * t0[1] - n[1] * t0[0])
+        a = rng.uniform(0.0, math.pi)
+        d = tuple(t0[j] * math.cos(a) + b0[j] * math.sin(a) for j in range(3))
+        w = (n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0])
+        k.add(superellipsoid(0.013, 0.0015, 0.0055, 1, 1, 10, 3), m_from_basis(d, n, w, p), RICE_GRAIN,
+              mat=MAT["paper"], ow=0.0)
+    return k
+
+
+def _rice_r(v):
+    """Rice heap profile: v = 0 at the top, 1 at the rim; returns (radius, height)."""
+    dome = [(0.0, 0.235), (0.045, 0.23), (0.082, 0.212), (0.108, 0.186), (0.122, 0.158), (0.127, 0.136),
+            (0.124, 0.12)]
+    x = v * (len(dome) - 1)
+    i = min(int(x), len(dome) - 2)
+    t = x - i
+    return tuple(dome[i][j] + (dome[i + 1][j] - dome[i][j]) * t for j in range(2))
+
+
+def _rice_point(u, v, lift=0.0):
+    a = 2 * math.pi * u
+    r, y = _rice_r(v)
+    # soft lumps the size of a few grains: two crossed ripples plus a little irregularity,
+    # fading out at the very top and where the rice meets the rim
+    fade = math.sin(math.pi * clamp(v, 0.0, 1.0)) ** 0.6
+    lump = (math.sin(15.0 * a + 7.0 * v) * math.sin(12.0 * v * math.pi + 3.0 * a)
+            + 0.5 * math.sin(23.0 * a - 17.0 * v + 1.3)) * 0.0072 * fade
+    n = v_norm((math.sin(a) * (0.2 + r), 0.6, math.cos(a) * (0.2 + r)))
+    off = lump + lift
+    return (math.sin(a) * r + n[0] * off, y + n[1] * off, math.cos(a) * r + n[2] * off)
+
+
+def chopsticks_kit():
+    """A pair held together and raised; origin = the grip, sticks pointing up (+y) and splayed a touch."""
+    k = Kit()
+    for sx in (1.0, -1.0):
+        a, b = (sx * 0.008, -0.06, 0.0), (sx * 0.04, 0.26, 0.0)  # splayed a little, ready to pick up food
+        k.tube([a, b], CHOPSTICK, rx=0.016, segs=8, radius_fn=lambda t: 1.0 - 0.5 * t, ow=0.6)
+        k.sphere(a, 0.016, CHOPSTICK, ow=0.6)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -939,6 +1024,8 @@ PROPS = {
     "medicine_gourd": medicine_gourd_kit,
     "ninja_hood": ninja_hood_kit,
     "thread_spool": thread_spool_kit,
+    "rice_bowl": rice_bowl_kit,
+    "chopsticks": chopsticks_kit,
 }
 
 
