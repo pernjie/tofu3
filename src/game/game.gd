@@ -90,7 +90,7 @@ func _start_game() -> void:
 	# Run should already be initialized by LevelFlowManager
 	if not GameManager.current_run:
 		push_warning("No current run — starting fallback run (game launched directly?)")
-		RunProgression.start_run("angry_bull", "standard_run")
+		RunProgression.start_run("tamer", "standard_run")
 
 	session = GameSession.new()
 	session.name = "GameSession"

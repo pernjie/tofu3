@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "ghost_stories",
+  "display_name_key": "STALL_GHOST_STORIES_NAME",
+  "description_key": "STALL_GHOST_STORIES_DESC",
+  "rarity": "rare",
+
+  "card_type": "stall",
+  "hero_id": "",
+
+  "operation_model": "service",
+  "need_type": "joy",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 2,
+      "value": 4,
+      "service_duration": 3,
+      "capacity": 2,
+      "skills": [
+        { "skill_id": "ghost_stories_apply_spooked", "parameters": { "stacks": 4 } }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 2,
+      "value": 4,
+      "service_duration": 3,
+      "capacity": 3,
+      "skills": [
+        { "skill_id": "ghost_stories_apply_spooked", "parameters": { "stacks": 4 } }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 2,
+      "value": 4,
+      "service_duration": 3,
+      "capacity": 4,
+      "skills": [
+        { "skill_id": "ghost_stories_apply_spooked", "parameters": { "stacks": 4 } }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

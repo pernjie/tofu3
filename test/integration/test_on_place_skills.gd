@@ -2,13 +2,13 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestMysticalScrollDiscover:
+class TestParadeScrollDiscover:
 	extends "res://test/helpers/test_base.gd"
 
 	var beast_pool: Array = ["baku", "nine_tailed_fox", "hanzaki", "tanuki", "akashita", "qilin"]
 
 	func test_produces_deferred_discover_request():
-		var scroll = create_relic("mystical_scroll")
+		var scroll = create_relic("parade_scroll")
 		register_relic(scroll, Vector2i(1, 1))
 
 		fire_for("on_place", TriggerContext.create("on_place") \
@@ -24,7 +24,7 @@ class TestMysticalScrollDiscover:
 			"Store key should be 'chosen_beast_id'")
 
 	func test_request_contains_options_from_pool():
-		var scroll = create_relic("mystical_scroll")
+		var scroll = create_relic("parade_scroll")
 		register_relic(scroll, Vector2i(1, 1))
 
 		fire_for("on_place", TriggerContext.create("on_place") \

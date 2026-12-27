@@ -4,7 +4,7 @@ extends SkillEffect
 
 ## Adds bonus stock to a stall equal to its restock_amount (on top of its current
 ## stock), then emits stall_restocked so the stall's "Restock:" skills (Pickle,
-## Red Bean, Unagi, Magic Mochi) and global ones (Vine Basket) fire for the
+## Red Bean, Unagi, Mochi) and global ones (Vine Basket) fire for the
 ## bonus, like every other restock source.
 ##
 ## The bonus restock fires on_restock again, which is usually what triggered

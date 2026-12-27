@@ -1,0 +1,16 @@
+{
+  "$schema": "./_schema.json",
+  "id": "parade_scroll",
+  "display_name_key": "RELIC_PARADE_SCROLL_NAME",
+  "description_key": "RELIC_PARADE_SCROLL_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "",
+  "skills": [
+    { "skill_id": "parade_scroll_discover" },
+    { "skill_id": "parade_scroll_summon" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["beast"]
+}

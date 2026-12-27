@@ -94,7 +94,7 @@ Tests can now seed chance-based effects: call `GameRng.seed_run(n)` in `before_e
 `GameSession` (`src/game/game_session.gd`) is the level controller that `game.gd` uses. Tests and the simulator use it directly, with no scene. It builds the run's current level, enforces the card-play rules and drives turns:
 
 ```gdscript
-RunProgression.start_run("angry_bull", "standard_run", 4242)
+RunProgression.start_run("tamer", "standard_run", 4242)
 var session := GameSession.new()
 session.choice_provider = BotChoiceProvider.new()   # FIRST policy
 add_child(session)
@@ -128,7 +128,7 @@ GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd --
 |--------|---------|---------|
 | `--seeds=A..B` / `--seeds=A,B,C` | `1..10` | Seeds to run |
 | `--policy=greedy\|random_legal\|all` | `greedy` | Bot policy |
-| `--hero=ID`, `--run=ID` | `angry_bull`, `standard_run` | Hero and run definition |
+| `--hero=ID`, `--run=ID` | `tamer`, `standard_run` | Hero and run definition |
 | `--max-turns=N` | `60` | Turns per level before the driver flags a hang |
 | `--determinism` | off | Run every seed twice and compare run hashes |
 | `--out=FILE` | stdout | Where to write the JSON report |
@@ -188,7 +188,7 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 | # | Screenshot | How it gets there |
 |---|------------|-------------------|
 | 01 | `start_screen` | `change_scene_to_file(start_screen.tscn)` |
-| — | hero selection | **Not in the game yet**: Start begins an `angry_bull` run. Reported under `screens_missing` in the manifest |
+| — | hero selection | **Not in the game yet**: Start begins a `tamer` run. Reported under `screens_missing` in the manifest |
 | 02–05 | `interlude_shop_day1`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Click Start, View Deck/Close, View Guests/Close, then click the first affordable shop slot |
 | 06–08 | `game_initial_board`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; checks the End gong is in its calm plays-left state and the Top HUD shows the live Reputation, Jade, Arriving and Night numbers (hovers the Reputation charm for its tooltip); hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
 | 09–10 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed. After placing, checks the End gong is lit (no plays left) |
@@ -290,7 +290,7 @@ Tests are grouped by **trigger type**, which maps directly to how skills fire. W
 
 ### Group by trigger, not by entity
 
-A guest's skill fires on a specific trigger. The apothecary's `restock_on_deplete` fires `on_serve` — so that test goes in `test_on_serve_skills.gd`, not a hypothetical `test_apothecary.gd`.
+A guest's skill fires on a specific trigger. The peddler's `restock_on_deplete` fires `on_serve` — so that test goes in `test_on_serve_skills.gd`, not a hypothetical `test_peddler.gd`.
 
 This keeps related tests together. All `on_serve` skills (from guests, stalls, status-granted skills) live in one file. When debugging a trigger pipeline, you look in one place.
 
@@ -300,7 +300,7 @@ This keeps related tests together. All `on_serve` skills (from guests, stalls, s
 # test/integration/test_on_serve_skills.gd
 extends "res://test/helpers/test_base.gd"
 
-class TestApothecaryRestock:
+class TestPeddlerRestock:
     extends "res://test/helpers/test_base.gd"
 
     func test_restocks_when_stall_depleted():
@@ -309,7 +309,7 @@ class TestApothecaryRestock:
     func test_does_not_restock_when_stall_has_stock():
         # ...
 
-class TestRestorativeYoga:
+class TestZenGardenDebuffBonus:
     extends "res://test/helpers/test_base.gd"
 
     func test_bonus_fulfillment_when_guest_has_debuff():
@@ -328,7 +328,7 @@ func test_charms_adjacent_guests_on_ascend():
 
 # Bad
 func test_restock_on_deplete():
-func test_dancer_ascend_charm():
+func test_dancer_ascend_bewitch():
 ```
 
 ### Test both the positive and negative case
@@ -367,8 +367,8 @@ route   (0,0) — (1,0) — (2,0) — (3,0) — (4,0) — (5,0) — (6,0) — (7
 
 ```gdscript
 # Create instances from real JSON definitions
-var guest = create_guest("old_man")        # -> GuestInstance
-var stall = create_stall("warm_water")   # -> StallInstance
+var guest = create_guest("elder")        # -> GuestInstance
+var stall = create_stall("barley_tea")   # -> StallInstance
 var relic = create_relic("gourd")          # -> RelicInstance
 
 # Place on board and register skills with TriggerSystem
@@ -402,7 +402,7 @@ Guests are the most common entity with skills. The pattern is always: create the
 
 ```gdscript
 func test_slow_service_applies_modifier_on_spawn():
-    var guest = create_guest("old_man")
+    var guest = create_guest("elder")
     register_guest(guest, Vector2i(1, 0))
 
     fire_for("on_spawn", TriggerContext.create("on_spawn") \
@@ -423,14 +423,14 @@ func test_slow_service_applies_modifier_on_spawn():
 Stalls have tier-based skills — the skill list changes when the stall upgrades. Tier 1 is the default.
 
 ```gdscript
-func test_restorative_yoga_bonus():
-    var guest = create_guest("hungry_ghost")
-    var stall = create_stall("yoga_mats")
+func test_zen_garden_debuff_bonus_bonus():
+    var guest = create_guest("hungry_traveler")
+    var stall = create_stall("zen_garden")
     register_guest(guest, Vector2i(2, 0))
     register_stall(stall, Vector2i(2, 1))
 
     # Apply a debuff so the condition passes
-    BoardSystem.inflict_status(guest, "charmed", 1)
+    BoardSystem.inflict_status(guest, "bewitched", 1)
 
     var context = TriggerContext.create("on_pre_serve") \
         .with_guest(guest).with_stall(stall).with_source(stall) \
@@ -442,7 +442,7 @@ func test_restorative_yoga_bonus():
 ```
 
 **Key considerations:**
-- Stalls have two operation models: `product` (stock-based, like warm_water) and `service` (capacity-based, like stone_stacking)
+- Stalls have two operation models: `product` (stock-based, like barley_tea) and `service` (capacity-based, like stone_stacking)
 - Use `stall.current_stock` for product stalls, `stall.current_occupants` for service stalls
 - `stall.get_service_duration()` returns the tier-specific duration
 - To test upgraded stall skills, call `BoardSystem.upgrade_stall(stall)` before registering skills
@@ -455,7 +455,7 @@ Relics persist across levels and fire on placement or level-wide triggers. The `
 func test_doubles_first_restock():
     var gourd = create_relic("gourd")
     register_relic(gourd, Vector2i(1, 1))
-    var stall = create_stall("warm_water")
+    var stall = create_stall("barley_tea")
     register_stall(stall, Vector2i(2, 1))
     var tier_data = stall.get_current_tier_data()
     var restock_amount = tier_data.restock_amount
@@ -481,22 +481,22 @@ func test_doubles_first_restock():
 Status effects can grant temporary skills. The full chain: apply status -> skill gets registered -> trigger fires -> effect executes.
 
 ```gdscript
-func test_charmed_registers_block_service_skill():
-    var guest = create_guest("hungry_ghost")
+func test_bewitched_registers_block_service_skill():
+    var guest = create_guest("hungry_traveler")
     register_guest(guest, Vector2i(2, 0))
 
-    BoardSystem.inflict_status(guest, "charmed", 8)
+    BoardSystem.inflict_status(guest, "bewitched", 8)
 
-    var status = guest.get_status("charmed")
-    assert_not_null(status, "Guest should have charmed status")
+    var status = guest.get_status("bewitched")
+    assert_not_null(status, "Guest should have bewitched status")
     # Verify the granted skill exists on the guest
     var has_block_skill = false
     for skill in guest.skill_instances:
-        if skill.definition.id == "charmed_block_service":
+        if skill.definition.id == "bewitched_block_service":
             has_block_skill = true
             break
     assert_true(has_block_skill,
-        "Charmed should grant charmed_block_service skill")
+        "Bewitched should grant bewitched_block_service skill")
 ```
 
 **Key considerations:**
@@ -634,8 +634,8 @@ assert_gt(stall.current_stock, 0, "Stall should have been restocked")
 
 ### Status effects
 ```gdscript
-assert_true(guest.has_status("charmed"), "Guest should be charmed")
-assert_eq(guest.get_status("charmed").stacks, 5, "Should have 5 stacks")
+assert_true(guest.has_status("bewitched"), "Guest should be bewitched")
+assert_eq(guest.get_status("bewitched").stacks, 5, "Should have 5 stacks")
 ```
 
 ### Board state

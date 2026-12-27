@@ -59,18 +59,18 @@ Where `skill_adjustment` is:
 
 **Benefit Guests** — Their skill helps the player. Tight budget because the skill IS the payoff.
 
-- *Example: Apothecary* — 3 food needs, 2 money. Bad deal on paper, but restocks your stall when it empties. The restock saves you a turn, which is the real value.
+- *Example: Peddler (`peddler`)* — 3 food needs, 2 money. Bad deal on paper, but restocks your stall when it empties. The restock saves you a turn, which is the real value.
 - *Example: Cat Lady* — 2 joy needs, 2 money. Tight budget, but summons a Cat that provides free AOE joy on ascend. The value is in the cat, not the money.
 
 **Disruption Guests** — Their skill hurts the player. Generous budget as compensation.
 
 - *Example: Drunkard* — 2 joy needs, 3-4 money. Pays well but resets service durations when entering a stall, costing you tempo.
-- *Example: Elder (`old_man`)* — 2 needs, 3 money. Pays above rate but takes 2x longer to serve, blocking stall capacity.
+- *Example: Elder (`elder`)* — 2 needs, 3 money. Pays above rate but takes 2x longer to serve, blocking stall capacity.
 
 **Strategy Guests** — Their skill creates a puzzle. Tight budget that only works if you solve it.
 
-- *Example: Seamstress* — 4 needs (2 food + 2 joy), 2 money. Terrible deal normally. But perfectionist triggers ascension on exactly 2 VU served — so the right stall tier skips all remaining needs. The player must build toward that exact number.
-- *Example: Dancer* — 3 joy needs, 3 money. Fair budget — the Charmed AOE on ascend is already a net negative for the player by default (blocks service on other guests). Good players can leverage it with Yoga Mat synergy, but forcing that synergy would be too punishing. Fair value lets the dancer exist as a "build-around if you want" rather than "must combo or lose".
+- *Example: Tea Master (`tea_master`)* — 4 needs (2 food + 2 joy), 2 money. Terrible deal normally. But perfectionist triggers ascension on exactly 2 VU served — so the right stall tier skips all remaining needs. The player must build toward that exact number.
+- *Example: Dancer* — 3 joy needs, 3 money. Fair budget — the Bewitched AOE on ascend is already a net negative for the player by default (blocks service on other guests). Good players can leverage it with Yoga Mat synergy, but forcing that synergy would be too punishing. Fair value lets the dancer exist as a "build-around if you want" rather than "must combo or lose".
 
 ### Multi-Need Guests
 
@@ -107,7 +107,7 @@ efficiency = service_value / cost_to_guest
 
 **Strategy Stalls** — Below-baseline efficiency WITHOUT their skill. The skill creates a conditional bonus that rewards specific board states.
 
-- *Example: Zen Garden (`yoga_mats`)* — 1 VU for 1 money (efficiency 1.0, no profit). Baseline is break-even. But with a debuffed guest, bonus fulfillment kicks in, making it very efficient. Without debuff synergy, it's the worst stall in the shop.
+- *Example: Zen Garden (`zen_garden`)* — 1 VU for 1 money (efficiency 1.0, no profit). Baseline is break-even. But with a debuffed guest, bonus fulfillment kicks in, making it very efficient. Without debuff synergy, it's the worst stall in the shop.
 
 **Event Stalls** — Have periodic or conditional power spikes.
 

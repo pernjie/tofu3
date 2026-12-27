@@ -3,52 +3,53 @@ extends GutTest
 
 ## Player-facing names come from locales/en.csv (registered in project.godot under
 ## internationalization/locale/translations): BaseDefinition.get_display_name() translates
-## display_name_key, and falls back to the prettified id when the key has no row. Ids and
-## filenames never change; a rename is one CSV row.
+## display_name_key, and falls back to the prettified id when the key has no row. Every id is
+## the snake_case of its display name, so a rename changes the id, filename, CSV keys and every
+## reference together.
 
 const CSV_PATH := "res://locales/en.csv"
 
 ## [content type, id, expected display name] for every renamed entity.
 const RENAMED: Array = [
-	["stalls", "mooncake_stand", "Mooncakes"],
-	["stalls", "pickle_stand", "Pickles"],
-	["stalls", "red_bean_stand", "Red Bean"],
-	["stalls", "smelly_tofu_stand", "Smelly Tofu"],
-	["stalls", "spicy_skewer_stand", "Spicy Skewers"],
-	["stalls", "magic_mochi_stand", "Mochi"],
-	["stalls", "pufferfish_stand", "Pufferfish"],
-	["stalls", "unagi_stand", "Unagi"],
-	["stalls", "warm_water", "Barley Tea"],
-	["stalls", "candy_nuts_stand", "Candied Fruit"],
-	["stalls", "dojo", "Sumo Ring"],
-	["stalls", "rest_house", "Teahouse"],
-	["stalls", "fish_spa", "Footbath"],
-	["stalls", "yoga_mats", "Zen Garden"],
-	["stalls", "ancient_theatre", "Ghost Stories"],
-	["stalls", "whispering_altar", "Paper Offerings"],
-	["stalls", "spirit_hall", "Spirit Medium"],
+	["stalls", "mooncakes", "Mooncakes"],
+	["stalls", "pickles", "Pickles"],
+	["stalls", "red_bean", "Red Bean"],
+	["stalls", "smelly_tofu", "Smelly Tofu"],
+	["stalls", "spicy_skewers", "Spicy Skewers"],
+	["stalls", "mochi", "Mochi"],
+	["stalls", "pufferfish", "Pufferfish"],
+	["stalls", "unagi", "Unagi"],
+	["stalls", "barley_tea", "Barley Tea"],
+	["stalls", "candied_fruit", "Candied Fruit"],
+	["stalls", "sumo_ring", "Sumo Ring"],
+	["stalls", "teahouse", "Teahouse"],
+	["stalls", "footbath", "Footbath"],
+	["stalls", "zen_garden", "Zen Garden"],
+	["stalls", "ghost_stories", "Ghost Stories"],
+	["stalls", "paper_offerings", "Paper Offerings"],
+	["stalls", "spirit_medium", "Spirit Medium"],
 	["stalls", "silk_market", "Silk Market"],
-	["stalls", "moon_shrine", "Moon Terrace"],
-	["stalls", "beast_shrine", "Parade Deck"],
-	["relics", "mystical_scroll", "Parade Scroll"],
-	["relics", "loom", "Weaver's Shuttle"],
-	["relics", "moonlit_offering", "Parade Offering"],
-	["relics", "ox_hour_bell", "Midnight Bell"],
-	["spells", "forge_ahead", "Roof Raising"],
-	["spells", "instant_restock", "Delivery"],
-	["spells", "spirit_touch", "Blessing"],
-	["guests", "hungry_ghost", "Hungry Traveler"],
-	["guests", "playful_spirit", "Playful Child"],
-	["guests", "wandering_shade", "Pilgrim"],
-	["guests", "old_man", "Elder"],
+	["stalls", "moon_terrace", "Moon Terrace"],
+	["stalls", "parade_deck", "Parade Deck"],
+	["relics", "parade_scroll", "Parade Scroll"],
+	["relics", "weavers_shuttle", "Weaver's Shuttle"],
+	["relics", "parade_offering", "Parade Offering"],
+	["relics", "midnight_bell", "Midnight Bell"],
+	["spells", "roof_raising", "Roof Raising"],
+	["spells", "delivery", "Delivery"],
+	["spells", "blessing", "Blessing"],
+	["guests", "hungry_traveler", "Hungry Traveler"],
+	["guests", "playful_child", "Playful Child"],
+	["guests", "pilgrim", "Pilgrim"],
+	["guests", "elder", "Elder"],
 	["guests", "drunkard", "Drunkard"],
-	["guests", "apothecary", "Peddler"],
-	["guests", "seamstress", "Tea Master"],
+	["guests", "peddler", "Peddler"],
+	["guests", "tea_master", "Tea Master"],
 	["guests", "nine_tailed_fox", "Nine-Tailed Fox"],
 	["guests", "matchmaker", "Matchmaker"],
-	["status_effects", "charmed", "Bewitched"],
-	["status_effects", "spirit_attuned", "Trance"],
-	["status_effects", "gilded_burden", "High Hopes"],
+	["status_effects", "bewitched", "Bewitched"],
+	["status_effects", "trance", "Trance"],
+	["status_effects", "high_hopes", "High Hopes"],
 	["status_effects", "moonlit_1", "Moonlit"],
 	["status_effects", "moonlit_2", "Moonlit"],
 	["status_effects", "moonlit_3", "Moonlit"],
@@ -70,6 +71,15 @@ const UNRENAMED: Array = [
 	["status_effects", "well_rested", "Well Rested"],
 	["status_effects", "smelly", "Smelly"],
 ]
+
+## Entity types whose ids must match their display names.
+const NAMED_TYPES: Array[String] = [
+	"stalls", "relics", "spells", "guests", "status_effects", "heroes", "enhancements",
+]
+
+## Ids that intentionally differ from their display name: tiered status ids share one name
+## (Moonlit), and the Lucky Frog status shares its name with the relic that applies it.
+const ID_NAME_EXCEPTIONS: Array[String] = ["moonlit_1", "moonlit_2", "moonlit_3", "lucky_frog_buff"]
 
 ## Naming standard (docs/archetypes-and-themes.md): stalls name the food or activity and drop
 ## structure words. A place word stays only inside an everyday phrase (Teahouse, Sumo Ring).
@@ -112,13 +122,13 @@ func test_translation_table_is_registered_and_loaded():
 	var registered: PackedStringArray = ProjectSettings.get_setting(
 			"internationalization/locale/translations", PackedStringArray())
 	assert_has(Array(registered), "res://locales/en.en.translation", "project.godot registers the English table")
-	assert_eq(TranslationServer.translate("STALL_DOJO_NAME"), "Sumo Ring", "the table is live at runtime")
+	assert_eq(TranslationServer.translate("STALL_SUMO_RING_NAME"), "Sumo Ring", "the table is live at runtime")
 
 
 func test_renamed_entities_show_their_new_names():
 	for row in RENAMED:
 		var def := _def(row[0], row[1])
-		assert_not_null(def, "%s/%s exists (ids stay stable)" % [row[0], row[1]])
+		assert_not_null(def, "%s/%s exists" % [row[0], row[1]])
 		if def:
 			assert_eq(def.get_display_name(), row[2], "%s/%s displays as %s" % [row[0], row[1], row[2]])
 
@@ -144,6 +154,26 @@ func test_every_csv_row_is_used_by_a_definition():
 	for key: String in rows:
 		assert_true(used.has(key), "%s names a real display_name_key or description_key" % key)
 		assert_eq(TranslationServer.translate(key), rows[key], "%s is imported" % key)
+
+
+func _snake_case(display_name: String) -> String:
+	var regex := RegEx.create_from_string("[^a-z0-9]+")
+	return regex.sub(display_name.to_lower().replace("'", ""), "_", true).strip_edges().trim_prefix("_").trim_suffix("_")
+
+
+func test_ids_match_display_names():
+	for type_name in NAMED_TYPES:
+		var defs: Dictionary = ContentRegistry.get(type_name)
+		assert_gt(defs.size(), 0, "%s load" % type_name)
+		for id: String in defs:
+			if id in ID_NAME_EXCEPTIONS:
+				continue
+			var def := defs[id] as BaseDefinition
+			assert_eq(id, _snake_case(def.get_display_name()),
+					"%s/%s is the snake_case of its display name %s" % [type_name, id, def.get_display_name()])
+			if def.display_name_key.ends_with("_NAME"):
+				assert_true(def.display_name_key.contains("_%s_NAME" % id.to_upper()),
+						"%s/%s display_name_key %s names the id" % [type_name, id, def.display_name_key])
 
 
 func test_stall_names_follow_the_naming_standard():
@@ -172,11 +202,11 @@ func test_shipped_text_uses_the_new_status_names():
 			var text: String = (defs[id] as BaseDefinition).get_description()
 			for old_name in RETIRED_STATUS_NAMES + RETIRED_NAMES:
 				assert_false(text.contains(old_name), "%s/%s text no longer says %s" % [type_name, id, old_name])
-	assert_eq(ContentRegistry.get_definition("skills", "spirit_hall_apply_attuned").get_description(),
+	assert_eq(ContentRegistry.get_definition("skills", "spirit_medium_apply_trance").get_description(),
 			"Serve: Apply Trance.")
-	assert_eq(ContentRegistry.get_definition("skills", "gilded_burden_extra_penalty").get_description(),
+	assert_eq(ContentRegistry.get_definition("skills", "high_hopes_extra_penalty").get_description(),
 			"Drifted back: -1 Reputation per stack of High Hopes.")
-	assert_eq(ContentRegistry.get_definition("skills", "dancer_ascend_charm").get_description(),
+	assert_eq(ContentRegistry.get_definition("skills", "dancer_ascend_bewitch").get_description(),
 			"Ascend: Apply 8 Bewitched to nearby guests.")
 
 

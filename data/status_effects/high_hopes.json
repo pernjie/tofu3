@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "high_hopes",
+  "display_name_key": "STATUS_HIGH_HOPES_NAME",
+  "description_key": "STATUS_HIGH_HOPES_DESC",
+  "icon_path": "",
+
+  "effect_type": "debuff",
+  "stack_type": "passive",
+  "max_stacks": 99,
+  "initial_stacks": 1,
+
+  "applicable_to": ["guest"],
+
+  "stat_modifiers": [],
+
+  "granted_skills": [
+    { "skill_id": "high_hopes_extra_penalty" }
+  ],
+
+  "on_apply_effects": [],
+  "on_turn_end_effects": [],
+  "on_remove_effects": [],
+
+  "visual": {
+    "particle_effect": "",
+    "tint_color": "#FFD700"
+  },
+
+  "tags": ["debuff"]
+}

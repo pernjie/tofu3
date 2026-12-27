@@ -17,11 +17,11 @@ class TestSamuraiStatusImmunity:
 		register_guest(samurai, Vector2i(2, 0))
 
 	func test_blocks_debuff_status():
-		var result = BoardSystem.inflict_status(samurai, "charmed", 3)
+		var result = BoardSystem.inflict_status(samurai, "bewitched", 3)
 
 		assert_null(result, "inflict_status should return null when blocked")
-		assert_false(samurai.has_status("charmed"),
-			"Samurai should not have charmed status")
+		assert_false(samurai.has_status("bewitched"),
+			"Samurai should not have bewitched status")
 
 	func test_blocks_lost_debuff_status():
 		var result = BoardSystem.inflict_status(samurai, "lost", 2)
@@ -45,7 +45,7 @@ class TestSamuraiStatusImmunity:
 			"Buff status should also be blocked by total immunity")
 
 	func test_blocks_via_pre_trigger_context():
-		var status_def = ContentRegistry.get_definition("status_effects", "charmed")
+		var status_def = ContentRegistry.get_definition("status_effects", "bewitched")
 
 		var context = TriggerContext.create("on_pre_status") \
 			.with_target(samurai).with_guest(samurai) \
@@ -111,7 +111,7 @@ class TestSamuraiBothImmunities:
 		register_guest(samurai, Vector2i(2, 0))
 
 		# Try debuff
-		var status_result = BoardSystem.inflict_status(samurai, "charmed", 1)
+		var status_result = BoardSystem.inflict_status(samurai, "bewitched", 1)
 		assert_null(status_result, "Debuff should be blocked")
 
 		# Try banish
@@ -119,6 +119,6 @@ class TestSamuraiBothImmunities:
 		assert_false(banish_result, "Banish should be blocked")
 
 		# Samurai unaffected
-		assert_false(samurai.has_status("charmed"), "No charmed status")
+		assert_false(samurai.has_status("bewitched"), "No bewitched status")
 		assert_false(samurai.is_banished, "Not banished")
 		assert_true(samurai in BoardSystem.active_guests, "Still on board")

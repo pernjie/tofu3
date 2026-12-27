@@ -6,7 +6,7 @@ func _ready() -> void:
 	print("")
 
 	# Test get_definition
-	var guest = ContentRegistry.get_definition("guests", "hungry_ghost")
+	var guest = ContentRegistry.get_definition("guests", "hungry_traveler")
 	if guest:
 		print("✓ Loaded guest: ", guest.id)
 		print("  - Display name key: ", guest.display_name_key)
@@ -15,11 +15,11 @@ func _ready() -> void:
 		print("  - Base money: ", guest.base_money)
 		print("  - Skills: ", guest.skill_data)
 	else:
-		print("✗ Failed to load hungry_ghost")
+		print("✗ Failed to load hungry_traveler")
 
 	print("")
 
-	var stall = ContentRegistry.get_definition("stalls", "warm_water")
+	var stall = ContentRegistry.get_definition("stalls", "barley_tea")
 	if stall:
 		print("✓ Loaded stall: ", stall.id)
 		print("  - Operation model: ", stall.operation_model)
@@ -28,18 +28,18 @@ func _ready() -> void:
 		if stall.tiers.size() > 0:
 			print("  - Tier 1 value: ", stall.tiers[0].value)
 	else:
-		print("✗ Failed to load warm_water")
+		print("✗ Failed to load barley_tea")
 
 	print("")
 
-	var status = ContentRegistry.get_definition("status_effects", "charmed")
+	var status = ContentRegistry.get_definition("status_effects", "bewitched")
 	if status:
 		print("✓ Loaded status effect: ", status.id)
 		print("  - Effect type: ", status.effect_type)
 		print("  - Stack type: ", status.stack_type)
 		print("  - Max stacks: ", status.max_stacks)
 	else:
-		print("✗ Failed to load charmed")
+		print("✗ Failed to load bewitched")
 
 	print("")
 
@@ -117,9 +117,9 @@ func _test_modifier_stack() -> void:
 func _test_guest_instance() -> void:
 	print("\n=== Testing GuestInstance ===")
 
-	var guest_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+	var guest_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 	if not guest_def:
-		print("  SKIP: hungry_ghost not found")
+		print("  SKIP: hungry_traveler not found")
 		return
 
 	var guest = GuestInstance.new(guest_def)
@@ -148,9 +148,9 @@ func _test_guest_instance() -> void:
 func _test_stall_instance() -> void:
 	print("\n=== Testing StallInstance ===")
 
-	var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+	var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 	if not stall_def:
-		print("  SKIP: warm_water not found")
+		print("  SKIP: barley_tea not found")
 		return
 
 	var stall = StallInstance.new(stall_def)
@@ -183,9 +183,9 @@ func _test_stall_instance() -> void:
 func _test_card_instance() -> void:
 	print("\n=== Testing CardInstance ===")
 
-	var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+	var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 	if not stall_def:
-		print("  SKIP: warm_water not found")
+		print("  SKIP: barley_tea not found")
 		return
 
 	var card = CardInstance.new(stall_def)
@@ -278,12 +278,12 @@ func _test_skill_effect_system() -> void:
 	print("\n=== Testing Skill Effect System ===")
 
 	# Test parameter resolution
-	var skill_def = ContentRegistry.get_definition("skills", "charmed_block_fulfillment")
+	var skill_def = ContentRegistry.get_definition("skills", "bewitched_block_fulfillment")
 	if not skill_def:
-		print("  SKIP: charmed_block_fulfillment not found")
+		print("  SKIP: bewitched_block_fulfillment not found")
 		return
 
-	var guest_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+	var guest_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 	var guest = GuestInstance.new(guest_def)
 	var skill = SkillInstance.new(skill_def, guest)
 
@@ -317,12 +317,12 @@ func _test_trigger_system() -> void:
 	print("\n=== Testing TriggerSystem ===")
 
 	# Test skill registration
-	var skill_def = ContentRegistry.get_definition("skills", "charmed_block_fulfillment")
+	var skill_def = ContentRegistry.get_definition("skills", "bewitched_block_fulfillment")
 	if not skill_def:
-		print("  SKIP: charmed_block_fulfillment not found")
+		print("  SKIP: bewitched_block_fulfillment not found")
 		return
 
-	var guest_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+	var guest_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 	var guest = GuestInstance.new(guest_def)
 	var skill = SkillInstance.new(skill_def, guest)
 
@@ -363,9 +363,9 @@ func _test_systems_integration() -> void:
 	print("  Level set up with %d path tiles" % BoardSystem.board.tiles.size())
 
 	# Test stall placement
-	var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+	var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 	if not stall_def:
-		print("  SKIP: warm_water not found")
+		print("  SKIP: barley_tea not found")
 		return
 
 	var stall = BoardSystem.place_stall(stall_def, Vector2i(1, 1))
@@ -377,9 +377,9 @@ func _test_systems_integration() -> void:
 		return
 
 	# Test guest spawning
-	var guest_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+	var guest_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 	if not guest_def:
-		print("  SKIP: hungry_ghost not found")
+		print("  SKIP: hungry_traveler not found")
 		return
 
 	var guest = BoardSystem.spawn_guest(guest_def)

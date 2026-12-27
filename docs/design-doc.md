@@ -74,7 +74,7 @@ Choices so far: qilin (Chinese origin, fits the heavenly court), tengu, baku (th
 
 | Tradition | Role in the world | Already in the game |
 | --- | --- | --- |
-| Japanese folklore | The festival town itself: stalls, yokai, the night parade | Kappa, tanuki, tengu, mochi stand, dojo, ox-hour bell |
+| Japanese folklore | The festival town itself: stalls, yokai, the night parade | Kappa, tanuki, tengu, mochi stand, sumo_ring, ox-hour bell |
 | Chinese folklore | River merchants, the underworld bureaucracy, the heavenly court | Mooncake and red bean stalls, Judge Yanluo, Monkey King, qilin, imperial palace levels |
 | Buddhism and its Indian roots | The cosmology: the river, karma, crossing over, the realms | Hungry ghosts, nagas, asuras, Monk Frog |
 | Southeast Asian traditions | The river and the night market: water festivals, shadow theatre, food stalls | Paper boats, shadow puppets |
@@ -142,7 +142,7 @@ Gaps to fill with new stalls:
 - Festival games, for Fat Cat: goldfish scooping, ring toss, lantern riddles, fortune sticks.
 - Performances: lion dance, gamelan, a storyteller.
 
-Stalls that banish guests (dojo, pufferfish) should frame it as the spirit fleeing or being sent on its way, never as harm, to keep “guests are honoured”.
+Stalls that banish guests (sumo_ring, pufferfish) should frame it as the spirit fleeing or being sent on its way, never as harm, to keep “guests are honoured”.
 
 ## Core systems
 
@@ -164,7 +164,7 @@ Guests have two core needs, food and joy, plus statuses that change how needs ar
 | Other | Wet | Blocks stall entry; ticks down each turn | Yes |
 | Other | Healthy, queasy, unwinding | Applied by enhancements (effects to define) | Idea |
 
-Statuses in code: charmed, spooked, wet, lost, gilded burden, spirit attuned, well rested, tingling, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
+Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, well rested, tingling, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
 
 ### Stall enhancements
 
@@ -277,7 +277,7 @@ Enhancements
 
 Statuses
 
-- Big values with downsides: rice cake (+), water puppets (+), theatre (+); red bean (value 1, restock spawns a guest with 3 charmed)
+- Big values with downsides: rice cake (+), water puppets (+), theatre (+); red bean (value 1, restock spawns a guest with 3 bewitched)
 - Beasts that add negatives: fox (charm), witch
 - Extract value while ignoring the downside: open question
 - Remove or destroy statuses: balloon, yoga, ox head, baku, stone guardian
@@ -287,7 +287,7 @@ Destroy
 
 - Gain value on destroy: altar, butterfly farm
 - Units: give 5 tokens when banished; reborn in deck
-- Stalls that destroy: dojo, plus one to define
+- Stalls that destroy: sumo_ring, plus one to define
 - Relics: sword 1, sword 2, stone guardian, exile gate
 - Beast that destroys: ox head
 - Hard counter: cannot be destroyed; cannot gain any statuses
@@ -806,11 +806,11 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 | --- | --- | --- | --- | --- |
 | Economical | Price -1, guests queasy | Value -1, price -1 | data/enhancements/economical.json | Update design |
 | Healthy | Price +1, guests gain healthy | Price +1, removes 1 debuff on serve; plan says any stall, code is product only | data/enhancements/healthy.json | Update design |
-| Red bean | Big value with a downside | Value 1; restock spawns a guest with 3 charmed | red_bean_stand.json | Update design |
-| Rest pods / rest house | Delay until midnight | Gives well rested; closes at midnight | rest_house.json | Update design |
+| Red bean | Big value with a downside | Value 1; restock spawns a guest with 3 bewitched | red_bean.json | Update design |
+| Rest pods / rest house | Delay until midnight | Gives well rested; closes at midnight | teahouse.json | Update design |
 | Shadow puppets | Lock value when placed | Value = average of adjacent stalls each turn | shadow_puppets.json | Update design |
 | Gourd | Stall that restocks an adjacent stall | Relic: double restock once per level | data/relics/gourd.json | Update design |
-| Bull starting deck | Upgrade + discard, discover a monster, magic house | 3 warm water, 3 stone stacking, forge ahead, beast call | angry_bull.json | Update design |
+| Bull starting deck | Upgrade + discard, discover a monster, magic house | 3 warm water, 3 stone stacking, forge ahead, beast call | tamer.json | Update design |
 | Tanuki | Shared: 1 food + stun. Bull: food, takes money | 2 food + 5 lost; no stun, no money steal (the beast guide says steal) | data/guests/tanuki.json | Update design |
 | Tengu | Monster (two versions) | Tier 5 boss guest that swaps joy and food | data/guests/tengu.json | Update design |
 | Samurai | Tier 2; fulfilled 1 need at a time | Tier 3; immune to statuses and banish | data/guests/samurai.json | Update design |
@@ -838,7 +838,7 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 | Celestial enhancements, need swap, most-money restores rep | Not started | — | — |
 | Vendor with multiple enhancements | Partial | src/instances/card_instance.gd | Limit stat exists (default 1); nothing raises it |
 | On midnight, enhance adjacent stalls | Not started | — | — |
-| Bull start: upgrade 1 + discard 1 | Built | data/spells/forge_ahead.json | Starting deck now matches code |
+| Bull start: upgrade 1 + discard 1 | Built | data/spells/roof_raising.json | Starting deck now matches code |
 | Bull start: discover a monster | Built | data/spells/beast_call.json | Pick 1 of 3 beasts and summon it |
 | Magic house | Not started | — | — |
 | Shop: buy 3 vendors | Built | src/systems/shop_system.gd | 3 stall slots, at least 1 food and 1 joy |
@@ -848,24 +848,24 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 | Shop: combine or merge cards | Not started | src/autoload/board_system.gd | Merging only on the board |
 | Shop: adjacent item free; stock-market rondel | Not started | — | — |
 | Breeder (auto restock) | Not started | data/skills/restock_on_deplete.json | Skill exists; no stall uses it |
-| Small restock, big value | Partial | data/stalls/angry_bull/rare/unagi_stand.json | Restock 1, value 3, grows per restock |
+| Small restock, big value | Partial | data/stalls/tamer/rare/unagi.json | Restock 1, value 3, grows per restock |
 | Tentacles; first item after restock doubled; eat entire stock | Not started | — | — |
 | Monster circus, cucumber rolls | Not started | — | Pickle stand summons a Kappa (related?) |
-| Rest pods (delay until midnight) | Built | data/stalls/angry_bull/common/rest_house.json | Design updated to match code |
-| Mooncake (value after midnight) | Built | data/stalls/angry_bull/common/mooncake_stand.json | Midnight: double value, cost 0 |
-| Rice cake | Partial | data/stalls/angry_bull/epic/magic_mochi_stand.json | Mochi grows after midnight (same idea?) |
-| Water puppets | Partial | data/stalls/angry_bull/common/paper_boats.json | Paper boats apply wet (closest match) |
-| Theatre | Built | data/stalls/angry_bull/rare/ancient_theatre.json | Applies 4 spooked |
-| Red bean | Built | data/stalls/angry_bull/common/red_bean_stand.json | Design updated to match code |
-| Yoga | Built | data/stalls/angry_bull/common/yoga_mats.json | +1 fulfilment if guest has a debuff |
-| Stone guardian (remove statuses) | Partial | data/stalls/angry_bull/common/fish_spa.json data/stalls/angry_bull/rare/blacksmith.json | Fish spa cleanses; blacksmith immune |
+| Rest pods (delay until midnight) | Built | data/stalls/tamer/common/teahouse.json | Design updated to match code |
+| Mooncake (value after midnight) | Built | data/stalls/tamer/common/mooncakes.json | Midnight: double value, cost 0 |
+| Rice cake | Partial | data/stalls/tamer/epic/mochi.json | Mochi grows after midnight (same idea?) |
+| Water puppets | Partial | data/stalls/tamer/common/paper_boats.json | Paper boats apply wet (closest match) |
+| Theatre | Built | data/stalls/tamer/rare/ghost_stories.json | Applies 4 spooked |
+| Red bean | Built | data/stalls/tamer/common/red_bean.json | Design updated to match code |
+| Yoga | Built | data/stalls/tamer/common/zen_garden.json | +1 fulfilment if guest has a debuff |
+| Stone guardian (remove statuses) | Partial | data/stalls/tamer/common/footbath.json data/stalls/tamer/rare/blacksmith.json | Fish spa cleanses; blacksmith immune |
 | Balloon | Not started | — | — |
-| Altar (value on destroy) | Built | data/stalls/angry_bull/rare/whispering_altar.json | Restocks whenever a guest is banished |
+| Altar (value on destroy) | Built | data/stalls/tamer/rare/paper_offerings.json | Restocks whenever a guest is banished |
 | Butterfly farm | Not started | — | — |
-| Dojo (vendor that destroys) | Built | data/stalls/angry_bull/rare/dojo.json | Bulk service; banishes the weakest guest |
-| Shadow puppets | Built | data/stalls/angry_bull/epic/shadow_puppets.json | Design updated to match code |
+| Dojo (vendor that destroys) | Built | data/stalls/tamer/rare/sumo_ring.json | Bulk service; banishes the weakest guest |
+| Shadow puppets | Built | data/stalls/tamer/epic/shadow_puppets.json | Design updated to match code |
 | Gourd (restock adjacent) | Built | data/relics/gourd.json | Design updated to match code |
-| Fat Cat stall ideas (10) | Not started | data/heroes/fat_cat.json | No Cat stalls; all stalls cap at T3 |
+| Fat Cat stall ideas (10) | Not started | data/heroes/hustler.json | No Cat stalls; all stalls cap at T3 |
 | Monk stall ideas (4) | Not started | — | No Monk hero |
 | Vendor upgrades (10: second helping, tip box, aroma…) | Not started | — | No vendor-upgrade system |
 | Utility and decorations (6) | Not started | — | No decoration card type |
@@ -879,14 +879,14 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | --- | --- | --- | --- |
 | Akashita | Built | data/guests/akashita.json | Restocks all on spawn; wet on encounter |
 | Baku | Built | data/guests/baku.json | Removes 1 debuff and fulfils 1 need; covers both versions |
-| Fox demon / fox spirit | Built | data/guests/nine_tailed_fox.json | Matches the shared version (2 joy + charmed), not Bull’s big fun |
+| Fox demon / fox spirit | Built | data/guests/nine_tailed_fox.json | Matches the shared version (2 joy + bewitched), not Bull’s big fun |
 | Hanzaki | Built | data/guests/hanzaki.json | Design updated to match code |
 | Qilin | Built | data/guests/qilin.json | +3 money; gilded burden costs reputation on descend |
 | Tanuki | Built | data/guests/tanuki.json | Design updated to match code |
 | Tengu | Built | data/guests/tengu.json | Design updated to match code |
 | Mountain witch, ox head, phoenix, charge-monster | Not started | — | — |
 | Monster explosion, monster march, cursed feast, big-need monsters | Not started | — | All beasts need 3 interacts or fewer |
-| Geisha / musician (store slower) | Partial | data/guests/old_man.json | Elder (`old_man`) doubles service time |
+| Geisha / musician (store slower) | Partial | data/guests/elder.json | Elder (`elder`) doubles service time |
 | Samurai | Built | data/guests/samurai.json | Design updated to match code |
 | Spider | Built | data/guests/spider_lady.json | Design updated to match code |
 | Summoner / herald (guests arrive faster) | Partial | data/guests/lantern_bearer.json | Pulls 2 queued guests in on spawn |
@@ -894,16 +894,16 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Tier 3: heavenly maiden, Judge Yanluo, No-Face, emissaries, ancestor, exorcist, plaguebearer | Not started | — | Closed status exists for an exorcist to use |
 | Sprites: critic, gourmand, inspector, oni, snake, Iwana bōzu, pandaman, leech, keukegen | Not started | — | — |
 | Spawn babies on fulfil | Partial | data/guests/monkey_king.json | Boss clones itself on fulfil |
-| Restock boy | Partial | data/guests/apothecary.json | Restocks an empty stall on serve |
+| Restock boy | Partial | data/guests/peddler.json | Restocks an empty stall on serve |
 | Cat: gives coin to guests on spawn | Built | data/guests/cat.json | Design updated to match code |
 | Other guest ideas: smaller Kuro, self-destroy, corrupted monk, werewolf, partygoers, followers, cultists | Not started | — | — |
-| Charmed | Built | data/status_effects/charmed.json | 25% chance to block fulfilment |
+| Charmed | Built | data/status_effects/bewitched.json | 25% chance to block fulfilment |
 | Spooked | Built | data/status_effects/spooked.json | Design updated to match code |
 | Wet | Built | data/status_effects/wet.json | Design updated to match code |
 | Numb | Partial | data/status_effects/tingling.json | Tingling: -1 food fulfilment |
 | Unwinding | Partial | data/status_effects/well_rested.json | Closest: well rested doubles fulfilment |
 | Healthy | Partial | data/skills/healthy_cleanse.json | Cleanse skill, not a status |
-| Cursed | Partial | data/status_effects/gilded_burden.json | Only gilded burden has the curse tag |
+| Cursed | Partial | data/status_effects/high_hopes.json | Only gilded burden has the curse tag |
 | Hungry, savoring, bored, excited, divine shield, uptight, queasy, stun, poisoned | Not started | — | — |
 
 ## Heroes, relics, spells and systems
@@ -912,27 +912,27 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
-| Angry Bull hero | Partial | data/heroes/angry_bull.json | Starting deck and 22 exclusive stalls; no hero power or passive |
+| Angry Bull hero | Partial | data/heroes/tamer.json | Starting deck and 22 exclusive stalls; no hero power or passive |
 | Bull: +1 action per health lost | Not started | — | Plays fixed at 1 per turn |
-| Fat Cat hero | Partial | data/heroes/fat_cat.json | Generic starting deck only; no luck or gambling |
+| Fat Cat hero | Partial | data/heroes/hustler.json | Generic starting deck only; no luck or gambling |
 | Fat Cat: random prices | Partial | src/systems/shop_system.gd | Random price offsets apply to every hero |
 | Monk Frog hero | Not started | — | No hero file |
 | Imperial hero (feng shui) | Not started | — | No hero file or quadrants |
 | Relic: negative effect gives +1 fun | Not started | — | Idea; not built |
 | Relic: leaked units return once | Not started | — | Idea; not built |
-| Relic: midnight comes earlier | Built | data/relics/ox_hour_bell.json | Midnight at 50% |
+| Relic: midnight comes earlier | Built | data/relics/midnight_bell.json | Midnight at 50% |
 | Relic: gourd | Partial | data/relics/gourd.json | Double restock once per level |
 | Relics: restock buffs | Partial | data/relics/vine_basket.json | +1 play on restock; no instant first restock |
-| Relics: add a monster | Partial | data/relics/mystical_scroll.json data/relics/moonlit_offering.json | Chosen beast queued each level; beasts +2 interact |
+| Relics: add a monster | Partial | data/relics/parade_scroll.json data/relics/parade_offering.json | Chosen beast queued each level; beasts +2 interact |
 | Relic: lucky cat / luck | Partial | data/relics/lucky_frog.json | +1 value on first upgrade; no luck stat |
 | Other relic ideas (about 25) | Not started | — | Shadow merchant, fountain, exile gate, swords… |
 | Hero powers (6 ideas) | Not started | src/definitions/hero_definition.gd | No hero power field |
 | Spell: food stalls grant fun | Not started | — | — |
 | Spell: on-serve effect to all, then shut down | Not started | — | — |
-| Spell: upgrade a random stall in hand | Partial | data/spells/forge_ahead.json | Upgrades a targeted board stall instead |
+| Spell: upgrade a random stall in hand | Partial | data/spells/roof_raising.json | Upgrades a targeted board stall instead |
 | Spell: transform a stall into another | Not started | — | — |
 | Cards usable two ways | Not started | — | — |
-| Temporary changes become permanent | Partial | data/skills/mochi_stand_permanent_growth.json | One stall only |
+| Temporary changes become permanent | Partial | data/skills/mochi_permanent_growth.json | One stall only |
 | Permanent stat changes | Partial | src/instances/relic_instance.gd | Limited cases |
 | Instant tag | Not started | — | — |
 | Summon tag | Partial | src/skill_effects/summon_guest_effect.gd | Effect exists; no card tag |
@@ -960,40 +960,40 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 
 | Item | Type | What it does | Where |
 | --- | --- | --- | --- |
-| Smelly tofu stand | Stall, common, food | Aura: smelly (-1 value) on nearby stalls | data/stalls/angry_bull/common/ |
-| Spicy skewer stand | Stall, common, food | Serve: 2 tingling | data/stalls/angry_bull/common/ |
-| Pickle stand | Stall, common, food | Restock: adds a Kappa to the beast queue | data/stalls/angry_bull/common/ |
-| Candy nuts stand | Stall, epic, food | Fulfils the rest of food if 50% or more is done | data/stalls/angry_bull/epic/ |
-| Moon shrine | Stall, epic, joy | After midnight: moonlit aura on nearby stalls | data/stalls/angry_bull/epic/ |
-| Spirit hall | Stall, epic, joy | Serve: spirit attuned | data/stalls/angry_bull/epic/ |
-| Beast shrine | Stall, rare, joy | +1 value per beast each turn | data/stalls/angry_bull/rare/ |
-| Silk market | Stall, rare, joy | Midnight: switches to food | data/stalls/angry_bull/rare/ |
-| Pufferfish stand | Stall, rare, food | Banishes the guest when stock runs out | data/stalls/angry_bull/rare/ |
-| Warm water, stone stacking | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
+| Smelly Tofu (`smelly_tofu`) | Stall, common, food | Aura: smelly (-1 value) on nearby stalls | data/stalls/tamer/common/ |
+| Spicy Skewers (`spicy_skewers`) | Stall, common, food | Serve: 2 tingling | data/stalls/tamer/common/ |
+| Pickles (`pickles`) | Stall, common, food | Restock: adds a Kappa to the beast queue | data/stalls/tamer/common/ |
+| Candied Fruit (`candied_fruit`) | Stall, epic, food | Fulfils the rest of food if 50% or more is done | data/stalls/tamer/epic/ |
+| Moon Terrace (`moon_terrace`) | Stall, epic, joy | After midnight: moonlit aura on nearby stalls | data/stalls/tamer/epic/ |
+| Spirit Medium (`spirit_medium`) | Stall, epic, joy | Serve: Trance | data/stalls/tamer/epic/ |
+| Parade Deck (`parade_deck`) | Stall, rare, joy | +1 value per beast each turn | data/stalls/tamer/rare/ |
+| Silk market | Stall, rare, joy | Midnight: switches to food | data/stalls/tamer/rare/ |
+| Pufferfish (`pufferfish`) | Stall, rare, food | Banishes the guest when stock runs out | data/stalls/tamer/rare/ |
+| Barley Tea (`barley_tea`), Stone Stacking (`stone_stacking`) | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
 | Kappa | Beast | Steals 1 money on encounter | data/guests/kappa.json |
-| Hungry Traveler (`hungry_ghost`) | Guest, tier 1 | Food 3, money 3 | data/guests/ |
-| Playful Child (`playful_spirit`) | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
-| Wandering shade | Guest, tier 1 | Food 2, joy 2, money 5 | data/guests/ |
+| Hungry Traveler (`hungry_traveler`) | Guest, tier 1 | Food 3, money 3 | data/guests/ |
+| Playful Child (`playful_child`) | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
+| Pilgrim (`pilgrim`) | Guest, tier 1 | Food 2, joy 2, money 5 | data/guests/ |
 | Cat Lady | Guest, tier 2 | Summons a Cat on spawn | data/guests/ |
-| Dancer | Guest, tier 2 | Ascend: 8 charmed nearby | data/guests/ |
+| Dancer | Guest, tier 2 | Ascend: 8 bewitched nearby | data/guests/ |
 | Drunkard | Guest, tier 3 | Resets stall service timers on enter | data/guests/ |
 | Ninja | Guest, tier 3 | Moves 2 tiles | data/guests/ |
-| Seamstress | Guest, tier 4 | Ascends once exactly 2 needs are met | data/guests/ |
+| Tea Master (`tea_master`) | Guest, tier 4 | Ascends once exactly 2 needs are met | data/guests/ |
 | Monkey King | Boss, tier 5 | Clones itself on fulfil | data/guests/ |
 | Lost | Status | 25% chance to walk backwards (Tanuki) | data/status_effects/ |
-| Gilded burden | Status | -1 reputation per stack on descend (Qilin) | data/status_effects/ |
-| Spirit attuned | Status | Blocks stall entry; doubles beast benefits | data/status_effects/ |
-| Well rested | Status | Double fulfilment (rest house) | data/status_effects/ |
+| High Hopes (`high_hopes`) | Status | -1 reputation per stack on descend (Qilin) | data/status_effects/ |
+| Trance (`trance`) | Status | Blocks stall entry; doubles beast benefits | data/status_effects/ |
+| Well rested | Status | Double fulfilment (Teahouse) | data/status_effects/ |
 | Tingling | Status | -1 food fulfilment | data/status_effects/ |
 | Closed | Stall status | Blocks service and entry | data/status_effects/ |
 | Smelly | Stall status | -1 value | data/status_effects/ |
 | Moonlit 1–3 | Stall status | +1 to +3 value | data/status_effects/ |
-| Loom | Relic | +1 card play on turn 1 | data/relics/ |
+| Weaver's Shuttle (`weavers_shuttle`) | Relic | +1 card play on turn 1 | data/relics/ |
 | Vine basket | Relic | Restock gives +1 play, once per turn | data/relics/ |
-| Moonlit offering | Relic | Beasts spawn with +2 interact need | data/relics/ |
-| Mystical scroll | Relic | Pick 1 of 3 beasts; queued each level | data/relics/ |
-| Instant restock | Spell | Restocks a product stall | data/spells/ |
-| Spirit touch | Spell | Fulfils 1 random need of a guest | data/spells/ |
+| Parade Offering (`parade_offering`) | Relic | Beasts spawn with +2 interact need | data/relics/ |
+| Parade Scroll (`parade_scroll`) | Relic | Pick 1 of 3 beasts; queued each level | data/relics/ |
+| Delivery (`delivery`) | Spell | Restocks a product stall | data/spells/ |
+| Blessing (`blessing`) | Spell | Fulfils 1 random need of a guest | data/spells/ |
 | Bonus plays | Mechanic | Effects can raise plays per turn | grant_bonus_play effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |

@@ -2,12 +2,12 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestApothecaryRestock:
+class TestPeddlerRestock:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_restocks_when_stall_depleted():
-		var guest = create_guest("apothecary")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("peddler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		stall.current_stock = 0  # depleted
@@ -17,11 +17,11 @@ class TestApothecaryRestock:
 			.with_target(guest), [guest, stall])
 
 		assert_gt(stall.current_stock, 0,
-			"Apothecary should restock depleted stall")
+			"Peddler should restock depleted stall")
 
 	func test_does_not_restock_when_stall_has_stock():
-		var guest = create_guest("apothecary")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("peddler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		stall.current_stock = 2  # not depleted
@@ -31,19 +31,19 @@ class TestApothecaryRestock:
 			.with_target(guest), [guest, stall])
 
 		assert_eq(stall.current_stock, 2,
-			"Apothecary should not restock when stall has stock")
+			"Peddler should not restock when stall has stock")
 
 
-class TestRestorativeYoga:
+class TestZenGardenDebuffBonus:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_bonus_fulfillment_when_guest_has_debuff():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("yoga_mats")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("zen_garden")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# Apply a debuff so the has_debuff condition passes
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		var context = TriggerContext.create("on_pre_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
@@ -51,11 +51,11 @@ class TestRestorativeYoga:
 		fire_for("on_pre_serve", context, [guest, stall])
 
 		assert_gt(context.service_result["fulfillment_bonus"], 0,
-			"Restorative yoga should add fulfillment bonus for debuffed guest")
+			"Zen Garden should add fulfillment bonus for debuffed guest")
 
 	func test_no_bonus_without_debuff():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("yoga_mats")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("zen_garden")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# No debuff applied
@@ -69,12 +69,12 @@ class TestRestorativeYoga:
 			"No bonus without debuff")
 
 
-class TestRestHouseGrantWellRested:
+class TestTeahouseGrantWellRested:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_grants_well_rested_on_serve():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("rest_house")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -89,8 +89,8 @@ class TestRestHouseGrantWellRested:
 			"Guest should have well_rested after being served at rest house")
 
 	func test_well_rested_is_permanent():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("rest_house")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -108,8 +108,8 @@ class TestClosedBlockService:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_closed_stall_blocks_service():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("rest_house")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -125,8 +125,8 @@ class TestClosedBlockService:
 			"Closed stall should block service")
 
 	func test_non_closed_stall_does_not_block():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("rest_house")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# No closed status
@@ -144,7 +144,7 @@ class TestPaperBoatsApplyWet:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_applies_wet_on_serve():
-		var guest = create_guest("playful_spirit")
+		var guest = create_guest("playful_child")
 		var stall = create_stall("paper_boats")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -158,12 +158,12 @@ class TestPaperBoatsApplyWet:
 		assert_eq(wet.stacks, 1, "Wet should have 1 stack at T1")
 
 
-class TestSpicySkewerApplyTingling:
+class TestSpicySkewersApplyTingling:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_applies_tingling_on_serve():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("spicy_skewer_stand")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("spicy_skewers")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -181,8 +181,8 @@ class TestPufferfishBanishOnDeplete:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_banishes_guest_on_last_stock():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("pufferfish_stand")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("pufferfish")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		stall.current_stock = 0  # just depleted (last stock consumed)
@@ -197,8 +197,8 @@ class TestPufferfishBanishOnDeplete:
 			"Banished guest should be marked as exiting")
 
 	func test_does_not_banish_when_stock_remains():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("pufferfish_stand")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("pufferfish")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		stall.current_stock = 1  # still has stock
@@ -213,12 +213,12 @@ class TestPufferfishBanishOnDeplete:
 			"Guest should not be exiting when stock remains")
 
 
-class TestAncientTheatreApplySpooked:
+class TestGhostStoriesApplySpooked:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_applies_spooked_on_serve():
-		var guest = create_guest("playful_spirit")
-		var stall = create_stall("ancient_theatre")
+		var guest = create_guest("playful_child")
+		var stall = create_stall("ghost_stories")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -227,12 +227,12 @@ class TestAncientTheatreApplySpooked:
 			.with_target(guest), [guest, stall])
 
 		var spooked = guest.get_status("spooked")
-		assert_not_null(spooked, "Guest should have spooked status after being served at ancient theatre")
+		assert_not_null(spooked, "Guest should have spooked status after being served at Ghost Stories")
 		assert_eq(spooked.stacks, 4, "Spooked should have 4 stacks at T1")
 
 	func test_spooked_is_time_based():
-		var guest = create_guest("playful_spirit")
-		var stall = create_stall("ancient_theatre")
+		var guest = create_guest("playful_child")
+		var stall = create_stall("ghost_stories")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -246,37 +246,37 @@ class TestAncientTheatreApplySpooked:
 			"Spooked should be a time-based (decaying) status")
 
 
-class TestFishSpaCleanse:
+class TestFootbathCleanse:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_removes_all_debuffs_on_serve():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("fish_spa")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("footbath")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# Apply two different debuffs
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 		BoardSystem.inflict_status(guest, "spooked", 1)
 
-		assert_true(guest.has_status("charmed"), "Guest should have charmed before serve")
+		assert_true(guest.has_status("bewitched"), "Guest should have bewitched before serve")
 		assert_true(guest.has_status("spooked"), "Guest should have spooked before serve")
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_false(guest.has_status("charmed"),
-			"Fish spa should remove charmed debuff on serve")
+		assert_false(guest.has_status("bewitched"),
+			"Fish spa should remove bewitched debuff on serve")
 		assert_false(guest.has_status("spooked"),
 			"Fish spa should remove spooked debuff on serve")
 
 	func test_does_not_remove_buffs():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("fish_spa")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("footbath")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		BoardSystem.inflict_status(guest, "well_rested", 1)
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
@@ -284,26 +284,26 @@ class TestFishSpaCleanse:
 
 		assert_true(guest.has_status("well_rested"),
 			"Fish spa should not remove buff statuses")
-		assert_false(guest.has_status("charmed"),
+		assert_false(guest.has_status("bewitched"),
 			"Fish spa should still remove debuffs")
 
 	func test_does_not_remove_aura_tagged_debuffs():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("fish_spa")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("footbath")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_false(guest.has_status("charmed"),
+		assert_false(guest.has_status("bewitched"),
 			"Non-aura debuffs should be removed")
 
 	func test_no_debuffs_is_fine():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("fish_spa")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("footbath")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# No debuffs on guest
@@ -342,7 +342,7 @@ class TestNeedFulfillmentRatioCondition:
 		return SkillInstance.new(def, null)
 
 	func test_passes_when_ratio_met():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 4 }
 		guest.current_needs = { "food": 2 }
 		register_guest(guest, Vector2i(2, 0))
@@ -355,7 +355,7 @@ class TestNeedFulfillmentRatioCondition:
 		assert_true(result, "Should pass when exactly 50% fulfilled (2/4)")
 
 	func test_fails_when_ratio_not_met():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 4 }
 		guest.current_needs = { "food": 3 }
 		register_guest(guest, Vector2i(2, 0))
@@ -368,7 +368,7 @@ class TestNeedFulfillmentRatioCondition:
 		assert_false(result, "Should fail when only 25% fulfilled (1/4)")
 
 	func test_passes_when_fully_fulfilled():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 4 }
 		guest.current_needs = { "food": 0 }
 		register_guest(guest, Vector2i(2, 0))
@@ -381,7 +381,7 @@ class TestNeedFulfillmentRatioCondition:
 		assert_true(result, "Should pass when 100% fulfilled")
 
 	func test_fails_when_no_initial_need():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "joy": 2 }
 		guest.current_needs = { "joy": 2 }
 		register_guest(guest, Vector2i(2, 0))
@@ -398,7 +398,7 @@ class TestFulfillNeedRemainingAmount:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_remaining_fulfills_all_food():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 6 }
 		guest.current_needs = { "food": 4 }
 		register_guest(guest, Vector2i(2, 0))
@@ -428,7 +428,7 @@ class TestFulfillNeedRemainingAmount:
 			"Should fulfill all 4 remaining food")
 
 	func test_remaining_with_zero_remaining_is_noop():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 2 }
 		guest.current_needs = { "food": 0 }
 		register_guest(guest, Vector2i(2, 0))
@@ -458,14 +458,14 @@ class TestFulfillNeedRemainingAmount:
 			"Should be a no-op when already fulfilled")
 
 
-class TestCandyNutsFoodFinisher:
+class TestCandiedFruitFoodFinisher:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_finishes_food_when_half_fulfilled():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 6 }
 		guest.current_needs = { "food": 3 }
-		var stall = create_stall("candy_nuts_stand")
+		var stall = create_stall("candied_fruit")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -477,10 +477,10 @@ class TestCandyNutsFoodFinisher:
 			"Should fulfill all remaining food when 50% already met")
 
 	func test_does_not_trigger_below_half():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 6 }
 		guest.current_needs = { "food": 4 }
-		var stall = create_stall("candy_nuts_stand")
+		var stall = create_stall("candied_fruit")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -492,10 +492,10 @@ class TestCandyNutsFoodFinisher:
 			"Should not trigger when less than 50% fulfilled")
 
 	func test_finishes_food_when_more_than_half():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "food": 4 }
 		guest.current_needs = { "food": 1 }
-		var stall = create_stall("candy_nuts_stand")
+		var stall = create_stall("candied_fruit")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -507,10 +507,10 @@ class TestCandyNutsFoodFinisher:
 			"Should fulfill remaining food when more than 50% met")
 
 	func test_no_effect_on_guest_without_food_need():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		guest.initial_needs = { "joy": 4 }
 		guest.current_needs = { "joy": 2 }
-		var stall = create_stall("candy_nuts_stand")
+		var stall = create_stall("candied_fruit")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 

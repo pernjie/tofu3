@@ -140,7 +140,7 @@ func test_hungry_traveler_holds_out_a_rice_bowl_and_chopsticks():
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "hungry_ghost", mats), "the hungry traveler holds props")
+	assert_not_null(GuestProps.attach(rig, "hungry_traveler", mats), "the hungry traveler holds props")
 	var hand_r := spirit.find_child("Anchor_Hand_R", true, false)
 	var hand_l := spirit.find_child("Anchor_Hand_L", true, false)
 	assert_not_null(hand_r.find_child("Prop_prop_rice_bowl", false, false), "the rice bowl is in the right paw")
@@ -154,7 +154,7 @@ func test_playful_child_raises_a_pinwheel():
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "playful_spirit", mats), "the playful child holds a prop")
+	assert_not_null(GuestProps.attach(rig, "playful_child", mats), "the playful child holds a prop")
 	var hand := spirit.find_child("Anchor_Hand_R", true, false)
 	assert_not_null(hand.find_child("Prop_prop_pinwheel", false, false), "the pinwheel is in the right paw")
 	assert_gt(rig.hold_pose_r.x, 0.0, "the pinwheel arm is raised")
@@ -167,7 +167,7 @@ func test_playful_child_pinwheel_spins_and_speeds_up_when_happy():
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
 	rig.body_ink = ShaderMaterial.new()
-	GuestProps.attach(rig, "playful_spirit", mats)
+	GuestProps.attach(rig, "playful_child", mats)
 	assert_eq(rig.prop_motions.size(), 1, "the pinwheel has one moving part")
 	var wheel := spirit.find_child("Spin_Head", true, false) as Node3D
 	assert_not_null(wheel, "the wheel is its own node")
@@ -188,7 +188,7 @@ func test_elder_wears_a_swaying_beard_and_leans_on_a_stick():
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "old_man", mats), "the elder wears a prop")
+	assert_not_null(GuestProps.attach(rig, "elder", mats), "the elder wears a prop")
 	var hat := spirit.find_child("Anchor_Hat", true, false)
 	assert_not_null(hat.find_child("Prop_prop_elder_beard", false, false), "the beard rides the crown anchor")
 	assert_eq(rig.prop_motions.size(), 1, "the beard sways")
@@ -203,7 +203,7 @@ func test_peddler_carries_a_piled_back_basket():
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "apothecary", mats), "the peddler carries a prop")
+	assert_not_null(GuestProps.attach(rig, "peddler", mats), "the peddler carries a prop")
 	var hat := spirit.find_child("Anchor_Hat", true, false)
 	assert_not_null(hat.find_child("Prop_prop_peddler_basket", false, false), "the basket rides the crown anchor")
 	assert_eq(rig.prop_motions.size(), 1, "the radish leaves sway")
@@ -230,10 +230,10 @@ func test_guests_without_props_stay_plain():
 
 
 func test_tea_master_carries_no_props():
-	# The spool moved to the Matchmaker: the Tea Master (seamstress) uses the plain spirit body.
+	# The spool moved to the Matchmaker: the Tea Master (tea_master) uses the plain spirit body.
 	var table := GuestProps.table()
 	var mats := EdoMaterials.new()
-	for guest_id in ["seamstress"]:
+	for guest_id in ["tea_master"]:
 		assert_true(ContentRegistry.guests.has(guest_id), "%s is still a guest id" % guest_id)
 		assert_false(table.has(guest_id), "%s has no guest_props.json entry" % guest_id)
 		var spirit := StreetModels.SPIRIT.instantiate() as Node3D

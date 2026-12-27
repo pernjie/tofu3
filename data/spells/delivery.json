@@ -1,0 +1,20 @@
+{
+  "$schema": "./_schema.json",
+  "id": "delivery",
+  "display_name_key": "SPELL_DELIVERY_NAME",
+  "description_key": "SPELL_DELIVERY_DESC",
+  "description": "Restock target Stocked Stall.",
+  "rarity": "common",
+
+  "card_type": "spell",
+  "hero_id": "",
+
+  "target_type": "stall",
+  "target_filter": { "operation_model": "product" },
+
+  "effects": [
+    { "type": "restock_stall", "target": "stall" }
+  ],
+
+  "tags": []
+}

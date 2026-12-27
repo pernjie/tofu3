@@ -6,8 +6,8 @@ class TestWellRestedDoubleFulfillment:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_doubles_fulfillment_for_well_rested_guest():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -23,8 +23,8 @@ class TestWellRestedDoubleFulfillment:
 			"Well rested should double fulfillment multiplier")
 
 	func test_no_multiplier_without_well_rested():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# No well_rested status
@@ -38,7 +38,7 @@ class TestWellRestedDoubleFulfillment:
 			"Fulfillment multiplier should be unchanged without well_rested")
 
 	func test_well_rested_doubles_joy_fulfillment_too():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("stone_stacking")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -58,7 +58,7 @@ class TestSpookedReduceJoy:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_reduces_joy_fulfillment_for_spooked_guest():
-		var guest = create_guest("playful_spirit")
+		var guest = create_guest("playful_child")
 		var stall = create_stall("stone_stacking")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -74,8 +74,8 @@ class TestSpookedReduceJoy:
 			"Spooked should reduce joy fulfillment by 1")
 
 	func test_spooked_does_not_reduce_food_fulfillment():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -90,7 +90,7 @@ class TestSpookedReduceJoy:
 			"Spooked should NOT reduce food fulfillment")
 
 	func test_no_reduction_without_spooked():
-		var guest = create_guest("playful_spirit")
+		var guest = create_guest("playful_child")
 		var stall = create_stall("stone_stacking")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -109,7 +109,7 @@ class TestTinglingReduceFood:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_reduces_food_fulfillment_for_tingling_guest():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		BoardSystem.inflict_status(guest, "tingling", 3)
 
@@ -122,7 +122,7 @@ class TestTinglingReduceFood:
 			"Tingling should reduce food fulfillment by 1")
 
 	func test_tingling_does_not_reduce_joy_fulfillment():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		BoardSystem.inflict_status(guest, "tingling", 3)
 
@@ -135,7 +135,7 @@ class TestTinglingReduceFood:
 			"Tingling should not affect joy fulfillment")
 
 	func test_no_reduction_without_tingling():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		# No tingling applied
 
@@ -152,7 +152,7 @@ class TestFulfillGuestNeedIntegration:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_fulfill_guest_need_applies_pre_fulfill_modifiers():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		BoardSystem.inflict_status(guest, "tingling", 3)
 
@@ -164,7 +164,7 @@ class TestFulfillGuestNeedIntegration:
 			"fulfill_guest_need should apply tingling reduction (2 - 1 = 1)")
 
 	func test_fulfill_guest_need_floors_at_zero():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		BoardSystem.inflict_status(guest, "tingling", 3)
 
@@ -175,8 +175,8 @@ class TestFulfillGuestNeedIntegration:
 			"fulfill_guest_need should floor modified amount at 0")
 
 	func test_fulfill_guest_need_passes_source_to_trigger():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		BoardSystem.inflict_status(guest, "tingling", 3)

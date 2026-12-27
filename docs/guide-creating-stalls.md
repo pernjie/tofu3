@@ -410,7 +410,7 @@ class TestMyStallBonusTokens:
     extends "res://test/helpers/test_base.gd"
 
     func test_grants_bonus_tokens_on_serve():
-        var guest = create_guest("hungry_ghost")
+        var guest = create_guest("hungry_traveler")
         var stall = create_stall("my_stall")
         register_guest(guest, Vector2i(2, 0))
         register_stall(stall, Vector2i(2, 1))

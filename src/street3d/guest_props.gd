@@ -28,6 +28,17 @@ const KEYS: Array[String] = [
 const LIGHT_NAME: String = "PropLight"
 const MAX_PROPS: int = 2
 
+## TEMPORARY bridge, old table key -> current guest id. The guest ids were renamed to match
+## their display names, but assets/models/guest_props.json (owned by the 3D-model work, left
+## untouched) is still keyed by the old ids. table() files those entries under the current id;
+## a key already using the current id wins. Delete this once the JSON's keys are renamed.
+const LEGACY_TABLE_KEYS: Dictionary = {
+	"hungry_ghost": "hungry_traveler",
+	"playful_spirit": "playful_child",
+	"old_man": "elder",
+	"apothecary": "peddler",
+}
+
 static var _table: Dictionary = {}
 static var _loaded: bool = false
 
@@ -43,8 +54,11 @@ static func table() -> Dictionary:
 		var data: Variant = JSON.parse_string(file.get_as_text())
 		if data is Dictionary:
 			for key: String in data:
-				if not key.begins_with("_") and data[key] is Array:
-					_table[key] = data[key]
+				if key.begins_with("_") or not data[key] is Array:
+					continue
+				var guest_id: String = LEGACY_TABLE_KEYS.get(key, key)
+				if guest_id == key or not data.has(guest_id):
+					_table[guest_id] = data[key]
 		else:
 			push_warning("GuestProps: %s is not a JSON object" % TABLE_PATH)
 	return _table

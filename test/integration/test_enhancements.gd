@@ -13,7 +13,7 @@ class TestEnhancementPlacement:
 		return ContentRegistry.get_definition("enhancements", id)
 
 	func test_economical_modifiers_apply_on_placement():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 		var card = CardInstance.new(stall_def)
 		card.apply_enhancement(_create_enhancement("economical"))
 
@@ -29,7 +29,7 @@ class TestEnhancementPlacement:
 			"Cost to guest should be decreased by 1 from economical (clamped to 0)")
 
 	func test_enhancement_not_applied_without_card():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var stall = BoardSystem.place_stall(stall_def, Vector2i(2, 1))
 		assert_eq(stall.enhancements.size(), 0, "Stall without card should have no enhancements")
 
@@ -41,7 +41,7 @@ class TestEnhancementUpgradeMerge:
 		return ContentRegistry.get_definition("enhancements", id)
 
 	func test_enhancements_merge_on_upgrade():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 
 		# Place first card with economical
 		var card1 = CardInstance.new(stall_def)
@@ -58,7 +58,7 @@ class TestEnhancementUpgradeMerge:
 		assert_eq(upgraded.current_tier, 2, "Stall should be tier 2")
 
 	func test_duplicate_enhancements_stack():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 
 		# Place with economical
 		var card1 = CardInstance.new(stall_def)
@@ -78,14 +78,14 @@ class TestEnhancementUpgradeMerge:
 			"Two economical should subtract -2 value total (clamped to 0)")
 
 	func test_upgrade_without_card_has_no_enhancements():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		BoardSystem.deploy_stall(stall_def, Vector2i(2, 1))
 		var upgraded = BoardSystem.deploy_stall(stall_def, Vector2i(2, 1))
 		assert_eq(upgraded.enhancements.size(), 0,
 			"Upgrade without card should not add enhancements")
 
 	func test_upgrade_preserves_original_enhancements():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 
 		# Place with economical
 		var card1 = CardInstance.new(stall_def)
@@ -103,7 +103,7 @@ class TestEnhancementStatClamping:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_stat_clamps_to_zero():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var stall = StallInstance.new(stall_def)
 
 		var modifier = StatModifier.new("value", StatModifier.Operation.ADD, -999, null)
@@ -111,7 +111,7 @@ class TestEnhancementStatClamping:
 		assert_eq(stall.get_value(), 0, "Value should clamp to 0, not go negative")
 
 	func test_all_stats_clamp_to_zero():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var stall = StallInstance.new(stall_def)
 
 		for stat_name in ["value", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]:
@@ -133,14 +133,14 @@ class TestCardInstanceEnhancement:
 		return ContentRegistry.get_definition("enhancements", id)
 
 	func test_apply_enhancement_to_stall_card():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 		var card = CardInstance.new(stall_def)
 		var result = card.apply_enhancement(_create_enhancement("economical"))
 		assert_true(result, "Should successfully apply enhancement to stall card")
 		assert_eq(card.enhancements.size(), 1)
 
 	func test_reject_enhancement_on_non_stall():
-		var spell_def = ContentRegistry.get_definition("spells", "instant_restock")
+		var spell_def = ContentRegistry.get_definition("spells", "delivery")
 		if not spell_def:
 			pass_test("No spell definition available for test")
 			return
@@ -149,7 +149,7 @@ class TestCardInstanceEnhancement:
 		assert_false(result, "Should reject enhancement on non-stall card")
 
 	func test_reject_enhancement_over_limit():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 		var card = CardInstance.new(stall_def)
 		card.apply_enhancement(_create_enhancement("economical"))
 		var result = card.apply_enhancement(_create_enhancement("healthy"))
@@ -170,7 +170,7 @@ class TestCardInstanceEnhancement:
 		assert_false(service_card.apply_enhancement(_create_enhancement("healthy")),
 			"healthy (product-only) should be rejected on service stall")
 
-		var product_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var product_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var product_card = CardInstance.new(product_def)
 		assert_true(product_card.apply_enhancement(_create_enhancement("healthy")),
 			"healthy should apply to product stall")
@@ -183,13 +183,13 @@ class TestCardInstanceEnhancement:
 			"description": "test",
 			"applicable_to": {"operation_models": []},
 		})
-		for stall_id in ["warm_water", "stone_stacking"]:
+		for stall_id in ["barley_tea", "stone_stacking"]:
 			var card = CardInstance.new(ContentRegistry.get_definition("stalls", stall_id))
 			assert_true(card.apply_enhancement(universal),
 				"Universal enhancement should apply to %s" % stall_id)
 
 	func test_enhanced_stat_preview():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 		var card = CardInstance.new(stall_def)
 		card.apply_enhancement(_create_enhancement("economical"))
 
@@ -199,7 +199,7 @@ class TestCardInstanceEnhancement:
 			"Preview should show -1 value from economical")
 
 	func test_serialization_round_trip():
-		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewer_stand")
+		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
 		var card = CardInstance.new(stall_def)
 		card.apply_enhancement(_create_enhancement("economical"))
 
@@ -223,20 +223,20 @@ class TestHealthyEnhancement:
 		return stall
 
 	func test_healthy_adds_cost_modifier():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var base_stall = StallInstance.new(stall_def)
-		var enhanced_stall = _create_enhanced_stall("warm_water")
+		var enhanced_stall = _create_enhanced_stall("barley_tea")
 
 		assert_eq(enhanced_stall.get_cost_to_guest(), base_stall.get_cost_to_guest() + 1,
 			"Healthy should add +1 cost_to_guest")
 
 	func test_healthy_removes_one_debuff_on_serve():
-		var guest = create_guest("hungry_ghost")
-		var stall = _create_enhanced_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = _create_enhanced_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 		BoardSystem.inflict_status(guest, "spooked", 1)
 		assert_eq(guest.status_effects.size(), 2, "Guest should have 2 debuffs before serve")
 
@@ -248,13 +248,13 @@ class TestHealthyEnhancement:
 			"Healthy should remove exactly 1 debuff, not all")
 
 	func test_healthy_does_not_remove_buffs():
-		var guest = create_guest("hungry_ghost")
-		var stall = _create_enhanced_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = _create_enhanced_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
 		BoardSystem.inflict_status(guest, "well_rested", 1)
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
@@ -262,12 +262,12 @@ class TestHealthyEnhancement:
 
 		assert_true(guest.has_status("well_rested"),
 			"Healthy should not remove buff statuses")
-		assert_false(guest.has_status("charmed"),
+		assert_false(guest.has_status("bewitched"),
 			"Healthy should remove the debuff")
 
 	func test_healthy_no_debuffs_does_not_error():
-		var guest = create_guest("hungry_ghost")
-		var stall = _create_enhanced_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = _create_enhanced_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -290,32 +290,32 @@ class TestEconomicalTargets:
 		return ContentRegistry.get_definition("stalls", stall_id)
 
 	func test_rejects_free_stall():
-		# Paper Offerings (whispering_altar): Free, Serving 4 -- only the Fee rule rejects it
-		assert_false(_economical().can_apply_to(_stall_def("whispering_altar")))
-		var card = CardInstance.new(_stall_def("whispering_altar"))
+		# Paper Offerings (paper_offerings): Free, Serving 4 -- only the Fee rule rejects it
+		assert_false(_economical().can_apply_to(_stall_def("paper_offerings")))
+		var card = CardInstance.new(_stall_def("paper_offerings"))
 		assert_false(card.apply_enhancement(_economical()), "Free stall: -1 Fee does nothing")
 		assert_eq(card.enhancements.size(), 0)
 
 	func test_rejects_serving_one_stall():
 		# Red Bean: Fee 1, Serving 1 -- only the Serving rule rejects it
-		assert_false(_economical().can_apply_to(_stall_def("red_bean_stand")))
-		var card = CardInstance.new(_stall_def("red_bean_stand"))
+		assert_false(_economical().can_apply_to(_stall_def("red_bean")))
+		var card = CardInstance.new(_stall_def("red_bean"))
 		assert_false(card.apply_enhancement(_economical()), "Serving 1 would drop to 0")
 		assert_eq(card.enhancements.size(), 0)
 
 	func test_rejects_when_any_tier_fails():
-		# Candy Nuts: Fee 3/2/1 passes, but Serving 1 at every tier fails
-		assert_false(_economical().can_apply_to(_stall_def("candy_nuts_stand")))
+		# Candied Fruit: Fee 3/2/1 passes, but Serving 1 at every tier fails
+		assert_false(_economical().can_apply_to(_stall_def("candied_fruit")))
 
 	func test_accepts_fee_and_serving_to_spare():
-		for stall_id in ["spicy_skewer_stand", "smelly_tofu_stand", "pufferfish_stand", "unagi_stand"]:
+		for stall_id in ["spicy_skewers", "smelly_tofu", "pufferfish", "unagi"]:
 			assert_true(_economical().can_apply_to(_stall_def(stall_id)),
 				"%s (Fee >= 1, Serving >= 2) is a valid target" % stall_id)
-		var card = CardInstance.new(_stall_def("spicy_skewer_stand"))
+		var card = CardInstance.new(_stall_def("spicy_skewers"))
 		assert_true(card.apply_enhancement(_economical()))
 
 	func test_healthy_unaffected_by_economical_rules():
 		var healthy: EnhancementDefinition = ContentRegistry.get_definition("enhancements", "healthy")
-		for stall_id in ["whispering_altar", "red_bean_stand", "warm_water"]:
+		for stall_id in ["paper_offerings", "red_bean", "barley_tea"]:
 			assert_true(healthy.can_apply_to(_stall_def(stall_id)),
 				"Healthy has no stat floors: %s stays eligible" % stall_id)

@@ -6,7 +6,7 @@ extends RefCounted
 ## Options (after `--`):
 ##   --seeds=A..B | --seeds=A,B,C   seeds to run (default 1..10)
 ##   --policy=greedy|random_legal|all   bot policy (default greedy)
-##   --hero=ID  --run=ID          hero and run definition (angry_bull, standard_run)
+##   --hero=ID  --run=ID          hero and run definition (tamer, standard_run)
 ##   --max-turns=N                per-level turn cap before a "hang" violation (60)
 ##   --determinism                run every seed twice; fail if run hashes differ
 ##   --out=FILE                   write the JSON report to FILE (else stdout)
@@ -22,7 +22,7 @@ const MAX_REPORTED_ISSUES: int = 5
 
 var seeds: Array[int] = []
 var policies: Array[String] = ["greedy"]
-var hero_id: String = "angry_bull"
+var hero_id: String = "tamer"
 var run_id: String = "standard_run"
 var max_turns: int = 60
 var check_determinism: bool = false

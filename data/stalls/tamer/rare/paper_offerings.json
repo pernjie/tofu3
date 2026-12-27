@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "paper_offerings",
+  "display_name_key": "STALL_PAPER_OFFERINGS_NAME",
+  "description_key": "STALL_PAPER_OFFERINGS_DESC",
+  "rarity": "rare",
+
+  "card_type": "stall",
+  "hero_id": "",
+
+  "operation_model": "product",
+  "need_type": "any",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 0,
+      "value": 4,
+      "restock_amount": 1,
+      "auto_restock": false,
+      "skills": [
+        { "skill_id": "paper_offerings_banish_restock" }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 0,
+      "value": 4,
+      "restock_amount": 2,
+      "auto_restock": false,
+      "skills": [
+        { "skill_id": "paper_offerings_banish_restock" }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 0,
+      "value": 4,
+      "restock_amount": 3,
+      "auto_restock": false,
+      "skills": [
+        { "skill_id": "paper_offerings_banish_restock" }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

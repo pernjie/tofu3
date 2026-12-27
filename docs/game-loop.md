@@ -178,7 +178,7 @@ for stall in restocked_stalls:
     EventBus.stall_restocked.emit(stall)
 
 # Skill effect — uses convenience wrapper (action + event), flush loop plays animations
-BoardSystem.inflict_status(target, "charmed", 2)
+BoardSystem.inflict_status(target, "bewitched", 2)
 # animation queued, event emitted inline (cascade happens synchronously), flush picks it all up
 
 # Debug console — uses convenience wrapper + immediate batch

@@ -22,7 +22,7 @@
 - `GET /` — serves `tools/browser.html`
 - `GET /api/types` — returns list of resource type directories in `data/` (guests, stalls, relics, spells, status_effects, etc.)
 - `GET /api/data/<type>` — returns all JSON files for that type as an array. For `stalls`, walk subdirectories recursively. Each object includes an extra `_file_path` field (relative to project root) so the frontend knows which file to PUT back.
-- `PUT /api/data` — accepts `{ "_file_path": "data/guests/hungry_ghost.json", ...rest }` and writes the JSON back to disk (pretty-printed, 2-space indent). Strips `_file_path` and `$schema` from the written content, then re-adds `$schema` as the first key.
+- `PUT /api/data` — accepts `{ "_file_path": "data/guests/hungry_traveler.json", ...rest }` and writes the JSON back to disk (pretty-printed, 2-space indent). Strips `_file_path` and `$schema` from the written content, then re-adds `$schema` as the first key.
 
 Server details:
 - Runs on `localhost:8099`
@@ -158,7 +158,7 @@ Write a `getNestedValue(obj, keyPath)` function that handles dot-notation paths 
 
 **Step 3: Stall hero derivation**
 
-When loading stalls, derive `_hero` from `_file_path` — e.g. `data/stalls/angry_bull/common/mooncake_stand.json` → `"angry_bull"`.
+When loading stalls, derive `_hero` from `_file_path` — e.g. `data/stalls/tamer/common/mooncakes.json` → `"tamer"`.
 
 **Step 4: Stall tier toggle**
 
@@ -200,7 +200,7 @@ Dropdowns show "All" plus unique values found in the data. Multiple filters are 
 
 **Step 4: Verify filtering**
 
-- Type "ghost" in search → only hungry_ghost and similar guests shown
+- Type "ghost" in search → only hungry_traveler and similar guests shown
 - Select rarity "rare" → only rare items shown
 - Both combined → intersection
 
@@ -272,7 +272,7 @@ Test the full workflow:
 1. Start server
 2. Browse guests, sort by money
 3. Filter by rarity "common"
-4. Change hungry_ghost money from 3 to 5
+4. Change hungry_traveler money from 3 to 5
 5. Save
-6. Verify `data/guests/hungry_ghost.json` has `"money": 5`
+6. Verify `data/guests/hungry_traveler.json` has `"money": 5`
 7. Revert the change manually

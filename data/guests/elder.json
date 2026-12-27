@@ -1,0 +1,23 @@
+{
+  "$schema": "./_schema.json",
+  "id": "elder",
+  "display_name_key": "GUEST_ELDER_NAME",
+  "description_key": "GUEST_ELDER_DESC",
+  "rarity": "common",
+  "tier": 2,
+  "is_core_guest": true,
+  "base_stats": {
+    "needs": {
+      "food": 1,
+      "joy": 4
+    },
+    "money": 3,
+    "movement_speed": 1
+  },
+  "skills": [
+    {
+      "skill_id": "slow_service"
+    }
+  ],
+  "tags": []
+}

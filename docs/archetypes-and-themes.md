@@ -46,8 +46,8 @@ Hero animals and masks are **placeholders, not locked**. Use the codenames in de
 
 | # | Codename | Repo id | Rule it bends | Pillars | Motif family | Avoid |
 |---|---|---|---|---|---|---|
-| 1 | **Hustler** (Night-Market Tycoon) | `fat_cat` ("Fat Cat" is a placeholder name and can change) | Coins stop being just a gate, the shop becomes a market you work, and slots gain identity | **Feng Shui** placement; the **Jade economy** (interest, surplus, shop perks, bundles); **Coin-pumping** guests and pricey **Coin-scaling** stalls; **festival games** and Joy spectacle; **Restock** engines (moved from Tamer; generic restock tools are Neutral); **Staff** as reusable once-per-Night spells that buff one stall for the Night (the card stays in the deck) | Square-hole coins, the beckoning cat, fortune slips, palm reading, goldfish scooping, prawn fishing, ring toss, the Lunar New Year celebrations (red envelopes, lion dance, fireworks), street performers, the treasure ship | Betting or gambling framing: it is fortune and festival games (design doc content guidelines). Shopkeepers or persistent staff on the board |
-| 2 | **Tamer** (Pact-Maker / Night Parade) | `angry_bull` | The queue stops being only the night's: the Tamer writes into it, and borrows power that comes due later | Mythical beasts and **the Parade**; **boon + downside** tradeoffs; **pacts** (borrowing from evil entities); the **Midnight** archetype; **non-guest entities** in the Arriving queue and the Parade (moved from Monk); the **Zodiac Rondel** and the **Nian Beast**; **Banish**. *Restock is no longer a Tamer pillar*; only beast-linked restock stays (Pickles, Akashita, Paper Offerings) | The Night Parade, the ox hour and Midnight, the zodiac and the Nian (its half of Lunar New Year), moon festival food, pungent and spicy street food, sumo, eel and fugu thrill-eating | Coins and luck as a payoff (Hustler); Free and karma payoffs (Monk) |
+| 1 | **Hustler** (Night-Market Tycoon) | `hustler` | Coins stop being just a gate, the shop becomes a market you work, and slots gain identity | **Feng Shui** placement; the **Jade economy** (interest, surplus, shop perks, bundles); **Coin-pumping** guests and pricey **Coin-scaling** stalls; **festival games** and Joy spectacle; **Restock** engines (moved from Tamer; generic restock tools are Neutral); **Staff** as reusable once-per-Night spells that buff one stall for the Night (the card stays in the deck) | Square-hole coins, the beckoning cat, fortune slips, palm reading, goldfish scooping, prawn fishing, ring toss, the Lunar New Year celebrations (red envelopes, lion dance, fireworks), street performers, the treasure ship | Betting or gambling framing: it is fortune and festival games (design doc content guidelines). Shopkeepers or persistent staff on the board |
+| 2 | **Tamer** (Pact-Maker / Night Parade) | `tamer` | The queue stops being only the night's: the Tamer writes into it, and borrows power that comes due later | Mythical beasts and **the Parade**; **boon + downside** tradeoffs; **pacts** (borrowing from evil entities); the **Midnight** archetype; **non-guest entities** in the Arriving queue and the Parade (moved from Monk); the **Zodiac Rondel** and the **Nian Beast**; **Banish**. *Restock is no longer a Tamer pillar*; only beast-linked restock stays (Pickles, Akashita, Paper Offerings) | The Night Parade, the ox hour and Midnight, the zodiac and the Nian (its half of Lunar New Year), moon festival food, pungent and spicy street food, sumo, eel and fugu thrill-eating | Coins and luck as a payoff (Hustler); Free and karma payoffs (Monk) |
 | 3 | **Monk** (The Way of Emptiness) | *(planned; no hero JSON)* | Inverts the base game: win by leaving slots empty and shrinking needs, not by filling the street | **Reducing needs** (not fulfilling them); **empty-slot scaling**; the **Pure Land** second realm (**kept**, Pern Jie); **converting guests into monks** who meditate at empty slots (chain conversion, built on need-merging); **reincarnation** loops; **positive status stacking and transfer**; **Karma** (Karmic Ripple); optional **Fate** (queue curation); Free service and Cleanse; a shop twist through its hero relic (Jade stays under the hood; no second shop currency) | Rock gardens, temple tea, vegetarian temple fare, wooden fish (*mokugyo*), lotus, prayer beads, stone stacking, the temple gate, a misty lotus terrace, free hospitality to quiet spirits | Heavy doctrine; "cult", "sect" and "poverty" wording; worshipped figures on screen |
 
 **Lunar New Year split (Decided, Pern Jie 2026-12-27).** The Tamer owns the zodiac and the Nian (the Zodiac Rondel and its capstone beast). The Hustler owns the festival celebrations: Red Envelopes, Lion Dance and Fireworks. Fireworks can still calm the Nian as a cross-hero card (Open question 7).
@@ -72,10 +72,10 @@ The newer Monk pillars follow the same rules:
 |---|---|
 | Every card is neutral: 24 stalls, 7 relics, 3 spells and 2 enhancements have `hero_id: ""`. Beast Call has no `hero_id` key, which defaults to `""` | `data/**`; `card_definition.gd:40` |
 | The shop **does** filter by hero: it keeps a card if `def.hero_id == hero_id or def.hero_id == ""` (enhancements too). The wiring exists; the data doesn't use it | `shop_system.gd:193-216` (filter at `:203`) |
-| `data/stalls/angry_bull/` is only a folder. ContentRegistry loads subfolders recursively and ignores the folder name | `content_registry.gd:80-97` |
+| `data/stalls/tamer/` is only a folder. ContentRegistry loads subfolders recursively and ignores the folder name | `content_registry.gd:80-97` |
 | `exclusive_cards` and `passive_skills` are parsed but **never read**. Both heroes have them empty | `hero_definition.gd:7-8,26-31`; `data/heroes/*.json` |
-| There is no hero select. Start always begins a Tamer (`angry_bull`) run. Hustler is reachable only via the simulator (`--hero=fat_cat`) | `level_flow_manager.gd:39`, `game.gd:93`, `tools/ui_smoke/ui_smoke.gd:135`, `tools/sim/sim_cli.gd:9` |
-| Monk has no hero file | `data/heroes/` holds only `angry_bull.json`, `fat_cat.json` |
+| There is no hero select. Start always begins a Tamer (`tamer`) run. Hustler is reachable only via the simulator (`--hero=hustler`) | `level_flow_manager.gd:39`, `game.gd:93`, `tools/ui_smoke/ui_smoke.gd:135`, `tools/sim/sim_cli.gd:9` |
+| Monk has no hero file | `data/heroes/` holds only `tamer.json`, `hustler.json` |
 
 **Gap against the locked order:** the code still treats the Tamer as the default hero, and the Hustler (the intended starter) has only the shared starter cards. Hustler needs its starter kit and a hero select before it can be hero #1.
 
@@ -83,8 +83,8 @@ The newer Monk pillars follow the same rules:
 
 | Hero | Reputation · Jade | Opening hand | Deck (8 / 6 cards) |
 |---|---|---|---|
-| Tamer (`angry_bull`) | 10 · 8 | 3 | Barley Tea ×3, Stone Stacking ×3, Roof Raising ×1, Beast Call ×1 |
-| Hustler (`fat_cat`) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3 |
+| Tamer (`tamer`) | 10 · 8 | 3 | Barley Tea ×3, Stone Stacking ×3, Roof Raising ×1, Beast Call ×1 |
+| Hustler (`hustler`) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3 |
 
 ### Between-Night Hub (Decided direction)
 
@@ -208,7 +208,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 **Suggested staging.** Starter kit: the Rondel (a 6-sign Act 1 version if needed), Kappa Favor, Last Batch, Hairpin, Charms, Fireflies. Second pool: the Nian arc, eggs and brooms, Banish relics.
 
 **Rebalance & Rondel Design Note (Decided, Pern Jie 2026-12-27).**
-- **Kept:** every reviewed Tamer mechanic: the Zodiac Rondel and Pact nudges, Nian → Happy Nian, Rabbit Amulet, Kappa Favor, Last Batch, Old Umbrella, Harpoon, "Wounded:", Bargain, Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms, Palm Fan, Golden Rope, and Star Sword / Stone Lion / Sweep. The v1 Dojo duel, rescued into Banish in the review, turned out to be the same rule as the shipped Sumo Ring (`dojo`), so it is cut as a duplicate (2026-12-27). Sumo Ring stays the canonical Banish duel: sumo is the more specific, visually iconic night-market activity.
+- **Kept:** every reviewed Tamer mechanic: the Zodiac Rondel and Pact nudges, Nian → Happy Nian, Rabbit Amulet, Kappa Favor, Last Batch, Old Umbrella, Harpoon, "Wounded:", Bargain, Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms, Palm Fan, Golden Rope, and Star Sword / Stone Lion / Sweep. The v1 Dojo duel, rescued into Banish in the review, turned out to be the same rule as the shipped Sumo Ring (`sumo_ring`), so it is cut as a duplicate (2026-12-27). Sumo Ring stays the canonical Banish duel: sumo is the more specific, visually iconic night-market activity.
 - **Planned later pass:** the kit is getting crowded and messy, so it gets a dedicated **rebalance pass**, which also sorts out the exact mechanics of the **Zodiac Rondel** (the 12 signs, advance rules, how pacts nudge it) and the **Pact** cards (see Open questions 5 and 6). Until then, the rows above are a backlog, not a final kit.
 
 ### Monk (#3): The Way of Emptiness
@@ -314,7 +314,7 @@ Notes on the draft:
 - **Hustler is still the biggest gap.** Restock gives it 1 stall and 1 relic. None of its other pillars (Feng Shui, Jade, Coins, festival games, staff) has a player card. The `grant_tokens` (Jade) effect exists, but no content uses it (`src/skill_effects/grant_tokens_effect.gd`). The only Joy AoE is the enemy-side Cat. See the Hustler starter kit.
 - **Tamer holds 17 of 22 shopable stalls.** If pools are wired as drafted, the Monk shop would offer 4 stalls (3 Monk + Shadow Puppets) and the Hustler shop 2 (Unagi + Shadow Puppets). Wire pools **after** each hero has 6 or more cards of its own.
 - **Free stalls sit with Tamer today** (Paper Boats, Pickles, Paper Offerings, Moon Terrace). Free is a Monk pillar. Their Free is incidental to a Tamer tradeoff, so they stay Tamer. Monk "Free" *payoffs* (karma, rewards for Free serves) should be Monk-only.
-- **Zen Garden** (`yoga_mats`) rewards debuffs, which is a Tamer tradeoff *payoff*. Under the Zen Garden name (applied 2026-12-27), it reads as Monk: calm for the troubled. **Open** which pool it lands in.
+- **Zen Garden** (`zen_garden`) rewards debuffs, which is a Tamer tradeoff *payoff*. Under the Zen Garden name (applied 2026-12-27), it reads as Monk: calm for the troubled. **Open** which pool it lands in.
 
 ---
 
@@ -343,7 +343,7 @@ Pern Jie reviewed this summary in four parts (Hustler, Tamer, Monk, then Neutral
 A follow-up audit of the backlog against the [Core Design Principles](#core-design-principles). **Decided (Pern Jie):**
 - **Principles:** added the four [Core Design Principles](#core-design-principles) (emergent synergies, single-axis scaling, Spell vs Stall vs Relic, multi-archetype heroes) and the [Thematic Synergy Pairs](#thematic-synergy-pairs) list.
 - **Between Nights:** a single [Between-Night Hub](#between-night-hub-decided-direction) screen (the shared shop core plus one hero centerpiece station) replaces the bare Shop screen.
-- **Cut:** the Dojo duel, a duplicate of the shipped Sumo Ring (`dojo`), which stays the canonical Banish duel stall.
+- **Cut:** the Dojo duel, a duplicate of the shipped Sumo Ring (`sumo_ring`), which stays the canonical Banish duel stall.
 - **Renamed:** Roast Duck → **Oden** (name and theme locked), Wholesale → **Treasure Ship**, Private Room → **Private Show** (Hustler); Prayer Wheel → **Wooden Fish**, Offer → **Let Go**, Enlightened Monk → **Zen Master** (Monk); Star Well → **Stargazing** (Neutral); Kuroshin → **Patron** (guest).
 - **Theme pass notes:** soften the weapon framing of Star Sword and Harpoon (names TBD); the Bamboo boss needn't stay bamboo-themed; Tour Group's category is TBD (a spell or other non-relic); Followers folds into Calm spreading or the invitation to stay.
 - **Lunar New Year split:** the Tamer owns the zodiac and the Nian; the Hustler owns the festival celebrations (Red Envelopes, Lion Dance, Fireworks).
@@ -432,7 +432,7 @@ Details are in each hero's backlog.
 - v2 Fulfill Need's double randomness (random guest *and* random need): pick the guest; Kappa Favor keeps the pact.
 - Event Nights (v1 Guest, Event and Boss days, and the design doc's one-line "Special events, which are fun"; the v1 event ideas were a choice between Nights of a free reroll or a discount, moving stalls, a beast, New Year, a Merchant, a photographer): **discarded for now** (Pern Jie 2026-12-27), alongside the Duplicate event below. Parts live on elsewhere: the New Year choice is a Tamer Rondel mechanic, the Merchant a Hustler guest, the Photographer a Neutral guest.
 - v1 Duplicate event (double or halve your Jade; copy or remove a stall): an all-or-nothing gamble.
-- v1 Dojo duel (2 guests enter; the one with fewer remaining needs is Banished): rescued in the review, then **cut as a duplicate** (2026-12-27). The shipped Sumo Ring (`dojo`) has the same rule and stays the canonical Banish duel stall.
+- v1 Dojo duel (2 guests enter; the one with fewer remaining needs is Banished): rescued in the review, then **cut as a duplicate** (2026-12-27). The shipped Sumo Ring (`sumo_ring`) has the same rule and stays the canonical Banish duel stall.
 - v1 Reminiscing (Mushroom World: walk backwards): Lost covers it.
 - v1 Seaweed Snack (Prepared Palate), Tipsy, Messy, Bento Service and the enhancement side-effects (Queasy, Unwinding): vague or no v3 hook. The design doc's status table still parks Queasy and Unwinding.
 - v1 Scary Grove (spreading vines that spook): terrain spread doesn't fit fixed slots.
@@ -456,7 +456,7 @@ Details are in each hero's backlog.
 - v2 unused art names (Rabbit Amulet, Bull Demon, Courier Girl and others): concept seeds only, already noted.
 
 **Rescued in the 2026-12-27 review** (moved back into the backlogs, no longer discarded)
-- v1 Dojo's duel (2 guests enter; the one with fewer needs is Banished) → Tamer Banish, as the Dojo duel. **Later cut (2026-12-27)** as a duplicate of the shipped Sumo Ring (`dojo`), which has the same rule (see Rejected mechanics).
+- v1 Dojo's duel (2 guests enter; the one with fewer needs is Banished) → Tamer Banish, as the Dojo duel. **Later cut (2026-12-27)** as a duplicate of the shipped Sumo Ring (`sumo_ring`), which has the same rule (see Rejected mechanics).
 - v1 Bao Shop, Treasure Hall and Lantern Stall (now Lanterns) (eats enhancements to scale; scales with the number of relics on the board; grants lanterns, i.e. enhancements, to other stalls) → the Neutral backlog, for later (once v3 has 6+ enhancements).
 
 ### Open questions
@@ -493,7 +493,7 @@ This follows `docs/design-doc.md:61` strictly.
 4. **Creatures keep their own names** (Kappa, Qilin, Nine-Tailed Fox, Hanzaki, Akashita).
 5. **Keep titles to 1-2 words** and name the thing itself, not the structure it's sold from. See the [Naming Standard](#naming-standard) (this replaces the old "noun plus a plain stall word" rule).
 6. Never use a silly or flattening stand-in ("fried balls", "wrestling").
-7. Display names live in `locales/en.csv` (`keys,en`, keyed by each definition's `display_name_key`, registered in `project.godot`). Hyphens and casing are set there ("Nine-Tailed Fox", "Weaver's Shuttle"). An entity with no row falls back to its prettified id, so add a row whenever the id doesn't read as the name. Ids and filenames never change for a rename.
+7. Display names live in `locales/en.csv` (`keys,en`, keyed by each definition's `display_name_key`, registered in `project.godot`). Hyphens and casing are set there ("Nine-Tailed Fox", "Weaver's Shuttle"). An entity with no row falls back to its prettified id, so add a row whenever the id doesn't read as the name. When renaming an entity, update its id, filename, localization keys, references, and docs all at once so internal ids match display names.
 
 ---
 
@@ -526,11 +526,11 @@ This follows `docs/design-doc.md:61` strictly.
 - No: plain curtains, ordinary baskets of nothing, shop signage.
 - Relics take a placement slot for the whole run (`game_session.gd:249-252,363-371`), so a relic must be worth a permanent slot.
 - Current relics checked against this rule:
-  - **Loom** was a craft *activity*, not a legendary object → renamed **Weaver's Shuttle** (`loom`, applied 2026-12-27)
+  - **Loom** was a craft *activity*, not a legendary object → renamed **Weaver's Shuttle** (`weavers_shuttle`, applied 2026-12-27)
   - **Vine Basket** is borderline mundane: it needs mystical flavour ("a basket that never empties"), or a rename
-  - Gourd (a magic gourd from folk-epic), Midnight Bell and Parade Scroll (`mystical_scroll`) fit
+  - Gourd (a magic gourd from folk-epic), Midnight Bell and Parade Scroll (`parade_scroll`) fit
   - Lucky Frog fits as a lucky charm
-  - Moonlit Offering fit, but its name clashed with the Moonlit status → renamed **Parade Offering** (`moonlit_offering`, applied 2026-12-27)
+  - Moonlit Offering fit, but its name clashed with the Moonlit status → renamed **Parade Offering** (`parade_offering`, applied 2026-12-27)
 
 ### Units
 
@@ -578,7 +578,7 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | **Sent on its way** (Tamer) | Banish | Sumo Ring, Pufferfish, Hanzaki, Paper Offerings (payoff); Samurai (immune) | Tone: a playful *poof*, never harm (glossary) |
 | **Harvest & porters** (Hustler / Neutral) | Restock | Gourd, Delivery (Neutral); Vine Basket, Unagi (Hustler); Peddler (enemy) | Restock left the Tamer pillars (2026-12-27). Beast-linked restock stays Tamer: Pickles (Kappa), Akashita, Paper Offerings (Banish payoff) |
 | **Strong flavours** (Tamer tradeoffs) | Big Serving plus a debuff | Smelly Tofu (Smelly), Spicy Skewers (Tingling), Ghost Stories (Spooked) | |
-| **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so the upgrade spell was renamed Roof Raising (`forge_ahead`, applied 2026-12-27) |
+| **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so the upgrade spell was renamed Roof Raising (`roof_raising`, applied 2026-12-27) |
 | **Water, where intuitive** | Wet | Paper Boats, Akashita | Not forced. See below |
 | **Bath, steam, herbal** | Cleanse | Footbath, Healthy, Baku (the dream-eater) | Not incense (reserved) |
 | **Incense** | *(reserved)* | none | Reserved for its own future spirit/Monk theme |
@@ -640,7 +640,7 @@ It stays a playful fugu thrill-eating gag, especially charming for ghosts (a fla
 ### Spider / Silk (Decided)
 
 Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Joy before Midnight, Food after. **"Jorōgumo" is not a display name** because it is obscure. It is fine in flavour text ("a beauty by day, the spider who feeds at night").
-- Keep other thread imagery off unrelated mechanics. The Seamstress's "exactly 2" is not a switch, so she was renamed **Tea Master** (`seamstress`, applied 2026-12-27) and no longer carries the thread spool.
+- Keep other thread imagery off unrelated mechanics. The Seamstress's "exactly 2" is not a switch, so she was renamed **Tea Master** (`tea_master`, applied 2026-12-27) and no longer carries the thread spool.
 - The spool now belongs to the **Matchmaker** (`matchmaker`), a placeholder guest with no skills that is in no level, run, discover pool or the Parade. Its red thread is the red thread of fate, not silk; when it gets a mechanic, check it against this rule (Open call 13).
 - **Matchmaker pair (2026-12-27):** the Monk's Tea Ceremony was re-themed to a **Matchmaker** stall (Bonded, the same red thread of fate). The shared name and motif with the placeholder guest are deliberate: a planned [Thematic Synergy Pair](#thematic-synergy-pairs), not an accidental clash. The exact split of mechanics between guest and stall is still to design.
 - The Loom relic was renamed **Weaver's Shuttle** for the category rule (applied 2026-12-27).
@@ -664,7 +664,7 @@ Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Jo
 3. **The real weakness isn't the category, it's the window.** With Midnight at the tail by default, the aura works for only a few turns unless the player has the Midnight Bell or Red Bean. That is good synergy, but it is also a 2%-per-pick epic that does almost nothing alone.
 
 **Recommendation:** keep it a **stall**.
-- Rename it to an activity: **Moon Terrace** (`moon_shrine`; moon viewing is *tsukimi*, kept in flavour). **Applied 2026-12-27.**
+- Rename it to an activity: **Moon Terrace** (`moon_terrace`; moon viewing is *tsukimi*, kept in flavour). **Applied 2026-12-27.**
 - Fix the text to state +1 / +2 / +3.
 - Optionally let the body grow a little by tier (e.g. cap 1 / 2 / 2) so T2/T3 feel worth it before Midnight.
 - Don't make it a relic.
@@ -675,7 +675,7 @@ Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 
 **What Gilded Burden does (verified):**
 - It is a passive debuff (tags `debuff`, max 99; the unused `curse` tag was removed 2026-12-27). The Qilin adds 1 stack per Encounter, on top of +3 Coins (×2 on Spirit Attuned guests).
-- **If that guest drifts back, the player loses 1 Reputation per stack, on top of the normal −1** (`gilded_burden_extra_penalty`, trigger `on_descended`).
+- **If that guest drifts back, the player loses 1 Reputation per stack, on top of the normal −1** (`high_hopes_extra_penalty`, trigger `on_descended`).
 - No effect on Ascend or Banish.
 - Cleansable (Fish Spa, Healthy, Baku); Samurai blocks it.
 - The Qilin's card text names High Hopes and its Reputation penalty (fixed 2026-12-27).
@@ -690,7 +690,7 @@ Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 
 **Recommendation: A (High Hopes).** It fixes the tone with no balance change. Revisit B only if sims show Reputation spikes from stacked Qilin Encounters.
 
-**Resolved 2026-12-27 (option A):** `gilded_burden` displays as **High Hopes**, the drifted-back penalty skill text says High Hopes, the `curse` tag is removed from `data/status_effects/gilded_burden.json`, and the Qilin's card text names High Hopes and its Reputation penalty ("Apply 1 High Hopes (-1 Reputation per stack if drifted back)").
+**Resolved 2026-12-27 (option A):** `high_hopes` displays as **High Hopes**, the drifted-back penalty skill text says High Hopes, the `curse` tag is removed from `data/status_effects/high_hopes.json`, and the Qilin's card text names High Hopes and its Reputation penalty ("Apply 1 High Hopes (-1 Reputation per stack if drifted back)").
 
 ---
 
@@ -719,7 +719,7 @@ Every row below is live as a display name in `locales/en.csv`. Ids and filenames
 
 ### Proposed: applied 2026-12-27
 
-Applied with the first choice of every row (the alternatives were not used), then shortened where noted by the Naming Standard pass. All are live as display names in `locales/en.csv`; ids and filenames are unchanged. "Original" is the old display name.
+Applied with the first choice of every row (the alternatives were not used), then shortened where noted by the Naming Standard pass. All are live as display names in `locales/en.csv`; ids and filenames were renamed to match on 2026-12-27 (see the changelog). "Original" is the old display name.
 
 | Original | Now | Replaces sweep name | Why |
 |---|---|---|---|
@@ -741,35 +741,35 @@ Applied with the first choice of every row (the alternatives were not used), the
 
 ### Naming Standard pass: applied 2026-12-27
 
-Every display name this pass changed (rows in `locales/en.csv`; ids unchanged). "Before" is the name shown just before the pass.
+Every display name this pass changed (rows in `locales/en.csv`; the ids below are the current ones, renamed to match on 2026-12-27). "Before" is the name shown just before the pass.
 
 | Id | Before | Now |
 |---|---|---|
-| `mooncake_stand` | Mooncake Stand | **Mooncakes** |
-| `pickle_stand` | Pickle Stand | **Pickles** |
-| `red_bean_stand` | Red Bean Stand | **Red Bean** |
-| `smelly_tofu_stand` | Smelly Tofu Stand | **Smelly Tofu** |
-| `spicy_skewer_stand` | Spicy Skewer Stand | **Spicy Skewers** |
-| `magic_mochi_stand` | Mochi Stand | **Mochi** |
-| `pufferfish_stand` | Pufferfish Stand | **Pufferfish** |
-| `unagi_stand` | Unagi Stand | **Unagi** |
-| `warm_water` | Barley Tea Stand | **Barley Tea** |
-| `candy_nuts_stand` | Candied Hawthorn Stand | **Candied Fruit** |
-| `fish_spa` | Herbal Footbath | **Footbath** |
-| `yoga_mats` | Zazen Garden | **Zen Garden** |
-| `ancient_theatre` | Ghost Story Stage | **Ghost Stories** |
-| `whispering_altar` | Paper Offering Stall | **Paper Offerings** |
-| `spirit_hall` | Medium's Tent | **Spirit Medium** |
+| `mooncakes` | Mooncake Stand | **Mooncakes** |
+| `pickles` | Pickle Stand | **Pickles** |
+| `red_bean` | Red Bean Stand | **Red Bean** |
+| `smelly_tofu` | Smelly Tofu Stand | **Smelly Tofu** |
+| `spicy_skewers` | Spicy Skewer Stand | **Spicy Skewers** |
+| `mochi` | Mochi Stand | **Mochi** |
+| `pufferfish` | Pufferfish Stand | **Pufferfish** |
+| `unagi` | Unagi Stand | **Unagi** |
+| `barley_tea` | Barley Tea Stand | **Barley Tea** |
+| `candied_fruit` | Candied Hawthorn Stand | **Candied Fruit** |
+| `footbath` | Herbal Footbath | **Footbath** |
+| `zen_garden` | Zazen Garden | **Zen Garden** |
+| `ghost_stories` | Ghost Story Stage | **Ghost Stories** |
+| `paper_offerings` | Paper Offering Stall | **Paper Offerings** |
+| `spirit_medium` | Medium's Tent | **Spirit Medium** |
 | `silk_market` | Silk Weaving Tent | **Silk Market** |
-| `moon_shrine` | Moon Viewing Platform | **Moon Terrace** |
-| `beast_shrine` | Parade Viewing Stand | **Parade Deck** |
-| `old_man` | Village Elder | **Elder** |
+| `moon_terrace` | Moon Viewing Platform | **Moon Terrace** |
+| `parade_deck` | Parade Viewing Stand | **Parade Deck** |
+| `elder` | Village Elder | **Elder** |
 | `drunkard` | Sake Reveller | **Drunkard** |
-| `ox_hour_bell` | Ox-Hour Bell | **Midnight Bell** |
-| `mystical_scroll` | Night Parade Scroll | **Parade Scroll** |
-| `instant_restock` | Porter's Delivery | **Delivery** |
-| `hungry_ghost` | Hungry Ghost | **Hungry Traveler** (follow-up) |
-| `playful_spirit` | Pinwheel Child | **Playful Child** (follow-up) |
+| `midnight_bell` | Ox-Hour Bell | **Midnight Bell** |
+| `parade_scroll` | Night Parade Scroll | **Parade Scroll** |
+| `delivery` | Porter's Delivery | **Delivery** |
+| `hungry_traveler` | Hungry Ghost | **Hungry Traveler** (follow-up) |
+| `playful_child` | Pinwheel Child | **Playful Child** (follow-up) |
 
 ### Rejected or superseded sweep suggestions (for the record)
 
@@ -793,7 +793,7 @@ These came from the earlier sweep and are now overruled:
 | 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | **Resolved 2026-12-27:** Weaver's Shuttle, Parade Deck, Paper Offerings, Spirit Medium + Trance (applied with the rest of the Agreed and Proposed tables) |
 | 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
 | 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Traveler, Playful Child (the Food/Joy starter pair), Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |
-| 6 | Zen Garden (`yoga_mats`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zen Garden 2026-12-27; the pool waits on call 4) |
+| 6 | Zen Garden (`zen_garden`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zen Garden 2026-12-27; the pool waits on call 4) |
 | 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | Add small tradeoffs; keep Kappa off Wet |
 | 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now, plus a small buff (Fee 1) |
 | 9 | Pets template (Cat; future dog) | Separate small companion template / reuse the guest template | Separate template |
@@ -815,3 +815,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-27: recorded Pern Jie's 4-part design review of the Legacy Sweep Summary (added a Design review decisions section). **Hustler:** every reviewed mechanic kept; Staff cards are reusable once-per-Night spells that stay in the deck (Staff rule, hero-table pillar, Cameo row and Open question 4 updated; glossary follow-up noted); the v1 Billboard relic is **Merchant Seal** (placeholder; alt Golden Abacus), replacing Posters. **Tamer:** every reviewed mechanic kept; the v1 Dojo duel rescued from Discarded into Banish (name TBD); added the Rebalance & Rondel Design Note. **Monk:** every reviewed mechanic kept; Pagoda → **Prayer Wheel**; Tea Ceremony → **Matchmaker** (Bonded, red thread), with its name overlap with the placeholder Matchmaker guest flagged in the Spider / Silk section and call 13; theme pass noted. **Neutral:** added **Pagoda** (uncapped-upgrade rulebreaker); rescued Bao Shop, Treasure Hall and Lantern Stall for later (once v3 has 6+ enhancements); discarded Event Nights for now; kept all four v1 bosses (Open question 15). Open question 7 records the Nian arc as kept; added item 17 for the planned later passes. Docs only.
 - 2026-12-27: recorded Pern Jie's backlog audit (added [Audit decisions](#audit-decisions-2026-12-27)). Added [Core Design Principles](#core-design-principles), [Thematic Synergy Pairs](#thematic-synergy-pairs) and the [Between-Night Hub](#between-night-hub-decided-direction) direction. Cut the Dojo duel as a duplicate of the shipped Sumo Ring. Renamed Roast Duck → **Oden** (locked), Wholesale → **Treasure Ship**, Private Room → **Private Show**, Prayer Wheel → **Wooden Fish**, Offer → **Let Go**, Enlightened Monk → **Zen Master**, Star Well → **Stargazing**, Kuroshin → **Patron**; noted Star Sword / Harpoon softening, the Bamboo boss theme, Tour Group's category and the Followers fold. Recorded the Lunar New Year split, the Matchmaker guest + stall pair, the Pagoda design note, Bao Shop / Treasure Hall / Lantern Stall mechanics, boss notes (Envoy and Snow Witch as build checks; Giant Octopus releases guests at its own position). Synced Keep / Port (added Red Envelopes, Lion Dance, Tanuki Trick, Sign heralds, Pass It On) and fixed the Event Nights bullet, which wrongly credited the design doc with the v1 event list. Docs only.
 - 2026-12-27: renamed the backlog Neutral stall Lantern Stall → **Lanterns** (v1 Lantern Stall), dropping the banned "Stall" suffix per the [Naming Standard](#naming-standard). Docs only.
+- 2026-12-27: entity ids, filenames and CSV keys renamed to match the display names applied above, so no entity has an id that conflicts with its name (Pern Jie). Heroes: `angry_bull` → `tamer`, `fat_cat` → `hustler` (folder `data/stalls/tamer/`). The full old → new list is in the [content catalog changelog](content-catalog.md#changelog). Earlier changelog lines keep the ids they had at the time.

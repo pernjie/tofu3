@@ -57,14 +57,14 @@ class TestLevelWin:
 	extends "res://test/helpers/turn_test_base.gd"
 
 	func _build_market(turn: int) -> void:
-		# Starter stalls only (warm water = food product, stone stacking = joy
+		# Starter stalls only (barley tea = food product, stone stacking = joy
 		# service), one per slot (behind route tiles 1-6): four T2 waters (stock
 		# 3) for the five hungry ghosts (food 3 each), then two stone stackings
 		# (joy 2 each) for the playful spirit's 3 joy.
 		if turn == 1:
 			for i in [1, 2, 3, 4]:
-				await place_stall("warm_water", slot_behind_path(i))
-				await place_stall("warm_water", slot_behind_path(i))
+				await place_stall("barley_tea", slot_behind_path(i))
+				await place_stall("barley_tea", slot_behind_path(i))
 			for i in [5, 6]:
 				await place_stall("stone_stacking", slot_behind_path(i))
 			return
@@ -74,7 +74,7 @@ class TestLevelWin:
 		for i in [1, 2, 3, 4]:
 			var water := BoardSystem.get_stall_at(slot_behind_path(i))
 			if water.current_stock == 0 and water.can_upgrade():
-				await place_stall("warm_water", slot_behind_path(i))
+				await place_stall("barley_tea", slot_behind_path(i))
 
 	func test_market_serves_level_to_win():
 		setup_level("level_1", "hungry_crowd")
@@ -95,7 +95,7 @@ class TestBulkServiceAndRestock:
 
 	var _bulk_phases: Array[String] = []
 	var _stock_samples: Array[int] = []
-	var _dojo: StallInstance
+	var _sumo_ring: StallInstance
 	var _water: StallInstance
 	var _restocked: Array[StallInstance] = []
 	var _bulk_serves: int = 0
@@ -106,7 +106,7 @@ class TestBulkServiceAndRestock:
 		_stock_samples.clear()
 		_restocked.clear()
 		_bulk_serves = 0
-		_dojo = null
+		_sumo_ring = null
 		_water = null
 		EventBus.stall_restocked.connect(_on_restocked)
 		EventBus.phase_changed.connect(_sample)
@@ -120,8 +120,8 @@ class TestBulkServiceAndRestock:
 		_restocked.append(stall)
 
 	func _sample(_phase: String) -> void:
-		if _dojo:
-			var name: String = StallInstance.BulkPhase.keys()[_dojo.bulk_phase]
+		if _sumo_ring:
+			var name: String = StallInstance.BulkPhase.keys()[_sumo_ring.bulk_phase]
 			if _bulk_phases.is_empty() or _bulk_phases.back() != name:
 				_bulk_phases.append(name)
 		if _water:
@@ -130,14 +130,14 @@ class TestBulkServiceAndRestock:
 	func _build(turn: int) -> void:
 		if turn != 1:
 			return
-		# Dojo (bulk_service, capacity 2) behind tile 1; warm water (stock 2,
-		# restock after 2 turns) behind tile 2 for the hungry ghost.
-		_dojo = await place_stall("dojo", slot_behind_path(1))
-		_water = await place_stall("warm_water", slot_behind_path(2))
+		# Sumo Ring (bulk_service, capacity 2) behind tile 1; barley tea (stock 2,
+		# restock after 2 turns) behind tile 2 for the hungry traveler.
+		_sumo_ring = await place_stall("sumo_ring", slot_behind_path(1))
+		_water = await place_stall("barley_tea", slot_behind_path(2))
 
-	func test_dojo_fills_serves_banishes_and_water_restocks():
-		# level_1 / mixed: 2 playful spirits (joy) fill the dojo together, then
-		# 2 hungry ghosts drain the warm water and a wandering shade (food + joy).
+	func test_sumo_ring_fills_serves_banishes_and_water_restocks():
+		# level_1 / mixed: 2 playful spirits (joy) fill the sumo_ring together, then
+		# 2 hungry travelers drain the barley tea and a pilgrim (food + joy).
 		setup_level("level_1", "mixed")
 		EventBus.guest_banished.connect(_count_bulk_banish)
 
@@ -147,24 +147,24 @@ class TestBulkServiceAndRestock:
 		assert_no_violations()
 		assert_eq(checker.level_won_count + checker.level_lost_count, 1, "level terminates")
 		# Bulk lifecycle: wait for a second guest, serve together, reset.
-		assert_has(_bulk_phases, "WAITING", "dojo waited for a full group")
-		assert_has(_bulk_phases, "SERVING", "dojo served a full group")
-		assert_eq(_bulk_phases.back(), "IDLE", "dojo ends idle")
-		assert_gt(_bulk_serves, 0, "dojo's on_bulk_serve banished the weakest guest")
+		assert_has(_bulk_phases, "WAITING", "sumo_ring waited for a full group")
+		assert_has(_bulk_phases, "SERVING", "sumo_ring served a full group")
+		assert_eq(_bulk_phases.back(), "IDLE", "sumo_ring ends idle")
+		assert_gt(_bulk_serves, 0, "sumo_ring's on_bulk_serve banished the weakest guest")
 		# Restock cycle on the product stall.
 		var depleted_at := _stock_samples.find(0)
-		assert_gt(depleted_at, -1, "warm water ran out")
-		assert_has(_restocked, _water, "warm water auto-restocked")
+		assert_gt(depleted_at, -1, "barley tea ran out")
+		assert_has(_restocked, _water, "barley tea auto-restocked")
 		assert_gt(_stock_samples.rfind(_water.get_restock_amount()), depleted_at,
-			"warm water was back to full stock after running out")
+			"barley tea was back to full stock after running out")
 
 	func _count_bulk_banish(_guest: GuestInstance) -> void:
 		_bulk_serves += 1
 
 	func test_lone_bulk_guest_times_out_and_moves_on():
-		# One joy guest reaches the dojo; the next guest only wants food, so the
-		# dojo never fills and the waiting guest times out after 3 turns.
-		setup_custom_queue(["playful_spirit", "hungry_ghost"])
+		# One joy guest reaches the sumo_ring; the next guest only wants food, so the
+		# sumo_ring never fills and the waiting guest times out after 3 turns.
+		setup_custom_queue(["playful_child", "hungry_traveler"])
 		var exits: Array = []
 		var on_exit := func(guest, stall): exits.append([guest.definition.id, stall.definition.id])
 		EventBus.guest_exited_stall.connect(on_exit)
@@ -173,9 +173,9 @@ class TestBulkServiceAndRestock:
 
 		EventBus.guest_exited_stall.disconnect(on_exit)
 		assert_no_violations()
-		assert_has(exits, ["playful_spirit", "dojo"], "waiting guest left the dojo")
-		assert_false(_bulk_phases.has("SERVING"), "dojo never served")
-		assert_eq(_dojo.current_occupants.size(), 0)
+		assert_has(exits, ["playful_child", "sumo_ring"], "waiting guest left the sumo_ring")
+		assert_false(_bulk_phases.has("SERVING"), "sumo_ring never served")
+		assert_eq(_sumo_ring.current_occupants.size(), 0)
 
 
 class TestMidnightAndBeasts:
@@ -250,7 +250,7 @@ class TestMidnightAndBeasts:
 		assert_eq(_interactions.size(), 1, "kappa interacts once (interact need 1)")
 		if _interactions.size() == 1:
 			var victim: GuestInstance = _interactions[0].guest
-			assert_eq(victim.definition.id, "hungry_ghost")
+			assert_eq(victim.definition.id, "hungry_traveler")
 			assert_eq(victim, checker.spawned[0], "kappa met the first guest head-on")
 			assert_eq(_interactions[0].turn, 7, "interaction on the kappa's first move")
 			assert_eq(_interactions[0].beast_index, 6, "kappa moved one tile in reverse")
@@ -259,10 +259,10 @@ class TestMidnightAndBeasts:
 		assert_has(checker.ascended, _kappa, "kappa ascends once its interact need is met")
 		assert_does_not_have(BoardSystem.active_guests, _kappa)
 
-	func test_ox_hour_bell_brings_midnight_forward():
+	func test_midnight_bell_brings_midnight_forward():
 		# Midnight Bell (relic, on_level_start) sets the midnight threshold to 50%:
 		# midnight fires once only 3 of 6 core guests are left in the queue.
-		BoardSystem.relics[Vector2i(1, 1)] = create_relic("ox_hour_bell")
+		BoardSystem.relics[Vector2i(1, 1)] = create_relic("midnight_bell")
 		BoardSystem.relics[Vector2i(1, 1)].board_position = Vector2i(1, 1)
 		setup_level("level_1", "hungry_crowd")
 		BoardSystem.beast_queue.append(ContentRegistry.get_definition("guests", "kappa"))
@@ -285,10 +285,10 @@ class TestBossLevel:
 		# One slot behind each walkway tile (route tiles 1-6; entry and exit
 		# have none): food and joy alternate along the lane.
 		for i in [1, 3, 5]:
-			await place_stall("warm_water", slot_behind_path(i))
+			await place_stall("barley_tea", slot_behind_path(i))
 		for i in [2, 6]:
 			await place_stall("stone_stacking", slot_behind_path(i))
-		await place_stall("yoga_mats", slot_behind_path(4))
+		await place_stall("zen_garden", slot_behind_path(4))
 
 	func _run_boss(boss_id: String, group_id: String) -> void:
 		setup_level("level_5", group_id, boss_id)

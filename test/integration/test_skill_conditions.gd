@@ -13,11 +13,11 @@ class TestStallStockCheck:
 
 	func before_each():
 		super.before_each()
-		_stall = create_stall("warm_water")
+		_stall = create_stall("barley_tea")
 		register_stall(_stall, Vector2i(2, 1))
 		# Create a dummy skill for parameter resolution
 		var skill_def = ContentRegistry.get_definition("skills", "restock_on_deplete")
-		var guest = create_guest("apothecary")
+		var guest = create_guest("peddler")
 		_skill = SkillInstance.new(skill_def, guest)
 
 	func test_equal_zero_passes_when_empty():
@@ -52,12 +52,12 @@ class TestHasDebuff:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_passes_with_debuff():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		BoardSystem.inflict_status(guest, "charmed", 1)
+		BoardSystem.inflict_status(guest, "bewitched", 1)
 
-		var skill_def = ContentRegistry.get_definition("skills", "restorative_yoga")
-		var stall = create_stall("yoga_mats")
+		var skill_def = ContentRegistry.get_definition("skills", "zen_garden_debuff_bonus")
+		var stall = create_stall("zen_garden")
 		var skill = SkillInstance.new(skill_def, stall)
 
 		var condition = HasDebuffCondition.new({
@@ -65,15 +65,15 @@ class TestHasDebuff:
 		})
 		var ctx = TriggerContext.create("on_pre_serve").with_guest(guest)
 		assert_true(condition.evaluate(ctx, skill),
-			"has_debuff should pass when guest has charmed (debuff)")
+			"has_debuff should pass when guest has bewitched (debuff)")
 
 	func test_fails_without_debuff():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		# No debuff applied
 
-		var skill_def = ContentRegistry.get_definition("skills", "restorative_yoga")
-		var stall = create_stall("yoga_mats")
+		var skill_def = ContentRegistry.get_definition("skills", "zen_garden_debuff_bonus")
+		var stall = create_stall("zen_garden")
 		var skill = SkillInstance.new(skill_def, stall)
 
 		var condition = HasDebuffCondition.new({
@@ -88,7 +88,7 @@ class TestNeedThreshold:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_greater_than_passes():
-		var guest = create_guest("playful_spirit")  # joy: 2
+		var guest = create_guest("playful_child")  # joy: 2
 		register_guest(guest, Vector2i(2, 0))
 		var skill_def = ContentRegistry.get_definition("skills", "encounter_fulfill_need")
 		var fox = create_guest("nine_tailed_fox")
@@ -105,7 +105,7 @@ class TestNeedThreshold:
 			"need_threshold joy > 0 should pass when joy is 2")
 
 	func test_greater_than_fails_when_zero():
-		var guest = create_guest("playful_spirit")
+		var guest = create_guest("playful_child")
 		register_guest(guest, Vector2i(2, 0))
 		guest.current_needs["joy"] = 0
 		var skill_def = ContentRegistry.get_definition("skills", "encounter_fulfill_need")
@@ -128,7 +128,7 @@ class TestCompareNeeds:
 
 	func test_less_or_equal_passes():
 		var hanzaki = create_guest("hanzaki")  # interact: 3
-		var target = create_guest("playful_spirit")  # joy: 2
+		var target = create_guest("playful_child")  # joy: 2
 		register_guest(hanzaki, Vector2i(2, 0))
 		register_guest(target, Vector2i(2, 0))
 
@@ -147,7 +147,7 @@ class TestCompareNeeds:
 
 	func test_less_or_equal_fails():
 		var hanzaki = create_guest("hanzaki")  # interact: 3
-		var target = create_guest("hungry_ghost")
+		var target = create_guest("hungry_traveler")
 		register_guest(hanzaki, Vector2i(2, 0))
 		register_guest(target, Vector2i(2, 0))
 		target.current_needs["food"] = 5  # total 5 > 3
@@ -170,9 +170,9 @@ class TestAmountCheck:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_equal_passes():
-		var seamstress = create_guest("seamstress")
+		var tea_master = create_guest("tea_master")
 		var skill_def = ContentRegistry.get_definition("skills", "perfectionist")
-		var skill = SkillInstance.new(skill_def, seamstress)
+		var skill = SkillInstance.new(skill_def, tea_master)
 		# Default required_amount is 2
 
 		var condition = AmountCheckCondition.new({
@@ -183,9 +183,9 @@ class TestAmountCheck:
 			"amount_check equal 2 should pass when amount is 2")
 
 	func test_equal_fails():
-		var seamstress = create_guest("seamstress")
+		var tea_master = create_guest("tea_master")
 		var skill_def = ContentRegistry.get_definition("skills", "perfectionist")
-		var skill = SkillInstance.new(skill_def, seamstress)
+		var skill = SkillInstance.new(skill_def, tea_master)
 
 		var condition = AmountCheckCondition.new({
 			"type": "amount_check", "comparison": "equal", "value": "{required_amount}"

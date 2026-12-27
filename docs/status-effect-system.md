@@ -36,7 +36,7 @@ All application goes through `StatusEffectSystem.apply_status()`:
 ```gdscript
 # From any system or skill effect:
 var ses = Engine.get_main_loop().root.find_child("StatusEffectSystem", true, false)
-ses.apply_status(target_guest, "charmed", 3)  # Apply 3 stacks
+ses.apply_status(target_guest, "bewitched", 3)  # Apply 3 stacks
 ```
 
 Or from JSON via the `apply_status` skill effect:
@@ -45,7 +45,7 @@ Or from JSON via the `apply_status` skill effect:
 {
   "type": "apply_status",
   "target": "guest",
-  "status_id": "charmed",
+  "status_id": "bewitched",
   "stacks": 1
 }
 ```
@@ -62,8 +62,8 @@ When applied:
 Re-applying the same status effect adds stacks rather than creating a duplicate. Stacks are clamped to `max_stacks`. Stat modifiers are recalculated based on current stack count.
 
 ```
-Guest has Charmed (2 stacks)
-  -> apply_status("charmed", 3)
+Guest has Bewitched (2 stacks)
+  -> apply_status("bewitched", 3)
   -> stacks = min(2 + 3, max_stacks) = 5
   -> stat modifiers recalculated for 5 stacks
 ```
@@ -91,21 +91,21 @@ When an effect is removed (expired or explicitly):
 
 ## Granted Skills
 
-Status effects can grant temporary skills to their target. This is how effects like Charmed implement complex behavior through the existing skill pipeline rather than hardcoded logic.
+Status effects can grant temporary skills to their target. This is how effects like Bewitched implement complex behavior through the existing skill pipeline rather than hardcoded logic.
 
 ```json
 {
-  "id": "charmed",
+  "id": "bewitched",
   "granted_skills": [
     {
-      "skill_id": "charmed_block_service",
+      "skill_id": "bewitched_block_service",
       "parameters": { "chance": 0.25 }
     }
   ]
 }
 ```
 
-When Charmed is applied, a `SkillInstance` for `charmed_block_service` is created on the guest. When Charmed is removed, that skill instance is destroyed.
+When Bewitched is applied, a `SkillInstance` for `bewitched_block_service` is created on the guest. When Bewitched is removed, that skill instance is destroyed.
 
 ### Parameter Overrides
 
@@ -210,16 +210,16 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 | `trigger` | Stacks consumed by specific events (not yet implemented). |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)). |
 
-## Example: Charmed
+## Example: Bewitched
 
-Charmed is a debuff that gives a 25% chance to waste a guest's stall visit.
+Bewitched is a debuff that gives a 25% chance to waste a guest's stall visit.
 
 **Data flow:**
 ```
-charmed.json (status effect)
-  -> granted_skills: ["charmed_block_service"]
+bewitched.json (status effect)
+  -> granted_skills: ["bewitched_block_service"]
 
-charmed_block_service.json (skill)
+bewitched_block_service.json (skill)
   -> trigger_type: "on_pre_serve"
   -> effects: [{ type: "chance_block_service", chance: "{chance}" }]
 
@@ -229,13 +229,13 @@ ChanceBlockServiceEffect (GDScript)
 ```
 
 **Lifecycle:**
-1. Some skill applies Charmed to a guest (e.g., fox spirit encounter)
-2. `StatusEffectSystem.apply_status()` creates the instance and grants `charmed_block_service` skill
+1. Some skill applies Bewitched to a guest (e.g., fox spirit encounter)
+2. `StatusEffectSystem.apply_status()` creates the instance and grants `bewitched_block_service` skill
 3. Guest enters a stall, TurnSystem calls `_check_service_blocked()`
 4. `on_pre_serve` fires, `ChanceBlockServiceEffect` rolls 25%
 5. If blocked: guest wastes the visit. If not: normal service.
 6. Each turn end: stacks decrement by 1
-7. At 0 stacks: Charmed removed, `charmed_block_service` skill unregistered
+7. At 0 stacks: Bewitched removed, `bewitched_block_service` skill unregistered
 
 ## Example: Tingling
 
@@ -256,7 +256,7 @@ ModifyFulfillmentEffect (GDScript)
 ```
 
 **Lifecycle:**
-1. Spicy Skewers serves a guest, `on_serve` fires `spicy_skewer_apply_tingling`
+1. Spicy Skewers serves a guest, `on_serve` fires `spicy_skewers_apply_tingling`
 2. `ApplyStatusEffect` applies Tingling to the guest, granting `tingling_reduce_food` skill
 3. Guest visits another food stall, `fulfill_guest_need()` fires `on_pre_fulfill`
 4. `need_type_check` condition passes (need_type == "food"), `modify_fulfillment` applies -1 bonus
@@ -264,4 +264,4 @@ ModifyFulfillmentEffect (GDScript)
 6. Each turn end: stacks decrement by 1
 7. At 0 stacks: Tingling removed, `tingling_reduce_food` skill unregistered
 
-**Key difference from Charmed:** Charmed uses `on_pre_serve` (stall-service-specific interception). Tingling uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.
+**Key difference from Bewitched:** Bewitched uses `on_pre_serve` (stall-service-specific interception). Tingling uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.

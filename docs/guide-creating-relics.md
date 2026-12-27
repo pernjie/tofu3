@@ -150,26 +150,26 @@ Note: no `global` needed here — `on_turn_start` is already dispatched globally
 ```
 The `global: true` flag lets this relic skill fire when *any* stall restocks, even though the relic is not a participant in the restock event.
 
-**Example — Parade Scroll (`mystical_scroll`; discover + recurring effect):**
+**Example — Parade Scroll (`parade_scroll`; discover + recurring effect):**
 
 The Parade Scroll is a two-skill relic: on placement, the player discovers (picks) a beast; at the start of every level, the chosen beast is added to the beast queue.
 
-`data/relics/mystical_scroll.json`:
+`data/relics/parade_scroll.json`:
 ```json
 {
-  "id": "mystical_scroll",
+  "id": "parade_scroll",
   "card_type": "relic",
   "rarity": "rare",
   "skills": [
-    { "skill_id": "mystical_scroll_discover" },
-    { "skill_id": "mystical_scroll_summon" }
+    { "skill_id": "parade_scroll_discover" },
+    { "skill_id": "parade_scroll_summon" }
   ]
 }
 ```
 
-`data/skills/mystical_scroll_discover.json` — `on_place`, uses the `discover` effect to present 3 random beasts from a pool, stores the choice in `persistent_state["chosen_beast_id"]`.
+`data/skills/parade_scroll_discover.json` — `on_place`, uses the `discover` effect to present 3 random beasts from a pool, stores the choice in `persistent_state["chosen_beast_id"]`.
 
-`data/skills/mystical_scroll_summon.json` — `on_level_start`, uses `add_to_beast_queue` with `"{chosen_beast_id}"` which resolves via `persistent_state` fallback.
+`data/skills/parade_scroll_summon.json` — `on_level_start`, uses `add_to_beast_queue` with `"{chosen_beast_id}"` which resolves via `persistent_state` fallback.
 
 No GDScript needed — the relic is entirely data-driven using the `discover` and `add_to_beast_queue` building blocks.
 
@@ -237,7 +237,7 @@ class TestMyRelic:
     func test_grants_bonus_on_restock():
         var relic = create_relic("my_relic")
         register_relic(relic, Vector2i(1, 1))
-        var stall = create_stall("warm_water")
+        var stall = create_stall("barley_tea")
         register_stall(stall, Vector2i(2, 1))
 
         var tokens_before = GameManager.tokens

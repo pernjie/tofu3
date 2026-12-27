@@ -43,20 +43,20 @@ class TestShippedCardText:
 	func test_paper_boats_says_one_wet():
 		assert_eq(_stall("paper_boats").get_description(), "Serve: Apply 1 Wet.")
 
-	func test_spicy_skewer_says_four_tingling():
-		assert_eq(_stall("spicy_skewer_stand").get_description(), "Serve: Apply 4 Tingling.")
+	func test_spicy_skewers_says_four_tingling():
+		assert_eq(_stall("spicy_skewers").get_description(), "Serve: Apply 4 Tingling.")
 
-	func test_yoga_mats_bonus_by_tier():
-		var yoga := _stall("yoga_mats")
-		for i in yoga.tiers.size():
-			assert_eq(yoga.get_tier_description(yoga.tiers[i]),
+	func test_zen_garden_bonus_by_tier():
+		var zen_garden := _stall("zen_garden")
+		for i in zen_garden.tiers.size():
+			assert_eq(zen_garden.get_tier_description(zen_garden.tiers[i]),
 				"Serve: +%d fulfillment. If guest has a debuff." % (i + 1),
 				"Zen Garden T%d text matches its bonus" % (i + 1))
-		assert_eq(yoga.get_description(), "Serve: +1 fulfillment. If guest has a debuff.",
+		assert_eq(zen_garden.get_description(), "Serve: +1 fulfillment. If guest has a debuff.",
 			"The deck card shows the printed tier")
 
-	func test_beast_shrine_counts_parade_and_street():
-		assert_eq(_stall("beast_shrine").get_description(),
+	func test_parade_deck_counts_parade_and_street():
+		assert_eq(_stall("parade_deck").get_description(),
 			"Each turn: +1 Serving per beast in the Parade or on the street.")
 
 	func test_beast_text_names_real_numbers():

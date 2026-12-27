@@ -41,7 +41,8 @@ func _populate_from_dict(data: Dictionary) -> void:
 func get_display_name() -> String:
 	## Player-facing name: display_name_key translated through locales/en.csv
 	## (registered in project.godot), else the id prettified ("stone_stacking" ->
-	## "Stone Stacking"). Ids stay stable; renames happen only in the CSV.
+	## "Stone Stacking"). Ids are the snake_case of the display name: a rename changes the id,
+	## filename, CSV keys and every reference together.
 	if display_name_key:
 		var translated := tr(display_name_key)
 		if translated != display_name_key:

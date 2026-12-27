@@ -108,26 +108,26 @@ class TestDeterministicIds:
 
 	func test_ids_are_counter_based_and_reset_on_seed():
 		GameRng.seed_run(1)
-		var card := CardInstance.new(ContentRegistry.get_card_definition("warm_water"))
-		var guest := create_guest("hungry_ghost")
+		var card := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
+		var guest := create_guest("hungry_traveler")
 		assert_eq(card.instance_id, "card_1")
 		assert_eq(guest.instance_id, "guest_2", "one shared counter across types")
 		GameRng.seed_run(99)
-		assert_eq(CardInstance.new(ContentRegistry.get_card_definition("warm_water")).instance_id, "card_1",
+		assert_eq(CardInstance.new(ContentRegistry.get_card_definition("barley_tea")).instance_id, "card_1",
 			"seed_run restarts the counter")
 
 	func test_ids_are_unique_across_types():
 		GameRng.seed_run(1)
 		var seen := {}
 		for i in 20:
-			for inst in [create_guest("hungry_ghost"), create_stall("warm_water"), create_relic("gourd")]:
+			for inst in [create_guest("hungry_traveler"), create_stall("barley_tea"), create_relic("gourd")]:
 				assert_false(seen.has(inst.instance_id), "unique id %s" % inst.instance_id)
 				seen[inst.instance_id] = true
 
 	func test_same_seed_same_ids_for_a_started_run():
-		RunProgression.start_run("angry_bull", "standard_run", 1234)
+		RunProgression.start_run("tamer", "standard_run", 1234)
 		var first: Array = GameManager.current_run.deck.map(func(c): return c.instance_id)
-		RunProgression.start_run("angry_bull", "standard_run", 1234)
+		RunProgression.start_run("tamer", "standard_run", 1234)
 		var second: Array = GameManager.current_run.deck.map(func(c): return c.instance_id)
 		assert_eq(second, first)
 		GameManager.current_run = null

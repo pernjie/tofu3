@@ -8,7 +8,7 @@ class TestGourdDoubleRestock:
 	func test_doubles_first_restock():
 		var gourd = create_relic("gourd")
 		register_relic(gourd, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 		var tier_data = stall.get_current_tier_data()
 		var restock_amount = tier_data.restock_amount
@@ -25,7 +25,7 @@ class TestGourdDoubleRestock:
 	func test_does_not_double_second_restock():
 		var gourd = create_relic("gourd")
 		register_relic(gourd, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 		var tier_data = stall.get_current_tier_data()
 		var restock_amount = tier_data.restock_amount
@@ -47,7 +47,7 @@ class TestGourdDoubleRestock:
 	func test_skill_state_tracks_restock_count():
 		var gourd = create_relic("gourd")
 		register_relic(gourd, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		# Verify initial state
@@ -63,11 +63,11 @@ class TestGourdDoubleRestock:
 			"Restock count should be 1 after first trigger")
 
 
-class TestPickleStandSummonKappa:
+class TestPicklesSummonKappa:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_adds_kappa_to_beast_queue_on_restock():
-		var stall = create_stall("pickle_stand")
+		var stall = create_stall("pickles")
 		register_stall(stall, Vector2i(2, 1))
 
 		assert_eq(BoardSystem.beast_queue.size(), 0,
@@ -82,9 +82,9 @@ class TestPickleStandSummonKappa:
 			"Queued beast should be a kappa")
 
 	func test_does_not_add_kappa_when_other_stall_restocks():
-		var pickle = create_stall("pickle_stand")
+		var pickle = create_stall("pickles")
 		register_stall(pickle, Vector2i(2, 1))
-		var noodle = create_stall("warm_water")
+		var noodle = create_stall("barley_tea")
 		register_stall(noodle, Vector2i(3, 1))
 
 		# Fire restock for the noodle stand — pickle's skill should not fire
@@ -96,15 +96,15 @@ class TestPickleStandSummonKappa:
 			"Pickle stand skill should not fire for other stalls")
 
 
-class TestRedBeanSpawnCharmed:
+class TestRedBeanSpawnBewitched:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_spawns_next_guest_from_queue_on_restock():
-		var stall = create_stall("red_bean_stand")
+		var stall = create_stall("red_bean")
 		register_stall(stall, Vector2i(2, 1))
 
 		# Seed the guest queue
-		var ghost_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+		var ghost_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 		BoardSystem.guest_queue.append(ghost_def)
 		assert_eq(BoardSystem.guest_queue.size(), 1, "Queue should have one guest")
 		var guests_before = BoardSystem.active_guests.size()
@@ -117,24 +117,24 @@ class TestRedBeanSpawnCharmed:
 		assert_eq(BoardSystem.active_guests.size(), guests_before + 1,
 			"Spawned guest should be on the board")
 
-	func test_spawned_guest_has_charmed_status():
-		var stall = create_stall("red_bean_stand")
+	func test_spawned_guest_has_bewitched_status():
+		var stall = create_stall("red_bean")
 		register_stall(stall, Vector2i(2, 1))
 
-		var ghost_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+		var ghost_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 		BoardSystem.guest_queue.append(ghost_def)
 
 		fire("on_restock", TriggerContext.create("on_restock") \
 			.with_stall(stall).with_source(stall))
 
 		var spawned = BoardSystem.active_guests.back()
-		assert_true(spawned.has_status("charmed"),
-			"Spawned guest should have charmed status")
-		assert_eq(spawned.get_status("charmed").stacks, 3,
-			"Charmed should have 3 stacks (T1 default)")
+		assert_true(spawned.has_status("bewitched"),
+			"Spawned guest should have bewitched status")
+		assert_eq(spawned.get_status("bewitched").stacks, 3,
+			"Bewitched should have 3 stacks (T1 default)")
 
 	func test_does_nothing_when_queue_is_empty():
-		var stall = create_stall("red_bean_stand")
+		var stall = create_stall("red_bean")
 		register_stall(stall, Vector2i(2, 1))
 
 		assert_eq(BoardSystem.guest_queue.size(), 0, "Queue should be empty")
@@ -147,12 +147,12 @@ class TestRedBeanSpawnCharmed:
 			"No guest should be spawned from empty queue")
 
 	func test_does_not_fire_when_other_stall_restocks():
-		var red_bean = create_stall("red_bean_stand")
+		var red_bean = create_stall("red_bean")
 		register_stall(red_bean, Vector2i(2, 1))
-		var noodle = create_stall("warm_water")
+		var noodle = create_stall("barley_tea")
 		register_stall(noodle, Vector2i(3, 1))
 
-		var ghost_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+		var ghost_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 		BoardSystem.guest_queue.append(ghost_def)
 
 		# Fire restock for the noodle stand only
@@ -167,7 +167,7 @@ class TestUnagiEscalatingRestock:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_first_restock_gives_no_bonus():
-		var stall = create_stall("unagi_stand")
+		var stall = create_stall("unagi")
 		register_stall(stall, Vector2i(2, 1))
 		stall.current_stock = 1  # as if just restocked (base amount)
 
@@ -179,7 +179,7 @@ class TestUnagiEscalatingRestock:
 			"First restock should add no bonus (state starts at 0)")
 
 	func test_second_restock_adds_one_bonus():
-		var stall = create_stall("unagi_stand")
+		var stall = create_stall("unagi")
 		register_stall(stall, Vector2i(2, 1))
 
 		# First restock — primes state to 1
@@ -196,7 +196,7 @@ class TestUnagiEscalatingRestock:
 			"Second restock should add 1 bonus stock (base 1 + bonus 1)")
 
 	func test_escalates_over_multiple_restocks():
-		var stall = create_stall("unagi_stand")
+		var stall = create_stall("unagi")
 		register_stall(stall, Vector2i(2, 1))
 
 		# Simulate 4 restocks and check stock after each
@@ -209,7 +209,7 @@ class TestUnagiEscalatingRestock:
 				"Restock %d should yield %d stock" % [i + 1, expected_stocks[i]])
 
 	func test_state_tracks_restock_count():
-		var stall = create_stall("unagi_stand")
+		var stall = create_stall("unagi")
 		register_stall(stall, Vector2i(2, 1))
 
 		var skill = stall.skill_instances[0]
@@ -231,9 +231,9 @@ class TestUnagiEscalatingRestock:
 			"Restock count should be 2 after second trigger")
 
 	func test_does_not_fire_for_other_stalls():
-		var unagi = create_stall("unagi_stand")
+		var unagi = create_stall("unagi")
 		register_stall(unagi, Vector2i(2, 1))
-		var noodle = create_stall("warm_water")
+		var noodle = create_stall("barley_tea")
 		register_stall(noodle, Vector2i(3, 1))
 
 		noodle.current_stock = 2
@@ -253,7 +253,7 @@ class TestVineBasketBonusPlay:
 	func test_grants_bonus_play_on_restock():
 		var vine_basket = create_relic("vine_basket")
 		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		assert_eq(deck_system.max_plays_per_turn, 1,
@@ -268,9 +268,9 @@ class TestVineBasketBonusPlay:
 	func test_caps_at_one_bonus_per_turn():
 		var vine_basket = create_relic("vine_basket")
 		register_relic(vine_basket, Vector2i(1, 1))
-		var stall_a = create_stall("warm_water")
+		var stall_a = create_stall("barley_tea")
 		register_stall(stall_a, Vector2i(2, 1))
-		var stall_b = create_stall("warm_water")
+		var stall_b = create_stall("barley_tea")
 		register_stall(stall_b, Vector2i(3, 1))
 
 		fire("on_restock", TriggerContext.create("on_restock") \
@@ -284,7 +284,7 @@ class TestVineBasketBonusPlay:
 	func test_resets_each_turn():
 		var vine_basket = create_relic("vine_basket")
 		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		# First turn: restock grants bonus
@@ -317,7 +317,7 @@ class TestVineBasketBonusPlay:
 	func test_skill_state_tracks_grant():
 		var vine_basket = create_relic("vine_basket")
 		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		var bonus_skill = vine_basket.skill_instances[0]
@@ -340,9 +340,9 @@ class TestGourdFiresRestockSkills:
 		# Mirrors TurnSystem's timer restock: refill, then emit the event.
 		BoardSystem.restock_and_notify(stall)
 
-	func test_bonus_restock_fires_pickle_stand_restock_skill():
+	func test_bonus_restock_fires_pickles_restock_skill():
 		register_relic(create_relic("gourd"), Vector2i(1, 1))
-		var pickle = create_stall("pickle_stand")
+		var pickle = create_stall("pickles")
 		register_stall(pickle, Vector2i(2, 1))
 
 		_timer_restock(pickle)
@@ -354,7 +354,7 @@ class TestGourdFiresRestockSkills:
 
 	func test_bonus_restock_counts_for_unagi():
 		register_relic(create_relic("gourd"), Vector2i(1, 1))
-		var unagi = create_stall("unagi_stand")
+		var unagi = create_stall("unagi")
 		register_stall(unagi, Vector2i(2, 1))
 
 		_timer_restock(unagi)
@@ -365,7 +365,7 @@ class TestGourdFiresRestockSkills:
 
 	func test_bonus_restock_fires_mochi_after_midnight():
 		register_relic(create_relic("gourd"), Vector2i(1, 1))
-		var mochi = create_stall("magic_mochi_stand")
+		var mochi = create_stall("mochi")
 		register_stall(mochi, Vector2i(2, 1))
 		TurnSystem._midnight_emitted = true
 		var saved: Dictionary = GameManager.persistent_data.duplicate(true)
@@ -373,9 +373,9 @@ class TestGourdFiresRestockSkills:
 
 		_timer_restock(mochi)
 
-		var store: Dictionary = GameManager.persistent_data.get("magic_mochi_stand", {})
+		var store: Dictionary = GameManager.persistent_data.get("mochi", {})
 		assert_eq(store.get("bonus_value", 0), 2,
-			"Magic Mochi grows for the timer restock and the Gourd's bonus")
+			"Mochi grows for the timer restock and the Gourd's bonus")
 		GameManager.persistent_data = saved
 
 	func test_no_infinite_loop_gourd_fires_once():
@@ -383,7 +383,7 @@ class TestGourdFiresRestockSkills:
 		register_relic(gourd, Vector2i(1, 1))
 		var vine = create_relic("vine_basket")
 		register_relic(vine, Vector2i(3, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 		var amount = stall.get_restock_amount()
 
@@ -406,7 +406,7 @@ class TestGourdFiresRestockSkills:
 		var gourd_b = create_relic("gourd")
 		register_relic(gourd_a, Vector2i(1, 1))
 		register_relic(gourd_b, Vector2i(3, 1))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		_timer_restock(stall)
@@ -434,7 +434,7 @@ class TestGourdFiresRestockSkills:
 			],
 		})
 		TriggerSystem.register_skill(SkillInstance.new(def, relic))
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
 		_timer_restock(stall)

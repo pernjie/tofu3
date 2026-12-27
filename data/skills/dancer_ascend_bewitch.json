@@ -1,0 +1,22 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dancer_ascend_bewitch",
+  "display_name_key": "SKILL_DANCER_ASCEND_BEWITCH_NAME",
+  "description_key": "SKILL_DANCER_ASCEND_BEWITCH_DESC",
+  "description": "Ascend: Apply 8 Bewitched to nearby guests.",
+  "owner_types": ["guest"],
+  "trigger_type": "on_ascend",
+  "conditions": [
+	{ "type": "always" }
+  ],
+  "effects": [
+	{
+	  "type": "apply_status",
+	  "target": "adjacent_guests",
+	  "status_id": "bewitched",
+	  "stacks": 8,
+	  "range": 1
+	}
+  ],
+  "tags": ["aoe", "charm", "debuff"]
+}

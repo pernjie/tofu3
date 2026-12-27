@@ -39,9 +39,9 @@ func test_closed_description_keeps_its_comma():
 
 func test_status_descriptions_explain_their_mechanics():
 	var expected := {
-		"spirit_attuned": "Can't enter stalls. Encounter boons x2.",
+		"trance": "Can't enter stalls. Encounter boons x2.",
 		"well_rested": "Fulfillment x2.",
-		"gilded_burden": "Drifted back: -1 Reputation per stack.",
+		"high_hopes": "Drifted back: -1 Reputation per stack.",
 		"lucky_frog_buff": "+1 Serving.",
 		"moonlit_1": "+1/+2/+3 Serving, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Serving, by Moon Terrace tier.",
@@ -53,14 +53,14 @@ func test_status_descriptions_explain_their_mechanics():
 
 func test_cards_that_apply_a_status_show_its_tooltip_row():
 	var cases := {
-		"spirit_hall": "Trance",
-		"rest_house": "Well Rested",
+		"spirit_medium": "Trance",
+		"teahouse": "Well Rested",
 		"paper_boats": "Wet",
-		"red_bean_stand": "Bewitched",
-		"moon_shrine": "Moonlit",
-		"smelly_tofu_stand": "Smelly",
-		"ancient_theatre": "Spooked",
-		"spicy_skewer_stand": "Tingling",
+		"red_bean": "Bewitched",
+		"moon_terrace": "Moonlit",
+		"smelly_tofu": "Smelly",
+		"ghost_stories": "Spooked",
+		"spicy_skewers": "Tingling",
 		"lucky_frog": "Lucky Frog",
 	}
 	for card_id: String in cases:
@@ -74,14 +74,14 @@ func test_cards_that_apply_a_status_show_its_tooltip_row():
 
 
 func test_teahouse_shows_well_rested_and_closed():
-	var headers := _headers(HanafudaCardAdapter.tooltip_rows(_card("rest_house")))
+	var headers := _headers(HanafudaCardAdapter.tooltip_rows(_card("teahouse")))
 	assert_has(headers, "Well Rested")
 	assert_has(headers, "Closed")
 
 
 func test_cards_without_statuses_add_no_status_rows():
 	assert_eq(HanafudaCardAdapter.status_rows(_card("stone_stacking").definition), [])
-	assert_eq(HanafudaCardAdapter.status_rows(_card("forge_ahead").definition), [])
+	assert_eq(HanafudaCardAdapter.status_rows(_card("roof_raising").definition), [])
 
 
 func test_guest_text_naming_a_status_shows_its_row():
@@ -92,9 +92,9 @@ func test_guest_text_naming_a_status_shows_its_row():
 
 
 func test_active_status_rows_show_stacks_and_description():
-	var guest = create_guest("hungry_ghost")
+	var guest = create_guest("hungry_traveler")
 	register_guest(guest, Vector2i(2, 0))
-	BoardSystem.inflict_status(guest, "charmed", 3)
+	BoardSystem.inflict_status(guest, "bewitched", 3)
 	BoardSystem.inflict_status(guest, "well_rested", 1)
 	var rows := HanafudaCardAdapter.active_status_rows(guest)
 	assert_eq(rows.size(), 2)
@@ -104,25 +104,25 @@ func test_active_status_rows_show_stacks_and_description():
 
 
 func test_high_hopes_is_a_plain_debuff_that_cleanses_still_remove():
-	var status := ContentRegistry.get_definition("status_effects", "gilded_burden") as StatusEffectDefinition
+	var status := ContentRegistry.get_definition("status_effects", "high_hopes") as StatusEffectDefinition
 	assert_eq(status.effect_type, "debuff")
 	assert_false(status.tags.has("curse"), "the unused curse tag is gone")
 
-	var guest = create_guest("hungry_ghost")
-	var spa = create_stall("fish_spa")
+	var guest = create_guest("hungry_traveler")
+	var spa = create_stall("footbath")
 	register_guest(guest, Vector2i(2, 0))
 	register_stall(spa, Vector2i(2, 1))
-	BoardSystem.inflict_status(guest, "gilded_burden", 1)
+	BoardSystem.inflict_status(guest, "high_hopes", 1)
 	fire_for("on_serve", TriggerContext.create("on_serve") \
 		.with_guest(guest).with_stall(spa).with_source(spa) \
 		.with_target(guest), [guest, spa])
-	assert_false(guest.has_status("gilded_burden"), "Footbath cleanse removes High Hopes")
+	assert_false(guest.has_status("high_hopes"), "Footbath cleanse removes High Hopes")
 
-	var target = create_guest("hungry_ghost")
+	var target = create_guest("hungry_traveler")
 	var baku = create_guest("baku")
 	register_guest(target, Vector2i(3, 0))
 	register_guest(baku, Vector2i(3, 0))
-	BoardSystem.inflict_status(target, "gilded_burden", 1)
+	BoardSystem.inflict_status(target, "high_hopes", 1)
 	fire_for("on_encounter", TriggerContext.create("on_encounter") \
 		.with_guest(target).with_source(baku).with_target(target), [baku])
-	assert_false(target.has_status("gilded_burden"), "Baku removes High Hopes")
+	assert_false(target.has_status("high_hopes"), "Baku removes High Hopes")

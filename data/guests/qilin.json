@@ -27,7 +27,7 @@
     {
       "skill_id": "encounter_apply_status",
       "parameters": {
-        "status_id": "gilded_burden",
+        "status_id": "high_hopes",
         "stacks": 1
       }
     }

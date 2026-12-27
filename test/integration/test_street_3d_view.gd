@@ -32,7 +32,7 @@ func test_guests_and_stalls_get_3d_entities():
 		assert_not_null(entity, "entity for %s" % guest.instance_id)
 		if entity:
 			assert_almost_eq(entity.fade, 1.0, 0.001, "spawn animation finished (skipped)")
-	var product := give_card("warm_water")
+	var product := give_card("barley_tea")
 	var service := give_card("stone_stacking")
 	var pos := free_slot()
 	assert_true(await session.play_card(product, pos))
@@ -65,7 +65,7 @@ func test_board_fits_between_the_hud_and_the_hand():
 
 func test_picking_round_trips_every_slot_and_tile():
 	await start_session(false, view)
-	view.set_placement_mode(true, ContentRegistry.get_card_definition("warm_water"), [])
+	view.set_placement_mode(true, ContentRegistry.get_card_definition("barley_tea"), [])
 	for pos in BoardSystem.board.get_valid_stall_positions() + BoardSystem.board.tiles.keys():
 		var at := view.get_tile_viewport_position(pos)
 		assert_true(view.get_tile_viewport_rect(pos).has_point(at), "%s click point inside its rect" % pos)
@@ -75,7 +75,7 @@ func test_picking_round_trips_every_slot_and_tile():
 
 func test_placement_targets_come_from_the_session():
 	await start_session(true, view)
-	var card := give_card("warm_water")
+	var card := give_card("barley_tea")
 	var targets := session.get_targets(card)
 	view.set_placement_mode(true, card.definition, targets)
 	assert_true(view.is_placement_active())

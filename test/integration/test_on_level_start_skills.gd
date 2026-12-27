@@ -2,11 +2,11 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestMysticalScrollSummon:
+class TestParadeScrollSummon:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_adds_chosen_beast_to_queue():
-		var scroll = create_relic("mystical_scroll")
+		var scroll = create_relic("parade_scroll")
 		register_relic(scroll, Vector2i(1, 1))
 
 		# Simulate player having chosen baku via discover UI
@@ -20,7 +20,7 @@ class TestMysticalScrollSummon:
 			"Queued beast should be baku")
 
 	func test_queues_correct_beast_among_choices():
-		var scroll = create_relic("mystical_scroll")
+		var scroll = create_relic("parade_scroll")
 		register_relic(scroll, Vector2i(1, 1))
 
 		# Simulate player having chosen nine_tailed_fox (not baku)
@@ -34,12 +34,12 @@ class TestMysticalScrollSummon:
 			"Queued beast should match the chosen beast, not a default")
 
 
-class TestOxHourBellEarlyMidnight:
+class TestMidnightBellEarlyMidnight:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_sets_midnight_threshold_on_level_start():
 		TurnSystem.midnight_threshold_fraction = 0.0
-		var relic = create_relic("ox_hour_bell")
+		var relic = create_relic("midnight_bell")
 		register_relic(relic, Vector2i(1, 1))
 
 		fire("on_level_start", TriggerContext.create("on_level_start"))
@@ -49,7 +49,7 @@ class TestOxHourBellEarlyMidnight:
 
 	func test_sets_midnight_threshold_on_mid_level_placement():
 		TurnSystem.midnight_threshold_fraction = 0.0
-		var relic = create_relic("ox_hour_bell")
+		var relic = create_relic("midnight_bell")
 		register_relic(relic, Vector2i(1, 1))
 
 		# Simulate mid-level placement: fire on_level_start for just this relic

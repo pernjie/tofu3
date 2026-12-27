@@ -33,7 +33,7 @@ class TestSpellEffectExecution:
 			"Should have gained 5 tokens")
 
 	func test_apply_status_with_null_skill():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 
 		var spell_def = _create_spell_def({
@@ -53,7 +53,7 @@ class TestSpellEffectExecution:
 			"Guest should have lost status")
 
 	func test_fulfill_need_with_null_skill():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		var initial_food = guest.get_remaining_need("food")
 		assert_gt(initial_food, 0, "Guest should start with food need")
@@ -188,11 +188,11 @@ class TestOnCastTrigger:
 			"Context should contain spell_definition in extra")
 
 
-class TestInstantRestock:
+class TestDelivery:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_restocks_depleted_product_stall():
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 		var restock_amount = stall.get_current_tier_data().restock_amount
 		assert_eq(stall.current_stock, restock_amount, "Stall should start full")
@@ -203,7 +203,7 @@ class TestInstantRestock:
 		# Execute spell effect with null skill (as _cast_spell does)
 		var context = TriggerContext.create("spell_cast")
 		context.with_stall(stall)
-		context.with_extra("spell_definition", ContentRegistry.get_definition("spells", "instant_restock"))
+		context.with_extra("spell_definition", ContentRegistry.get_definition("spells", "delivery"))
 
 		var effects = SkillEffectFactory.create_all([
 			{"type": "restock_stall", "target": "stall"}
@@ -216,7 +216,7 @@ class TestInstantRestock:
 			"Stall should be restocked to tier restock_amount")
 
 	func test_fails_on_service_stall():
-		var stall = create_stall("ancient_theatre")  # service stall
+		var stall = create_stall("ghost_stories")  # service stall
 		register_stall(stall, Vector2i(1, 1))
 
 		var context = TriggerContext.create("spell_cast")
@@ -240,8 +240,8 @@ class TestInstantRestock:
 			assert_false(result.success, "restock_stall should fail without stall in context")
 
 	func test_spell_definition_loads_from_content_registry():
-		var spell_def = ContentRegistry.get_definition("spells", "instant_restock")
-		assert_not_null(spell_def, "instant_restock should load from ContentRegistry")
+		var spell_def = ContentRegistry.get_definition("spells", "delivery")
+		assert_not_null(spell_def, "delivery should load from ContentRegistry")
 		assert_eq(spell_def.target_type, "stall")
 		assert_eq(spell_def.target_filter.get("operation_model"), "product")
 		assert_eq(spell_def.effects.size(), 1)
@@ -256,7 +256,7 @@ class TestSpellTargetValidation:
 	# underlying logic patterns instead.
 
 	func test_stall_target_filter_need_type():
-		var stall = create_stall("warm_water")  # food stall
+		var stall = create_stall("barley_tea")  # food stall
 		register_stall(stall, Vector2i(1, 1))
 
 		# Verify stall's need type for the filter
@@ -264,7 +264,7 @@ class TestSpellTargetValidation:
 			"Noodle stand should be a food stall")
 
 	func test_guest_has_status_filter():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 
 		# Guest starts without lost
@@ -295,7 +295,7 @@ class TestSpellTargetValidation:
 		assert_eq(resolved, 42, "Missing key with null skill should return default")
 
 	func test_resolve_random_guest_on_tile_returns_guest():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
 		var context = TriggerContext.create("spell_cast")
@@ -306,9 +306,9 @@ class TestSpellTargetValidation:
 		assert_eq(result, guest, "Should resolve to the guest on the tile")
 
 	func test_resolve_random_guest_on_tile_picks_from_multiple():
-		var guest_a = create_guest("hungry_ghost")
+		var guest_a = create_guest("hungry_traveler")
 		register_guest(guest_a, Vector2i(2, 0))
-		var guest_b = create_guest("hungry_ghost")
+		var guest_b = create_guest("hungry_traveler")
 		register_guest(guest_b, Vector2i(2, 0))
 
 		var context = TriggerContext.create("spell_cast")
@@ -363,14 +363,14 @@ class TestSpellCastContext:
 		assert_null(context.guest)
 
 	func test_target_entities_populate_context():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(0, 0))
 		var tile = BoardSystem.board.get_tile_at(Vector2i(0, 0))
 		var guest_ctx = TriggerContext.for_spell_cast(_spell("guest"), tile, guest)
 		assert_eq(guest_ctx.guest, guest)
 		assert_null(guest_ctx.stall)
 
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		var stall_ctx = TriggerContext.for_spell_cast(_spell("stall"), null, stall)
 		assert_eq(stall_ctx.stall, stall)
 		assert_null(stall_ctx.guest)
@@ -406,44 +406,44 @@ class TestSpellDefinitionFilters:
 
 	func test_stall_filter_empty_passes_all():
 		var spell_def = _create_spell_def({"target_filter": {}})
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 		assert_true(spell_def.is_valid_stall_target(stall))
 
 	func test_stall_filter_need_type_matches():
 		var spell_def = _create_spell_def({"target_filter": {"need_type": "food"}})
-		var stall = create_stall("warm_water")  # food stall
+		var stall = create_stall("barley_tea")  # food stall
 		register_stall(stall, Vector2i(1, 1))
 		assert_true(spell_def.is_valid_stall_target(stall))
 
 	func test_stall_filter_need_type_rejects():
 		var spell_def = _create_spell_def({"target_filter": {"need_type": "joy"}})
-		var stall = create_stall("warm_water")  # food stall
+		var stall = create_stall("barley_tea")  # food stall
 		register_stall(stall, Vector2i(1, 1))
 		assert_false(spell_def.is_valid_stall_target(stall))
 
 	func test_stall_filter_operation_model_matches():
 		var spell_def = _create_spell_def({"target_filter": {"operation_model": "product"}})
-		var stall = create_stall("warm_water")  # product stall
+		var stall = create_stall("barley_tea")  # product stall
 		register_stall(stall, Vector2i(1, 1))
 		assert_true(spell_def.is_valid_stall_target(stall))
 
 	func test_stall_filter_operation_model_rejects():
 		var spell_def = _create_spell_def({"target_filter": {"operation_model": "product"}})
-		var stall = create_stall("ancient_theatre")  # service stall
+		var stall = create_stall("ghost_stories")  # service stall
 		register_stall(stall, Vector2i(1, 1))
 		assert_false(spell_def.is_valid_stall_target(stall))
 
 	func test_stall_filter_can_upgrade_true():
 		var spell_def = _create_spell_def({"target_filter": {"can_upgrade": true}})
-		var stall = create_stall("warm_water")  # 3 tiers, starts at 1
+		var stall = create_stall("barley_tea")  # 3 tiers, starts at 1
 		register_stall(stall, Vector2i(1, 1))
 		assert_true(spell_def.is_valid_stall_target(stall),
 			"Tier 1 stall with 3 tiers should pass can_upgrade filter")
 
 	func test_stall_filter_can_upgrade_rejects_max_tier():
 		var spell_def = _create_spell_def({"target_filter": {"can_upgrade": true}})
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 		stall.upgrade()
 		stall.upgrade()  # Now at max tier 3
@@ -457,7 +457,7 @@ class TestSpellDefinitionFilters:
 			"target_type": "guest",
 			"target_filter": {}
 		})
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		assert_true(spell_def.is_valid_guest_target(guest))
 
@@ -466,7 +466,7 @@ class TestSpellDefinitionFilters:
 			"target_type": "guest",
 			"target_filter": {"has_status": "lost"}
 		})
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		BoardSystem.inflict_status(guest, "lost", 1)
 		assert_true(spell_def.is_valid_guest_target(guest))
@@ -476,7 +476,7 @@ class TestSpellDefinitionFilters:
 			"target_type": "guest",
 			"target_filter": {"has_status": "lost"}
 		})
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		assert_false(spell_def.is_valid_guest_target(guest),
 			"Guest without lost status should fail filter")
@@ -486,18 +486,18 @@ class TestSpellDefinitionFilters:
 			"target_type": "guest",
 			"target_filter": {"is_core_guest": true}
 		})
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		assert_eq(spell_def.is_valid_guest_target(guest), guest.definition.is_core_guest,
 			"Filter should match guest's is_core_guest property")
 
 
-class TestSpiritTouch:
+class TestBlessing:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_spell_definition_loads():
-		var spell_def = ContentRegistry.get_definition("spells", "spirit_touch")
-		assert_not_null(spell_def, "spirit_touch should load from ContentRegistry")
+		var spell_def = ContentRegistry.get_definition("spells", "blessing")
+		assert_not_null(spell_def, "blessing should load from ContentRegistry")
 		assert_eq(spell_def.target_type, "tile")
 		assert_eq(spell_def.target_filter.get("has_guest"), true)
 		assert_eq(spell_def.effects.size(), 1)
@@ -506,7 +506,7 @@ class TestSpiritTouch:
 		assert_eq(spell_def.effects[0].get("need_type"), "random")
 
 	func test_fulfills_random_need_on_guest():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
 		# Sum initial needs
@@ -537,9 +537,9 @@ class TestSpiritTouch:
 
 	func test_picks_random_guest_from_tile():
 		# Place two guests on the same tile
-		var guest_a = create_guest("hungry_ghost")
+		var guest_a = create_guest("hungry_traveler")
 		register_guest(guest_a, Vector2i(2, 0))
-		var guest_b = create_guest("hungry_ghost")
+		var guest_b = create_guest("hungry_traveler")
 		register_guest(guest_b, Vector2i(2, 0))
 
 		var initial_a := 0
@@ -601,12 +601,12 @@ class TestSpiritTouch:
 			assert_false(result.success, "Should fail when no guest on tile")
 
 
-class TestForgeAhead:
+class TestRoofRaising:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_spell_definition_loads():
-		var spell_def = ContentRegistry.get_definition("spells", "forge_ahead")
-		assert_not_null(spell_def, "forge_ahead should load from ContentRegistry")
+		var spell_def = ContentRegistry.get_definition("spells", "roof_raising")
+		assert_not_null(spell_def, "roof_raising should load from ContentRegistry")
 		assert_eq(spell_def.target_type, "stall")
 		assert_eq(spell_def.target_filter.get("can_upgrade"), true)
 		assert_eq(spell_def.effects.size(), 1)
@@ -614,7 +614,7 @@ class TestForgeAhead:
 		assert_eq(spell_def.effects[0].get("target"), "stall")
 
 	func test_upgrades_stall_tier():
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 		assert_eq(stall.current_tier, 1, "Stall should start at tier 1")
 
@@ -631,7 +631,7 @@ class TestForgeAhead:
 		assert_eq(stall.current_tier, 2, "Stall should now be at tier 2")
 
 	func test_upgrades_to_max_tier():
-		var stall = create_stall("warm_water")  # 3 tiers
+		var stall = create_stall("barley_tea")  # 3 tiers
 		register_stall(stall, Vector2i(1, 1))
 
 		# Upgrade to tier 2
@@ -655,7 +655,7 @@ class TestForgeAhead:
 		assert_eq(stall.current_tier, 3, "Stall should now be at max tier 3")
 
 	func test_fails_at_max_tier():
-		var stall = create_stall("warm_water")  # 3 tiers
+		var stall = create_stall("barley_tea")  # 3 tiers
 		register_stall(stall, Vector2i(1, 1))
 
 		# Upgrade to max tier
@@ -687,7 +687,7 @@ class TestForgeAhead:
 			assert_false(result.success, "upgrade_stall should fail without stall in context")
 
 	func test_result_tracks_tier_change():
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 
 		var context = TriggerContext.create("spell_cast")

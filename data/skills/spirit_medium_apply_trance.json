@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "spirit_medium_apply_trance",
+  "display_name_key": "SKILL_SPIRIT_MEDIUM_APPLY_TRANCE_NAME",
+  "description_key": "SKILL_SPIRIT_MEDIUM_APPLY_TRANCE_DESC",
+  "description": "Serve: Apply Trance.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_serve",
+
+  "parameters": {},
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "apply_status", "target": "guest", "status_id": "trance", "stacks": 1 }
+  ],
+
+  "tags": []
+}

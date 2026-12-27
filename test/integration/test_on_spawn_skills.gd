@@ -1,11 +1,11 @@
 # test/integration/test_on_spawn_skills.gd
 extends "res://test/helpers/test_base.gd"
 
-class TestOldManSlowService:
+class TestElderSlowService:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_slow_service_applies_modifier_on_spawn():
-		var guest = create_guest("old_man")
+		var guest = create_guest("elder")
 		register_guest(guest, Vector2i(1, 0))
 
 		fire_for("on_spawn", TriggerContext.create("on_spawn") \
@@ -40,8 +40,8 @@ class TestLanternBearerSummon:
 		var bearer = create_guest("lantern_bearer")
 		register_guest(bearer, Vector2i(1, 0))
 		# Populate the guest queue with eligible guests
-		var spirit_def = ContentRegistry.get_definition("guests", "playful_spirit")
-		var ghost_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+		var spirit_def = ContentRegistry.get_definition("guests", "playful_child")
+		var ghost_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 		BoardSystem.guest_queue.append(spirit_def)
 		BoardSystem.guest_queue.append(ghost_def)
 		var count_before = BoardSystem.active_guests.size()
@@ -66,11 +66,11 @@ class TestLanternBearerSummon:
 			"Lantern bearer should not summon with empty queue")
 
 
-class TestMoonlitOfferingBoostInteract:
+class TestParadeOfferingBoostInteract:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_beast_gains_bonus_interact_need():
-		var relic = create_relic("moonlit_offering")
+		var relic = create_relic("parade_offering")
 		register_relic(relic, Vector2i(1, 1))
 
 		var beast = create_guest("baku")
@@ -86,10 +86,10 @@ class TestMoonlitOfferingBoostInteract:
 			"Initial needs should also be updated for UI denominator")
 
 	func test_non_beast_does_not_gain_bonus_interact():
-		var relic = create_relic("moonlit_offering")
+		var relic = create_relic("parade_offering")
 		register_relic(relic, Vector2i(1, 1))
 
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(1, 0))
 		var needs_before = guest.current_needs.duplicate()
 
@@ -119,11 +119,11 @@ class TestAkashitaRestockAll:
 		register_guest(akashita, Vector2i(4, 0))
 
 		# Place two product stalls and deplete them
-		var stall_a = create_stall("warm_water")
+		var stall_a = create_stall("barley_tea")
 		register_stall(stall_a, Vector2i(1, 1))
 		stall_a.current_stock = 0
 
-		var stall_b = create_stall("red_bean_stand")
+		var stall_b = create_stall("red_bean")
 		register_stall(stall_b, Vector2i(3, 1))
 		stall_b.current_stock = 0
 
@@ -140,7 +140,7 @@ class TestAkashitaRestockAll:
 		register_guest(akashita, Vector2i(4, 0))
 
 		# Place a product stall that is already full
-		var stall = create_stall("warm_water")
+		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(1, 1))
 		var stock_before = stall.current_stock
 
@@ -162,11 +162,11 @@ class TestAkashitaRestockAll:
 		register_guest(akashita, Vector2i(4, 0))
 
 		# Place a service stall (not product)
-		var service_stall = create_stall("fish_spa")
+		var service_stall = create_stall("footbath")
 		register_stall(service_stall, Vector2i(1, 1))
 
 		# Place a depleted product stall
-		var product_stall = create_stall("warm_water")
+		var product_stall = create_stall("barley_tea")
 		register_stall(product_stall, Vector2i(3, 1))
 		product_stall.current_stock = 0
 

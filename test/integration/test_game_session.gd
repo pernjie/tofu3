@@ -47,7 +47,7 @@ class TestCardPlayRules:
 
 	func test_one_play_per_turn():
 		await start_session()
-		var first := give_card("warm_water")
+		var first := give_card("barley_tea")
 		var second := give_card("stone_stacking")
 		assert_true(await session.play_card(first, free_slot()), "first play")
 		assert_false(session.can_play_card(second), "play limit reached")
@@ -60,13 +60,13 @@ class TestCardPlayRules:
 	func test_bonus_play_allows_a_second_card():
 		await start_session()
 		BoardSystem.grant_bonus_plays(1)
-		assert_true(await session.play_card(give_card("warm_water"), free_slot()))
+		assert_true(await session.play_card(give_card("barley_tea"), free_slot()))
 		assert_true(await session.play_card(give_card("stone_stacking"), free_slot()), "bonus play")
-		assert_false(await session.play_card(give_card("warm_water"), free_slot()), "then the limit holds")
+		assert_false(await session.play_card(give_card("barley_tea"), free_slot()), "then the limit holds")
 
 	func test_rejects_invalid_targets():
 		await start_session()
-		var stall := give_card("warm_water")
+		var stall := give_card("barley_tea")
 		var path_pos: Vector2i = BoardSystem.board.paths[0].get_tile_at_index(2).position
 		assert_false(await session.play_card(stall, path_pos), "stalls cannot go on the path")
 		assert_false(await session.play_card(stall, Vector2i(40, 40)), "or off the board")
@@ -77,11 +77,11 @@ class TestCardPlayRules:
 	func test_same_stall_upgrades_and_other_stall_is_rejected():
 		await start_session()
 		var pos := free_slot()
-		assert_true(await session.play_card(give_card("warm_water"), pos))
+		assert_true(await session.play_card(give_card("barley_tea"), pos))
 		await next_turn()
 		assert_false(session.is_valid_target(give_card("stone_stacking"), pos), "different stall type")
 		assert_false(session.is_valid_target(give_card("gourd"), pos), "relic on a stall")
-		assert_true(await session.play_card(give_card("warm_water"), pos), "same type upgrades")
+		assert_true(await session.play_card(give_card("barley_tea"), pos), "same type upgrades")
 		assert_eq(BoardSystem.get_stall_at(pos).current_tier, 2)
 
 	func test_legal_actions_are_all_playable():
@@ -112,7 +112,7 @@ class TestChoices:
 		# clear the relic's on_place discover request before it was shown.
 		await start_session()
 		var pos := free_slot()
-		assert_true(await session.play_card(give_card("mystical_scroll"), pos))
+		assert_true(await session.play_card(give_card("parade_scroll"), pos))
 		assert_eq(choices.history.size(), 1, "one discover choice")
 		var choice: Dictionary = choices.history[0]
 		assert_eq(choice.kind, ChoiceProvider.KIND_DISCOVER)
@@ -130,7 +130,7 @@ class TestChoices:
 		# Discover options are a seeded shuffle of the pool; script every pool
 		# id in turn so one of them is offered.
 		choices.scripted_choices = ["qilin"]
-		assert_true(await session.play_card(give_card("mystical_scroll"), free_slot()))
+		assert_true(await session.play_card(give_card("parade_scroll"), free_slot()))
 		var choice: Dictionary = choices.history[0]
 		if "qilin" in choice.offered:
 			assert_true(choice.scripted)

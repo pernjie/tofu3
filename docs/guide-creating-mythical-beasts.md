@@ -33,7 +33,7 @@ Create `data/guests/<id>.json`:
 
   "skills": [
     { "skill_id": "encounter_fulfill_need", "parameters": { "need_type": "joy", "amount": 2 } },
-    { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "charmed", "stacks": 1 } }
+    { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "bewitched", "stacks": 1 } }
   ],
 
   "tags": ["mythical", "spirit"]
@@ -77,7 +77,7 @@ Example usage with parameter overrides:
 ```json
 "skills": [
   { "skill_id": "encounter_fulfill_need", "parameters": { "need_type": "joy", "amount": 2 } },
-  { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "charmed", "stacks": 1 } }
+  { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "bewitched", "stacks": 1 } }
 ]
 ```
 
@@ -206,14 +206,14 @@ A fox spirit that charms guests, fulfilling their desire for joy:
 
   "skills": [
     { "skill_id": "encounter_fulfill_need", "parameters": { "need_type": "joy", "amount": 2 } },
-    { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "charmed", "stacks": 1 } }
+    { "skill_id": "apply_status_on_interact", "parameters": { "status_id": "bewitched", "stacks": 1 } }
   ],
 
   "tags": ["mythical", "spirit"]
 }
 ```
 
-**Behavior:** Spawns at path exit, walks backward. When it shares a tile with a guest that has joy needs, it fulfills 2 joy (via `encounter_fulfill_need` skill). After the interaction, charmed is applied (via `apply_status_on_interact` skill). After 2 successful interactions, it ascends. Guests it interacts with skip their turn.
+**Behavior:** Spawns at path exit, walks backward. When it shares a tile with a guest that has joy needs, it fulfills 2 joy (via `encounter_fulfill_need` skill). After the interaction, bewitched is applied (via `apply_status_on_interact` skill). After 2 successful interactions, it ascends. Guests it interacts with skip their turn.
 
 ## Example: Tanuki
 
@@ -306,7 +306,7 @@ class TestMyBeast:
     func before_each():
         super.before_each()
         beast = create_guest("my_beast")
-        target = create_guest("hungry_ghost")
+        target = create_guest("hungry_traveler")
         register_guest(beast, Vector2i(2, 0))
         register_guest(target, Vector2i(2, 0))  # same tile
 
@@ -416,10 +416,10 @@ Beast encounters support a pre-event trigger hook, following the same pattern as
 - `fulfill_need` — scales `amount`
 - `remove_status` with `status_filter: "debuff"` — scales `count`
 
-**Example: Spirit Medium stall (`spirit_hall`)**
+**Example: Spirit Medium stall (`spirit_medium`)**
 
-The Spirit Medium applies a `spirit_attuned` status (passive buff) that grants two skills:
-1. `spirit_attuned_block_entry` (`on_pre_enter_stall`) — prevents the guest from entering any stall
-2. `spirit_attuned_double_encounter` (`on_pre_encounter`) — sets `benefit_multiplier` to 2.0
+The Spirit Medium applies a `trance` status (passive buff) that grants two skills:
+1. `trance_block_entry` (`on_pre_enter_stall`) — prevents the guest from entering any stall
+2. `trance_double_encounter` (`on_pre_encounter`) — sets `benefit_multiplier` to 2.0
 
 This creates a high-risk, high-reward play: spirit-attuned guests can't visit stalls but receive doubled benefits from every beast encounter. See `docs/plans/2026-02-23-spirit-hall-design.md` for the full design.

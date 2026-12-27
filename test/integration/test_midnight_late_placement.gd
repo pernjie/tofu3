@@ -21,21 +21,21 @@ class TestLateMidnightPlacement:
 		TurnSystem._midnight_emitted = false
 		super.after_each()
 
-	func test_rest_house_placed_after_midnight_closes():
+	func test_teahouse_placed_after_midnight_closes():
 		_reach_midnight()
-		var rest_house = _deploy("rest_house", Vector2i(2, 1))
-		assert_true(rest_house.has_status("closed"),
-			"Rest House placed after Midnight closes at once")
+		var teahouse = _deploy("teahouse", Vector2i(2, 1))
+		assert_true(teahouse.has_status("closed"),
+			"Teahouse placed after Midnight closes at once")
 
-	func test_rest_house_placed_before_midnight_stays_open_until_midnight():
-		var rest_house = _deploy("rest_house", Vector2i(2, 1))
-		assert_false(rest_house.has_status("closed"), "Open before Midnight")
+	func test_teahouse_placed_before_midnight_stays_open_until_midnight():
+		var teahouse = _deploy("teahouse", Vector2i(2, 1))
+		assert_false(teahouse.has_status("closed"), "Open before Midnight")
 		_reach_midnight()
-		assert_true(rest_house.has_status("closed"), "Closes at Midnight")
+		assert_true(teahouse.has_status("closed"), "Closes at Midnight")
 
 	func test_mooncake_placed_after_midnight_doubles_and_is_free():
 		_reach_midnight()
-		var mooncake = _deploy("mooncake_stand", Vector2i(2, 1))
+		var mooncake = _deploy("mooncakes", Vector2i(2, 1))
 		var base = mooncake.get_current_tier_data()
 		assert_eq(mooncake.get_value(), base.value * 2, "Late Mooncake doubles Serving")
 		assert_eq(mooncake.get_cost_to_guest(), 0, "Late Mooncake becomes Free")
@@ -46,12 +46,12 @@ class TestLateMidnightPlacement:
 		assert_eq(silk.get_need_type(), "food", "Late Silk Market switches to Food")
 
 	func test_already_placed_stall_not_double_fired_by_late_placement():
-		var early = _deploy("mooncake_stand", Vector2i(2, 1))
+		var early = _deploy("mooncakes", Vector2i(2, 1))
 		_reach_midnight()
 		var base_value: int = early.get_current_tier_data().value
 		assert_eq(early.get_value(), base_value * 2, "Early Mooncake doubled at Midnight")
 
-		var late = _deploy("mooncake_stand", Vector2i(4, 1))
+		var late = _deploy("mooncakes", Vector2i(4, 1))
 		assert_eq(early.get_value(), base_value * 2,
 			"Placing another Midnight stall must not re-fire the early one (no ×4)")
 		assert_eq(late.get_value(), base_value * 2, "Late Mooncake doubled once")
@@ -64,31 +64,31 @@ class TestLateMidnightPlacement:
 		var food_after_midnight: int = spider.get_remaining_need("food")
 		spider.current_needs["joy"] = 3  # e.g. Joy gained after Midnight
 
-		_deploy("rest_house", Vector2i(2, 1))
+		_deploy("teahouse", Vector2i(2, 1))
 
 		assert_eq(spider.get_remaining_need("joy"), 3,
 			"Spider Lady's Midnight transform must not re-fire on a late placement")
 		assert_eq(spider.get_remaining_need("food"), food_after_midnight)
 
 	func test_merge_after_midnight_does_not_refire():
-		var mooncake = _deploy("mooncake_stand", Vector2i(2, 1))
+		var mooncake = _deploy("mooncakes", Vector2i(2, 1))
 		_reach_midnight()
-		var upgraded = _deploy("mooncake_stand", Vector2i(2, 1))
+		var upgraded = _deploy("mooncakes", Vector2i(2, 1))
 		assert_eq(upgraded.current_tier, 2, "Second card merges")
 		assert_eq(upgraded.get_value(), upgraded.get_current_tier_data().value * 2,
 			"Merged Mooncake keeps one ×2, not ×4")
 		assert_eq(mooncake, upgraded, "Merge upgrades the same instance")
 
-	func test_late_rest_house_merge_keeps_single_closed():
+	func test_late_teahouse_merge_keeps_single_closed():
 		_reach_midnight()
-		var rest_house = _deploy("rest_house", Vector2i(2, 1))
-		_deploy("rest_house", Vector2i(2, 1))
-		assert_eq(rest_house.current_tier, 2)
-		assert_true(rest_house.has_status("closed"), "Still Closed after the Merge")
-		assert_eq(rest_house.get_status("closed").stacks, 1, "Closed applied once")
+		var teahouse = _deploy("teahouse", Vector2i(2, 1))
+		_deploy("teahouse", Vector2i(2, 1))
+		assert_eq(teahouse.current_tier, 2)
+		assert_true(teahouse.has_status("closed"), "Still Closed after the Merge")
+		assert_eq(teahouse.get_status("closed").stacks, 1, "Closed applied once")
 
 
-class TestLateMoonShrine:
+class TestLateMoonTerrace:
 	## Moon Terrace is a midnight_only aura (AuraSystem), not a Midnight: skill;
 	## a late shrine switches on at once.
 	extends "res://test/helpers/test_base.gd"
@@ -113,13 +113,13 @@ class TestLateMoonShrine:
 			aura_system = null
 		super.after_each()
 
-	func test_moon_shrine_placed_after_midnight_buffs_neighbour():
-		var def_target = ContentRegistry.get_definition("stalls", "warm_water")
+	func test_moon_terrace_placed_after_midnight_buffs_neighbour():
+		var def_target = ContentRegistry.get_definition("stalls", "barley_tea")
 		var target = BoardSystem.deploy_stall(def_target, Vector2i(3, 1))
 		TurnSystem._midnight_emitted = true
 		EventBus.midnight_reached.emit()
 
-		var def_shrine = ContentRegistry.get_definition("stalls", "moon_shrine")
+		var def_shrine = ContentRegistry.get_definition("stalls", "moon_terrace")
 		BoardSystem.deploy_stall(def_shrine, Vector2i(2, 1))
 
 		assert_true(target.has_status("moonlit_1"),

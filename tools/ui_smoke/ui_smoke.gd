@@ -16,7 +16,7 @@ extends RefCounted
 ##   -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
 ##
 ## There is no hero selection screen in the game yet (Start begins an
-## angry_bull run), so that screen is reported as not present.
+## tamer run), so that screen is reported as not present.
 
 const ErrorCounter = preload("res://tools/sim/error_counter.gd")
 const UiRobot = preload("res://tools/ui_smoke/ui_robot.gd")
@@ -131,8 +131,8 @@ func _step_start_screen() -> void:
 
 func _step_hero_selection() -> void:
 	# No hero selection screen exists: StartButton calls
-	# LevelFlowManager.start_new_run() with the default hero (angry_bull).
-	screens_missing.append("Hero selection (not implemented in the game; Start begins an angry_bull run)")
+	# LevelFlowManager.start_new_run() with the default hero (tamer).
+	screens_missing.append("Hero selection (not implemented in the game; Start begins a tamer run)")
 	robot.log_step("hero selection screen not present; skipping")
 
 

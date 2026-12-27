@@ -19,7 +19,7 @@ class TestRunFlowRules:
 		_run_lost = 0
 		EventBus.run_won.connect(_on_run_won)
 		EventBus.run_lost.connect(_on_run_lost)
-		RunProgression.start_run("angry_bull", "standard_run", 77)
+		RunProgression.start_run("tamer", "standard_run", 77)
 
 	func after_each():
 		EventBus.run_won.disconnect(_on_run_won)
@@ -43,13 +43,13 @@ class TestRunFlowRules:
 
 	func test_same_seed_same_plans_queues_and_shop():
 		var first := _capture()
-		RunProgression.start_run("angry_bull", "standard_run", 77)
+		RunProgression.start_run("tamer", "standard_run", 77)
 		assert_eq(_capture(), first)
 
 	func _capture() -> Dictionary:
 		var run: GameManager.RunState = GameManager.current_run
 		var shop := ShopSystem.new()
-		shop.setup("angry_bull")
+		shop.setup("tamer")
 		var offers: Array = []
 		for o in shop.get_offerings():
 			offers.append(o.enhancement.id if o.is_enhancement() else "%s:%d" % [o.card.definition.id, o.get_price()])
@@ -98,7 +98,7 @@ class TestRunFlowRules:
 	func test_new_run_clears_relics_from_the_previous_run():
 		# Regression: BoardSystem.relics persisted across runs (e.g. hold-R restart).
 		register_relic(create_relic("gourd"), Vector2i(1, 1))
-		RunProgression.start_run("angry_bull", "standard_run", 78)
+		RunProgression.start_run("tamer", "standard_run", 78)
 		assert_eq(BoardSystem.relics.size(), 0)
 		assert_false(TriggerSystem._skills_by_trigger.values().any(
 			func(skills): return skills.any(func(s): return s.owner is RelicInstance)),

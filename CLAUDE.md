@@ -44,7 +44,7 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `CardHandDisplay` (`src/ui/card_hand_display.gd`) - The Tall Hanafuda hand, Deck and End Turn gong (shared widgets in `src/ui/hanafuda/`); `HanafudaCardAdapter` maps live `CardInstance`s to card specs and hover rows
 
 ```gdscript
-RunProgression.start_run("angry_bull", "standard_run", 1234)
+RunProgression.start_run("tamer", "standard_run", 1234)
 var session := GameSession.new()
 session.choice_provider = BotChoiceProvider.new()
 add_child(session)
@@ -147,6 +147,7 @@ path.get_next_index(current, direction)      # Next index (1=forward, -1=reverse
 ### JSON Data Files
 - Each type has a `_schema.json` for validation
 - Use `id` as the unique identifier (matches filename without extension)
+- Ids are the snake_case of the player-facing display name (`locales/en.csv`, e.g. Tea Master = `tea_master`). When renaming an entity, update its id, filename, localization keys, references, and docs all at once so internal ids match display names.
 - Use `_key` suffix for localization keys: `display_name_key`, `description_key`
 
 ### Events
@@ -158,7 +159,7 @@ path.get_next_index(current, direction)      # Next index (1=forward, -1=reverse
 
 ### Loading a Definition
 ```gdscript
-var guest_def = ContentRegistry.get_definition("guests", "hungry_ghost")
+var guest_def = ContentRegistry.get_definition("guests", "hungry_traveler")
 ```
 
 ### Creating an Instance
@@ -191,7 +192,7 @@ The debug scene (`src/debug/debug_scene.tscn`) also tests instance classes:
 ## File Naming
 - Definition classes: `<type>_definition.gd` (e.g., `guest_definition.gd`)
 - Instance classes: `<type>_instance.gd` (e.g., `guest_instance.gd`)
-- JSON data: `<id>.json` (e.g., `hungry_ghost.json`)
+- JSON data: `<id>.json` (e.g., `hungry_traveler.json`)
 - Schemas: `_schema.json` in each data subdirectory
 
 ## Documentation

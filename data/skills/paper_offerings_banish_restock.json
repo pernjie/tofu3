@@ -1,0 +1,16 @@
+{
+  "$schema": "./_schema.json",
+  "id": "paper_offerings_banish_restock",
+  "display_name_key": "SKILL_PAPER_OFFERINGS_BANISH_RESTOCK_NAME",
+  "description_key": "SKILL_PAPER_OFFERINGS_BANISH_RESTOCK_DESC",
+  "description": "Banish: Restock this stall. Any guest.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_banish",
+  "global": true,
+  "parameters": {},
+  "conditions": [],
+  "effects": [
+    { "type": "restock_stall", "target": "self" }
+  ],
+  "tags": ["restock", "banish_synergy"]
+}

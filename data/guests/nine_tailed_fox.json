@@ -28,7 +28,7 @@
     {
       "skill_id": "apply_status_on_interact",
       "parameters": {
-        "status_id": "charmed",
+        "status_id": "bewitched",
         "stacks": 8
       }
     }

@@ -33,8 +33,8 @@ class TestLateMidnightArrival:
 
 		# Joy gained later stays Joy: later arrivals and placements never re-fire her.
 		spider.current_needs["joy"] = 3
-		_summon("hungry_ghost")
-		BoardSystem.deploy_stall(ContentRegistry.get_definition("stalls", "rest_house"), Vector2i(2, 1))
+		_summon("hungry_traveler")
+		BoardSystem.deploy_stall(ContentRegistry.get_definition("stalls", "teahouse"), Vector2i(2, 1))
 		assert_eq(spider.get_remaining_need("joy"), 3, "Midnight fired once, on arrival")
 		assert_eq(spider.get_remaining_need("food"), 8)
 
@@ -57,13 +57,13 @@ class TestLateMidnightArrival:
 
 	func test_guest_without_midnight_skill_is_unchanged_after_midnight():
 		_reach_midnight()
-		var ghost = _summon("hungry_ghost")
-		var def: GuestDefinition = ContentRegistry.get_definition("guests", "hungry_ghost")
+		var ghost = _summon("hungry_traveler")
+		var def: GuestDefinition = ContentRegistry.get_definition("guests", "hungry_traveler")
 		assert_eq(ghost.current_needs, def.base_needs, "Catch-up only runs Midnight: skills")
 
 	func test_red_bean_pull_after_midnight_switches_with_bewitched():
 		var red_bean = BoardSystem.deploy_stall(
-			ContentRegistry.get_definition("stalls", "red_bean_stand"), Vector2i(2, 1))
+			ContentRegistry.get_definition("stalls", "red_bean"), Vector2i(2, 1))
 		BoardSystem.guest_queue.append(ContentRegistry.get_definition("guests", "spider_lady"))
 		_reach_midnight()
 
@@ -74,7 +74,7 @@ class TestLateMidnightArrival:
 		assert_eq(spider.definition.id, "spider_lady")
 		assert_eq(spider.get_remaining_need("food"), 8, "Pulled after Midnight: Food at once")
 		assert_eq(spider.get_remaining_need("joy"), 0)
-		assert_true(spider.has_status("charmed"), "Still arrives Bewitched")
+		assert_true(spider.has_status("bewitched"), "Still arrives Bewitched")
 
 	func test_lantern_bearer_minis_after_midnight_switch():
 		# Lantern Bearer's Arrive summons two 1-need minis of a queued guest.
@@ -113,7 +113,7 @@ class TestLateMidnightArrival:
 		# A Midnight: skill that summons a guest: the newcomer is already after
 		# Midnight, so it catches up on arrival, and the broadcast (a snapshot of
 		# skills on the street when Midnight struck) must not fire it again.
-		var summoner = _summon("hungry_ghost")
+		var summoner = _summon("hungry_traveler")
 		var def := SkillDefinition.from_dict({
 			"id": "test_midnight_summon",
 			"trigger_type": "on_midnight",
@@ -170,14 +170,14 @@ class TestLateArrivalThroughTurns:
 	func _on_midnight() -> void:
 		_midnight_turn = TurnSystem.current_turn
 
-	func test_ox_hour_bell_late_spider_lady_switches_on_arrival():
+	func test_midnight_bell_late_spider_lady_switches_on_arrival():
 		# 4 core guests, threshold 50%: Midnight fires right after the 2nd arrival
 		# (a Spider Lady, who switches at Midnight); the 4th (a Spider Lady)
 		# arrives after Midnight and switches on arrival.
-		var bell = create_relic("ox_hour_bell")
+		var bell = create_relic("midnight_bell")
 		bell.board_position = Vector2i(1, 1)
 		BoardSystem.relics[Vector2i(1, 1)] = bell
-		setup_custom_queue(["hungry_ghost", "spider_lady", "hungry_ghost", "spider_lady"])
+		setup_custom_queue(["hungry_traveler", "spider_lady", "hungry_traveler", "spider_lady"])
 
 		await play_turns(4)
 

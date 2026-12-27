@@ -2,7 +2,7 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestMoonShrineAura:
+class TestMoonTerraceAura:
 	extends "res://test/helpers/test_base.gd"
 
 	var aura_system: AuraSystem
@@ -31,8 +31,8 @@ class TestMoonShrineAura:
 	# --- Before midnight: dormant ---
 
 	func test_no_buff_before_midnight():
-		var shrine = create_stall("moon_shrine")
-		var target = create_stall("warm_water")
+		var shrine = create_stall("moon_terrace")
+		var target = create_stall("barley_tea")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(target, Vector2i(3, 1))
 
@@ -43,7 +43,7 @@ class TestMoonShrineAura:
 			"Adjacent stall value should be unmodified before midnight")
 
 	func test_no_aura_tiles_shown_before_midnight():
-		var shrine = create_stall("moon_shrine")
+		var shrine = create_stall("moon_terrace")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 
 		var tiles = aura_system.get_all_aura_tiles()
@@ -53,8 +53,8 @@ class TestMoonShrineAura:
 	# --- After midnight: active ---
 
 	func test_buffs_adjacent_stall_after_midnight():
-		var shrine = create_stall("moon_shrine")
-		var target = create_stall("warm_water")
+		var shrine = create_stall("moon_terrace")
+		var target = create_stall("barley_tea")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(target, Vector2i(3, 1))
 
@@ -67,7 +67,7 @@ class TestMoonShrineAura:
 			"Adjacent stall value should be +1 after midnight")
 
 	func test_does_not_buff_self():
-		var shrine = create_stall("moon_shrine")
+		var shrine = create_stall("moon_terrace")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 
 		EventBus.midnight_reached.emit()
@@ -76,8 +76,8 @@ class TestMoonShrineAura:
 			"Moon Terrace should not buff itself")
 
 	func test_does_not_buff_distant_stall():
-		var shrine = create_stall("moon_shrine")
-		var distant = create_stall("warm_water")
+		var shrine = create_stall("moon_terrace")
+		var distant = create_stall("barley_tea")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(distant, Vector2i(4, 1))
 
@@ -87,8 +87,8 @@ class TestMoonShrineAura:
 			"Stall 2 tiles away should not receive moonlit buff")
 
 	func test_buffs_multiple_adjacent_stalls():
-		var shrine = create_stall("moon_shrine")
-		var target_a = create_stall("warm_water")
+		var shrine = create_stall("moon_terrace")
+		var target_a = create_stall("barley_tea")
 		var target_b = create_stall("stone_stacking")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(target_a, Vector2i(3, 1))
@@ -104,9 +104,9 @@ class TestMoonShrineAura:
 	# --- Tier scaling ---
 
 	func test_tier_2_gives_plus_2_value():
-		var shrine = create_stall("moon_shrine")
+		var shrine = create_stall("moon_terrace")
 		shrine.upgrade()
-		var target = create_stall("warm_water")
+		var target = create_stall("barley_tea")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(target, Vector2i(3, 1))
 
@@ -119,10 +119,10 @@ class TestMoonShrineAura:
 			"Adjacent stall value should be +2 from tier 2 shrine")
 
 	func test_tier_3_gives_plus_3_value():
-		var shrine = create_stall("moon_shrine")
+		var shrine = create_stall("moon_terrace")
 		shrine.upgrade()
 		shrine.upgrade()
-		var target = create_stall("warm_water")
+		var target = create_stall("barley_tea")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 		register_stall_with_aura(target, Vector2i(3, 1))
 
@@ -137,12 +137,12 @@ class TestMoonShrineAura:
 	# --- Stall placed after midnight ---
 
 	func test_stall_placed_after_midnight_gets_buff():
-		var shrine = create_stall("moon_shrine")
+		var shrine = create_stall("moon_terrace")
 		register_stall_with_aura(shrine, Vector2i(2, 1))
 
 		EventBus.midnight_reached.emit()
 
-		var target = create_stall("warm_water")
+		var target = create_stall("barley_tea")
 		register_stall_with_aura(target, Vector2i(3, 1))
 
 		assert_true(target.has_status("moonlit_1"),

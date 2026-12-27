@@ -10,12 +10,12 @@
     {
       "id": "boss_disruptive",
       "weight": 3,
-      "guests": ["old_man", "old_man", "old_man", "drunkard", "drunkard", "drunkard"]
+      "guests": ["elder", "elder", "elder", "drunkard", "drunkard", "drunkard"]
     },
     {
       "id": "spawners",
       "weight": 2,
-      "guests": ["lantern_bearer", "lantern_bearer", "cat_lady", "cat_lady", "cat_lady", "apothecary"]
+      "guests": ["lantern_bearer", "lantern_bearer", "cat_lady", "cat_lady", "cat_lady", "peddler"]
     }
   ],
   "boss_guests": ["tengu", "monkey_king"],

@@ -1,0 +1,27 @@
+{
+  "$schema": "./_schema.json",
+  "id": "tamer",
+  "display_name_key": "HERO_TAMER_NAME",
+  "description_key": "HERO_TAMER_DESC",
+  "icon_path": "",
+  "portrait_path": "",
+
+  "starting_stats": {
+    "reputation": 10,
+    "tokens": 8
+  },
+
+  "opening_hand_size": 3,
+
+  "starting_deck": [
+    { "card_id": "barley_tea", "count": 3 },
+    { "card_id": "stone_stacking", "count": 3 },
+    { "card_id": "roof_raising", "count": 1 },
+    { "card_id": "beast_call", "count": 1 }
+  ],
+
+  "exclusive_cards": [],
+  "passive_skills": [],
+  "unlock_condition": {},
+  "progression": {}
+}

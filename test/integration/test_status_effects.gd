@@ -2,88 +2,88 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestCharmedStatus:
+class TestBewitchedStatus:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_charmed_registers_block_service_skill():
-		var guest = create_guest("hungry_ghost")
+	func test_bewitched_registers_block_service_skill():
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
-		BoardSystem.inflict_status(guest, "charmed", 8)
+		BoardSystem.inflict_status(guest, "bewitched", 8)
 
-		var status = guest.get_status("charmed")
-		assert_not_null(status, "Guest should have charmed status")
+		var status = guest.get_status("bewitched")
+		assert_not_null(status, "Guest should have bewitched status")
 		assert_eq(status.stacks, 8)
 		# Verify the granted skill exists on the guest
 		var has_block_skill = false
 		for skill in guest.skill_instances:
-			if skill.definition.id == "charmed_block_fulfillment":
+			if skill.definition.id == "bewitched_block_fulfillment":
 				has_block_skill = true
 				break
 		assert_true(has_block_skill,
-			"Charmed should grant charmed_block_fulfillment skill")
+			"Bewitched should grant bewitched_block_fulfillment skill")
 
-	func test_charmed_stacks_accumulate():
-		var guest = create_guest("hungry_ghost")
+	func test_bewitched_stacks_accumulate():
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
-		BoardSystem.inflict_status(guest, "charmed", 2)
-		assert_eq(guest.get_status("charmed").stacks, 2)
+		BoardSystem.inflict_status(guest, "bewitched", 2)
+		assert_eq(guest.get_status("bewitched").stacks, 2)
 
-		BoardSystem.inflict_status(guest, "charmed", 3)
-		assert_eq(guest.get_status("charmed").stacks, 5,
-			"Charmed stacks should accumulate")
+		BoardSystem.inflict_status(guest, "bewitched", 3)
+		assert_eq(guest.get_status("bewitched").stacks, 5,
+			"Bewitched stacks should accumulate")
 
-	func test_charmed_stacks_capped_at_max():
-		var guest = create_guest("hungry_ghost")
+	func test_bewitched_stacks_capped_at_max():
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
-		# Charmed max_stacks is 10
-		BoardSystem.inflict_status(guest, "charmed", 10)
-		BoardSystem.inflict_status(guest, "charmed", 5)
+		# Bewitched max_stacks is 10
+		BoardSystem.inflict_status(guest, "bewitched", 10)
+		BoardSystem.inflict_status(guest, "bewitched", 5)
 
-		assert_true(guest.get_status("charmed").stacks <= 10,
-			"Charmed stacks should not exceed max_stacks")
+		assert_true(guest.get_status("bewitched").stacks <= 10,
+			"Bewitched stacks should not exceed max_stacks")
 
-	func test_charmed_removal_revokes_granted_skill():
-		var guest = create_guest("hungry_ghost")
+	func test_bewitched_removal_revokes_granted_skill():
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
-		BoardSystem.inflict_status(guest, "charmed", 4)
+		BoardSystem.inflict_status(guest, "bewitched", 4)
 		# Verify skill was granted
 		var has_skill_before = false
 		for skill in guest.skill_instances:
-			if skill.definition.id == "charmed_block_fulfillment":
+			if skill.definition.id == "bewitched_block_fulfillment":
 				has_skill_before = true
 				break
 		assert_true(has_skill_before, "Skill should exist before removal")
 
-		BoardSystem.remove_status_effect(guest, "charmed")
+		BoardSystem.remove_status_effect(guest, "bewitched")
 
-		assert_null(guest.get_status("charmed"),
-			"Charmed should be removed")
+		assert_null(guest.get_status("bewitched"),
+			"Bewitched should be removed")
 		var has_skill_after = false
 		for skill in guest.skill_instances:
-			if skill.definition.id == "charmed_block_fulfillment":
+			if skill.definition.id == "bewitched_block_fulfillment":
 				has_skill_after = true
 				break
 		assert_false(has_skill_after,
-			"Charmed removal should revoke charmed_block_fulfillment skill")
+			"Bewitched removal should revoke bewitched_block_fulfillment skill")
 
-	func test_charmed_does_not_duplicate_skill_on_stack():
-		var guest = create_guest("hungry_ghost")
+	func test_bewitched_does_not_duplicate_skill_on_stack():
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
-		BoardSystem.inflict_status(guest, "charmed", 2)
+		BoardSystem.inflict_status(guest, "bewitched", 2)
 		var skill_count_first = 0
 		for skill in guest.skill_instances:
-			if skill.definition.id == "charmed_block_fulfillment":
+			if skill.definition.id == "bewitched_block_fulfillment":
 				skill_count_first += 1
 
-		BoardSystem.inflict_status(guest, "charmed", 3)
+		BoardSystem.inflict_status(guest, "bewitched", 3)
 		var skill_count_second = 0
 		for skill in guest.skill_instances:
-			if skill.definition.id == "charmed_block_fulfillment":
+			if skill.definition.id == "bewitched_block_fulfillment":
 				skill_count_second += 1
 
 		assert_eq(skill_count_first, 1,
@@ -96,7 +96,7 @@ class TestLostStatus:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_lost_registers_reverse_movement_skill():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
 		BoardSystem.inflict_status(guest, "lost", 5)
@@ -113,7 +113,7 @@ class TestLostStatus:
 			"Lost should grant lost_reverse_movement skill")
 
 	func test_lost_removal_revokes_granted_skill():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
 		BoardSystem.inflict_status(guest, "lost", 3)
@@ -130,7 +130,7 @@ class TestLostStatus:
 			"Lost removal should revoke lost_reverse_movement skill")
 
 	func test_on_pre_move_reverses_direction_when_lost():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 
 		# Apply lost with chance override of 1.0 to make deterministic
@@ -149,7 +149,7 @@ class TestLostStatus:
 			"Lost skill should reverse movement direction")
 
 	func test_on_pre_move_no_effect_without_lost():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
 		# No lost status applied
 

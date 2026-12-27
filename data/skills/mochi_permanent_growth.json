@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "mochi_permanent_growth",
+  "display_name_key": "SKILL_MOCHI_PERMANENT_GROWTH_NAME",
+  "description_key": "SKILL_MOCHI_PERMANENT_GROWTH_DESC",
+  "description": "Restock: +1 Serving for the rest of the run. After Midnight.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_restock",
+  "conditions": [
+    { "type": "after_midnight" }
+  ],
+  "effects": [
+    {
+      "type": "modify_persistent_state",
+      "store_id": "mochi",
+      "key": "bonus_value",
+      "amount": 1
+    }
+  ],
+  "tags": ["food", "scaling"]
+}

@@ -21,7 +21,7 @@ class TestActOneLayout:
 		assert_eq(run_def.get_active_lanes(1), 1, "Act 1 opens Lane 1 only")
 
 	func test_run_progression_builds_the_act_one_board():
-		RunProgression.start_run("angry_bull", "standard_run", 1234)
+		RunProgression.start_run("tamer", "standard_run", 1234)
 		var board := RunProgression.build_board(GameManager.current_run)
 		assert_eq(board.get_lane_count(), 1)
 		assert_eq(board.get_valid_stall_positions().size(), 6)
@@ -119,10 +119,10 @@ class TestSameLaneAdjacency:
 		assert_eq(in_range, expected, "self, left/right slots and the walkway tile in front")
 
 	func test_board_system_adjacent_stalls_are_left_and_right_only():
-		var left := create_stall("warm_water")
-		var centre := create_stall("warm_water")
-		var right := create_stall("warm_water")
-		var far := create_stall("warm_water")
+		var left := create_stall("barley_tea")
+		var centre := create_stall("barley_tea")
+		var right := create_stall("barley_tea")
+		var far := create_stall("barley_tea")
 		register_stall(left, Vector2i(2, 1))
 		register_stall(centre, Vector2i(3, 1))
 		register_stall(right, Vector2i(4, 1))
@@ -135,8 +135,8 @@ class TestSameLaneAdjacency:
 			"slot 4 neighbours slot 3 (and the empty slot 5)")
 
 	func test_guests_enter_only_the_stall_behind_their_tile():
-		var behind := create_stall("warm_water")
-		var beside := create_stall("warm_water")
+		var behind := create_stall("barley_tea")
+		var beside := create_stall("barley_tea")
 		register_stall(behind, Vector2i(3, 1))
 		register_stall(beside, Vector2i(4, 1))
 		assert_eq(BoardSystem.get_stalls_behind(Vector2i(3, 0)), [behind] as Array[StallInstance])
@@ -235,8 +235,8 @@ class TestCrossLaneIsolation:
 		assert_eq(board.get_adjacent_positions(lane_2_last), [board.get_slot_position(1, 4)] as Array[Vector2i])
 
 	func test_stall_queries_stay_in_lane():
-		var lane_1 := create_stall("warm_water")
-		var lane_2 := create_stall("warm_water")
+		var lane_1 := create_stall("barley_tea")
+		var lane_2 := create_stall("barley_tea")
 		register_stall(lane_1, Vector2i(3, 1))
 		register_stall(lane_2, Vector2i(3, 3))
 		assert_true(BoardSystem.get_stalls_adjacent_to(Vector2i(3, 1)).is_empty())
@@ -245,9 +245,9 @@ class TestCrossLaneIsolation:
 			"Lane 2 guests reach Lane 2 stalls only")
 
 	func test_aura_does_not_cross_lanes():
-		var shrine := create_stall("moon_shrine")
-		var same_lane := create_stall("warm_water")
-		var other_lane := create_stall("warm_water")
+		var shrine := create_stall("moon_terrace")
+		var same_lane := create_stall("barley_tea")
+		var other_lane := create_stall("barley_tea")
 		register_stall(shrine, Vector2i(3, 1))
 		EventBus.stall_placed.emit(shrine, null)
 		register_stall(same_lane, Vector2i(4, 1))

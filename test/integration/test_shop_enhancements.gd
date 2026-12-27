@@ -7,7 +7,7 @@ var _saved_run
 
 
 func _setup_run() -> void:
-	var hero_def = ContentRegistry.get_definition("heroes", "fat_cat")
+	var hero_def = ContentRegistry.get_definition("heroes", "hustler")
 	var run_def = ContentRegistry.get_definition("runs", "standard_run")
 	_saved_run = GameManager.current_run
 	GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
@@ -36,7 +36,7 @@ class TestShopOffering:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_from_card():
-		var stall_def = ContentRegistry.get_definition("stalls", "warm_water")
+		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var card = CardInstance.new(stall_def)
 		card.price_offset = -1
 		var offering = ShopOffering.from_card(card, -1)
@@ -59,7 +59,7 @@ class TestShopEnhancementPool:
 
 	func before_each():
 		super.before_each()
-		var hero_def = ContentRegistry.get_definition("heroes", "fat_cat")
+		var hero_def = ContentRegistry.get_definition("heroes", "hustler")
 		var run_def = ContentRegistry.get_definition("runs", "standard_run")
 		_saved_run = GameManager.current_run
 		GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
@@ -71,7 +71,7 @@ class TestShopEnhancementPool:
 
 	func test_enhancement_pool_built():
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 		# _other_pool should contain enhancements (merged in)
 		# Verify by checking that offerings can include enhancements
 		# Since we can't inspect _other_pool directly, check _enhancement_defs via offerings
@@ -80,7 +80,7 @@ class TestShopEnhancementPool:
 
 	func test_offerings_use_shop_offering_wrapper():
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 		var offerings = shop.get_offerings()
 		for i in offerings.size():
 			var offering = offerings[i]
@@ -96,7 +96,7 @@ class TestEnhancementPurchaseFlow:
 
 	func before_each():
 		super.before_each()
-		var hero_def = ContentRegistry.get_definition("heroes", "fat_cat")
+		var hero_def = ContentRegistry.get_definition("heroes", "hustler")
 		var run_def = ContentRegistry.get_definition("runs", "standard_run")
 		_saved_run = GameManager.current_run
 		GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
@@ -117,7 +117,7 @@ class TestEnhancementPurchaseFlow:
 	func _create_shop_with_enhancement() -> ShopSystem:
 		# Create a shop and manually inject an enhancement offering
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 		# Replace the extra slot with a known enhancement
 		var enh = ContentRegistry.get_definition("enhancements", "economical")
 		var enh_offering = ShopOffering.from_enhancement(enh)
@@ -146,7 +146,7 @@ class TestEnhancementPurchaseFlow:
 	func test_complete_enhancement_purchase():
 		var shop = _create_shop_with_enhancement()
 		var enh_slot = ShopSystem.NUM_STALL_OFFERINGS
-		var card = _add_card_to_deck("spicy_skewer_stand")  # Fee 1, Serving 2: valid Economical target
+		var card = _add_card_to_deck("spicy_skewers")  # Fee 1, Serving 2: valid Economical target
 		var tokens_before = GameManager.tokens
 
 		shop.begin_enhancement_purchase(enh_slot)
@@ -194,7 +194,7 @@ class TestEligibleCards:
 
 	func before_each():
 		super.before_each()
-		var hero_def = ContentRegistry.get_definition("heroes", "fat_cat")
+		var hero_def = ContentRegistry.get_definition("heroes", "hustler")
 		var run_def = ContentRegistry.get_definition("runs", "standard_run")
 		_saved_run = GameManager.current_run
 		GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
@@ -212,12 +212,12 @@ class TestEligibleCards:
 		return card
 
 	func test_eligible_cards_for_product_only_enhancement():
-		var product_card = _add_card_to_deck("spicy_skewer_stand")  # product stall, Fee 1, Serving 2
+		var product_card = _add_card_to_deck("spicy_skewers")  # product stall, Fee 1, Serving 2
 		var service_card = _add_card_to_deck("stone_stacking")  # service stall
 
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 
 		var eligible = shop.get_eligible_cards(economical)
 		assert_true(product_card in eligible,
@@ -226,14 +226,14 @@ class TestEligibleCards:
 			"Service stall should not be eligible for product-only enhancement")
 
 	func test_economical_excludes_free_and_serving_one_stalls():
-		var free_card = _add_card_to_deck("whispering_altar")  # Free, Serving 4
-		var serving_one_card = _add_card_to_deck("red_bean_stand")  # Fee 1, Serving 1
-		var free_and_one = _add_card_to_deck("pickle_stand")  # Free, Serving 1
-		var valid_card = _add_card_to_deck("spicy_skewer_stand")  # Fee 1, Serving 2
+		var free_card = _add_card_to_deck("paper_offerings")  # Free, Serving 4
+		var serving_one_card = _add_card_to_deck("red_bean")  # Fee 1, Serving 1
+		var free_and_one = _add_card_to_deck("pickles")  # Free, Serving 1
+		var valid_card = _add_card_to_deck("spicy_skewers")  # Fee 1, Serving 2
 
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 
 		var eligible = shop.get_eligible_cards(economical)
 		assert_false(free_card in eligible, "Free stall is not an Economical target")
@@ -242,7 +242,7 @@ class TestEligibleCards:
 		assert_true(valid_card in eligible, "Fee 1 / Serving 2 stall is an Economical target")
 
 	func test_eligible_cards_for_universal_enhancement():
-		_add_card_to_deck("warm_water")
+		_add_card_to_deck("barley_tea")
 		_add_card_to_deck("stone_stacking")
 
 		# No shipped enhancement is universal yet, so build one: empty
@@ -254,20 +254,20 @@ class TestEligibleCards:
 			"applicable_to": {"operation_models": []},
 		})
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 
 		var eligible = shop.get_eligible_cards(universal)
 		assert_eq(eligible.size(), 2,
 			"Universal enhancement should be eligible for all stall cards")
 
 	func test_eligible_cards_respects_enhancement_limit():
-		var card = _add_card_to_deck("spicy_skewer_stand")
+		var card = _add_card_to_deck("spicy_skewers")
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		assert_true(card.apply_enhancement(economical), "Spicy Skewer is a valid Economical target")
 
 		var healthy = ContentRegistry.get_definition("enhancements", "healthy")
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 
 		var eligible = shop.get_eligible_cards(healthy)
 		assert_false(card in eligible,
@@ -276,7 +276,7 @@ class TestEligibleCards:
 	func test_eligible_cards_empty_deck():
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		var shop = ShopSystem.new()
-		shop.setup("fat_cat")
+		shop.setup("hustler")
 
 		var eligible = shop.get_eligible_cards(economical)
 		assert_eq(eligible.size(), 0, "Empty deck should have no eligible cards")
@@ -289,7 +289,7 @@ class TestPreEnhancedStalls:
 
 	func before_each():
 		super.before_each()
-		var hero_def = ContentRegistry.get_definition("heroes", "fat_cat")
+		var hero_def = ContentRegistry.get_definition("heroes", "hustler")
 		var run_def = ContentRegistry.get_definition("runs", "standard_run")
 		_saved_run = GameManager.current_run
 		GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
@@ -306,7 +306,7 @@ class TestPreEnhancedStalls:
 		var found_enhanced := false
 		for _i in 100:
 			var shop = ShopSystem.new()
-			shop.setup("fat_cat")
+			shop.setup("hustler")
 			for j in ShopSystem.NUM_STALL_OFFERINGS:
 				var offering: ShopOffering = shop.get_offering(j)
 				if offering and not offering.is_enhancement() and offering.card:
@@ -323,7 +323,7 @@ class TestPreEnhancedStalls:
 		var checked := 0
 		for _i in 300:
 			var shop = ShopSystem.new()
-			shop.setup("fat_cat")
+			shop.setup("hustler")
 			for j in ShopSystem.NUM_STALL_OFFERINGS:
 				var offering: ShopOffering = shop.get_offering(j)
 				if offering == null or offering.is_enhancement() or offering.card == null:

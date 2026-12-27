@@ -1,0 +1,16 @@
+{
+  "$schema": "./_schema.json",
+  "id": "red_bean_spawn_bewitched",
+  "display_name_key": "SKILL_RED_BEAN_SPAWN_BEWITCHED_NAME",
+  "description": "Restock: The next Arriving guest arrives with 3 Bewitched.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_restock",
+  "parameters": {
+    "stacks": { "type": "int", "default": 3, "min": 1, "max": 10 }
+  },
+  "conditions": [],
+  "effects": [
+    { "type": "spawn_next_from_queue", "status_id": "bewitched", "stacks": "{stacks}" }
+  ],
+  "tags": ["spawn", "debuff"]
+}

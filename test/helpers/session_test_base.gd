@@ -18,7 +18,7 @@ func before_each():
 	super.before_each()
 	_saved_frame_sleep_usec = OS.low_processor_usage_mode_sleep_usec
 	OS.low_processor_usage_mode_sleep_usec = FAST_FRAME_SLEEP_USEC
-	RunProgression.start_run("angry_bull", "standard_run", RUN_SEED)
+	RunProgression.start_run("tamer", "standard_run", RUN_SEED)
 	choices = BotChoiceProvider.new()
 	session = null
 

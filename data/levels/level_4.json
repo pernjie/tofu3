@@ -5,17 +5,17 @@
     {
       "id": "lantern_bearer",
       "weight": 3,
-      "guests": ["lantern_bearer", "lantern_bearer", "playful_spirit", "playful_spirit", "cat_lady", "cat_lady"]
+      "guests": ["lantern_bearer", "lantern_bearer", "playful_child", "playful_child", "cat_lady", "cat_lady"]
     },
     {
-      "id": "seamstress",
+      "id": "tea_master",
       "weight": 3,
-      "guests": ["seamstress", "seamstress", "old_man", "old_man", "playful_spirit", "playful_spirit"]
+      "guests": ["tea_master", "tea_master", "elder", "elder", "playful_child", "playful_child"]
     },
     {
       "id": "spider_lady",
       "weight": 3,
-      "guests": ["spider_lady", "spider_lady", "spider_lady", "dancer", "playful_spirit", "playful_spirit"]
+      "guests": ["spider_lady", "spider_lady", "spider_lady", "dancer", "playful_child", "playful_child"]
     }
   ],
   "boss_guests": [],

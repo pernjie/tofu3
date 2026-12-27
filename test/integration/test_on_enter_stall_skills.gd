@@ -7,7 +7,7 @@ class TestDrunkardDisruptiveEntrance:
 
 	func test_resets_service_durations_for_other_guests():
 		var drunkard = create_guest("drunkard")
-		var other = create_guest("playful_spirit")
+		var other = create_guest("playful_child")
 		var stall = create_stall("stone_stacking")
 		register_guest(drunkard, Vector2i(2, 0))
 		register_guest(other, Vector2i(2, 0))
@@ -31,9 +31,9 @@ class TestDrunkardDisruptiveEntrance:
 
 	func test_does_not_reset_guests_in_other_stalls():
 		var drunkard = create_guest("drunkard")
-		var same_stall_guest = create_guest("playful_spirit")
-		var other_stall_guest = create_guest("playful_spirit")
-		var stall = create_stall("fish_spa")
+		var same_stall_guest = create_guest("playful_child")
+		var other_stall_guest = create_guest("playful_child")
+		var stall = create_stall("footbath")
 		var other_stall = create_stall("stone_stacking")
 		register_guest(drunkard, Vector2i(2, 0))
 		register_guest(same_stall_guest, Vector2i(2, 0))
@@ -83,8 +83,8 @@ class TestBlockEntry:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_block_entry_effect_sets_blocked():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -100,8 +100,8 @@ class TestBlockEntry:
 			"Wet guest should have entry blocked")
 
 	func test_non_wet_guest_not_blocked():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 		# No wet status
@@ -115,8 +115,8 @@ class TestBlockEntry:
 			"Non-wet guest should not have entry blocked")
 
 	func test_wet_guest_can_enter_after_expiry():
-		var guest = create_guest("hungry_ghost")
-		var stall = create_stall("warm_water")
+		var guest = create_guest("hungry_traveler")
+		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 

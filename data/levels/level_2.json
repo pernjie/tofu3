@@ -6,12 +6,12 @@
       "id": "hungry_elders",
       "weight": 3,
       "guests": [
-        "old_man",
-        "old_man",
-        "wandering_shade",
-        "wandering_shade",
-        "hungry_ghost",
-        "hungry_ghost"
+        "elder",
+        "elder",
+        "pilgrim",
+        "pilgrim",
+        "hungry_traveler",
+        "hungry_traveler"
       ]
     },
     {
@@ -20,11 +20,11 @@
       "guests": [
         "cat_lady",
         "cat_lady",
-        "hungry_ghost",
-        "hungry_ghost",
-        "hungry_ghost",
-        "playful_spirit",
-        "playful_spirit"
+        "hungry_traveler",
+        "hungry_traveler",
+        "hungry_traveler",
+        "playful_child",
+        "playful_child"
       ]
     },
     {
@@ -33,10 +33,10 @@
       "guests": [
         "dancer",
         "dancer",
-        "wandering_shade",
-        "wandering_shade",
-        "playful_spirit",
-        "playful_spirit"
+        "pilgrim",
+        "pilgrim",
+        "playful_child",
+        "playful_child"
       ]
     }
   ],

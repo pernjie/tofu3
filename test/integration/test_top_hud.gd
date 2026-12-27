@@ -319,9 +319,9 @@ class TestMidnightFollowsTheRealMidnight:
 		assert_eq(_shown_before_midnight, [-1, -1, -1, -1, -1, -1] as Array[int])
 		assert_true(_hud.get_night_stamp().is_midnight(), "the Night N stamp turned moonlit")
 
-	func test_ox_hour_bell_shows_its_early_countdown():
+	func test_midnight_bell_shows_its_early_countdown():
 		# Midnight Bell: midnight once 3 of 6 core guests have arrived.
-		BoardSystem.relics[Vector2i(1, 1)] = create_relic("ox_hour_bell")
+		BoardSystem.relics[Vector2i(1, 1)] = create_relic("midnight_bell")
 		BoardSystem.relics[Vector2i(1, 1)].board_position = Vector2i(1, 1)
 		setup_level("level_1", "hungry_crowd")
 		await run_level()

@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "weavers_shuttle",
+  "display_name_key": "RELIC_WEAVERS_SHUTTLE_NAME",
+  "description_key": "RELIC_WEAVERS_SHUTTLE_DESC",
+  "rarity": "common",
+  "card_type": "relic",
+  "hero_id": "",
+  "skills": [
+    { "skill_id": "weavers_shuttle_bonus_action" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["deck"]
+}

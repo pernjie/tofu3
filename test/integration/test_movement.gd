@@ -21,7 +21,7 @@ class TestPathEndExit:
 		return {"from": from_tile, "to": to_tile, "reached_end": reached_end}
 
 	func test_guest_already_at_last_tile_is_classified_for_exit():
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, BoardSystem.board.paths[0].get_exit_tile().position)
 
 		var result = _classify_movement(guest)
@@ -35,7 +35,7 @@ class TestPathEndExit:
 		# (7, 0) on turn 1. advance_guest_on_path returns true (moved
 		# successfully, not yet stuck). On turn 2, the guest can't move further
 		# — reached_end fires.
-		var guest = create_guest("hungry_ghost")
+		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(6, 0))
 
 		var result_turn_1 = _classify_movement(guest)
@@ -51,7 +51,7 @@ class TestMultiTileMovement:
 	extends "res://test/helpers/test_base.gd"
 
 	func test_speed_1_advances_one_tile():
-		var guest = create_guest("hungry_ghost")  # speed 1
+		var guest = create_guest("hungry_traveler")  # speed 1
 		register_guest(guest, Vector2i(0, 0))
 		var path = BoardSystem.board.paths[0]
 
@@ -113,7 +113,7 @@ class TestMultiTileMovement:
 
 	func test_speed_modifier_increases_movement():
 		# A speed-1 guest with a +1 modifier should move 2 tiles
-		var guest = create_guest("hungry_ghost")  # speed 1
+		var guest = create_guest("hungry_traveler")  # speed 1
 		register_guest(guest, Vector2i(0, 0))
 		var path = BoardSystem.board.paths[0]
 
@@ -130,7 +130,7 @@ class TestMultiTileMovement:
 	func test_speed_1_vs_speed_2_coverage():
 		# Speed 1: 7 full moves along the 8-tile route (0->1->...->7).
 		# Speed 2: 3 full moves (0->2->4->6); the 4th (6->7) hits the exit.
-		var slow = create_guest("hungry_ghost")
+		var slow = create_guest("hungry_traveler")
 		var fast = create_guest("ninja")
 		register_guest(slow, Vector2i(0, 0))
 		register_guest(fast, Vector2i(0, 0))

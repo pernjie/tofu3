@@ -55,31 +55,31 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 | Skill ID | Description |
 |----------|-------------|
-| `spicy_skewer_apply_tingling` | `Serve: Apply {stacks} Tingling.` |
-| `rest_house_grant_well_rested` | `Serve: Apply Well Rested.` |
-| `spirit_hall_apply_attuned` | `Serve: Apply Trance.` |
-| `ancient_theatre_apply_spooked` | `Serve: Apply 4 Spooked.` |
+| `spicy_skewers_apply_tingling` | `Serve: Apply {stacks} Tingling.` |
+| `teahouse_grant_well_rested` | `Serve: Apply Well Rested.` |
+| `spirit_medium_apply_trance` | `Serve: Apply Trance.` |
+| `ghost_stories_apply_spooked` | `Serve: Apply 4 Spooked.` |
 | `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
-| `fish_spa_cleanse` | `Serve: Remove all debuffs.` |
-| `restorative_yoga` | `Serve: +{bonus} fulfillment. If guest has a debuff.` |
+| `footbath_cleanse` | `Serve: Remove all debuffs.` |
+| `zen_garden_debuff_bonus` | `Serve: +{bonus} fulfillment. If guest has a debuff.` |
 | `pufferfish_banish_on_deplete` | `Serve: Banish guest. If stock is empty.` |
-| `mochi_stand_bonus_value` | `Serve: +1 Serving per after-Midnight restock this run.` |
-| `candy_nuts_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
+| `mochi_bonus_value` | `Serve: +1 Serving per after-Midnight restock this run.` |
+| `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
-| `rest_house_close_on_midnight` | `Midnight: Become Closed.` |
+| `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
 | `average_adjacent_value` | `Each turn: Set Serving to the average of adjacent stalls.` |
-| `beast_shrine_value` | `Each turn: +{per_beast} Serving per beast in the Parade or on the street.` |
+| `parade_deck_value` | `Each turn: +{per_beast} Serving per beast in the Parade or on the street.` |
 | `unagi_escalating_restock` | `Restock: +1 stock per previous restock.` |
-| `pickle_stand_summon_kappa` | `Restock: Add a Kappa to the Parade.` |
-| `red_bean_spawn_charmed` | `Restock: The next Arriving guest arrives with 3 Bewitched.` |
+| `pickles_summon_kappa` | `Restock: Add a Kappa to the Parade.` |
+| `red_bean_spawn_bewitched` | `Restock: The next Arriving guest arrives with 3 Bewitched.` |
 | `banish_weakest_after_bulk` | `After Crowd serve: Banish the guest with the lowest remaining need.` |
 | `blacksmith_status_immunity` | `Ignores all statuses, good and bad.` |
 | `closed_block_service` | `Block service.` |
 | `closed_block_entry` | `Block entry.` |
 | `smelly_aura` | `Aura (1): Apply Smelly to nearby stalls.` |
-| `moon_shrine_aura` | `Midnight: Aura (1): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).` |
-| `whispering_altar_banish_restock` | `Banish: Restock this stall. Any guest.` |
+| `moon_terrace_aura` | `Midnight: Aura (1): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).` |
+| `paper_offerings_banish_restock` | `Banish: Restock this stall. Any guest.` |
 
 ### Guest Skills
 
@@ -91,7 +91,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for nearby guests.` |
-| `dancer_ascend_charm` | `Ascend: Apply 8 Bewitched to nearby guests.` |
+| `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to nearby guests.` |
 | `encounter_fulfill_need` | `Encounter: Fulfill 1 of target's need. If target has that need.` |
 | `encounter_apply_status` | `Encounter: Apply status to target.` |
 | `encounter_consume_debuff` | `Encounter: Remove 1 debuff from target and fulfill 1 random need. If target has a debuff.` |
@@ -103,14 +103,14 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `perfectionist` | `Need fulfilled: Ascend immediately. If fulfilled exactly 2.` |
 | `transform_need_on_fulfill` | `Need fulfilled: Transform one need type into another.` |
 | `spider_transform` | `Midnight: Transform Joy needs into Food.` |
-| `gilded_burden_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
+| `high_hopes_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
 | `samurai_banish_immunity` | `Block banish.` |
 | `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
 | `lost_reverse_movement` | `25% chance to reverse movement.` |
-| `charmed_block_fulfillment` | `25% chance to block fulfillment.` |
+| `bewitched_block_fulfillment` | `25% chance to block fulfillment.` |
 | `wet_block_entry` | `Block entry.` |
-| `spirit_attuned_block_entry` | `Block entry.` |
-| `spirit_attuned_double_encounter` | `Double encounter benefits.` |
+| `trance_block_entry` | `Block entry.` |
+| `trance_double_encounter` | `Double encounter benefits.` |
 | `tingling_reduce_food` | `Food fulfillment -1.` |
 | `spooked_reduce_joy` | `Joy fulfillment -1.` |
 | `well_rested_double_fulfillment` | `Double fulfillment.` |
@@ -124,7 +124,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `vine_basket_bonus_play` | `Restock: +1 card play. Once per turn. Any stall.` |
 | `vine_basket_reset` | _(internal bookkeeping — no description)_ |
 | `lucky_frog_upgrade_bonus` | `Upgrade: Apply Lucky Frog (+1 Serving) to the stall. Once per Night. Any stall.` |
-| `mystical_scroll_discover` | `Play: Choose a beast from a selection of 3.` |
-| `mystical_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
-| `ox_hour_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
-| `moonlit_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |
+| `parade_scroll_discover` | `Play: Choose a beast from a selection of 3.` |
+| `parade_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
+| `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
+| `parade_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |

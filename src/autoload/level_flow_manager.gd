@@ -32,11 +32,11 @@ func _process(delta: float) -> void:
 
 
 func _restart_run() -> void:
-	var hero_id: String = GameManager.current_run.hero.id if GameManager.current_run else "angry_bull"
+	var hero_id: String = GameManager.current_run.hero.id if GameManager.current_run else "tamer"
 	start_new_run(hero_id)
 
 
-func start_new_run(hero_id: String = "angry_bull", run_id: String = "standard_run", run_seed: Variant = null) -> void:
+func start_new_run(hero_id: String = "tamer", run_id: String = "standard_run", run_seed: Variant = null) -> void:
 	## Initialize a new run and show the interlude for the first level.
 	## run_seed: int for a reproducible run, null for default_run_seed (random if unset).
 	if run_seed == null:

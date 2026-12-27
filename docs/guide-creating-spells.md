@@ -320,7 +320,7 @@ class TestMySpell:
     extends "res://test/helpers/test_base.gd"
 
     func test_fulfills_random_need():
-        var guest = create_guest("hungry_ghost")
+        var guest = create_guest("hungry_traveler")
         register_guest(guest, Vector2i(2, 0))
 
         var spell_def = ContentRegistry.get_definition("spells", "my_spell")

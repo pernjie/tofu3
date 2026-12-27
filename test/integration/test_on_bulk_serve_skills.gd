@@ -10,9 +10,9 @@ class TestBanishWeakestAfterBulk:
 			.with_stall(stall).with_guests(guests).with_source(stall)
 
 	func test_banishes_guest_with_least_remaining_need():
-		var guest_a = create_guest("playful_spirit")
-		var guest_b = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest_a = create_guest("playful_child")
+		var guest_b = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest_a, Vector2i(2, 0))
 		register_guest(guest_b, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -29,9 +29,9 @@ class TestBanishWeakestAfterBulk:
 			"Guest with more remaining need should not be banished")
 
 	func test_tiebreaker_banishes_last_arrived():
-		var guest_a = create_guest("playful_spirit")
-		var guest_b = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest_a = create_guest("playful_child")
+		var guest_b = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest_a, Vector2i(2, 0))
 		register_guest(guest_b, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
@@ -49,8 +49,8 @@ class TestBanishWeakestAfterBulk:
 			"Later arrival should be banished on tie")
 
 	func test_single_guest_not_banished():
-		var guest = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -60,10 +60,10 @@ class TestBanishWeakestAfterBulk:
 			"Single guest should not be banished")
 
 	func test_three_guests_tiebreaker_among_tied():
-		var guest_a = create_guest("playful_spirit")
-		var guest_b = create_guest("playful_spirit")
-		var guest_c = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest_a = create_guest("playful_child")
+		var guest_b = create_guest("playful_child")
+		var guest_c = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest_a, Vector2i(2, 0))
 		register_guest(guest_b, Vector2i(2, 0))
 		register_guest(guest_c, Vector2i(2, 0))
@@ -84,10 +84,10 @@ class TestBanishWeakestAfterBulk:
 			"Later tied guest should be banished")
 
 	func test_only_one_banished_with_three_guests():
-		var guest_a = create_guest("playful_spirit")
-		var guest_b = create_guest("playful_spirit")
-		var guest_c = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest_a = create_guest("playful_child")
+		var guest_b = create_guest("playful_child")
+		var guest_c = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest_a, Vector2i(2, 0))
 		register_guest(guest_b, Vector2i(2, 0))
 		register_guest(guest_c, Vector2i(2, 0))
@@ -110,9 +110,9 @@ class TestBanishWeakestAfterBulk:
 			"Guest with least remaining need should be the one banished")
 
 	func test_exiting_guest_not_banished():
-		var guest_a = create_guest("playful_spirit")
-		var guest_b = create_guest("playful_spirit")
-		var stall = create_stall("dojo")
+		var guest_a = create_guest("playful_child")
+		var guest_b = create_guest("playful_child")
+		var stall = create_stall("sumo_ring")
 		register_guest(guest_a, Vector2i(2, 0))
 		register_guest(guest_b, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))

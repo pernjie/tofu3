@@ -10,7 +10,7 @@ func _card(card_id: String) -> CardInstance:
 
 
 func test_product_stall_stat_row_comes_from_tier_one_data():
-	var card := _card("warm_water")
+	var card := _card("barley_tea")
 	var def := card.definition as StallDefinition
 	var tier: StallTierData = def.tiers[0]
 	var spec := HanafudaCardAdapter.spec_for(card)
@@ -42,13 +42,13 @@ func test_dynamic_zero_value_shows_star():
 
 
 func test_no_auto_restock_shows_dash():
-	var card := _card("whispering_altar")
+	var card := _card("paper_offerings")
 	assert_eq(HanafudaCardAdapter.spec_for(card)["turns"], HanafudaCardAdapter.NO_RESTOCK)
 	assert_has(_headers(HanafudaCardAdapter.tooltip_rows(card)), "No Restock")
 
 
 func test_bulk_service_gets_bold_keyword_and_row():
-	var card := _card("dojo")
+	var card := _card("sumo_ring")
 	assert_eq(HanafudaCardAdapter.spec_for(card)["bold"], "Crowd.")
 	var headers := _headers(HanafudaCardAdapter.tooltip_rows(card))
 	assert_eq(headers[0], "Service Stall")
@@ -56,7 +56,7 @@ func test_bulk_service_gets_bold_keyword_and_row():
 
 
 func test_spells_and_relics():
-	var forge := HanafudaCardAdapter.spec_for(_card("forge_ahead"))
+	var forge := HanafudaCardAdapter.spec_for(_card("roof_raising"))
 	assert_eq(forge["kind"], "spell")
 	assert_true(forge["targeted"])
 	var relic_card := _card("lucky_frog")
@@ -65,7 +65,7 @@ func test_spells_and_relics():
 
 
 func test_enhancements_become_charms_and_rows():
-	var card := _card("warm_water")
+	var card := _card("barley_tea")
 	var healthy := ContentRegistry.get_definition("enhancements", "healthy") as EnhancementDefinition
 	assert_true(card.apply_enhancement(healthy))
 	var spec := HanafudaCardAdapter.spec_for(card)
@@ -74,7 +74,7 @@ func test_enhancements_become_charms_and_rows():
 
 
 func test_merge_preview_names_the_next_tier():
-	var card := _card("warm_water")
+	var card := _card("barley_tea")
 	var stall := StallInstance.new(card.definition)
 	var rows := HanafudaCardAdapter.tooltip_rows(card, [stall])
 	assert_has(_headers(rows), "Merge → Tier 2")

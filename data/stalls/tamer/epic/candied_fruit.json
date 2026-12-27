@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "candied_fruit",
+  "display_name_key": "STALL_CANDIED_FRUIT_NAME",
+  "description_key": "STALL_CANDIED_FRUIT_DESC",
+  "rarity": "epic",
+
+  "card_type": "stall",
+  "hero_id": "",
+
+  "operation_model": "product",
+  "need_type": "food",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 3,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 4,
+      "skills": [
+        { "skill_id": "candied_fruit_food_finisher" }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 2,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 4,
+      "skills": [
+        { "skill_id": "candied_fruit_food_finisher" }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 1,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 4,
+      "skills": [
+        { "skill_id": "candied_fruit_food_finisher" }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

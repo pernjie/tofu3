@@ -24,7 +24,7 @@ const MAX_PLAYS_PER_TURN: int = 10
 ## yields once per play_batch(), so drop the sleep while simulating.
 const FAST_FRAME_SLEEP_USEC: int = 1
 
-var hero_id: String = "angry_bull"
+var hero_id: String = "tamer"
 var run_id: String = "standard_run"
 var max_turns_per_level: int = 60
 var max_levels: int = 50

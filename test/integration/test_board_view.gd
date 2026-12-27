@@ -60,7 +60,7 @@ class TestWiring:
 
 	func test_placing_a_stall_adds_it_to_the_view():
 		await start_session(true, view)
-		var card := give_card("warm_water")
+		var card := give_card("barley_tea")
 		var pos := free_slot()
 		assert_true(await session.play_card(card, pos))
 		var adds := view.calls_to("add_stall")
