@@ -198,6 +198,18 @@ func test_elder_wears_a_swaying_beard_and_leans_on_a_stick():
 	assert_false(rig.hold_r, "the free arm keeps the base animation")
 
 
+func test_peddler_carries_a_piled_back_basket():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "apothecary", mats), "the peddler carries a prop")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_peddler_basket", false, false), "the basket rides the crown anchor")
+	assert_eq(rig.prop_motions.size(), 1, "the radish leaves sway")
+	assert_false(rig.hold_r or rig.hold_l, "both arms keep the base animation")
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
 	for guest_id in ["samurai", "lantern_bearer", "dancer", "ninja"]:
@@ -217,12 +229,11 @@ func test_guests_without_props_stay_plain():
 	assert_false(rig.hold_r or rig.hold_l, "no props, arms animate as before")
 
 
-func test_peddler_and_tea_master_carry_no_props():
-	# The gourd moved to the Drunkard (drunkard) and the spool to the Matchmaker:
-	# the Peddler (apothecary) and the Tea Master (seamstress) use the plain spirit body.
+func test_tea_master_carries_no_props():
+	# The spool moved to the Matchmaker: the Tea Master (seamstress) uses the plain spirit body.
 	var table := GuestProps.table()
 	var mats := EdoMaterials.new()
-	for guest_id in ["apothecary", "seamstress"]:
+	for guest_id in ["seamstress"]:
 		assert_true(ContentRegistry.guests.has(guest_id), "%s is still a guest id" % guest_id)
 		assert_false(table.has(guest_id), "%s has no guest_props.json entry" % guest_id)
 		var spirit := StreetModels.SPIRIT.instantiate() as Node3D

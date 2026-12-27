@@ -1232,6 +1232,191 @@ def walking_stick_kit():
         k.add(superellipsoid(0.034, 0.022, 0.034, 1, 1, 12, 6), m_translate((0.0, y, 0.0)), CANE_DARK, ow=0.5)
     return k
 
+# ---------------------------------------------------------------------------
+# Peddler: one idea, a tall woven back basket (shoikago) piled high with goods, the travelling
+# sellers who restocked Edo's street stalls. The pile rises over and out past his head (a
+# parcel wrapped in vermilion cloth, two daikon radishes with leafy tops, a rolled straw mat), so the front
+# reads too, with two dark straps over his shoulders and down his sides. Anchor_Hat space.
+# ---------------------------------------------------------------------------
+
+WEAVE = col("#d6a660", 0.1)
+WEAVE_DARK = col("#8f6430")
+STRAP = col("#4a3326")
+BUNDLE = col("#e0472f", 0.18)
+BUNDLE_DEEP = col("#a8302a", 0.1)
+BUNDLE_BAND = col("#f2bf4e", 0.15)
+DAIKON = col("#f8f4ea", 0.5)
+LEAF = col("#62b85e", 0.2)
+MAT_STRAW = col("#e2bd72", 0.2)
+# body radius at the sides by height (glb units), and how much flatter the front and back are
+_BODY_R = [(0.3, 0.452), (0.4, 0.408), (0.5, 0.398), (0.6, 0.419), (0.7, 0.443), (0.8, 0.453), (0.9, 0.455),
+           (1.0, 0.446), (1.1, 0.413), (1.2, 0.345), (1.3, 0.226)]
+BASKET_Z = -0.66  # basket axis, behind the body
+BASKET_TILT = math.radians(-7)  # the top leans back, away from the head
+
+
+def _body_r(y, th):
+    y = clamp(y, _BODY_R[0][0], _BODY_R[-1][0])
+    for (y0, r0), (y1, r1) in zip(_BODY_R, _BODY_R[1:]):
+        if y <= y1:
+            r = r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+            break
+    return r - 0.022 * math.cos(th) ** 2
+
+
+def _on_body(th, y, out):
+    """Point on the body surface at angle th (0 = front, +x side at pi/2) and height y, pushed out."""
+    r = _body_r(y, th) + out
+    return (math.sin(th) * r, y - CROWN_Y, math.cos(th) * r)
+
+
+def _strap(sx):
+    """A flat strap lying on the body: from the basket's top behind, over the shoulder and down
+    his front, tucking under the arm's root."""
+    ctrl = [(168, 1.0), (125, 1.07), (92, 1.04), (76, 0.9), (72, 0.74), (78, 0.6)]  # down the sides, clear of the face
+    pts = _catmull([(math.radians(a), y, 0.0) for a, y in ctrl], 10)
+
+    def fn(u, v, lift=1.0):
+        i = min(int(u * (len(pts) - 1)), len(pts) - 2)
+        t = u * (len(pts) - 1) - i
+        th = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t
+        y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
+        a = _on_body(th, y, 0.014)
+        b = _on_body(pts[i + 1][0], pts[i + 1][1], 0.014)
+        c = _on_body(pts[i][0], pts[i][1], 0.014)
+        tan = v_norm(v_sub(b, c))
+        nrm = v_norm((math.sin(th), 0.0, math.cos(th)))
+        side = v_norm((tan[1] * nrm[2] - tan[2] * nrm[1], tan[2] * nrm[0] - tan[0] * nrm[2],
+                       tan[0] * nrm[1] - tan[1] * nrm[0]))
+        w = 0.078
+        p = v_add(a, v_scale(side, (v - 0.5) * w))
+        bulge = 0.014 * math.sin(math.pi * v) ** 0.5
+        p = v_add(p, v_scale(nrm, lift * bulge))
+        return (sx * p[0], p[1], p[2])
+    return fn
+
+
+def _basket_m():
+    return m_chain(m_translate((0.0, 0.0, BASKET_Z)), m_rot_x(BASKET_TILT))
+
+
+def peddler_basket_kit():
+    k = Kit()
+    leaves = Kit()
+    y0, y1 = 0.42 - CROWN_Y, 1.24 - CROWN_Y
+    r0, r1 = 0.165, 0.245
+    M = _basket_m()
+
+    def R(y):
+        return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+    # the woven wall: tapered, flattened front to back, with a rolled rim and a few darker bands
+    wall = [(0.0, y0), (r0 - 0.02, y0), (r0, y0 + 0.02)] + [(R(y0 + (y1 - y0) * i / 10), y0 + (y1 - y0) * i / 10)
+                                                            for i in range(1, 11)]
+    k.add(scaled(lathe_smooth(wall, 40), 1.0, 1.0, 0.72), M, WEAVE, ow=0.85)
+    for f in (0.2, 0.45, 0.7):
+        y = y0 + (y1 - y0) * f
+        r = R(y) + 0.006
+        band = [(r - 0.01, y - 0.018), (r + 0.004, y - 0.012), (r + 0.006, y), (r + 0.004, y + 0.012),
+                (r - 0.01, y + 0.018)]
+        k.add(scaled(lathe_smooth(band, 40), 1.0, 1.0, 0.72), M, WEAVE_DARK, ow=0.0)
+    rim = [(r1 - 0.025, y1 - 0.01), (r1 + 0.012, y1 - 0.016), (r1 + 0.022, y1 + 0.004), (r1 + 0.008, y1 + 0.02),
+           (r1 - 0.025, y1 + 0.016)]
+    rim.append(rim[0])
+    k.add(scaled(lathe_smooth(rim, 40), 1.0, 1.0, 0.72), M, WEAVE_DARK, ow=0.7)
+    # the pile, in basket space (y up along the basket)
+    top = y1
+    # a parcel wrapped in vermilion cloth (furoshiki) in the middle: a soft-cornered box with the
+    # cloth's corners tied in a big knot on top, the two tied ends flopping out to the sides
+    k.add(superellipsoid(0.17, 0.11, 0.13, 0.35, 0.45, 28, 18), m_chain(M, m_translate((-0.02, top + 0.08, 0.0))),
+          BUNDLE, mat=MAT["cloth"], ow=0.85)
+    k.add(superellipsoid(0.05, 0.035, 0.045, 0.8, 0.8, 14, 10), m_chain(M, m_translate((-0.02, top + 0.2, 0.0))),
+          BUNDLE_DEEP, mat=MAT["cloth"], ow=0.7)
+    for sx in (1.0, -1.0):
+        ear = m_chain(M, m_translate((-0.02 + sx * 0.075, top + 0.225, 0.0)), m_rot_z(-sx * 1.05))
+        k.add(superellipsoid(0.03, 0.07, 0.022, 0.7, 0.8, 12, 10), ear, BUNDLE, mat=MAT["cloth"], ow=0.7)
+    # the cloth's lighter band where it wraps round the box (one simple stripe, readable small)
+    k.add(superellipsoid(0.174, 0.022, 0.134, 0.35, 0.45, 28, 6), m_chain(M, m_translate((-0.02, top + 0.08, 0.0))),
+          BUNDLE_BAND, mat=MAT["cloth"], ow=0.0)
+    # two daikon radishes standing up at one side, leafy tops (their own node, so the leaves sway)
+    for dx, dz, h, lean in ((0.16, 0.02, 0.34, -0.22), (0.21, -0.06, 0.28, -0.42)):
+        base = (dx, top - 0.06, dz)
+        d = (math.sin(-lean), math.cos(lean), 0.0)
+        tip = v_add(base, v_scale(d, h))
+        k.add(_daikon_geom(base, tip), M, DAIKON, mat=MAT["paper"], ow=0.75)
+        for j, spread in enumerate((-0.45, 0.0, 0.45)):
+            leaves.add(_leaf_geom(tip, d, spread + lean * 0.3), m_ident(), LEAF, ow=0.7)
+    # a rolled straw mat leaning out to the other side
+    a = (-0.14, top - 0.08, -0.03)
+    b = (-0.36, top + 0.34, -0.06)
+    k.add(_roll_geom(a, b, 0.052), M, MAT_STRAW, ow=0.8)
+    for f in (0.25, 0.75):
+        p = v_add(a, v_scale(v_sub(b, a), f))
+        k.add(_roll_geom(v_add(p, v_scale(v_norm(v_sub(b, a)), -0.012)), v_add(p, v_scale(v_norm(v_sub(b, a)), 0.012)),
+                         0.056), M, STRAP, ow=0.0)
+    # straps over both shoulders, down his front
+    for sx in (1.0, -1.0):
+        fn = _strap(sx)
+        k.add(surface(lambda u, v, fn=fn: fn(u, v, 1.0), 48, 4, hint=(0.0, 0.0, 1.0)), m_ident(), STRAP,
+              mat=MAT["cloth"], ow=0.6)
+    pivot = (0.18, top + 0.3, -0.02)
+    return {"kit": k, "parts": {"Sway_Leaves": _part(_apply(leaves, M), _xform(M, pivot))}}
+
+
+def _xform(M, p):
+    return tuple(M[i][0] * p[0] + M[i][1] * p[1] + M[i][2] * p[2] + M[i][3] for i in range(3))
+
+
+def _apply(kit, M):
+    out = Kit()
+    out.merge(kit, M)
+    return out
+
+
+def _frame(a, b):
+    d = v_norm(v_sub(b, a))
+    up = (0.0, 0.0, 1.0) if abs(d[2]) < 0.9 else (1.0, 0.0, 0.0)
+    x = v_norm((up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]))
+    z = (d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0])
+    return x, d, z
+
+
+def _roll_geom(a, b, r):
+    """A closed rounded cylinder from a to b."""
+    x, d, z = _frame(a, b)
+    L = math.dist(a, b)
+    prof = [(0.0, 0.0), (r * 0.9, 0.0), (r, r * 0.15), (r, L - r * 0.15), (r * 0.9, L), (0.0, L)]
+    g = lathe_smooth(prof, 20)
+    return _place(g, a, x, d, z)
+
+
+def _daikon_geom(a, b):
+    """A daikon: plump white root, rounded at the bottom, narrowing a little to its crown."""
+    x, d, z = _frame(a, b)
+    L = math.dist(a, b)
+    prof = [(0.0, 0.0), (0.03, 0.01), (0.048, 0.06), (0.05, L * 0.6), (0.042, L * 0.95), (0.0, L)]
+    return _place(lathe_smooth(prof, 18), a, x, d, z)
+
+
+def _leaf_geom(base, d, spread):
+    """A long leaf rising from the radish's crown and arching out."""
+    def fn(u, v):
+        ang = spread
+        up = (math.sin(ang) * 0.5 + d[0] * 0.5, math.cos(ang) * 0.9, 0.0)
+        out = (math.cos(ang), -math.sin(ang), 0.0)
+        L = 0.17
+        h = L * u
+        arch = -0.06 * u * u
+        w = 0.03 * math.sin(math.pi * u ** 0.8) * (v - 0.5) * 2
+        return (base[0] + up[0] * h + out[0] * (w + arch * math.sin(ang)), base[1] + up[1] * h + arch * 0.5,
+                base[2] + (v - 0.5) * 0.01 + 0.03 * math.sin(math.pi * u) * math.cos(3 * ang))
+    return surface(fn, 10, 4, thick=0.006)
+
+
+def _place(g, origin, x, y, z):
+    pos = [v_add(origin, v_add(v_add(v_scale(x, p[0]), v_scale(y, p[1])), v_scale(z, p[2]))) for p in g.pos]
+    nrm = [v_norm(v_add(v_add(v_scale(x, n[0]), v_scale(y, n[1])), v_scale(z, n[2]))) for n in g.nrm]
+    return Geom(pos, nrm, list(g.idx), g.uv)
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1247,6 +1432,7 @@ PROPS = {
     "pinwheel": pinwheel_kit,
     "elder_beard": elder_beard_kit,
     "walking_stick": walking_stick_kit,
+    "peddler_basket": peddler_basket_kit,
 }
 
 
