@@ -1519,6 +1519,76 @@ def teapot_kit():
               CORD, ow=0.5)
     return k
 
+# ---------------------------------------------------------------------------
+# Pilgrim: the Edo pilgrim on the road to Ise or Shikoku's 88 temples: a deep, peaked straw hat
+# (sugegasa) and a tall wooden staff (kongozue) with a small brass bell that sways as he walks.
+# ---------------------------------------------------------------------------
+
+STRAW = col("#f0bf55", 0.12)  # saturated so it stays straw-gold, not pink, under the night light
+STRAW_DARK = col("#d39a3c", 0.08)
+STRAW_RIM = col("#8a5526")
+STAFF = col("#dfa456", 0.1)  # light unvarnished wood, warm enough to read at night
+STAFF_CLOTH = col("#d8432f", 0.12)
+BELL = PAL["gold"]
+SUGEGASA = {"R": 0.46, "y_rim": -0.165, "y_apex": 0.21}
+
+
+def _sugegasa_y(r):
+    """Top surface: steep near the point and flaring toward the rim, the peaked profile of a
+    pilgrim's sedge hat (deeper and steeper than the Lantern Bearer's straight shallow jingasa)."""
+    R, y0, y1 = SUGEGASA["R"], SUGEGASA["y_rim"], SUGEGASA["y_apex"]
+    t = r / R
+    return y1 - (y1 - y0) * t ** 0.8
+
+
+def sugegasa_kit():
+    """Deep peaked straw hat resting on the crown (Anchor_Hat = crown top): pale woven straw in fine,
+    soft concentric bands, a darker bound rim, a small knob at the point, and a dark inner band that
+    sits on the head so nothing floats."""
+    k = Kit()
+    R = SUGEGASA["R"]
+    n = 90
+    top = [(R * i / n, _sugegasa_y(R * i / n)) for i in range(n + 1)]
+
+    def weave(p):  # fine bands of lighter and darker straw: the woven look
+        r = math.hypot(p[0], p[2])
+        return STRAW if math.cos(2 * math.pi * r / 0.034) > -0.35 else STRAW_DARK
+    k.lathe(list(reversed(top)), (0.0, 0.0, 0.0), STRAW, segs=72, color_fn=weave, ow=0.85)
+    k.lathe([(r, y - 0.02) for r, y in top], (0.0, 0.0, 0.0), STRAW_DARK, segs=72, ow=0.0)  # underside
+    yr = _sugegasa_y(R)
+    k.tube(ring(R - 0.004, yr - 0.01, 1.0, 72), STRAW_RIM, rx=0.015, ry=0.015, segs=8, closed=True, ow=0.75)
+    k.sphere((0.0, SUGEGASA["y_apex"] + 0.01, 0.0), 0.022, STRAW_RIM, ow=0.6)
+
+    def head_r(y):
+        return max(_body_r(y + CROWN_Y, a) for a in (0.0, math.pi / 2, math.pi))
+    yb = -0.05
+    k.add(lathe_smooth([(head_r(yb) + 0.02, yb - 0.01), (head_r(yb) + 0.02, yb + 0.005), (0.12, 0.02)], 48),
+          m_ident(), STRAW_RIM, ow=0.0)
+    return k
+
+
+def pilgrim_staff_kit():
+    """Origin = the grip; a tall straight staff, square in section like a kongozue, standing from the
+    ground to above his head, with a red cloth cover under its low pointed top and a brass bell on a
+    short cord on the outer side (its own node, Sway_Bell, swinging front to back)."""
+    k = Kit()
+    bell = Kit()
+    y_lo, y_hi = -0.6, 0.78
+    k.tube([(0.0, y_lo, 0.0), (0.0, y_hi, 0.0)], STAFF, rx=0.026, segs=4, ow=0.75)
+    k.add(lathe_smooth([(0.0, y_hi + 0.03), (0.024, y_hi + 0.012), (0.026, y_hi)], 4), m_ident(), STAFF, ow=0.75)
+    k.add(lathe_smooth([(0.03, y_hi - 0.13), (0.036, y_hi - 0.11), (0.036, y_hi - 0.03), (0.03, y_hi - 0.01)], 4),
+          m_ident(), STAFF_CLOTH, mat=MAT["cloth"], ow=0.75)
+    k.add(lathe_smooth([(0.036, y_hi - 0.08), (0.04, y_hi - 0.075), (0.04, y_hi - 0.062), (0.036, y_hi - 0.057)], 4),
+          m_ident(), BELL, mat=MAT["gold"], ow=0.0)
+    hang = (-0.036, y_hi - 0.12, 0.0)
+    bp = (-0.1, y_hi - 0.27, 0.0)
+    bell.tube([hang, (-0.075, y_hi - 0.17, 0.0), (bp[0], bp[1] + 0.07, 0.0)], STRAW_RIM, rx=0.008, segs=6, ow=0.0)
+    bell.add(lathe_smooth([(0.0, 0.077), (0.048, 0.067), (0.074, 0.022), (0.08, -0.022), (0.067, -0.054),
+                           (0.0, -0.048)], 24), m_translate(bp), BELL, mat=MAT["gold"], ow=0.75)
+    bell.add(superellipsoid(0.077, 0.007, 0.077, 1, 1, 20, 4), m_translate((bp[0], bp[1] - 0.013, bp[2])),
+             PAL["goldDeep"], mat=MAT["gold"], ow=0.0)
+    return {"kit": k, "parts": {"Sway_Bell": _part(bell, hang)}}
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1537,6 +1607,8 @@ PROPS = {
     "peddler_basket": peddler_basket_kit,
     "rikyu_cap": rikyu_cap_kit,
     "teapot": teapot_kit,
+    "sugegasa": sugegasa_kit,
+    "pilgrim_staff": pilgrim_staff_kit,
 }
 
 
