@@ -114,9 +114,14 @@ func clear_all() -> void:
 # Skill Triggering
 # =============================================================================
 
-func trigger_skills(trigger_type: String, context: TriggerContext) -> Array[SkillEffectResult]:
+func trigger_skills(
+		trigger_type: String, context: TriggerContext, snapshot: bool = false
+) -> Array[SkillEffectResult]:
 	## Trigger all skills of the given type with the context.
 	## Returns array of results from executed effects.
+	## With snapshot, only skills registered when the call starts (and still
+	## registered when their turn comes) fire; skills registered by entities
+	## that arrive during the call are skipped.
 	var results: Array[SkillEffectResult] = []
 
 	if _trigger_depth >= MAX_TRIGGER_DEPTH:
@@ -130,9 +135,14 @@ func trigger_skills(trigger_type: String, context: TriggerContext) -> Array[Skil
 	if _trigger_depth == 0:
 		pending_deferred_requests.clear()
 
+	var live: Array = _skills_by_trigger[trigger_type]
+	var skills: Array = live.duplicate() if snapshot else live
+
 	_trigger_depth += 1
-	for skill in _skills_by_trigger[trigger_type]:
+	for skill in skills:
 		if not skill.is_active:
+			continue
+		if snapshot and skill not in live:
 			continue
 
 		var skill_results = _execute_skill(skill, context)
@@ -224,6 +234,7 @@ func _on_guest_spawned(guest) -> void:
 	context.with_guest(guest)
 	context.with_source(guest)
 	trigger_entity_skills("on_spawn", context, [guest])
+	_catch_up_midnight(guest)
 
 
 func _on_guest_moved(guest, from_tile, to_tile) -> void:
@@ -345,17 +356,26 @@ func _on_beast_interacted(beast, guest) -> void:
 
 
 func _on_midnight_reached() -> void:
+	## Fires the Midnight: skills of everything on the street when Midnight
+	## strikes. Snapshot: an entity that arrives during this broadcast (e.g.
+	## summoned by another Midnight: skill) is already after Midnight, so it
+	## catches up on its own arrival instead and never fires twice.
 	var context = TriggerContext.create("on_midnight")
-	trigger_skills("on_midnight", context)
+	trigger_skills("on_midnight", context, true)
 
 
 func _catch_up_midnight(entity: BaseInstance) -> void:
 	## "Midnight:" skills fire once per night. A stall or relic placed after
-	## Midnight missed that moment, so its own Midnight: skills fire once now.
-	## Only the placed entity's skills fire (never other entities' or global
-	## observers'), and only on placement: a Merge emits stall_upgraded, not
-	## stall_placed, and the Midnight changes (modifiers, Closed, need type)
-	## survive the upgrade, so merged stalls never fire twice.
+	## Midnight, or a guest (beast, summon, clone, Red Bean pull) arriving
+	## after it, missed that moment, so its own Midnight: skills fire once now.
+	## Called after the entity's on_place / on_spawn skills, so a late Spider
+	## Lady converts the Joy she arrives with, including any an Arrive skill
+	## added. Only the arriving entity's skills fire (never other entities' or
+	## global observers'), and only on arrival: a Merge emits stall_upgraded,
+	## not stall_placed, and the Midnight changes (modifiers, Closed, need
+	## type) survive the upgrade, so merged stalls never fire twice. Guests
+	## already on the street fired at Midnight; queued guests have no
+	## registered skills until they spawn, so nothing fires early or twice.
 	if not TurnSystem.is_after_midnight():
 		return
 	var context = TriggerContext.create("on_midnight")
