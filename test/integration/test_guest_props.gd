@@ -229,23 +229,18 @@ func test_guests_without_props_stay_plain():
 	assert_false(rig.hold_r or rig.hold_l, "no props, arms animate as before")
 
 
-func test_tea_master_carries_no_props():
-	# The spool moved to the Matchmaker: the Tea Master (tea_master) uses the plain spirit body.
-	var table := GuestProps.table()
+func test_tea_master_wears_a_cap_and_carries_a_teapot():
 	var mats := EdoMaterials.new()
-	for guest_id in ["tea_master"]:
-		assert_true(ContentRegistry.guests.has(guest_id), "%s is still a guest id" % guest_id)
-		assert_false(table.has(guest_id), "%s has no guest_props.json entry" % guest_id)
-		var spirit := StreetModels.SPIRIT.instantiate() as Node3D
-		add_child_autofree(spirit)
-		var rig := SpiritRig.new(spirit, {"state": "idle"})
-		assert_null(GuestProps.attach(rig, guest_id, mats), "%s wears no props" % guest_id)
-		assert_false(rig.hold_r or rig.hold_l, "%s arms animate as before" % guest_id)
-		assert_eq(rig.shoulder_turn, 0.0, "%s keeps the base shoulders" % guest_id)
-		for anchor in ["Anchor_Hat", "Anchor_Body", "Anchor_Hand_R", "Anchor_Hand_L"]:
-			var node := spirit.find_child(anchor, true, false)
-			if node:
-				assert_eq(node.get_child_count(), 0, "%s has nothing on %s" % [guest_id, anchor])
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "tea_master", mats), "the tea master wears props")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_rikyu_cap", false, false), "the cap is on the crown")
+	var hand := spirit.find_child("Anchor_Hand_R", true, false)
+	assert_not_null(hand.find_child("Prop_prop_teapot", false, false), "the teapot is in the right paw")
+	assert_true(rig.hold_r, "the teapot arm takes its own pose")
+	assert_false(rig.hold_l, "the free arm keeps the base animation")
 
 
 func test_left_hand_mirrors_the_right_hand_transform():

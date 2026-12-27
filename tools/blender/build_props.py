@@ -1250,7 +1250,8 @@ LEAF = col("#62b85e", 0.2)
 MAT_STRAW = col("#e2bd72", 0.2)
 # body radius at the sides by height (glb units), and how much flatter the front and back are
 _BODY_R = [(0.3, 0.452), (0.4, 0.408), (0.5, 0.398), (0.6, 0.419), (0.7, 0.443), (0.8, 0.453), (0.9, 0.455),
-           (1.0, 0.446), (1.1, 0.413), (1.2, 0.345), (1.3, 0.226)]
+           (1.0, 0.446), (1.1, 0.413), (1.2, 0.345), (1.25, 0.265), (1.27, 0.236), (1.29, 0.193),
+           (1.31, 0.14), (1.32, 0.107), (1.3304, 0.0)]
 BASKET_Z = -0.66  # basket axis, behind the body
 BASKET_TILT = math.radians(-7)  # the top leans back, away from the head
 
@@ -1417,6 +1418,107 @@ def _place(g, origin, x, y, z):
     nrm = [v_norm(v_add(v_add(v_scale(x, n[0]), v_scale(y, n[1])), v_scale(z, n[2]))) for n in g.nrm]
     return Geom(pos, nrm, list(g.idx), g.uv)
 
+# ---------------------------------------------------------------------------
+# Tea Master: a soft, flat round tea master's cap (the cap Sen no Rikyu wears in his portraits) and
+# a round clay teapot (dobin) held up by its arched bamboo handle.
+# ---------------------------------------------------------------------------
+
+CAP = col("#3b3145")  # soft sumi-black cloth, a little warm so it isn't a hole at night
+CAP_FOLD = col("#52465e")
+TEAPOT = col("#c98a3e", 0.06)  # warm honey-amber glaze
+TEAPOT_DEEP = col("#8e5626")
+TEAPOT_RIM = col("#f0d9a8", 0.1)
+
+
+def rikyu_cap_kit():
+    """A soft cloth cap on the crown (Anchor_Hat = crown top): a snug band round the head, a smooth
+    soft swell above it, and a broad, gently domed top where the cloth gathers toward the centre
+    in a few soft radiating folds, with a small button. The folds and the band say "cloth cap"."""
+    k = Kit()
+
+    def head_r(y):  # the body's measured radius at height y (crown = 0)
+        return _body_r(y + CROWN_Y, math.pi / 2)
+    y0 = -0.058
+    r0 = head_r(y0) + 0.012
+    n_fold = 8
+
+    def crown(u, v):
+        """u round the cap, v from the band's top edge up over the swell to the centre."""
+        a = 2 * math.pi * u
+        # profile: rises from the band, swells out a little, rounds over into a gentle dome
+        s = math.sin(math.pi / 2 * min(1.0, v / 0.45))
+        r = (r0 + 0.018 * math.sin(math.pi * min(1.0, v / 0.5))) * (1.0 - max(0.0, v - 0.4) / 0.6) ** 0.8
+        y = y0 + 0.035 + 0.085 * s + 0.018 * max(0.0, v - 0.4) / 0.6
+        # soft folds radiating over the top, fading out at the edge and the centre
+        fold = 0.007 * math.cos(n_fold * a) * math.sin(math.pi * clamp((v - 0.35) / 0.6, 0.0, 1.0))
+        return (math.sin(a) * r, y + fold, math.cos(a) * r)
+    k.add(surface(crown, 96, 28, hint=(0.0, 1.0, 0.0)), m_ident(), CAP, mat=MAT["cloth"], ow=0.85)
+    # the band: a snug, slightly lighter roll round the head
+    band = [(head_r(y0 + 0.018) + 0.002, y0 + 0.018), (r0 - 0.006, y0 - 0.004), (r0 + 0.008, y0 + 0.004),
+            (r0 + 0.012, y0 + 0.02), (r0 + 0.006, y0 + 0.036), (r0 - 0.006, y0 + 0.04)]
+    k.add(lathe_smooth(band, 64), m_ident(), CAP_FOLD, mat=MAT["cloth"], ow=0.8)
+    # a small cloth button where the folds gather
+    k.add(superellipsoid(0.024, 0.014, 0.024, 0.9, 0.9, 14, 8), m_translate((0.0, y0 + 0.14, 0.0)), CAP_FOLD,
+          mat=MAT["cloth"], ow=0.7)
+    return k
+
+
+TEAPOT_GLAZE_LOW = col("#6b3a1e")  # the darker iron glaze that pools toward the foot
+TEAPOT_CLAY = col("#b88a62")  # the unglazed clay foot
+BAMBOO_NODE = col("#b39552")
+CORD = col("#5a2e24")
+
+
+def teapot_kit():
+    """Origin = the paw's grip at the top of the arched handle; the pot hangs below it, its spout
+    pointing forward (+z) and the handle spanning side to side over the lid."""
+    k = Kit()
+    cy = -0.24  # pot centre
+    R = 0.12
+
+    def glaze(p):  # honey amber above, darkening to iron brown toward the foot, a soft step
+        t = clamp((p[1] - (cy - R * 0.3)) / (R * 0.35), 0.0, 1.0)
+        return tuple(TEAPOT_GLAZE_LOW[i] + (TEAPOT[i] - TEAPOT_GLAZE_LOW[i]) * t for i in range(3)) + (TEAPOT[3],)
+    body = [(R * 0.5, cy - R * 0.8), (R * 0.78, cy - R * 0.72), (R * 0.97, cy - R * 0.35), (R, cy),
+            (R * 0.94, cy + R * 0.4), (R * 0.72, cy + R * 0.68), (R * 0.56, cy + R * 0.76)]
+    k.lathe(body, (0.0, 0.0, 0.0), TEAPOT, segs=48, color_fn=glaze, ow=0.85)
+    # unglazed clay foot ring
+    k.lathe([(R * 0.5, cy - R * 0.8), (R * 0.56, cy - R * 0.86), (R * 0.52, cy - R * 0.92), (0.0, cy - R * 0.92)],
+            (0.0, 0.0, 0.0), TEAPOT_CLAY, segs=40, ow=0.6)
+    # a crisp shoulder ridge
+    k.add(lathe_smooth([(R * 0.88, cy + R * 0.48), (R * 0.9, cy + R * 0.52), (R * 0.86, cy + R * 0.56)], 48),
+          m_ident(), TEAPOT_RIM, ow=0.0)
+    # lid: a gentle dome with a pale rim and a round knob
+    ly = cy + R * 0.76
+    k.add(lathe_smooth([(R * 0.55, ly + 0.002), (R * 0.56, ly + 0.01), (R * 0.42, ly + 0.03), (R * 0.15, ly + 0.04),
+                        (0.0, ly + 0.042)], 40), m_ident(), TEAPOT, ow=0.7)
+    k.add(lathe_smooth([(R * 0.53, ly - 0.004), (R * 0.6, ly), (R * 0.6, ly + 0.008), (R * 0.53, ly + 0.01)], 40),
+          m_ident(), TEAPOT_RIM, ow=0.0)
+    k.sphere((0.0, ly + 0.056, 0.0), 0.022, TEAPOT_GLAZE_LOW, ow=0.7)
+    # spout: full at the body, curving up and forward, with a rolled lip
+    sp = [(0.0, cy - 0.025, R * 0.8), (0.0, cy + 0.0, R * 1.18), (0.0, cy + 0.05, R * 1.42), (0.0, cy + 0.095, R * 1.55)]
+    k.tube(_catmull(sp, 8), TEAPOT, rx=0.036, segs=14, radius_fn=lambda t: 1.0 - 0.5 * t ** 0.8, ow=0.8)
+    d = v_norm(v_sub(sp[-1], sp[-2]))
+    k.add(_roll_geom(v_sub(sp[-1], v_scale(d, 0.006)), v_add(sp[-1], v_scale(d, 0.008)), 0.022), m_ident(),
+          TEAPOT_RIM, ow=0.6)
+    # lugs on the shoulders (left and right of the spout), each with a cord wrap, and the arched
+    # bamboo handle over the lid with two nodes; the grip is at its top
+    lug_y = cy + R * 0.6
+    arch = [(R * 0.72, lug_y, 0.0), (R * 0.86, lug_y + 0.09, 0.0), (R * 0.5, -0.008, 0.0), (0.0, 0.0, 0.0),
+            (-R * 0.5, -0.008, 0.0), (-R * 0.86, lug_y + 0.09, 0.0), (-R * 0.72, lug_y, 0.0)]
+    path = _catmull(arch, 8)
+    k.tube(path, PAL["bamboo"], rx=0.017, segs=10, ow=0.75)
+    for f in (0.3, 0.7):
+        i = int(f * (len(path) - 1))
+        dd = v_norm(v_sub(path[i + 1], path[i - 1]))
+        k.add(_roll_geom(v_sub(path[i], v_scale(dd, 0.006)), v_add(path[i], v_scale(dd, 0.006)), 0.021), m_ident(),
+              BAMBOO_NODE, ow=0.5)
+    for sx in (1.0, -1.0):
+        k.sphere((sx * R * 0.72, lug_y, 0.0), 0.022, TEAPOT_GLAZE_LOW, ow=0.6)
+        k.add(_roll_geom((sx * R * 0.74, lug_y + 0.012, 0.0), (sx * R * 0.76, lug_y + 0.038, 0.0), 0.02), m_ident(),
+              CORD, ow=0.5)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1433,6 +1535,8 @@ PROPS = {
     "elder_beard": elder_beard_kit,
     "walking_stick": walking_stick_kit,
     "peddler_basket": peddler_basket_kit,
+    "rikyu_cap": rikyu_cap_kit,
+    "teapot": teapot_kit,
 }
 
 
