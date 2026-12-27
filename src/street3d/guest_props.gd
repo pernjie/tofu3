@@ -20,7 +20,8 @@ const ANCHORS: Dictionary = {
 	"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L", "body": "Anchor_Body",
 }
 const KEYS: Array[String] = [
-	"model", "anchor", "offset", "rotation_deg", "scale", "light", "hold", "hold_l", "hold_blend", "shoulder_turn_deg",
+	"model", "anchor", "offset", "rotation_deg", "scale", "light",
+	"hold", "hold_l", "hold_blend", "shoulder_turn_deg", "animate",
 ]
 ## Name of the light a glowing prop (a held lantern) gets at its Anchor_Light: one shadowless
 ## StreetLights lantern light, at most one per guest, so it fits the street's light budget.
@@ -93,8 +94,28 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 		mats.apply_stall(prop, material)
 		if entry.has("light"):
 			_add_light(prop, entry["light"])
+		for motion in entry.get("animate", []):
+			_add_motion(rig, prop, motion)
 		_set_hold(rig, entry)
 	return material
+
+
+## Registers a moving part of the prop with the rig. Each "animate" item: "node" (the part's own
+## node in the glb, built around its pivot), "type" ("spin" or "sway"), "axis" (local), "rate"
+## (turns or swings per second), "deg" (sway amplitude), "phase" (start, degrees), "happy" and
+## "moving" (rate multipliers). The rig moves it every frame.
+static func _add_motion(rig: SpiritRig, prop: Node3D, motion: Dictionary) -> void:
+	var node := prop.find_child(str(motion.get("node", "")), true, false) as Node3D
+	if node == null:
+		push_warning("GuestProps: %s has no moving part %s" % [prop.name, motion.get("node", "")])
+		return
+	rig.prop_motions.append({
+		"node": node, "rest": node.basis, "type": str(motion.get("type", "sway")),
+		"axis": _vec3(motion.get("axis", [0.0, 0.0, 1.0])).normalized(),
+		"rate": float(motion.get("rate", 0.5)), "deg": float(motion.get("deg", 8.0)),
+		"happy": float(motion.get("happy", 1.0)), "moving": float(motion.get("moving", 1.0)),
+		"phase": deg_to_rad(float(motion.get("phase", 0.0))),
+	})
 
 
 ## Switches the arms that hold this prop to its carrying pose: the hand it rides, or both arms

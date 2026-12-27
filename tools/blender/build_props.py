@@ -60,6 +60,14 @@ from edo_stall_kit import PAL, tassel  # noqa: E402
 HEAD = {"rx": 0.69 * 0.66, "ry": 0.68 * 0.66, "rz": 0.655 * 0.66}
 
 
+def _part(kit, pivot):
+    """A moving part: geometry built in prop space, re-centred on its pivot (main() puts the part's
+    node at the pivot), for GuestProps to spin or sway."""
+    part = Kit()
+    part.merge(kit, m_translate((-pivot[0], -pivot[1], -pivot[2])))
+    return part, pivot
+
+
 def scaled(g, sx, sy, sz):
     """Non-uniform scale of a Geom (normals use the inverse-transpose)."""
     pos = [(p[0] * sx, p[1] * sy, p[2] * sz) for p in g.pos]
@@ -380,8 +388,11 @@ def yumihari_kit():
     k.tube(bow, bamboo, rx=0.014, ry=0.014, segs=8, ow=0.8)
     # top hook over the cap, and a short cord with a vermilion tassel at the bottom
     k.tube([bow[-1], (0.0, y_t + 0.07, 0.0), (0.0, y_t + 0.04, 0.0)], bamboo, rx=0.012, ry=0.012, segs=8, ow=0.6)
-    tassel(k, (R * 0.98, y_b - 0.02, 0.0), 0.15, VERMILION, gold)
-    return k, (0.0, y_mid, 0.0)
+    # the tassel hangs free from the bottom cap and sways (its own node, Sway_Tassel)
+    tk = Kit()
+    tp = (R * 0.98, y_b - 0.02, 0.0)
+    tassel(tk, tp, 0.15, VERMILION, gold)
+    return {"kit": k, "light": (0.0, y_mid, 0.0), "parts": {"Sway_Tassel": _part(tk, tp)}}
 
 
 # --- Dancer: a Gion maiko ------------------------------------------------------------------
@@ -606,20 +617,26 @@ def maiko_hair_kit():
         p = head_point(th, ph, hair_offset(th, ph, sections) + size * 0.3)
         n = v_norm((p[0], p[1] + HEAD["ry"], p[2]))
         flower(k, p, n, size, c, gold)
-    # shidare: two short strands of two large blossoms each, hanging over the wing
+    # shidare: two short strands of two large blossoms each, hanging over the wing from a short
+    # gold cord; each strand is its own node (Sway_Strand_1, _2) and sways from its hanging point
+    parts = {}
     for j, dph in enumerate((-0.12, 0.1)):
         ph = ph0 + 0.36 + dph
-        prev = None
+        sk = Kit()
+        y_h = -0.215 - 0.025 * j
+        th_h = head_theta(y_h)
+        hang = head_point(th_h, ph, hair_offset(th_h, ph, sections) + 0.03)
+        prev = hang
         for i in range(2):
             y = -0.27 - 0.07 * i - 0.025 * j
             th = head_theta(y)
             p = head_point(th, ph, hair_offset(th, ph, sections) + 0.04)
-            if prev:
-                k.tube([prev, p], gold, rx=0.005, ry=0.005, segs=6, ow=0.0, mat=MAT["gold"])
+            sk.tube([prev, p], gold, rx=0.005, ry=0.005, segs=6, ow=0.0, mat=MAT["gold"])
             n = v_norm((p[0], p[1] + HEAD["ry"], p[2]))
-            flower(k, p, n, 0.05, (PLUM_BLOSSOM, ROSE)[(i + j) % 2], gold)
+            flower(sk, p, n, 0.05, (PLUM_BLOSSOM, ROSE)[(i + j) % 2], gold)
             prev = p
-    return k
+        parts["Sway_Strand_%d" % (j + 1)] = _part(sk, hang)
+    return {"kit": k, "parts": parts}
 
 
 FAN = {"r_in": 0.1, "r_out": 0.27, "open": 120.0, "sticks": 15}
@@ -845,6 +862,7 @@ def ninja_hood_kit():
     # as if caught in the wind of her dash: from the front they trail past her shoulder
     kp = _hood_point(KNOT_PHI, KNOT_Y, 0.028)
     k.add(superellipsoid(0.065, 0.055, 0.048, 0.8, 0.8, 16, 12), m_translate(kp), HOOD, mat=MAT["cloth"], ow=0.8)
+    tails = Kit()  # the two tails sway from the knot (their own node, Sway_Tails)
     for lift, reach, drop in ((0.0, 1.0, 0.0), (-0.07, 0.86, 0.06)):
         ctrl = [(kp[0] + 0.02, kp[1] + lift * 0.2, kp[2] - 0.03),
                 (kp[0] + 0.16 * reach, kp[1] + 0.02 + lift * 0.5, kp[2] - 0.12),
@@ -868,8 +886,8 @@ def ninja_hood_kit():
             sag = 0.012 * math.sin(math.pi * v)  # a soft crease down the middle of the band
             s = (2.0 * v - 1.0) * half
             return tuple(p[j] + wv[j] * s - up[j] * sag for j in range(3))
-        k.add(surface(tail, 36, 4, thick=0.012), m_ident(), HOOD_TAIL, mat=MAT["cloth"], ow=0.7)
-    return k
+        tails.add(surface(tail, 36, 4, thick=0.012), m_ident(), HOOD_TAIL, mat=MAT["cloth"], ow=0.7)
+    return {"kit": k, "parts": {"Sway_Tails": _part(tails, kp)}}
 
 # ---------------------------------------------------------------------------
 # Matchmaker (built for the Seamstress, who became the Tea Master and carries no spool): the red
@@ -927,8 +945,9 @@ def thread_spool_kit():
     # one short loose end of thread curling off the front of the drum
     end = [(0.04, -0.06, SPOOL_CORE - 0.004), (0.06, -0.1, SPOOL_CORE + 0.02), (0.05, -0.15, SPOOL_CORE + 0.035),
            (0.02, -0.18, SPOOL_CORE + 0.03)]
-    k.tube(_catmull(end, 6), THREAD, rx=0.014, segs=10, radius_fn=lambda t: 1.0 - 0.3 * t ** 2, ow=0.6)
-    return k
+    tk = Kit()  # the loose end sways from where it leaves the drum (its own node, Sway_Thread)
+    tk.tube(_catmull(end, 6), THREAD, rx=0.014, segs=10, radius_fn=lambda t: 1.0 - 0.3 * t ** 2, ow=0.6)
+    return {"kit": k, "parts": {"Sway_Thread": _part(tk, end[0])}}
 
 # ---------------------------------------------------------------------------
 # Hungry Traveler: one idea, a bowl of plain white rice held out toward you, chopsticks raised
@@ -1027,13 +1046,16 @@ PINWHEEL_R = 0.215
 
 
 def pinwheel_kit():
-    """Stick up +y from the grip (origin); the wheel faces +z at the top."""
+    """Stick up +y from the grip (origin); the wheel faces +z at the top and is its own node,
+    Spin_Head, centred on the pin, so it can spin about its local z (never name a node with a
+    -wheel, -col or similar suffix: Godot's importer turns those into physics nodes)."""
     k = Kit()
+    wheel = Kit()
     gold = PAL["gold"]
     top = (0.0, PINWHEEL_STICK, 0.0)
     k.tube([(0.0, -0.06, 0.0), (0.0, PINWHEEL_STICK + 0.01, 0.0)], PIN_STICK, rx=0.014, segs=10, ow=0.6)
     k.sphere((0.0, -0.06, 0.0), 0.016, PIN_STICK, ow=0.6)
-    c = (top[0], top[1], top[2] + 0.03)
+    c = (0.0, 0.0, 0.03)  # wheel geometry is built round the pin (the Spin_Head pivot)
     R = PINWHEEL_R
     for i in range(4):
         a0 = math.pi / 2 * i + 0.3
@@ -1047,11 +1069,11 @@ def pinwheel_kit():
             y = p1[1] + (p2[1] - p1[1]) * v
             curl = 0.09 * u ** 2 * (1.0 - v) ** 1.5
             return (c[0] + x * u, c[1] + y * u, c[2] + curl - 0.004 * u)
-        k.add(surface(petal, 10, 8, thick=0.006), m_ident(), PINWHEEL_COLOURS[i], mat=MAT["paper"], ow=0.75)
-    # the gold pin through the middle, its round head in front
-    k.tube([(0.0, top[1], 0.0), (0.0, top[1], 0.05)], gold, rx=0.008, segs=8, mat=MAT["gold"], ow=0.5)
-    k.sphere((0.0, top[1], 0.052), 0.028, gold, mat=MAT["gold"], ow=0.6)
-    return k
+        wheel.add(surface(petal, 10, 8, thick=0.006), m_ident(), PINWHEEL_COLOURS[i], mat=MAT["paper"], ow=0.75)
+    # the gold pin through the middle, its round head in front (it turns with the wheel)
+    wheel.tube([(0.0, 0.0, 0.0), (0.0, 0.0, 0.05)], gold, rx=0.008, segs=8, mat=MAT["gold"], ow=0.5)
+    wheel.sphere((0.0, 0.0, 0.052), 0.028, gold, mat=MAT["gold"], ow=0.6)
+    return {"kit": k, "parts": {"Spin_Head": (wheel, top)}}
 
 PROPS = {
     "kabuto": kabuto_kit,
@@ -1081,10 +1103,19 @@ def main():
     for name, build in PROPS.items():
         reset_scene()
         built = build()
-        kit, light = built if isinstance(built, tuple) else (built, None)
+        parts = {}
+        if isinstance(built, dict):  # {"kit", "light", "parts": {node name: (kit, pivot)}}
+            kit, light, parts = built["kit"], built.get("light"), built.get("parts", {})
+        else:
+            kit, light = built if isinstance(built, tuple) else (built, None)
         root = kit_object("Prop_%s" % name.capitalize(), kit)
         if light is not None:
             empty("Anchor_Light", light, root)  # GuestProps hangs the prop's light here
+        # moving parts: each its own node at its pivot, so GuestProps can animate it (a spinning
+        # pinwheel); the part's geometry is built around the pivot
+        for part_name, (part_kit, pivot) in parts.items():
+            node = empty(part_name, pivot, root)
+            kit_object(part_name + "_Mesh", part_kit, parent=node)
         path = os.path.join(out_dir(), "prop_%s.glb" % name)
         export_glb(path)
         print("[edo] prop_%s.glb" % name)

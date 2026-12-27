@@ -77,6 +77,13 @@ var hold_blend_l: float = HOLD_BLEND
 ## stretching them: the arm mesh, length and animation stay the base spirit's.
 var shoulder_turn: float = 0.0
 
+## Moving parts of the guest's props (GuestProps.attach), each a Dictionary: node (Node3D), rest
+## (its rest Basis), type ("spin": turns round its axis; "sway": swings back and forth on it),
+## axis (local Vector3), rate (turns or swings per second), deg (sway amplitude), happy and
+## moving (rate multipliers) and phase (accumulated, radians).
+var prop_motions: Array[Dictionary] = []
+var _last_t: float = -1.0
+
 var body_materials: Array[ShaderMaterial] = []
 var body_ink: ShaderMaterial
 
@@ -189,6 +196,7 @@ func update(t: float, _lantern_pos: Vector3 = Vector3.ZERO, _lantern_color: Vect
 	if hold_l:
 		arm_l = arm_l.lerp(hold_pose_l, hold_blend_l)
 	var axes := _apply_arms(arm_r, arm_l)
+	_animate_props(tt)
 	_apply_face(tt, p, lag)
 	for mat in body_materials:
 		mat.set_shader_parameter("anim_time", tt)
@@ -243,6 +251,27 @@ func _apply_arms(arm_r: Vector3, arm_l: Vector3) -> Array[Vector3]:
 	var sh_l := Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z)
 	return [turn_r * SHOULDER + rr * Vector3(-ARM_PIVOT, 0.0, 0.0), rr * Vector3.RIGHT,
 		turn_l * sh_l + rl * Vector3(-ARM_PIVOT, 0.0, 0.0), rl * Vector3.RIGHT]
+
+
+## Moves the props' moving parts: spins them, or swings them gently. Faster when happy or
+## moving; the phase accumulates, so a change of speed never makes a part jump.
+func _animate_props(tt: float) -> void:
+	var dt := 0.0 if _last_t < 0.0 else clampf(tt - _last_t, 0.0, 0.1)
+	_last_t = tt
+	if prop_motions.is_empty():
+		return
+	var moving := travel_trail.length() > 0.01
+	for m in prop_motions:
+		var mul := 1.0
+		if state == "happy":
+			mul *= float(m["happy"])
+		if moving:
+			mul *= float(m["moving"])
+		m["phase"] = fmod(float(m["phase"]) + TAU * float(m["rate"]) * mul * dt, TAU)
+		var angle := float(m["phase"])
+		if m["type"] == "sway":
+			angle = deg_to_rad(float(m["deg"])) * sin(angle)
+		(m["node"] as Node3D).basis = (m["rest"] as Basis) * Basis(m["axis"] as Vector3, angle)
 
 
 ## Local basis of a hand anchor under an arm whose body-space basis is `arm`: the anchor ends up

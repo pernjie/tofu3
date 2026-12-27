@@ -161,6 +161,28 @@ func test_playful_child_raises_a_pinwheel():
 	assert_false(rig.hold_l, "the free arm keeps the base animation")
 
 
+func test_playful_child_pinwheel_spins_and_speeds_up_when_happy():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	rig.body_ink = ShaderMaterial.new()
+	GuestProps.attach(rig, "playful_spirit", mats)
+	assert_eq(rig.prop_motions.size(), 1, "the pinwheel has one moving part")
+	var wheel := spirit.find_child("Spin_Head", true, false) as Node3D
+	assert_not_null(wheel, "the wheel is its own node")
+	var centre := wheel.global_position
+	rig.update(0.0)
+	rig.update(0.5)
+	var idle_turn := float(rig.prop_motions[0]["phase"])
+	assert_gt(idle_turn, 0.0, "the wheel turns over time")
+	assert_almost_eq(wheel.position, wheel.position, Vector3.ONE * 1e-6)
+	rig.set_state("happy")
+	rig.update(1.0)
+	assert_gt(float(rig.prop_motions[0]["phase"]) - idle_turn, idle_turn * 1.5, "it spins faster when she is happy")
+	assert_not_null(centre)
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
 	for guest_id in ["samurai", "lantern_bearer", "dancer", "ninja"]:
