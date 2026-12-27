@@ -89,7 +89,7 @@ class TestLateMidnightPlacement:
 
 
 class TestLateMoonShrine:
-	## Moon Shrine is a midnight_only aura (AuraSystem), not a Midnight: skill;
+	## Moon Terrace is a midnight_only aura (AuraSystem), not a Midnight: skill;
 	## a late shrine switches on at once.
 	extends "res://test/helpers/test_base.gd"
 
@@ -123,5 +123,5 @@ class TestLateMoonShrine:
 		BoardSystem.deploy_stall(def_shrine, Vector2i(2, 1))
 
 		assert_true(target.has_status("moonlit_1"),
-			"Moon Shrine placed after Midnight buffs its neighbour at once")
+			"Moon Terrace placed after Midnight buffs its neighbour at once")
 		assert_eq(target.get_value(), target.get_current_tier_data().value + 1)

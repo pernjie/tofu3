@@ -139,7 +139,7 @@ class TestLateMidnightArrival:
 
 
 class TestLateArrivalThroughTurns:
-	## The real GUEST_SPAWN phase with the Ox-Hour Bell: Midnight comes once half
+	## The real GUEST_SPAWN phase with the Midnight Bell: Midnight comes once half
 	## the core guests have arrived, and later queue arrivals catch up.
 	extends "res://test/helpers/turn_test_base.gd"
 

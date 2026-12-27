@@ -65,7 +65,7 @@ Where `skill_adjustment` is:
 **Disruption Guests** — Their skill hurts the player. Generous budget as compensation.
 
 - *Example: Drunkard* — 2 joy needs, 3-4 money. Pays well but resets service durations when entering a stall, costing you tempo.
-- *Example: Old Man* — 2 needs, 3 money. Pays above rate but takes 2x longer to serve, blocking stall capacity.
+- *Example: Elder (`old_man`)* — 2 needs, 3 money. Pays above rate but takes 2x longer to serve, blocking stall capacity.
 
 **Strategy Guests** — Their skill creates a puzzle. Tight budget that only works if you solve it.
 
@@ -107,11 +107,11 @@ efficiency = service_value / cost_to_guest
 
 **Strategy Stalls** — Below-baseline efficiency WITHOUT their skill. The skill creates a conditional bonus that rewards specific board states.
 
-- *Example: Yoga Mats* — 1 VU for 1 money (efficiency 1.0, no profit). Baseline is break-even. But with a debuffed guest, bonus fulfillment kicks in, making it very efficient. Without debuff synergy, it's the worst stall in the shop.
+- *Example: Zen Garden (`yoga_mats`)* — 1 VU for 1 money (efficiency 1.0, no profit). Baseline is break-even. But with a debuffed guest, bonus fulfillment kicks in, making it very efficient. Without debuff synergy, it's the worst stall in the shop.
 
 **Event Stalls** — Have periodic or conditional power spikes.
 
-- *Example: Mooncake Stand* — Below-baseline efficiency normally. But at midnight, value doubles and cost zeroes. The player must time guest arrivals around midnight for the spike.
+- *Example: Mooncakes* — Below-baseline efficiency normally. But at midnight, value doubles and cost zeroes. The player must time guest arrivals around midnight for the spike.
 
 ### Product Stall Baseline
 
@@ -163,7 +163,7 @@ Service stalls trade **throughput** against **exclusion**. The bottleneck is how
 | High capacity, long duration | Serves many simultaneously, slow per-guest cycling | Bathhouse: cap 3, 3 turns |
 | Low capacity, short duration | Fast cycling, but few guests at once | Massage: cap 1, 1 turn |
 | High value, long duration | Big payoff per guest, slot occupied longer | Meditation: 3 VU, 3 turns |
-| Skill-dependent | Bad baseline, great with synergy | Yoga Mats (debuff bonus) |
+| Skill-dependent | Bad baseline, great with synergy | Zen Garden (debuff bonus) |
 
 ### Tier Progression
 

@@ -10,30 +10,37 @@ const CSV_PATH := "res://locales/en.csv"
 
 ## [content type, id, expected display name] for every renamed entity.
 const RENAMED: Array = [
+	["stalls", "mooncake_stand", "Mooncakes"],
+	["stalls", "pickle_stand", "Pickles"],
+	["stalls", "red_bean_stand", "Red Bean"],
+	["stalls", "smelly_tofu_stand", "Smelly Tofu"],
+	["stalls", "spicy_skewer_stand", "Spicy Skewers"],
+	["stalls", "magic_mochi_stand", "Mochi"],
+	["stalls", "pufferfish_stand", "Pufferfish"],
+	["stalls", "unagi_stand", "Unagi"],
+	["stalls", "warm_water", "Barley Tea"],
+	["stalls", "candy_nuts_stand", "Candied Fruit"],
 	["stalls", "dojo", "Sumo Ring"],
 	["stalls", "rest_house", "Teahouse"],
-	["stalls", "candy_nuts_stand", "Candied Hawthorn Stand"],
-	["stalls", "warm_water", "Barley Tea Stand"],
-	["stalls", "magic_mochi_stand", "Mochi Stand"],
-	["stalls", "ancient_theatre", "Ghost Story Stage"],
-	["stalls", "fish_spa", "Herbal Footbath"],
-	["stalls", "yoga_mats", "Zazen Garden"],
-	["stalls", "beast_shrine", "Parade Viewing Stand"],
-	["stalls", "whispering_altar", "Paper Offering Stall"],
-	["stalls", "spirit_hall", "Medium's Tent"],
-	["stalls", "moon_shrine", "Moon Viewing Platform"],
-	["stalls", "silk_market", "Silk Weaving Tent"],
-	["relics", "mystical_scroll", "Night Parade Scroll"],
+	["stalls", "fish_spa", "Footbath"],
+	["stalls", "yoga_mats", "Zen Garden"],
+	["stalls", "ancient_theatre", "Ghost Stories"],
+	["stalls", "whispering_altar", "Paper Offerings"],
+	["stalls", "spirit_hall", "Spirit Medium"],
+	["stalls", "silk_market", "Silk Market"],
+	["stalls", "moon_shrine", "Moon Terrace"],
+	["stalls", "beast_shrine", "Parade Deck"],
+	["relics", "mystical_scroll", "Parade Scroll"],
 	["relics", "loom", "Weaver's Shuttle"],
 	["relics", "moonlit_offering", "Parade Offering"],
-	["relics", "ox_hour_bell", "Ox-Hour Bell"],
+	["relics", "ox_hour_bell", "Midnight Bell"],
 	["spells", "forge_ahead", "Roof Raising"],
-	["spells", "instant_restock", "Porter's Delivery"],
+	["spells", "instant_restock", "Delivery"],
 	["spells", "spirit_touch", "Blessing"],
 	["guests", "playful_spirit", "Pinwheel Child"],
 	["guests", "wandering_shade", "Pilgrim"],
-	["guests", "old_man", "Village Elder"],
-	["guests", "drunkard", "Sake Reveller"],
+	["guests", "old_man", "Elder"],
+	["guests", "drunkard", "Drunkard"],
 	["guests", "apothecary", "Peddler"],
 	["guests", "seamstress", "Tea Master"],
 	["guests", "nine_tailed_fox", "Nine-Tailed Fox"],
@@ -50,8 +57,6 @@ const RENAMED: Array = [
 ## Entities with no CSV row: their names still come from the id fallback.
 const UNRENAMED: Array = [
 	["stalls", "stone_stacking", "Stone Stacking"],
-	["stalls", "smelly_tofu_stand", "Smelly Tofu Stand"],
-	["stalls", "pufferfish_stand", "Pufferfish Stand"],
 	["stalls", "blacksmith", "Blacksmith"],
 	["relics", "gourd", "Gourd"],
 	["relics", "lucky_frog", "Lucky Frog"],
@@ -64,6 +69,19 @@ const UNRENAMED: Array = [
 	["status_effects", "wet", "Wet"],
 	["status_effects", "well_rested", "Well Rested"],
 	["status_effects", "smelly", "Smelly"],
+]
+
+## Naming standard (docs/archetypes-and-themes.md): stalls name the food or activity and drop
+## structure words. A place word stays only inside an everyday phrase (Teahouse, Sumo Ring).
+const STALL_STRUCTURE_WORDS: Array[String] = ["Stand", "Stall", "Tent", "Platform", "Stage", "Booth"]
+
+## Display names replaced by the 1-2 word naming standard; no entity may show them again.
+const RETIRED_NAMES: Array[String] = [
+	"Ox-Hour Bell", "Ox Hour Bell", "Night Parade Scroll", "Porter's Delivery", "Sake Reveller",
+	"Village Elder", "Candied Hawthorn", "Barley Tea Stand", "Mochi Stand", "Ghost Story Stage",
+	"Herbal Footbath", "Zazen Garden", "Parade Viewing Stand", "Paper Offering Stall", "Medium's Tent",
+	"Moon Viewing Platform", "Silk Weaving Tent", "Mooncake Stand", "Pickle Stand", "Red Bean Stand",
+	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand",
 ]
 
 ## Old status names that shipped card text must no longer use.
@@ -126,12 +144,31 @@ func test_every_csv_row_is_used_by_a_definition():
 		assert_eq(TranslationServer.translate(key), rows[key], "%s is imported" % key)
 
 
+func test_stall_names_follow_the_naming_standard():
+	var stalls: Dictionary = ContentRegistry.stalls
+	assert_gt(stalls.size(), 0, "stalls load")
+	for id in stalls:
+		var display_name: String = (stalls[id] as BaseDefinition).get_display_name()
+		var words := display_name.split(" ", false)
+		assert_between(words.size(), 1, 2, "%s (%s) is 1-2 words" % [display_name, id])
+		for word in STALL_STRUCTURE_WORDS:
+			assert_false(word in words, "%s (%s) drops the structure word %s" % [display_name, id, word])
+
+
+func test_no_entity_shows_a_retired_name():
+	for type_name in ["stalls", "relics", "spells", "guests", "status_effects"]:
+		var defs: Dictionary = ContentRegistry.get(type_name)
+		for id in defs:
+			var display_name: String = (defs[id] as BaseDefinition).get_display_name()
+			assert_false(display_name in RETIRED_NAMES, "%s/%s no longer displays as %s" % [type_name, id, display_name])
+
+
 func test_shipped_text_uses_the_new_status_names():
 	for type_name in ["stalls", "relics", "spells", "guests", "skills"]:
 		var defs: Dictionary = ContentRegistry.get(type_name)
 		for id in defs:
 			var text: String = (defs[id] as BaseDefinition).get_description()
-			for old_name in RETIRED_STATUS_NAMES:
+			for old_name in RETIRED_STATUS_NAMES + RETIRED_NAMES:
 				assert_false(text.contains(old_name), "%s/%s text no longer says %s" % [type_name, id, old_name])
 	assert_eq(ContentRegistry.get_definition("skills", "spirit_hall_apply_attuned").get_description(),
 			"Serve: Apply Trance.")

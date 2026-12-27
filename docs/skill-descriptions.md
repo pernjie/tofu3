@@ -40,7 +40,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 ## Conventions
 
-1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewer reads "Apply 4 Tingling" and Yoga Mats reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
+1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Tingling" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
 2. **Capitalize** status effect and need type names: `Tingling`, `Food`, `Joy`
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.`

@@ -10,7 +10,7 @@ extends Control
 ##
 ## Midnight in the centre row:
 ##   Dusk, countdown == Arriving   [Night N] [spirit N]            (the same number twice is noise)
-##   Dusk, countdown != Arriving   [Night N] [spirit N] [crescent M]  (Ox Hour Bell, non-core guests)
+##   Dusk, countdown != Arriving   [Night N] [spirit N] [crescent M]  (Midnight Bell, non-core guests)
 ##   Midnight                      [moon Night N] [spirit N]       (the stamp turns moonlit)
 ## The countdown is NightProgress.guests_until_midnight() and is compared with the number the
 ## Arriving badge shows (set_arriving()), so the row never shows a duplicate or a 0 countdown.

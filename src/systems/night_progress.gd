@@ -15,7 +15,7 @@ extends RefCounted
 var turn: int = 0
 ## Core guests still queued (not yet arrived).
 var core_queued: int = 0
-## Midnight fires once core_queued drops to this many (0 by default; the Ox Hour Bell raises it).
+## Midnight fires once core_queued drops to this many (0 by default; the Midnight Bell raises it).
 var midnight_threshold: int = 0
 var after_midnight: bool = false
 

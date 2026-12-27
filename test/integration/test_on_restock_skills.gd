@@ -348,7 +348,7 @@ class TestGourdFiresRestockSkills:
 		_timer_restock(pickle)
 
 		assert_eq(BoardSystem.beast_queue.size(), 2,
-			"Pickle Stand's Restock: skill fires for the timer restock and the Gourd's bonus")
+			"Pickles' Restock: skill fires for the timer restock and the Gourd's bonus")
 		assert_eq(pickle.current_stock, pickle.get_restock_amount() * 2,
 			"Gourd still doubles the restock exactly once")
 

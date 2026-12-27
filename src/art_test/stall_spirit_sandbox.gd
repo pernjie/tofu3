@@ -2,7 +2,7 @@ extends Node3D
 ## Stall + spirit look-dev sandbox (standalone; not part of the game flow).
 ##
 ## Faithful Godot port of the locked HTML/WebGL two-stall study (tofu-stall-study) with the
-## locked v3 spirit guests: Smelly Tofu Stand (product) and Shadow Theatre (service) on the
+## locked v3 spirit guests: Smelly Tofu (product) and Shadow Theatre (service) on the
 ## cobble plinth, shaded with the Edo night-market toon + sumi-ink outline shaders.
 ## All lighting is uniform-driven (stall light rig, lanterns, street pools); no Godot lights.
 ##

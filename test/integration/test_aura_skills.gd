@@ -73,7 +73,7 @@ class TestMoonShrineAura:
 		EventBus.midnight_reached.emit()
 
 		assert_false(shrine.has_status("moonlit_1"),
-			"Moon Shrine should not buff itself")
+			"Moon Terrace should not buff itself")
 
 	func test_does_not_buff_distant_stall():
 		var shrine = create_stall("moon_shrine")

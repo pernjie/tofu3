@@ -1,4 +1,4 @@
-"""Smelly Tofu Stand (Product / Food) -> assets/models/stall_tofu.glb
+"""Smelly Tofu (Product / Food) -> assets/models/stall_tofu.glb
 
 Port of tofu-stall-study/src/05_stall_tofu.js (post-sightline layout):
 counter + griddle lowered 0.13, wok pulled 0.12 forward, front eave trimmed

@@ -155,7 +155,7 @@ func test_guests_without_props_stay_plain():
 
 
 func test_peddler_and_tea_master_carry_no_props():
-	# The gourd moved to the Sake Reveller (drunkard) and the spool to the Matchmaker:
+	# The gourd moved to the Drunkard (drunkard) and the spool to the Matchmaker:
 	# the Peddler (apothecary) and the Tea Master (seamstress) use the plain spirit body.
 	var table := GuestProps.table()
 	var mats := EdoMaterials.new()

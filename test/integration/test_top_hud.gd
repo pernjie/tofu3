@@ -23,7 +23,7 @@ func test_countdown_counts_core_arrivals_left_before_the_threshold():
 	assert_eq(_progress(6).guests_until_midnight(), 6, "default: every core guest must arrive")
 	assert_eq(_progress(1).guests_until_midnight(), 1)
 	assert_false(_progress(1).is_midnight())
-	assert_eq(_progress(6, 3).guests_until_midnight(), 3, "Ox Hour Bell: midnight at half")
+	assert_eq(_progress(6, 3).guests_until_midnight(), 3, "Midnight Bell: midnight at half")
 	assert_eq(_progress(4, 3).guests_until_midnight(), 1)
 
 
@@ -67,7 +67,7 @@ func test_normal_dusk_hides_the_duplicate_countdown():
 
 
 func test_divergent_dusk_shows_the_crescent_countdown():
-	# Ox Hour Bell: Midnight at 3 of 6 core guests, while 6 are still arriving.
+	# Midnight Bell: Midnight at 3 of 6 core guests, while 6 are still arriving.
 	var hud := _hud(6, _progress(6, 3))
 	var badge := hud.get_midnight_badge()
 	assert_true(hud.is_countdown_shown())
@@ -320,7 +320,7 @@ class TestMidnightFollowsTheRealMidnight:
 		assert_true(_hud.get_night_stamp().is_midnight(), "the Night N stamp turned moonlit")
 
 	func test_ox_hour_bell_shows_its_early_countdown():
-		# Ox Hour Bell: midnight once 3 of 6 core guests have arrived.
+		# Midnight Bell: midnight once 3 of 6 core guests have arrived.
 		BoardSystem.relics[Vector2i(1, 1)] = create_relic("ox_hour_bell")
 		BoardSystem.relics[Vector2i(1, 1)].board_position = Vector2i(1, 1)
 		setup_level("level_1", "hungry_crowd")

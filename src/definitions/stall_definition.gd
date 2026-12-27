@@ -22,7 +22,7 @@ func get_description() -> String:
 
 func get_tier_description(tier_data: StallTierData) -> String:
 	## Card text at one tier: the explicit description if set, else that tier's
-	## skill text with the tier's parameters filled in (e.g. Yoga Mats +1/+2/+3).
+	## skill text with the tier's parameters filled in (e.g. Zen Garden +1/+2/+3).
 	var explicit := get_explicit_description()
 	if explicit:
 		return explicit

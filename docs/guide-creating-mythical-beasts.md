@@ -416,9 +416,9 @@ Beast encounters support a pre-event trigger hook, following the same pattern as
 - `fulfill_need` — scales `amount`
 - `remove_status` with `status_filter: "debuff"` — scales `count`
 
-**Example: Spirit Hall stall**
+**Example: Spirit Medium stall (`spirit_hall`)**
 
-The Spirit Hall applies a `spirit_attuned` status (passive buff) that grants two skills:
+The Spirit Medium applies a `spirit_attuned` status (passive buff) that grants two skills:
 1. `spirit_attuned_block_entry` (`on_pre_enter_stall`) — prevents the guest from entering any stall
 2. `spirit_attuned_double_encounter` (`on_pre_encounter`) — sets `benefit_multiplier` to 2.0
 

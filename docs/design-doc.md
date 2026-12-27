@@ -58,7 +58,7 @@ The river is the story thread that ties the cultures together, because almost ev
 - Every card gets one line of flavour text that hints at where it comes from, e.g. “A river merchant’s mooncakes, pressed with his family’s crest.”
 - The tone is warm and full of wonder, sometimes eerie, never gory. Spirits are guests to be honoured.
 
-Naming: use the real name when a festival-goer would say it and players can pronounce or learn it (takoyaki, sumo, satay, mochi, kappa, qilin). Use plain English when the real word is obscure, and keep the real word in the flavour text (“Candied Hawthorn”: tanghulu, sugared on a stick). Never use a generic stand-in that sounds silly or flattens the origin (“fried balls”, “wrestling”). Creatures always keep their own names. Format titles the same way everywhere: real or English noun plus a plain stall word, such as Takoyaki Stand, Sumo Ring, Satay Grill.
+Naming: use the real name when a festival-goer would say it and players can pronounce or learn it (takoyaki, sumo, satay, mochi, kappa, qilin). Use plain English when the real word is obscure, and keep the real word in the flavour text (“Candied Fruit”: tanghulu, candied hawthorn on a stick). Never use a generic stand-in that sounds silly or flattens the origin (“fried balls”, “wrestling”). Creatures always keep their own names. Keep titles to 1-2 everyday words and name the food or activity itself, without a structure word (Takoyaki, not Takoyaki Stand); keep a place word only when it is part of the everyday phrase (Teahouse, Sumo Ring, Zen Garden). See the Naming Standard in `docs/archetypes-and-themes.md`.
 
 Shared names: when cultures share a thing, decide in this order and record one name per thing in a glossary.
 
@@ -886,7 +886,7 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Tengu | Built | data/guests/tengu.json | Design updated to match code |
 | Mountain witch, ox head, phoenix, charge-monster | Not started | — | — |
 | Monster explosion, monster march, cursed feast, big-need monsters | Not started | — | All beasts need 3 interacts or fewer |
-| Geisha / musician (store slower) | Partial | data/guests/old_man.json | Old Man doubles service time |
+| Geisha / musician (store slower) | Partial | data/guests/old_man.json | Elder (`old_man`) doubles service time |
 | Samurai | Built | data/guests/samurai.json | Design updated to match code |
 | Spider | Built | data/guests/spider_lady.json | Design updated to match code |
 | Summoner / herald (guests arrive faster) | Partial | data/guests/lantern_bearer.json | Pulls 2 queued guests in on spawn |

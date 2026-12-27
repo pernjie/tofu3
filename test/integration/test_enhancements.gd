@@ -290,7 +290,7 @@ class TestEconomicalTargets:
 		return ContentRegistry.get_definition("stalls", stall_id)
 
 	func test_rejects_free_stall():
-		# Whispering Altar: Free, Serving 4 -- only the Fee rule rejects it
+		# Paper Offerings (whispering_altar): Free, Serving 4 -- only the Fee rule rejects it
 		assert_false(_economical().can_apply_to(_stall_def("whispering_altar")))
 		var card = CardInstance.new(_stall_def("whispering_altar"))
 		assert_false(card.apply_enhancement(_economical()), "Free stall: -1 Fee does nothing")

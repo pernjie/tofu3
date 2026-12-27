@@ -172,7 +172,7 @@ class TestSpicySkewerApplyTingling:
 			.with_target(guest), [guest, stall])
 
 		assert_true(guest.has_status("tingling"),
-			"Spicy Skewer Stand should apply tingling on serve")
+			"Spicy Skewers should apply tingling on serve")
 		assert_eq(guest.get_status("tingling").stacks, 4,
 			"Should apply 4 stacks of tingling")
 

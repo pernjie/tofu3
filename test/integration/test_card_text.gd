@@ -51,7 +51,7 @@ class TestShippedCardText:
 		for i in yoga.tiers.size():
 			assert_eq(yoga.get_tier_description(yoga.tiers[i]),
 				"Serve: +%d fulfillment. If guest has a debuff." % (i + 1),
-				"Yoga Mats T%d text matches its bonus" % (i + 1))
+				"Zen Garden T%d text matches its bonus" % (i + 1))
 		assert_eq(yoga.get_description(), "Serve: +1 fulfillment. If guest has a debuff.",
 			"The deck card shows the printed tier")
 

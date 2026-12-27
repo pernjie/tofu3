@@ -256,7 +256,7 @@ ModifyFulfillmentEffect (GDScript)
 ```
 
 **Lifecycle:**
-1. Spicy Skewer Stand serves a guest, `on_serve` fires `spicy_skewer_apply_tingling`
+1. Spicy Skewers serves a guest, `on_serve` fires `spicy_skewer_apply_tingling`
 2. `ApplyStatusEffect` applies Tingling to the guest, granting `tingling_reduce_food` skill
 3. Guest visits another food stall, `fulfill_guest_need()` fires `on_pre_fulfill`
 4. `need_type_check` condition passes (need_type == "food"), `modify_fulfillment` applies -1 bonus

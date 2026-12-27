@@ -16,7 +16,7 @@ extends SceneTree
 ## Every multi-lane shot logs the screen-space clearance (px) between each lane's projected
 ## stall tops (vertex-precise: the tallest finial) and the lane above (curb = lowest walkway
 ## edge, glide = spirit line, pips), and every shot logs the projected height of the Lane 1
-## T1 Smelly Tofu Stand (the before / after framing yardstick).
+## T1 Smelly Tofu (the before / after framing yardstick).
 ## Exit code: 0 ok, 1 a shot failed (blank image / save error / a stall top within
 ## MIN_CLEARANCE_PX of the lane above), 2 bad arguments.
 

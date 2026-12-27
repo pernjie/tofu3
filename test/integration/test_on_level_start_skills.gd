@@ -45,7 +45,7 @@ class TestOxHourBellEarlyMidnight:
 		fire("on_level_start", TriggerContext.create("on_level_start"))
 
 		assert_almost_eq(TurnSystem.midnight_threshold_fraction, 0.5, 0.001,
-			"Ox Hour Bell should set midnight threshold to 0.5")
+			"Midnight Bell should set midnight threshold to 0.5")
 
 	func test_sets_midnight_threshold_on_mid_level_placement():
 		TurnSystem.midnight_threshold_fraction = 0.0
@@ -56,7 +56,7 @@ class TestOxHourBellEarlyMidnight:
 		fire_for("on_level_start", TriggerContext.create("on_level_start"), [relic])
 
 		assert_almost_eq(TurnSystem.midnight_threshold_fraction, 0.5, 0.001,
-			"Ox Hour Bell should set midnight threshold when placed mid-level")
+			"Midnight Bell should set midnight threshold when placed mid-level")
 
 	func test_midnight_threshold_not_set_without_relic():
 		TurnSystem.midnight_threshold_fraction = 0.0

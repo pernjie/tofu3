@@ -664,9 +664,9 @@ def maiogi_kit():
 
 
 
-# --- Sake Reveller (`drunkard`): one big lacquered gourd ---------------------------------------
+# --- Drunkard (`drunkard`): one big lacquered gourd ---------------------------------------
 # Built as the Apothecary's medicine gourd; the hyotan is just as much the classic sake flask, so
-# it now belongs to the Sake Reveller (the Peddler, `apothecary`, carries no prop). Gourds held
+# it now belongs to the Drunkard (the Peddler, `apothecary`, carries no prop). Gourds held
 # medicine and sake across East Asia, and the two-bulb hyotan is the clearest flask shape there
 # is, even at game size. One idea, done well: a large vermilion lacquer gourd sitting upright
 # on the little hand, the way a child holds up a prize (the stub arms are too short for it to hang

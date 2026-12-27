@@ -260,7 +260,7 @@ class TestMidnightAndBeasts:
 		assert_does_not_have(BoardSystem.active_guests, _kappa)
 
 	func test_ox_hour_bell_brings_midnight_forward():
-		# Ox Hour Bell (relic, on_level_start) sets the midnight threshold to 50%:
+		# Midnight Bell (relic, on_level_start) sets the midnight threshold to 50%:
 		# midnight fires once only 3 of 6 core guests are left in the queue.
 		BoardSystem.relics[Vector2i(1, 1)] = create_relic("ox_hour_bell")
 		BoardSystem.relics[Vector2i(1, 1)].board_position = Vector2i(1, 1)

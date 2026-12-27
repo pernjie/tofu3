@@ -150,9 +150,9 @@ Note: no `global` needed here — `on_turn_start` is already dispatched globally
 ```
 The `global: true` flag lets this relic skill fire when *any* stall restocks, even though the relic is not a participant in the restock event.
 
-**Example — Mystical Scroll (discover + recurring effect):**
+**Example — Parade Scroll (`mystical_scroll`; discover + recurring effect):**
 
-The Mystical Scroll is a two-skill relic: on placement, the player discovers (picks) a beast; at the start of every level, the chosen beast is added to the beast queue.
+The Parade Scroll is a two-skill relic: on placement, the player discovers (picks) a beast; at the start of every level, the chosen beast is added to the beast queue.
 
 `data/relics/mystical_scroll.json`:
 ```json

@@ -17,7 +17,7 @@ class TestSpiritHallAppliesStatus:
 			[stall, guest])
 
 		var status = guest.get_status("spirit_attuned")
-		assert_not_null(status, "Spirit Hall should apply spirit_attuned on serve")
+		assert_not_null(status, "Spirit Medium should apply spirit_attuned on serve")
 		assert_eq(status.stacks, 1, "spirit_attuned should have 1 stack")
 
 	func test_spirit_attuned_grants_two_skills():
