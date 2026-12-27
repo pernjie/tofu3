@@ -73,7 +73,7 @@ var hold_blend_r: float = HOLD_BLEND
 var hold_blend_l: float = HOLD_BLEND
 ## How far both shoulders turn round the body toward the front (radians, mirrored for the left
 ## arm). 0 = the base spirit's side shoulders. A guest that holds something in front with both
-## arms (the Apothecary's gourd) brings its stubs forward so they meet in front, instead of
+## arms (the Sake Reveller's gourd) brings its stubs forward so they meet in front, instead of
 ## stretching them: the arm mesh, length and animation stay the base spirit's.
 var shoulder_turn: float = 0.0
 

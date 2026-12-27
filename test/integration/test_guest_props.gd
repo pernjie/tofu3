@@ -86,25 +86,25 @@ func test_dancer_wears_the_maiko_hair_and_holds_the_fan():
 	assert_null(GuestProps.carried_light(spirit), "the dancer carries no light")
 
 
-func test_apothecary_holds_the_medicine_gourd():
+func test_sake_reveller_holds_the_lacquered_gourd():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "apothecary", mats), "the apothecary holds a prop")
+	assert_not_null(GuestProps.attach(rig, "drunkard", mats), "the sake reveller (drunkard) holds a prop")
 	var body := spirit.find_child("Anchor_Body", true, false)
 	assert_not_null(body.find_child("Prop_prop_medicine_gourd", false, false), "the gourd is held in front of the body")
 	assert_true(rig.hold_r and rig.hold_l, "both arms hug the gourd")
 	assert_ne(rig.hold_pose_r, SpiritRig.HOLD_POSE, "the arms have their own hug pose, not the sword carry")
 	assert_gt(rig.hold_blend_l, SpiritRig.HOLD_BLEND, "the hugging arms stay almost still around the gourd")
 	assert_ne(rig.hold_pose_l, rig.hold_pose_r, "the tilted gourd sits lower on one side, so each arm has its own pose")
-	assert_gt(rig.shoulder_turn, 0.0, "her shoulders come round to the front so the stubs meet")
+	assert_gt(rig.shoulder_turn, 0.0, "the shoulders come round to the front so the stubs meet")
 	rig.body_ink = ShaderMaterial.new()
 	rig.update(1.0)
 	var arm_r := spirit.find_child("Arm_R", true, false) as Node3D
 	assert_gt(arm_r.position.z, 0.2, "the right shoulder sits toward the front")
 	var hat := spirit.find_child("Anchor_Hat", true, false)
-	assert_eq(hat.get_child_count(), 0, "the apothecary wears nothing on the crown")
+	assert_eq(hat.get_child_count(), 0, "the sake reveller wears nothing on the crown")
 
 
 func test_ninja_wears_the_hood_and_darts_with_arms_back():
@@ -122,16 +122,16 @@ func test_ninja_wears_the_hood_and_darts_with_arms_back():
 		assert_eq(spirit.find_child(anchor, true, false).get_child_count(), 0, "her hands stay empty")
 
 
-func test_seamstress_holds_the_thread_spool_in_both_paws():
+func test_matchmaker_holds_the_thread_spool_in_both_paws():
 	var mats := EdoMaterials.new()
 	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
 	add_child_autofree(spirit)
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
-	assert_not_null(GuestProps.attach(rig, "seamstress", mats), "the seamstress holds a prop")
+	assert_not_null(GuestProps.attach(rig, "matchmaker", mats), "the matchmaker holds a prop")
 	var body := spirit.find_child("Anchor_Body", true, false)
-	assert_not_null(body.find_child("Prop_prop_thread_spool", false, false), "the spool is held in front of her")
+	assert_not_null(body.find_child("Prop_prop_thread_spool", false, false), "the spool is held in front")
 	assert_true(rig.hold_r and rig.hold_l, "both paws hold the spool")
-	assert_gt(rig.shoulder_turn, 0.0, "her shoulders come a little forward to reach it")
+	assert_gt(rig.shoulder_turn, 0.0, "the shoulders come a little forward to reach it")
 	assert_eq(spirit.find_child("Anchor_Hat", true, false).get_child_count(), 0, "nothing on the crown")
 
 
@@ -152,6 +152,26 @@ func test_guests_without_props_stay_plain():
 	var rig := SpiritRig.new(spirit, {"state": "idle"})
 	assert_null(GuestProps.attach(rig, "no_such_guest", mats), "no props, no material")
 	assert_false(rig.hold_r or rig.hold_l, "no props, arms animate as before")
+
+
+func test_peddler_and_tea_master_carry_no_props():
+	# The gourd moved to the Sake Reveller (drunkard) and the spool to the Matchmaker:
+	# the Peddler (apothecary) and the Tea Master (seamstress) use the plain spirit body.
+	var table := GuestProps.table()
+	var mats := EdoMaterials.new()
+	for guest_id in ["apothecary", "seamstress"]:
+		assert_true(ContentRegistry.guests.has(guest_id), "%s is still a guest id" % guest_id)
+		assert_false(table.has(guest_id), "%s has no guest_props.json entry" % guest_id)
+		var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+		add_child_autofree(spirit)
+		var rig := SpiritRig.new(spirit, {"state": "idle"})
+		assert_null(GuestProps.attach(rig, guest_id, mats), "%s wears no props" % guest_id)
+		assert_false(rig.hold_r or rig.hold_l, "%s arms animate as before" % guest_id)
+		assert_eq(rig.shoulder_turn, 0.0, "%s keeps the base shoulders" % guest_id)
+		for anchor in ["Anchor_Hat", "Anchor_Body", "Anchor_Hand_R", "Anchor_Hand_L"]:
+			var node := spirit.find_child(anchor, true, false)
+			if node:
+				assert_eq(node.get_child_count(), 0, "%s has nothing on %s" % [guest_id, anchor])
 
 
 func test_left_hand_mirrors_the_right_hand_transform():

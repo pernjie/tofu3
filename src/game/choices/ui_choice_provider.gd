@@ -5,9 +5,9 @@ extends ChoiceProvider
 
 const DiscoverOverlayScene = preload("res://src/ui/overlays/discover_overlay.tscn")
 
-## Shown when a prompt key has no translation (the project ships no
-## translation tables yet), mirroring BaseDefinition.get_display_name()'s
-## fallback so the overlay never shows a raw key.
+## Shown when a prompt key has no translation in locales/en.csv, mirroring
+## BaseDefinition.get_display_name()'s fallback so the overlay never shows a
+## raw key.
 const PROMPT_FALLBACKS: Dictionary = {
 	"DISCOVER_BEAST_PROMPT": "Choose a beast",
 	"DISCOVER_DEFAULT_PROMPT": "Choose one",

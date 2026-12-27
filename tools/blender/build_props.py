@@ -664,12 +664,14 @@ def maiogi_kit():
 
 
 
-# --- Apothecary: one big medicine gourd -------------------------------------------------------
-# Gourds held medicine across East Asia, and the two-bulb hyotan is the clearest "potion" shape
-# there is, even at game size. One idea, done well: a large vermilion lacquer gourd sitting upright
+# --- Sake Reveller (`drunkard`): one big lacquered gourd ---------------------------------------
+# Built as the Apothecary's medicine gourd; the hyotan is just as much the classic sake flask, so
+# it now belongs to the Sake Reveller (the Peddler, `apothecary`, carries no prop). Gourds held
+# medicine and sake across East Asia, and the two-bulb hyotan is the clearest flask shape there
+# is, even at game size. One idea, done well: a large vermilion lacquer gourd sitting upright
 # on the little hand, the way a child holds up a prize (the stub arms are too short for it to hang
 # beside the body), one gold cord tied at the waist, and a honey-wood stopper in a dark lacquer
-# collar. The Toyama medicine peddler story stays in the guest's background.
+# collar.
 
 GOURD_VERMILION = col("#e2502f")  # a touch brighter than stall vermilion so it stays red, not maroon, at night
 GOURD_SHINE = col("#fffaf2", 0.8)  # crisp white gloss: self-lit (paper channel) so the cool night light cannot tint it
@@ -869,10 +871,11 @@ def ninja_hood_kit():
     return k
 
 # ---------------------------------------------------------------------------
-# Seamstress: Orihime, the weaver princess of the Tanabata star festival. One idea: a big spool
-# of bold red thread held between her paws, with a small gold needle pushed through the thread.
-# The spool's chunky round shape and its red carry the read at game size (a needle alone is a
-# thin line that vanishes); the needle is only a detail.
+# Matchmaker (built for the Seamstress, who became the Tea Master and carries no spool): the red
+# thread of fate that ties matched pairs, with a nod to Orihime of the Tanabata star festival. One
+# idea: a big spool of bold red thread held between the paws, with a small gold needle pushed
+# through the thread. The spool's chunky round shape and its red carry the read at game size (a
+# needle alone is a thin line that vanishes); the needle is only a detail.
 # ---------------------------------------------------------------------------
 
 THREAD = col("#e23a44")  # bright red, so the thread stays red under the night light

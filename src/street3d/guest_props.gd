@@ -98,7 +98,7 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 
 
 ## Switches the arms that hold this prop to its carrying pose: the hand it rides, or both arms
-## for a prop on Anchor_Body (held in front, like the Apothecary's gourd; "hold_l" can give the
+## for a prop on Anchor_Body (held in front, like the Sake Reveller's gourd; "hold_l" can give the
 ## left arm its own pose). Only those arms leave
 ## the base animation, and only by "hold_blend"; "shoulder_turn_deg" brings both shoulders
 ## round toward the front so short arms can meet in front. A worn (hat) prop with "hold" sets

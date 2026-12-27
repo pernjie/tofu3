@@ -94,7 +94,7 @@ func show_stall_info(stall: StallInstance) -> void:
 
 func show_relic_info(relic: RelicInstance) -> void:
 	var relic_def := relic.definition as RelicDefinition
-	title_label.text = "Relic: %s" % relic_def.id.replace("_", " ").capitalize()
+	title_label.text = "Relic: %s" % relic_def.get_display_name()
 
 	var lines: Array[String] = []
 	lines.append("ID: %s" % relic_def.id)

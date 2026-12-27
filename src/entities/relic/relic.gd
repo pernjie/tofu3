@@ -24,7 +24,7 @@ func refresh() -> void:
 	if not instance:
 		return
 	sprite.color = Color.MEDIUM_PURPLE
-	name_label.text = instance.definition.id.replace("_", " ").capitalize()
+	name_label.text = instance.definition.get_display_name()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -53,7 +53,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func create_status_applied_animation(status_def: StatusEffectDefinition, stacks: int) -> FloatingTextAnimation:
 	var anim = FloatingTextAnimation.new()
 	anim.target = self
-	anim.text = "+%s (%d)" % [status_def.id.capitalize(), stacks]
+	anim.text = "+%s (%d)" % [status_def.get_display_name(), stacks]
 	anim.color = Color.MEDIUM_PURPLE if status_def.effect_type == "debuff" else Color.LIME_GREEN
 	return anim
 
@@ -61,7 +61,7 @@ func create_status_applied_animation(status_def: StatusEffectDefinition, stacks:
 func create_status_removed_animation(status_def: StatusEffectDefinition) -> FloatingTextAnimation:
 	var anim = FloatingTextAnimation.new()
 	anim.target = self
-	anim.text = "-%s" % status_def.id.capitalize()
+	anim.text = "-%s" % status_def.get_display_name()
 	anim.color = Color.MEDIUM_PURPLE if status_def.effect_type == "debuff" else Color.LIME_GREEN
 	return anim
 
@@ -70,6 +70,6 @@ func create_status_stacks_changed_animation(status_def: StatusEffectDefinition, 
 	var anim = FloatingTextAnimation.new()
 	anim.target = self
 	var sign_str = "+" if delta > 0 else ""
-	anim.text = "%s %s%d" % [status_def.id.capitalize(), sign_str, delta]
+	anim.text = "%s %s%d" % [status_def.get_display_name(), sign_str, delta]
 	anim.color = Color.MEDIUM_PURPLE if status_def.effect_type == "debuff" else Color.LIME_GREEN
 	return anim

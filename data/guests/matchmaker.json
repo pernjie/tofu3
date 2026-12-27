@@ -1,0 +1,19 @@
+{
+  "$schema": "./_schema.json",
+  "id": "matchmaker",
+  "display_name_key": "GUEST_MATCHMAKER_NAME",
+  "description_key": "GUEST_MATCHMAKER_DESC",
+  "rarity": "common",
+  "tier": 2,
+  "is_core_guest": true,
+  "base_stats": {
+    "needs": {
+      "food": 2,
+      "joy": 2
+    },
+    "money": 3,
+    "movement_speed": 1
+  },
+  "skills": [],
+  "tags": []
+}

@@ -55,8 +55,8 @@ Keep worshipped figures (the Buddha, bodhisattvas) **offscreen**: presences, ble
 
 | Hero | Reputation · Jade | Opening hand | Deck (8 / 6 cards) |
 |---|---|---|---|
-| Tamer (`angry_bull`) | 10 · 8 | 3 | Warm Water ×3, Stone Stacking ×3, Forge Ahead ×1, Beast Call ×1 |
-| Hustler (`fat_cat`) | 10 · 10 | 3 | Warm Water ×3, Stone Stacking ×3 |
+| Tamer (`angry_bull`) | 10 · 8 | 3 | Barley Tea Stand ×3, Stone Stacking ×3, Roof Raising ×1, Beast Call ×1 |
+| Hustler (`fat_cat`) | 10 · 10 | 3 | Barley Tea Stand ×3, Stone Stacking ×3 |
 
 ### Draft pool mapping (DRAFT, not wired)
 
@@ -64,16 +64,16 @@ This is a starting draft for when `hero_id` gets used. It maps existing cards to
 
 | Pool | Stalls | Relics | Spells | Enhancements |
 |---|---|---|---|---|
-| **Neutral** | Warm Water, Stone Stacking (starters); Shadow Puppets (pure adjacency) | Loom, Lucky Frog | Forge Ahead | Economical |
-| **Tamer** | Pickle Stand, Red Bean Stand, Smelly Tofu, Spicy Skewer, Paper Boats, Ancient Theatre, Rest House, Mooncake Stand, Magic Mochi, Moon Shrine, Silk Market, Beast Shrine, Spirit Hall, Dojo, Pufferfish, Whispering Altar, Unagi, Blacksmith | Gourd, Vine Basket, Moonlit Offering, Mystical Scroll, Ox-Hour Bell | Beast Call, Instant Restock | — |
+| **Neutral** | Barley Tea Stand, Stone Stacking (starters); Shadow Puppets (pure adjacency) | Weaver's Shuttle, Lucky Frog | Roof Raising | Economical |
+| **Tamer** | Pickle Stand, Red Bean Stand, Smelly Tofu, Spicy Skewer, Paper Boats, Ghost Story Stage, Teahouse, Mooncake Stand, Mochi Stand, Moon Viewing Platform, Silk Weaving Tent, Parade Viewing Stand, Medium's Tent, Sumo Ring, Pufferfish, Paper Offering Stall, Unagi, Blacksmith | Gourd, Vine Basket, Parade Offering, Night Parade Scroll, Ox-Hour Bell | Beast Call, Porter's Delivery | — |
 | **Hustler** | *none today* | *none today* (Lucky Frog could move here with a Coin effect) | — | — |
-| **Monk** | Fish Spa (→ Herbal Footbath), Yoga Mats (→ Zazen Garden), Candy Nuts (a finisher reduces what's left) | — | Spirit Touch (fulfill a need) | Healthy (cleanse) |
+| **Monk** | Herbal Footbath, Zazen Garden, Candied Hawthorn (a finisher reduces what's left) | — | Blessing (fulfill a need) | Healthy (cleanse) |
 
 Notes on the draft:
 - **Hustler has no card today.** None of its pillars (Coins, Jade, chance, Joy AoE, festival games) has a player card. The `grant_tokens` (Jade) effect exists, but no content uses it (`src/skill_effects/grant_tokens_effect.gd`). The Joy AoE that exists is the enemy-side Cat. Hustler is the biggest content gap.
 - **Tamer holds 18 of 22 shopable stalls.** If pools are wired as drafted, the Monk shop would offer 4 stalls (3 Monk + Shadow Puppets) and the Hustler shop only 1 (Shadow Puppets). Wire pools **after** each hero has 6 or more cards of its own.
-- **Free stalls sit with Tamer today** (Paper Boats, Pickle Stand, Whispering Altar, Moon Shrine). Free is a Monk pillar. Their Free is incidental to a Tamer tradeoff, so they stay Tamer. Monk "Free" *payoffs* (karma, rewards for Free serves) should be Monk-only.
-- **Yoga Mats** rewards debuffs, which is a Tamer tradeoff *payoff*. Under the agreed Zazen Garden name, it reads as Monk: calm for the troubled. **Open** which pool it lands in.
+- **Free stalls sit with Tamer today** (Paper Boats, Pickle Stand, Paper Offering Stall, Moon Viewing Platform). Free is a Monk pillar. Their Free is incidental to a Tamer tradeoff, so they stay Tamer. Monk "Free" *payoffs* (karma, rewards for Free serves) should be Monk-only.
+- **Zazen Garden** (`yoga_mats`) rewards debuffs, which is a Tamer tradeoff *payoff*. Under the Zazen Garden name (applied 2026-12-27), it reads as Monk: calm for the troubled. **Open** which pool it lands in.
 
 ---
 
@@ -87,7 +87,7 @@ This follows `docs/design-doc.md:61` strictly.
 4. **Creatures keep their own names** (Kappa, Qilin, Nine-Tailed Fox, Hanzaki, Akashita).
 5. **Titles are a noun plus a plain stall word:** Stand, Grill, Stall, Booth, Tent, Stage, Ring, Garden, Teahouse, Bath.
 6. Never use a silly or flattening stand-in ("fried balls", "wrestling").
-7. Display names need hyphens and casing set in `locales/`. Today, ids show as names, e.g. "Nine Tailed Fox" and "Ox Hour Bell" (see catalog bugs).
+7. Display names live in `locales/en.csv` (`keys,en`, keyed by each definition's `display_name_key`, registered in `project.godot`). Hyphens and casing are set there ("Nine-Tailed Fox", "Ox-Hour Bell"). An entity with no row falls back to its prettified id, so add a row whenever the id doesn't read as the name. Ids and filenames never change for a rename.
 
 ---
 
@@ -105,11 +105,11 @@ This follows `docs/design-doc.md:61` strictly.
 - No: plain curtains, ordinary baskets of nothing, shop signage.
 - Relics take a placement slot for the whole run (`game_session.gd:249-252,363-371`), so a relic must be worth a permanent slot.
 - Current relics checked against this rule:
-  - **Loom** is a craft *activity*, not a legendary object → rename (Open)
+  - **Loom** was a craft *activity*, not a legendary object → renamed **Weaver's Shuttle** (`loom`, applied 2026-12-27)
   - **Vine Basket** is borderline mundane: it needs mystical flavour ("a basket that never empties"), or a rename
-  - Gourd (a magic gourd from folk-epic), Ox-Hour Bell and Mystical Scroll (→ Night Parade Scroll) fit
+  - Gourd (a magic gourd from folk-epic), Ox-Hour Bell and Night Parade Scroll (`mystical_scroll`) fit
   - Lucky Frog fits as a lucky charm
-  - Moonlit Offering fits, but its name clashes with the Moonlit status
+  - Moonlit Offering fit, but its name clashed with the Moonlit status → renamed **Parade Offering** (`moonlit_offering`, applied 2026-12-27)
 
 ### Units
 
@@ -120,9 +120,9 @@ This follows `docs/design-doc.md:61` strictly.
 | **Mythical Beasts** | Mythical **creatures**. Every beast carries a **boon + downside** tradeoff. They walk against the flow in the Parade | Not the guest template (`docs/art-direction.md:257`) | Akashita, Baku, Hanzaki, Kappa, Nine-Tailed Fox, Qilin, Tanuki. Kappa, Baku and Hanzaki currently break the boon+downside rule (catalog audit) |
 | **Bosses** | In between: **legendary folk-epic figures or yokai lords**. Beloved folk-epic figures like the Monkey King are fine. **Solemn, actively worshipped pantheon deities stay offscreen** | Tinted, larger Basic Spirit today (`docs/art-direction.md:554`) | Tengu, Monkey King |
 
-#### Basic guests: names and props that telegraph the need (Proposed)
+#### Basic guests: names and props that telegraph the need (names applied 2026-12-27; props Proposed)
 
-"Festival Child" alone isn't enough; the name or the prop must hint Food or Joy.
+"Festival Child" alone isn't enough; the name or the prop must hint Food or Joy. **The names below are applied** (display names in `locales/en.csv`; ids unchanged). The props are still proposals, except where a built prop is noted.
 
 | Current | Needs | Proposed name | Prop that hints the need |
 |---|---|---|---|
@@ -130,8 +130,8 @@ This follows `docs/design-doc.md:61` strictly.
 | Playful Spirit | J3 | **Pinwheel Child** (alt: **Kite Flyer**) | A spinning pinwheel, or a fox festival mask pushed up on the head |
 | Wandering Shade | F2 J2 | **Pilgrim** ("Shade" is a Western underworld term) | Rice-ball bundle on the staff (Food) and a paper fan (Joy) |
 | Old Man | F1 J4 | **Village Elder** | A go board under his arm (Joy-heavy), and a small teacup |
-| Drunkard | J4 | **Sake Reveller** | Sake cup and a festival headband (revelry = Joy) |
-| Apothecary | F4 | **Peddler**: he restocks stalls, which isn't an apothecary's job | Shoulder-pole baskets |
+| Drunkard | J4 | **Sake Reveller** | **Built:** the lacquered *hyōtan* gourd (`prop_medicine_gourd`, moved from the Apothecary 2026-12-27), a sake flask. A sake cup and festival headband stay ideas |
+| Apothecary | F4 | **Peddler**: he restocks stalls, which isn't an apothecary's job | Shoulder-pole baskets (not built; plain spirit today) |
 
 #### Monkey King: honest assessment (Proposed: keep)
 
@@ -152,28 +152,28 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 
 | Family | Mechanic | Current carriers | Rule / note |
 |---|---|---|---|
-| **Night Parade** (Tamer) | Beasts, beast payoffs | Beast Call, Mystical Scroll, Moonlit Offering, Beast Shrine, Spirit Hall, Pickle Stand (Kappa) | Every beast has a boon + downside |
-| **Moon / Midnight** (Tamer) | Midnight timing and payoffs | Mooncake Stand, Moon Shrine, Magic Mochi, Silk Market, Rest House (closes), Ox-Hour Bell; Red Bean pulls Midnight earlier | Reserve "Moon/Moonlit" for Midnight effects (Moonlit Offering breaks this; rename proposed) |
-| **Sent on its way** (Tamer) | Banish | Dojo, Pufferfish, Hanzaki, Whispering Altar (payoff); Samurai (immune) | Tone: a playful *poof*, never harm (glossary) |
-| **Harvest & porters** (Tamer) | Restock | Gourd, Vine Basket, Unagi, Instant Restock, Akashita, Whispering Altar; Apothecary (enemy) | |
-| **Strong flavours** (Tamer tradeoffs) | Big Serving plus a debuff | Smelly Tofu (Smelly), Spicy Skewer (Tingling), Ancient Theatre (Spooked) | |
-| **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so Forge Ahead (an upgrade) should be renamed (Proposed) |
+| **Night Parade** (Tamer) | Beasts, beast payoffs | Beast Call, Night Parade Scroll, Parade Offering, Parade Viewing Stand, Medium's Tent, Pickle Stand (Kappa) | Every beast has a boon + downside |
+| **Moon / Midnight** (Tamer) | Midnight timing and payoffs | Mooncake Stand, Moon Viewing Platform, Mochi Stand, Silk Weaving Tent, Teahouse (closes), Ox-Hour Bell; Red Bean pulls Midnight earlier | Reserve "Moon/Moonlit" for Midnight effects (Moonlit Offering broke this; renamed Parade Offering 2026-12-27) |
+| **Sent on its way** (Tamer) | Banish | Sumo Ring, Pufferfish, Hanzaki, Paper Offering Stall (payoff); Samurai (immune) | Tone: a playful *poof*, never harm (glossary) |
+| **Harvest & porters** (Tamer) | Restock | Gourd, Vine Basket, Unagi, Porter's Delivery, Akashita, Paper Offering Stall; Peddler (enemy) | |
+| **Strong flavours** (Tamer tradeoffs) | Big Serving plus a debuff | Smelly Tofu (Smelly), Spicy Skewer (Tingling), Ghost Story Stage (Spooked) | |
+| **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so the upgrade spell was renamed Roof Raising (`forge_ahead`, applied 2026-12-27) |
 | **Water, where intuitive** | Wet | Paper Boats, Akashita | Not forced. See below |
-| **Bath, steam, herbal** | Cleanse | Fish Spa (→ Herbal Footbath), Healthy, Baku (the dream-eater) | Not incense (reserved) |
+| **Bath, steam, herbal** | Cleanse | Herbal Footbath, Healthy, Baku (the dream-eater) | Not incense (reserved) |
 | **Incense** | *(reserved)* | none | Reserved for its own future spirit/Monk theme |
-| **Spider & silk** | Midnight need-switch | Spider Lady, Silk Market (and Tengu's swaps) | See below |
+| **Spider & silk** | Midnight need-switch | Spider Lady, Silk Weaving Tent (and Tengu's swaps) | See below |
 | **Fox fire & dance** | Bewitched | Nine-Tailed Fox, Dancer, Red Bean | Red Bean framing: the sweet aroma lures the next guest in early |
 | **Trickster** | Lost | Tanuki | |
-| **Ghost stories** | Spooked | Ancient Theatre (→ Ghost Story Stage) | |
+| **Ghost stories** | Spooked | Ghost Story Stage | |
 | **Fortune** (Hustler) | Coins, Jade, chance | Qilin (Coins); `grant_tokens` (unused) | Needs content |
 | **Spectacle** (Hustler) | Joy AoE | Cat (enemy-side pet) | Needs player content (lion dance, fireworks) |
-| **Stillness** (Monk) | Free service, reduce needs, calm | Stone Stacking, Spirit Touch, Candy Nuts; Free stalls | |
+| **Stillness** (Monk) | Free service, reduce needs, calm | Stone Stacking, Blessing, Candied Hawthorn; Free stalls | |
 | **Processions & heralds** | Summon | Cat Lady, Lantern Bearer, Monkey King clones | Lantern is the setting and the UI; avoid more lantern-named cards |
 | **Market opening** | Bonus plays | Loom, Vine Basket | |
-| **Carpentry, roof-raising** | Upgrade / Merge | Forge Ahead (→ Roof Raising), Lucky Frog | Upgrades visibly add roof tiers |
+| **Carpentry, roof-raising** | Upgrade / Merge | Roof Raising, Lucky Frog | Upgrades visibly add roof tiers |
 
 **Reserved and banned words**
-- "Spirit": never in card names (**Agreed**). Every guest is a spirit, so the word tells the player nothing. It currently appears in Playful Spirit, Spirit Hall, Spirit Attuned and Spirit Touch.
+- "Spirit": never in card names (**Agreed**). Every guest is a spirit, so the word tells the player nothing. Applied 2026-12-27: Playful Spirit, Spirit Hall, Spirit Attuned and Spirit Touch now display as Pinwheel Child, Medium's Tent, Trance and Blessing (their ids keep the word).
 - "Magic", "Mystical", "Ancient": banned as filler.
 - "Moon" / "Moonlit": Midnight effects only.
 - "Incense": the future Monk/spirit theme only.
@@ -183,11 +183,11 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 ### Status-blocking (Steel / Forge) (Decided)
 
 Blocking **all** statuses, buffs included, is an **intentional double-edged puzzle, not a bug**.
-- Samurai ignores Well Rested and Spirit Attuned as well as debuffs.
-- Blacksmith refuses Moonlit and Lucky Frog Buff as well as Smelly.
+- Samurai ignores Well Rested and Trance as well as debuffs.
+- Blacksmith refuses Moonlit and Lucky Frog (status) as well as Smelly.
 - Blacksmith's immunity is interesting because many harmful stall statuses will come from the beast tradeoff archetype. Because it also ignores buffs, it isn't always the right pick.
 - **Card text must say so plainly:** "Ignores all statuses, good and bad."
-- **Today's gap (verified):** the only harmful stall status in shipped data is Smelly (Closed only ever hits Rest House itself). Until the beast archetype adds more, Blacksmith is near-dominated by Stone Stacking at T1 (catalog audit D1).
+- **Today's gap (verified):** the only harmful stall status in shipped data is Smelly (Closed only ever hits the Teahouse itself). Until the beast archetype adds more, Blacksmith is near-dominated by Stone Stacking at T1 (catalog audit D1).
 
 ### Water vs Seafood (Decided)
 
@@ -210,8 +210,9 @@ It stays a playful fugu thrill-eating gag, especially charming for ghosts (a fla
 ### Spider / Silk (Decided)
 
 Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Joy before Midnight, Food after. **"Jorōgumo" is not a display name** because it is obscure. It is fine in flavour text ("a beauty by day, the spider who feeds at night").
-- Keep other thread imagery off unrelated mechanics. The Seamstress's "exactly 2" is not a switch, so a rename is Proposed (Tea Master).
-- The Loom relic needs a rename for the category rule anyway.
+- Keep other thread imagery off unrelated mechanics. The Seamstress's "exactly 2" is not a switch, so she was renamed **Tea Master** (`seamstress`, applied 2026-12-27) and no longer carries the thread spool.
+- The spool now belongs to the **Matchmaker** (`matchmaker`), a placeholder guest with no skills that is in no level, run, discover pool or the Parade. Its red thread is the red thread of fate, not silk; when it gets a mechanic, check it against this rule (Open call 13).
+- The Loom relic was renamed **Weaver's Shuttle** for the category rule (applied 2026-12-27).
 
 ### Moon Shrine: does the puzzle still hold? (Open, with recommendation)
 
@@ -232,7 +233,7 @@ Spider Lady and Silk Market are a **coherent Midnight need-switch subtheme**: Jo
 3. **The real weakness isn't the category, it's the window.** With Midnight at the tail by default, the aura works for only a few turns unless the player has the Ox-Hour Bell or Red Bean. That is good synergy, but it is also a 2%-per-pick epic that does almost nothing alone.
 
 **Recommendation:** keep it a **stall**.
-- Rename it to an activity (Proposed: **Moon Viewing Platform**; moon viewing is *tsukimi*, kept in flavour).
+- Rename it to an activity: **Moon Viewing Platform** (`moon_shrine`; moon viewing is *tsukimi*, kept in flavour). **Applied 2026-12-27.**
 - Fix the text to state +1 / +2 / +3.
 - Optionally let the body grow a little by tier (e.g. cap 1 / 2 / 2) so T2/T3 feel worth it before Midnight.
 - Don't make it a relic.
@@ -258,13 +259,17 @@ Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 
 **Recommendation: A (High Hopes).** It fixes the tone with no balance change. Revisit B only if sims show Reputation spikes from stacked Qilin Encounters.
 
+**Applied 2026-12-27 (name only):** `gilded_burden` displays as **High Hopes**, and the descend-penalty skill text says High Hopes. Still to do for option A: drop the `curse` tag from `data/status_effects/gilded_burden.json`, and make the Qilin's card text name High Hopes and its Reputation cost.
+
 ---
 
 ## Rename proposals
 
 Only names that follow the [naming convention](#naming-convention). The earlier sweep's obscure picks are replaced below.
 
-### Agreed (Pern Jie didn't object)
+### Agreed (Pern Jie didn't object): applied 2026-12-27
+
+Every row below is live as a display name in `locales/en.csv`. Ids and filenames are unchanged.
 
 | Current | New | Why |
 |---|---|---|
@@ -281,7 +286,9 @@ Only names that follow the [naming convention](#naming-convention). The earlier 
 | Charmed | **Bewitched** | Locked in the glossary |
 | "Moonlit 1/2/3", "Nine Tailed Fox", "Ox Hour Bell" | **Moonlit**, **Nine-Tailed Fox**, **Ox-Hour Bell** | Display fixes via `locales/` |
 
-### Proposed (awaiting a call)
+### Proposed: applied 2026-12-27
+
+Applied with the first choice of every row (the alternatives were not used). All are live as display names in `locales/en.csv`; ids and filenames are unchanged. "Current" is the old display name.
 
 | Current | Proposed | Replaces sweep name | Why |
 |---|---|---|---|
@@ -318,18 +325,19 @@ These came from the earlier sweep and are now overruled:
 
 | # | Call | Options | Recommendation |
 |---|---|---|---|
-| 1 | Moon Shrine: stall or relic | Keep stall / move to relic | **Keep stall**, rename to Moon Viewing Platform, fix text, maybe grow its body by tier |
-| 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **A** |
-| 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | Weaver's Shuttle, Parade Viewing Stand, Paper Offering Stall, Medium's Tent + Trance |
+| 1 | Moon Shrine: stall or relic | Keep stall / move to relic | **Keep stall**, fix text, maybe grow its body by tier. **Rename applied 2026-12-27:** Moon Viewing Platform |
+| 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **A. Name applied 2026-12-27** (High Hopes); dropping the `curse` tag and naming it on the Qilin's card are still to do |
+| 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | **Resolved 2026-12-27:** Weaver's Shuttle, Parade Viewing Stand, Paper Offering Stall, Medium's Tent + Trance (applied with the rest of the Agreed and Proposed tables) |
 | 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
-| 5 | Basic guest names and props | See basic-guest table | Hungry Ghost (keep), Pinwheel Child, Pilgrim |
-| 6 | Yoga Mats / Zazen Garden pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk, if renamed Zazen Garden |
+| 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Ghost (kept), Pinwheel Child, Pilgrim, Village Elder, Sake Reveller, Peddler. Props still open, except the Sake Reveller's gourd |
+| 6 | Zazen Garden (`yoga_mats`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zazen Garden 2026-12-27; the pool waits on call 4) |
 | 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | Add small tradeoffs; keep Kappa off Wet |
 | 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now, plus a small buff (Fee 1) |
 | 9 | Pets template (Cat; future dog) | Separate small companion template / reuse the guest template | Separate template |
 | 10 | Late-placed "Midnight:" stalls (Rest House never closed; Mooncake and Silk Market never triggered) | Intended timing puzzle / add catch-up | **Resolved 2026-12-26: catch-up added.** A stall placed after Midnight fires its Midnight: skill once on placement (see catalog rules) |
 | 11 | Monk hero file and starting deck | Create `data/heroes/monk.json` | After the first Monk cards exist |
 | 12 | Hustler identity | First cards: Coin and Jade effects (`grant_tokens`), chance, festival games, Joy AoE | Start with 1 relic + 2 stalls that use `grant_tokens` |
+| 13 | Matchmaker (`matchmaker`) design | Mechanic, rarity/tier, which Nights or pools it joins | Placeholder today (vanilla F2 J2, 3 Coins, no skills, in no pool), holding the red thread spool. Keep it out of Act 1 until designed; check its mechanic against the Spider/Silk thread rule |
 
 ---
 
@@ -337,3 +345,4 @@ These came from the earlier sweep and are now overruled:
 
 - 2026-12-26: created. Records Pern Jie's decisions (codenames; Monk framing; status-block intent; Water vs Seafood; incense reserved; Pufferfish gag kept; Spider/Silk; no "Spirit" in names; Cat Lady + Cat kept) and opens the calls above.
 - 2026-12-26: call 10 resolved (Midnight catch-up on late placement).
+- 2026-12-27: applied the Agreed and Proposed rename tables as display names in `locales/en.csv` (ids and filenames unchanged); the Proposed rows use their first choice. Also fixed Moonlit (one name for `moonlit_1..3`) and Lucky Frog (status `lucky_frog_buff`, was "Lucky Frog Buff"). Resolved call 3 and the names in call 5; calls 1, 2 and 6 keep only their non-name parts. Props: the lacquered gourd moved from the Apothecary (Peddler) to the Drunkard (Sake Reveller); the thread spool moved from the Seamstress (Tea Master) to the new Matchmaker placeholder (`data/guests/matchmaker.json`, no skills, in no pool); opened call 13 for its design.

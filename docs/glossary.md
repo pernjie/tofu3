@@ -78,5 +78,5 @@ These are open ideas only. Do not use them until they are decided.
   - "N tokens" on shop slots and the reroll/remove buttons (`src/ui/components/shop_slot.gd:50`, `src/ui/components/shop_panel.gd:65,132`)
   - "3¢" and "2 food for 1¢" on cards, "Interact" need label (`src/ui/components/card_display.gd:153,175,289`)
   - "Product Stall", "Bulk" (`src/ui/hanafuda/hanafuda_card_adapter.gd:22,24,120`)
-  - "Charmed" status (`data/status_effects/charmed.json`); "beast queue" (`data/skills/pickle_stand_summon_kappa.json`); "Spawn:" triggers in several skills (e.g. `data/skills/cat_lady_summon.json`)
-- **`locales/` is empty**, so every displayed name falls back to the file id (`src/definitions/base_definition.gd:41-46`). Settling names here is cheap now.
+  - "beast queue" (`data/skills/pickle_stand_summon_kappa.json`); "Spawn:" triggers in several skills (e.g. `data/skills/cat_lady_summon.json`)
+- **Display names (fixed 2026-12-27):** names come from `locales/en.csv` (a Godot CSV translation registered in `project.godot`), keyed by each definition's `display_name_key`; an entity with no row falls back to its prettified id (`BaseDefinition.get_display_name`). Bewitched (`charmed`), Trance (`spirit_attuned`) and High Hopes (`gilded_burden`) now show their glossary names. Rename an entity by editing its CSV row, never its id.
