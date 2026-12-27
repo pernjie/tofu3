@@ -66,7 +66,7 @@ These are open ideas only. Do not use them until they are decided.
 - **Turn phases:** code has 9 (`src/systems/turn_system.gd:7-18`, adds beast movement and beast interaction) vs 7 in `docs/game-loop.md:9-17` and `docs/design-doc.md:743`.
 - **Spells:** go to discard and return next level (`src/systems/deck_system.gd:96-98`, `src/game/run_progression.gd:118-121`) vs "permanently removed" in `docs/guide-creating-spells.md:9`.
 - **`steal_money`:** the beasts guide describes a `fraction` (`docs/guide-creating-mythical-beasts.md:72,243`); the code uses a flat `amount` (`src/skill_effects/steal_money_effect.gd:10-14`).
-- **Hungry Ghost:** balance doc says "2 food, 2-3 money" (`docs/game-balance.md:57`); data has 3 food / 3 money (`data/guests/hungry_ghost.json`).
+- **Hungry Traveler (`hungry_ghost`):** balance doc says "2 food, 2-3 money" (`docs/game-balance.md:57`); data has 3 food / 3 money (`data/guests/hungry_ghost.json`).
 - **Shadow Theatre vs Shadow Puppets:** the art direction reference stall is "Shadow Theatre" (`docs/art-direction.md:59,255,292`); the game shows "Shadow Puppets" (`data/stalls/angry_bull/epic/shadow_puppets.json`).
 - **"fun" for Joy:** the design doc still says "fun" in places (`docs/design-doc.md:823,882,921,930`).
 - **Title:** "Patrons of the Night" on the start screen (`src/ui/screens/start/start_screen.tscn:38`) vs "Tofu" in the docs (`docs/design-doc.md:1`).

@@ -94,13 +94,14 @@ This follows `docs/design-doc.md:61` strictly.
 
 ## Naming Standard
 
-**Decided (Pern Jie, 2026-12-27): minimal, 1-2 word names.** Applies to every stall, relic, spell, guest and status.
+**Decided (Pern Jie, 2026-12-27).** Every stall, relic, spell, guest and status follows these rules:
 
-- **1-2 everyday English words** (or a widely known real word, per the convention above). A player should be able to say it aloud at a night market.
-- **Stalls name the food or activity directly:** Mooncakes, Smelly Tofu, Spicy Skewers, Footbath, Ghost Stories. Drop structure words: **Stand, Stall, Tent, Platform, Stage** (and Booth). Keep a place word only when it's part of the everyday phrase: **Teahouse**, **Sumo Ring**, **Zen Garden**, **Silk Market**, **Moon Terrace**.
-- **No stiff or archaic phrasing:** Drunkard over Sake Reveller, Elder over Village Elder, Delivery over Porter's Delivery, Midnight Bell over Ox-Hour Bell.
-- **Exception: Pinwheel Child** (`playful_spirit`) stays as is. Basic guests' names must telegraph Food vs Joy (see [basic guests](#basic-guests-names-and-props-that-telegraph-the-need-names-applied-2026-12-27-props-proposed)), and the pinwheel is what hints the Joy need; "Child" alone would say nothing.
-- `test/integration/test_display_names.gd` enforces the stall part (1-2 words, no structure word) for every stall.
+- **1-2 everyday English words**, sayable aloud at a night market (a widely known real word is fine, per the convention above).
+- **Stalls name the food or activity directly:** Mooncakes, Smelly Tofu, Footbath, Ghost Stories. Drop **Stand, Stall, Tent, Platform, Stage, Booth**. Keep a place word only when it's part of the everyday phrase: **Teahouse**, **Sumo Ring**, **Zen Garden**.
+- **No stiff or archaic phrasing:** Drunkard (not Sake Reveller), Elder (not Village Elder), Delivery (not Porter's Delivery), Midnight Bell (not Ox-Hour Bell).
+- **Basic guests telegraph their need.** The two basic starter guests are a complementary pair: **Hungry Traveler** (Food) and **Playful Child** (Joy). A basic guest's name keeps a clear need cue (a word, or a prop cue), never a generic word like "Child" alone.
+
+`test/integration/test_display_names.gd` enforces the stall rule (1-2 words, no structure word) for every stall.
 
 **Still outside the standard (not renamed; flagged for a later call):** Weaver's Shuttle, Parade Offering, Roof Raising, Tea Master, Lantern Bearer, Cat Lady, Spider Lady, Nine-Tailed Fox, Monkey King, Vine Basket, Lucky Frog, Stone Stacking, Paper Boats, Shadow Puppets. All are already 2 words (or a hyphenated creature name) with no structure suffix; they're listed because they read as phrases or titles rather than plain nouns. Creature names (Nine-Tailed Fox, Monkey King) are covered by rule 4 and are likely fine as they are.
 
@@ -137,12 +138,12 @@ This follows `docs/design-doc.md:61` strictly.
 
 #### Basic guests: names and props that telegraph the need (names applied 2026-12-27; props Proposed)
 
-"Festival Child" alone isn't enough; the name or the prop must hint Food or Joy. **The names below are applied** (display names in `locales/en.csv`; ids unchanged). The props are still proposals, except where a built prop is noted.
+"Festival Child" or "Child" alone isn't enough; the name or the prop must hint Food or Joy. Hungry Traveler and Playful Child are the complementary Food/Joy starter pair. **The names below are applied** (display names in `locales/en.csv`; ids unchanged). The props are still proposals, except where a built prop is noted.
 
 | Original | Needs | Name today | Prop that hints the need |
 |---|---|---|---|
-| Hungry Ghost | F3 | **Hungry Ghost** (keep: "hungry" says Food; common English name) | Empty rice bowl and chopsticks |
-| Playful Spirit | J3 | **Pinwheel Child** (kept as the [Naming Standard](#naming-standard) exception: the pinwheel hints Joy) | A spinning pinwheel, or a fox festival mask pushed up on the head |
+| Hungry Ghost | F3 | **Hungry Traveler** (was Hungry Ghost: too scary, and no pair with the Joy guest; "Hungry" says Food) | Empty rice bowl and chopsticks |
+| Playful Spirit | J3 | **Playful Child** (was Pinwheel Child; "Playful" says Joy and pairs with Hungry Traveler) | A spinning pinwheel, or a fox festival mask pushed up on the head |
 | Wandering Shade | F2 J2 | **Pilgrim** ("Shade" is a Western underworld term) | Rice-ball bundle on the staff (Food) and a paper fan (Joy) |
 | Old Man | F1 J4 | **Elder** (was Village Elder) | A go board under his arm (Joy-heavy), and a small teacup |
 | Drunkard | J4 | **Drunkard** (was Sake Reveller: too stiff) | **Built:** the lacquered *hyōtan* gourd (`prop_medicine_gourd`, moved from the Apothecary 2026-12-27), a sake flask. A sake cup and festival headband stay ideas |
@@ -188,7 +189,7 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | **Carpentry, roof-raising** | Upgrade / Merge | Roof Raising, Lucky Frog | Upgrades visibly add roof tiers |
 
 **Reserved and banned words**
-- "Spirit": never in card names (**Agreed**). Every guest is a spirit, so the word tells the player nothing. Applied 2026-12-27: Playful Spirit, Spirit Hall, Spirit Attuned and Spirit Touch now display as Pinwheel Child, Spirit Medium, Trance and Blessing (their ids keep the word).
+- "Spirit": never in card names (**Agreed**). Every guest is a spirit, so the word tells the player nothing. Applied 2026-12-27: Playful Spirit, Spirit Hall, Spirit Attuned and Spirit Touch now display as Playful Child, Spirit Medium, Trance and Blessing (their ids keep the word).
 - "Magic", "Mystical", "Ancient": banned as filler.
 - "Moon" / "Moonlit": Midnight effects only.
 - "Incense": the future Monk/spirit theme only.
@@ -317,7 +318,7 @@ Applied with the first choice of every row (the alternatives were not used), the
 | Forge Ahead | **Roof Raising** | Ridgepole Raising (obscure) | "Forge" is reserved for blocking; upgrades add roof tiers |
 | Instant Restock | **Delivery** (was Porter's Delivery) | (same) | "Instant Restock" was a mechanical name |
 | Spirit Touch | **Blessing** | Blessing Slip (*ofuda*) | Drop "Spirit"; Monk-leaning |
-| Playful Spirit | **Pinwheel Child** | Festival Child (doesn't hint Joy) | Telegraph Joy (the Naming Standard exception) |
+| Playful Spirit | **Playful Child** (was Pinwheel Child) | Festival Child (doesn't hint Joy) | Telegraph Joy; pairs with Hungry Traveler |
 | Wandering Shade | **Pilgrim** | (same) | "Shade" is Western |
 | Old Man / Drunkard / Apothecary | **Elder** (was Village Elder) / **Drunkard** (was Sake Reveller) / **Peddler** | (same) | See basic-guest table |
 | Seamstress | **Tea Master** (wants it *exactly* right) | Calligrapher (also fine) | Keeps thread imagery on the spider/silk family |
@@ -352,6 +353,8 @@ Every display name this pass changed (rows in `locales/en.csv`; ids unchanged). 
 | `ox_hour_bell` | Ox-Hour Bell | **Midnight Bell** |
 | `mystical_scroll` | Night Parade Scroll | **Parade Scroll** |
 | `instant_restock` | Porter's Delivery | **Delivery** |
+| `hungry_ghost` | Hungry Ghost | **Hungry Traveler** (follow-up) |
+| `playful_spirit` | Pinwheel Child | **Playful Child** (follow-up) |
 
 ### Rejected or superseded sweep suggestions (for the record)
 
@@ -374,7 +377,7 @@ These came from the earlier sweep and are now overruled:
 | 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **A. Name applied 2026-12-27** (High Hopes); dropping the `curse` tag and naming it on the Qilin's card are still to do |
 | 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | **Resolved 2026-12-27:** Weaver's Shuttle, Parade Deck, Paper Offerings, Spirit Medium + Trance (applied with the rest of the Agreed and Proposed tables) |
 | 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
-| 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Ghost (kept), Pinwheel Child, Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |
+| 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Traveler, Playful Child (the Food/Joy starter pair), Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |
 | 6 | Zen Garden (`yoga_mats`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zen Garden 2026-12-27; the pool waits on call 4) |
 | 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | Add small tradeoffs; keep Kappa off Wet |
 | 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now, plus a small buff (Fee 1) |
@@ -392,3 +395,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-26: call 10 resolved (Midnight catch-up on late placement).
 - 2026-12-27: applied the Agreed and Proposed rename tables as display names in `locales/en.csv` (ids and filenames unchanged); the Proposed rows use their first choice. Also fixed Moonlit (one name for `moonlit_1..3`) and Lucky Frog (status `lucky_frog_buff`, was "Lucky Frog Buff"). Resolved call 3 and the names in call 5; calls 1, 2 and 6 keep only their non-name parts. Props: the lacquered gourd moved from the Apothecary (Peddler) to the Drunkard (Sake Reveller); the thread spool moved from the Seamstress (Tea Master) to the new Matchmaker placeholder (`data/guests/matchmaker.json`, no skills, in no pool); opened call 13 for its design.
 - 2026-12-27: applied the 1-2 word **Naming Standard** (approved by Pern Jie) and added its section. Stalls drop Stand/Stall/Tent/Platform/Stage: Mooncakes, Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Mochi, Pufferfish, Unagi, Barley Tea, Candied Fruit, Footbath, Zen Garden, Ghost Stories, Paper Offerings, Spirit Medium, Silk Market (reverted from Silk Weaving Tent), Moon Terrace, Parade Deck. Guests: Elder (was Village Elder), Drunkard (was Sake Reveller); Pinwheel Child kept as the exception. Relics: Midnight Bell (was Ox-Hour Bell), Parade Scroll (was Night Parade Scroll). Spell: Delivery (was Porter's Delivery). Naming convention rule 5 now points to the standard. Rename tables show today's names; added the Naming Standard pass table and the list of names still outside the standard (not renamed).
+- 2026-12-27: basic Food/Joy starter pair (approved by Pern Jie): Hungry Ghost → **Hungry Traveler** (`hungry_ghost`; "Ghost" felt scary) and Pinwheel Child → **Playful Child** (`playful_spirit`), so the two starter guests read as a complementary pair that names the two basic needs. Rewrote the Naming Standard as four short rules, replacing the Pinwheel Child exception with the basic-guest rule. Updated the basic-guest table, rename tables, the "Spirit" note and call 5.

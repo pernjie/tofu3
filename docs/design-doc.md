@@ -971,8 +971,8 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Pufferfish stand | Stall, rare, food | Banishes the guest when stock runs out | data/stalls/angry_bull/rare/ |
 | Warm water, stone stacking | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
 | Kappa | Beast | Steals 1 money on encounter | data/guests/kappa.json |
-| Hungry ghost | Guest, tier 1 | Food 3, money 3 | data/guests/ |
-| Playful spirit | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
+| Hungry Traveler (`hungry_ghost`) | Guest, tier 1 | Food 3, money 3 | data/guests/ |
+| Playful Child (`playful_spirit`) | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
 | Wandering shade | Guest, tier 1 | Food 2, joy 2, money 5 | data/guests/ |
 | Cat Lady | Guest, tier 2 | Summons a Cat on spawn | data/guests/ |
 | Dancer | Guest, tier 2 | Ascend: 8 charmed nearby | data/guests/ |

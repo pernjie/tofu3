@@ -37,7 +37,8 @@ const RENAMED: Array = [
 	["spells", "forge_ahead", "Roof Raising"],
 	["spells", "instant_restock", "Delivery"],
 	["spells", "spirit_touch", "Blessing"],
-	["guests", "playful_spirit", "Pinwheel Child"],
+	["guests", "hungry_ghost", "Hungry Traveler"],
+	["guests", "playful_spirit", "Playful Child"],
 	["guests", "wandering_shade", "Pilgrim"],
 	["guests", "old_man", "Elder"],
 	["guests", "drunkard", "Drunkard"],
@@ -62,7 +63,6 @@ const UNRENAMED: Array = [
 	["relics", "lucky_frog", "Lucky Frog"],
 	["relics", "vine_basket", "Vine Basket"],
 	["spells", "beast_call", "Beast Call"],
-	["guests", "hungry_ghost", "Hungry Ghost"],
 	["guests", "ninja", "Ninja"],
 	["guests", "spider_lady", "Spider Lady"],
 	["guests", "monkey_king", "Monkey King"],
@@ -75,13 +75,14 @@ const UNRENAMED: Array = [
 ## structure words. A place word stays only inside an everyday phrase (Teahouse, Sumo Ring).
 const STALL_STRUCTURE_WORDS: Array[String] = ["Stand", "Stall", "Tent", "Platform", "Stage", "Booth"]
 
-## Display names replaced by the 1-2 word naming standard; no entity may show them again.
+## Display names replaced by the naming standard passes; no entity may show them again.
 const RETIRED_NAMES: Array[String] = [
 	"Ox-Hour Bell", "Ox Hour Bell", "Night Parade Scroll", "Porter's Delivery", "Sake Reveller",
 	"Village Elder", "Candied Hawthorn", "Barley Tea Stand", "Mochi Stand", "Ghost Story Stage",
 	"Herbal Footbath", "Zazen Garden", "Parade Viewing Stand", "Paper Offering Stall", "Medium's Tent",
 	"Moon Viewing Platform", "Silk Weaving Tent", "Mooncake Stand", "Pickle Stand", "Red Bean Stand",
-	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand",
+	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand", "Hungry Ghost",
+	"Pinwheel Child",
 ]
 
 ## Old status names that shipped card text must no longer use.

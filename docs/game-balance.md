@@ -54,7 +54,7 @@ Where `skill_adjustment` is:
 
 **Vanilla Guests** — No skills, straightforward. Slight money surplus so new players can profit. These are the "bread and butter" that fund the player's economy.
 
-- *Example: Hungry Ghost* — 2 food needs, 2-3 money. Easy to serve, small reliable profit.
+- *Example: Hungry Traveler* — 2 food needs, 2-3 money. Easy to serve, small reliable profit.
 - *Example: Wandering Shade* — 2 needs (1 food + 1 joy), 2-3 money. Needs two stall types but still fair.
 
 **Benefit Guests** — Their skill helps the player. Tight budget because the skill IS the payoff.
