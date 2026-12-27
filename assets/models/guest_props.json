@@ -28,7 +28,7 @@
      "animate": [{"node": "Sway_Tails", "type": "sway", "axis": [0.0, 1.0, 0.0], "rate": 0.55, "deg": 9.0, "happy": 1.8, "moving": 1.6}]}
   ],
   "playful_spirit": [
-    {"model": "prop_pinwheel", "anchor": "hand_r", "offset": [0.03, 0.0, 0.08], "rotation_deg": [-15.0, 0.0, -25.0], "hold": [0.7, 0.5, 0.0], "hold_blend": 0.85, "animate": [{"node": "Spin_Head", "type": "spin", "axis": [0.0, 0.0, 1.0], "rate": 0.45, "happy": 2.5, "moving": 2.0}]}
+    {"model": "prop_pinwheel", "anchor": "hand_r", "offset": [0.03, 0.0, 0.08], "rotation_deg": [-5.0, 0.0, -35.0], "hold": [0.7, 0.65, 0.0], "hold_blend": 0.85, "animate": [{"node": "Spin_Head", "type": "spin", "axis": [0.0, 0.0, 1.0], "rate": 0.45, "happy": 2.5, "moving": 2.0}]}
   ],
   "samurai": [
     {"model": "prop_kabuto", "anchor": "hat"},

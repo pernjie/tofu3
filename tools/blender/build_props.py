@@ -31,27 +31,30 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from edo_geo import (  # noqa: E402
-    MAT,
     Geom,
     Kit,
+    MAT,
     clamp,
     col,
     empty,
     export_glb,
     kit_object,
     lathe_smooth,
+    m_chain,
     m_from_basis,
     m_ident,
-    m_chain,
     m_rot_x,
     m_rot_z,
-    v_dot,
     m_translate,
     out_path,
     reset_scene,
-    surface,
     superellipsoid,
+    surface,
+    v_add,
+    v_dot,
     v_norm,
+    v_scale,
+    v_sub,
     wrap_emblem,
 )
 from edo_stall_kit import PAL, tassel  # noqa: E402
@@ -1039,10 +1042,45 @@ def chopsticks_kit():
 # round shape and the colours say "play" at game size.
 # ---------------------------------------------------------------------------
 
-PINWHEEL_COLOURS = [col("#ef4a3c", 0.3), col("#f6c443", 0.3), col("#3fbcb2", 0.3), col("#f58fb0", 0.3)]
-PIN_STICK = col("#d9a45c")
+# each blade is folded paper: a bright or dark front with a contrasting back that shows where the
+# corner curls over (stall palette: vermilion, indigo, gold, jade, cream; a dark beside every bright)
+PINWHEEL_PAPER = [
+    (col("#d8432f", 0.22), col("#f4e4c4", 0.3)),  # vermilion / cream
+    (col("#2f3f7a", 0.12), col("#f2bf4e", 0.28)),  # indigo / gold
+    (col("#f2bf4e", 0.22), col("#d8432f", 0.22)),  # gold / vermilion
+    (col("#21806f", 0.12), col("#f4e4c4", 0.3)),  # jade / cream
+]
+PIN_STICK = col("#e8b85c", 0.12)  # warm bamboo (the pale palette bamboo greys under the night light)
+PIN_NODE = col("#b88a3e", 0.08)
 PINWHEEL_STICK = 0.33  # stick length above the grip
-PINWHEEL_R = 0.215
+PINWHEEL_R = 0.245
+
+
+def _blade_frame(a0):
+    d = (math.cos(a0), math.sin(a0), 0.0)  # along the straight trailing edge, pin -> tip
+    w = (-math.sin(a0), math.cos(a0), 0.0)  # across, toward the folded edge
+    return d, w
+
+
+def _blade_point(a0, u, v):
+    """One folded blade: a pointed paper triangle from the pin to its tip, straight along its
+    trailing edge (v = 0) and rising in a soft scoop toward the folded edge (v = 1)."""
+    d, w = _blade_frame(a0)
+    R, W = PINWHEEL_R, PINWHEEL_R * 0.64
+    width = W * math.sin(math.pi * u ** 0.75) * (0.35 + 0.65 * u)
+    along = R * u - 0.25 * width * v  # the folded edge sweeps back a little toward the pin
+    across = width * v
+    lift = 0.045 * v ** 1.6 * math.sin(math.pi * u ** 0.8)
+    return v_add(v_add(v_scale(d, along), v_scale(w, across)), (0.0, 0.0, lift))
+
+
+def _blade_lip(a0, u, t):
+    """The rolled lip along the folded edge, where the paper turns over and shows its back."""
+    d, w = _blade_frame(a0)
+    e = _blade_point(a0, u, 1.0)
+    r = 0.019 * math.sin(math.pi * u ** 0.8)
+    th = math.pi * 0.95 * t
+    return v_add(e, v_add(v_scale(w, r * math.sin(th)), (0.0, 0.0, r * (1.0 - math.cos(th)))))
 
 
 def pinwheel_kit():
@@ -1053,27 +1091,26 @@ def pinwheel_kit():
     wheel = Kit()
     gold = PAL["gold"]
     top = (0.0, PINWHEEL_STICK, 0.0)
-    k.tube([(0.0, -0.06, 0.0), (0.0, PINWHEEL_STICK + 0.01, 0.0)], PIN_STICK, rx=0.014, segs=10, ow=0.6)
-    k.sphere((0.0, -0.06, 0.0), 0.016, PIN_STICK, ow=0.6)
-    c = (0.0, 0.0, 0.03)  # wheel geometry is built round the pin (the Spin_Head pivot)
-    R = PINWHEEL_R
-    for i in range(4):
+    # a bamboo stick with a node partway up and one just under the wheel
+    k.tube([(0.0, -0.06, 0.0), (0.0, PINWHEEL_STICK + 0.01, 0.0)], PIN_STICK, rx=0.019, segs=10, ow=0.6)
+    k.sphere((0.0, -0.06, 0.0), 0.019, PIN_STICK, ow=0.6)
+    for y in (0.12, PINWHEEL_STICK - 0.05):
+        k.add(superellipsoid(0.023, 0.008, 0.023, 1, 1, 14, 6), m_translate((0.0, y, 0.0)), PIN_NODE, ow=0.5)
+    lift = m_translate((0.0, 0.0, 0.03))
+    for i, (front, back) in enumerate(PINWHEEL_PAPER):
         a0 = math.pi / 2 * i + 0.3
-        a1 = a0 + math.radians(78)
-        p1 = (math.cos(a0) * R, math.sin(a0) * R)
-        p2 = (math.cos(a1) * R * 0.82, math.sin(a1) * R * 0.82)
-
-        def petal(u, v, p1=p1, p2=p2):
-            # u: centre -> outer edge, v: across the blade; the leading corner (v = 0) curls forward
-            x = p1[0] + (p2[0] - p1[0]) * v
-            y = p1[1] + (p2[1] - p1[1]) * v
-            curl = 0.09 * u ** 2 * (1.0 - v) ** 1.5
-            return (c[0] + x * u, c[1] + y * u, c[2] + curl - 0.004 * u)
-        wheel.add(surface(petal, 10, 8, thick=0.006), m_ident(), PINWHEEL_COLOURS[i], mat=MAT["paper"], ow=0.75)
-    # the gold pin through the middle, its round head in front (it turns with the wheel)
-    wheel.tube([(0.0, 0.0, 0.0), (0.0, 0.0, 0.05)], gold, rx=0.008, segs=8, mat=MAT["gold"], ow=0.5)
-    wheel.sphere((0.0, 0.0, 0.052), 0.028, gold, mat=MAT["gold"], ow=0.6)
+        # the blade in its front colour, and the rolled lip of its folded edge in its back colour
+        wheel.add(surface(lambda u, v, a0=a0: _blade_point(a0, u, v), 16, 8, hint=(0.0, 0.0, 1.0), thick=0.004),
+                  lift, front, mat=MAT["paper"], ow=0.75)
+        wheel.add(surface(lambda u, t, a0=a0: _blade_lip(a0, u, t), 16, 5, thick=0.004), lift, back,
+                  mat=MAT["paper"], ow=0.6)
+    # the gold pin through the middle: a washer and a big round head in front (turns with the wheel)
+    wheel.tube([(0.0, 0.0, 0.0), (0.0, 0.0, 0.06)], gold, rx=0.009, segs=8, mat=MAT["gold"], ow=0.5)
+    wheel.add(superellipsoid(0.03, 0.03, 0.006, 1, 1, 18, 6), m_translate((0.0, 0.0, 0.045)), PAL["goldDeep"],
+              mat=MAT["gold"], ow=0.5)
+    wheel.sphere((0.0, 0.0, 0.07), 0.036, gold, mat=MAT["gold"], ow=0.6)
     return {"kit": k, "parts": {"Spin_Head": (wheel, top)}}
+
 
 PROPS = {
     "kabuto": kabuto_kit,
