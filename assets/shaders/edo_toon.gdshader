@@ -154,6 +154,10 @@ vec3 shade_stall(vec3 N, vec3 V, vec3 key_dir, vec4 vcol, vec2 uv, vec2 uv2, vec
 	float lit = edo_band(ndl, 0.03);
 	float hi = edo_band(ndl, 0.62);
 	vec3 col = base * (ambient * shadow_tint + key_col * (lit * 0.82 + hi * 0.18));
+	if (mat == 6.0) {
+		// cloth: a soft, wide terminator and no highlight band, so fabric reads matte
+		col = base * (ambient * shadow_tint + key_col * smoothstep(-0.12, 0.4, ndl) * 0.84);
+	}
 	col += base * mb3(sky_fill_dusk, sky_fill_midnight) * smoothstep(-0.3, 1.0, N.y) * 0.3;
 	// washi paper wash inside the shadow only
 	float wash = n_a * 0.55 + n_b * 0.45;

@@ -101,7 +101,8 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 ## for a prop on Anchor_Body (held in front, like the Apothecary's gourd; "hold_l" can give the
 ## left arm its own pose). Only those arms leave
 ## the base animation, and only by "hold_blend"; "shoulder_turn_deg" brings both shoulders
-## round toward the front so short arms can meet in front.
+## round toward the front so short arms can meet in front. A worn (hat) prop with "hold" sets
+## both arms' pose without holding anything.
 static func _set_hold(rig: SpiritRig, entry: Dictionary) -> void:
 	var pose := _hold_pose(entry)
 	var blend := clampf(float(entry.get("hold_blend", SpiritRig.HOLD_BLEND)), 0.0, 1.0)
@@ -114,6 +115,14 @@ static func _set_hold(rig: SpiritRig, entry: Dictionary) -> void:
 		rig.hold_l = true
 		# a two-armed hold can give the left arm its own pose (a tilted gourd sits lower on one side)
 		rig.hold_pose_l = _vec3(entry["hold_l"]) if anchor == "body" and entry.has("hold_l") else pose
+		rig.hold_blend_l = blend
+	if anchor == "hat" and entry.has("hold"):
+		# a worn prop can set the guest's own arm pose (the Ninja's arms swept back as she darts)
+		rig.hold_r = true
+		rig.hold_l = true
+		rig.hold_pose_r = pose
+		rig.hold_pose_l = _vec3(entry["hold_l"]) if entry.has("hold_l") else pose
+		rig.hold_blend_r = blend
 		rig.hold_blend_l = blend
 	if entry.has("shoulder_turn_deg"):
 		rig.shoulder_turn = deg_to_rad(float(entry["shoulder_turn_deg"]))

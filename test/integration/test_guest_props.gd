@@ -107,6 +107,21 @@ func test_apothecary_holds_the_medicine_gourd():
 	assert_eq(hat.get_child_count(), 0, "the apothecary wears nothing on the crown")
 
 
+func test_ninja_wears_the_hood_and_darts_with_arms_back():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "ninja", mats), "the ninja wears a prop")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_ninja_hood", false, false), "the hood is on the crown")
+	assert_true(rig.hold_r and rig.hold_l, "the hood sets both arms' pose")
+	assert_lt(rig.hold_pose_r.y, 0.0, "her arms sweep back as she darts")
+	assert_eq(rig.shoulder_turn, 0.0, "she keeps the base shoulders")
+	for anchor in ["Anchor_Hand_R", "Anchor_Hand_L"]:
+		assert_eq(spirit.find_child(anchor, true, false).get_child_count(), 0, "her hands stay empty")
+
+
 func test_other_guests_keep_the_side_shoulders():
 	var mats := EdoMaterials.new()
 	for guest_id in ["samurai", "lantern_bearer", "dancer"]:

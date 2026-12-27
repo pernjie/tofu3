@@ -690,8 +690,8 @@ def _catmull(points, per=6):
             t = j / per
             t2, t3 = t * t, t * t * t
             out.append(tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
-                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in range(2)))
-    out.append(points[-1])
+                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in range(len(p1))))
+    out.append(tuple(points[-1]))
     return out
 
 
@@ -732,6 +732,140 @@ def medicine_gourd_kit():
             segs=24, ow=0.6)
     return k
 
+
+# ---------------------------------------------------------------------------
+# Ninja: the stage ninja's hood (zukin). The all-black ninja comes from kabuki, where black-clad
+# stagehands (kurogo) counted as invisible, so playwrights dressed stage ninja the same way. One
+# idea: a deep indigo hood wrapped over the whole head down to the shoulders, with one eye slit
+# (her eyes still carry every expression) and a knot at the back whose two tails sweep out
+# behind her. Indigo, not true black, so the toon shading still shows the form at night.
+# ---------------------------------------------------------------------------
+
+HOOD = col("#2a3166")
+HOOD_TAIL = col("#4654a8")  # the tails a shade lighter, so they show against the night street
+HOOD_OFF = 0.024  # how far the cloth stands off the head
+HOOD_HEM = -0.675  # hem height below the crown: just above the arms
+SLIT_TOP = -0.385  # brow line of the eye slit
+SLIT_SIDE = -0.47  # where the slit's top and bottom edges meet at its corners
+
+
+def _slit_open(a):
+    """1 across the front of the face, easing to 0 at the slit's corners (a = degrees from front)."""
+    return 1.0 - _interp([(0.0, 0.0), (38.0, 0.0), (56.0, 1.0), (180.0, 1.0)], a)
+
+
+def _slit_bottom(a):
+    """The mask's top edge: a gentle arc pulled up over the nose and mouth, just under the eyes."""
+    return _interp([(0.0, -0.548), (14.0, -0.562), (40.0, -0.578), (180.0, -0.578)], a)
+
+
+def _hood_y(phi, part, v):
+    a = abs((math.degrees(phi) - 90.0 + 180.0) % 360.0 - 180.0)
+    o = _slit_open(a)
+    top = SLIT_SIDE + (SLIT_TOP - SLIT_SIDE) * o
+    bot = SLIT_SIDE + (_slit_bottom(a) - SLIT_SIDE) * o
+    if part == 0:  # crown to the slit's top edge
+        return 0.0 + (top - 0.0) * v
+    return bot + (HOOD_HEM - bot) * v  # slit's bottom edge to the hem
+
+
+KNOT_PHI, KNOT_Y = math.radians(290), -0.42
+
+
+def _dir(th, phi):
+    return (math.sin(th) * math.cos(phi), math.cos(th), math.sin(th) * math.sin(phi))
+
+
+def _hood_folds(phi, y):
+    """A few broad, soft folds where the cloth is pulled toward the knot at the back, fading out
+    before the face, and a soft swell of cloth over the brow of the eye slit."""
+    d = _dir(head_theta(min(y, -1e-4)), phi)
+    kd = _dir(head_theta(KNOT_Y), KNOT_PHI)
+    e1 = v_norm((-kd[2], 0.0, kd[0]))
+    e2 = (kd[1] * e1[2] - kd[2] * e1[1], kd[2] * e1[0] - kd[0] * e1[2], kd[0] * e1[1] - kd[1] * e1[0])
+    dist = math.acos(clamp(v_dot(d, kd), -1.0, 1.0))
+    az = math.atan2(v_dot(d, e2), v_dot(d, e1))
+    ridge = (0.5 + 0.5 * math.cos(6.0 * az + 0.4)) ** 3
+    fold = 0.026 * ridge * math.exp(-(dist / 1.45) ** 2) * clamp((dist - 0.12) / 0.25, 0.0, 1.0)
+    a = abs((math.degrees(phi) - 90.0 + 180.0) % 360.0 - 180.0)
+    brow = 0.011 * _slit_open(a) * math.exp(-((y - (SLIT_TOP + 0.035)) / 0.035) ** 2)
+    return fold + brow
+
+
+def _hood_off(phi, y):
+    """Cloth offset: snug on the head, standing off where the body swells into the shoulders,
+    and flaring softly at the hem in a few gentle waves."""
+    off = HOOD_OFF + 0.4 * max(0.0, -0.56 - y) ** 1.2 + _hood_folds(phi, y)
+    off -= 0.011 * clamp(1.0 + y / 0.24, 0.0, 1.0) ** 2  # a softer, slightly flatter crown
+    flare = clamp((y - (HOOD_HEM + 0.07)) / -0.07, 0.0, 1.0)
+    return off + 0.028 * flare ** 2 * (1.0 + 0.35 * math.sin(5.0 * phi + 0.6))
+
+
+def _hood_point(phi, y, extra=0.0):
+    th = max(head_theta(min(y, -1e-4)), 0.06)  # a small crown cap closes the top
+    return head_point(th, phi, _hood_off(phi, y) + extra)
+
+
+def _hem_y(phi):
+    return HOOD_HEM + 0.012 * math.sin(5.0 * phi + 0.6)
+
+
+def ninja_hood_kit():
+    k = Kit()
+    centre = (0.0, -HEAD["ry"], 0.0)
+    for part in (0, 1):
+        def f(u, v, part=part):
+            phi = 2 * math.pi * u
+            y = _hood_y(phi, part, v)
+            if part == 1:
+                y = _hood_y(phi, 1, v) + (_hem_y(phi) - HOOD_HEM) * v
+            # the cloth rises a touch at the crown, as if gathered there
+            return _hood_point(phi, y)
+        k.add(_outward(surface(f, 128, 40, hint=(0.0, 1.0, 0.0)), centre), m_ident(), HOOD, mat=MAT["cloth"],
+              ow=0.85)
+    # crown cap over the small opening at the top (one point where 96 seams met made an ink dot)
+    cy = _hood_point(0.0, -1e-4)[1]
+    k.add(superellipsoid(0.036, 0.009, 0.036, 1, 1, 24, 8), m_translate((0.0, cy - 0.002, 0.0)), HOOD,
+          mat=MAT["cloth"], ow=0.0)
+    rad = math.radians
+    # soft rolled edges round the eye slit (same cloth, so they read as folds, not a frame)
+    top = [_hood_point(rad(90 - 56 + 112 * i / 40), _hood_y(rad(90 - 56 + 112 * i / 40), 0, 1.0), 0.002)
+           for i in range(41)]
+    bot = [_hood_point(rad(90 + 56 - 112 * i / 40), _hood_y(rad(90 + 56 - 112 * i / 40), 1, 0.0), 0.002)
+           for i in range(41)]
+    k.tube(top + bot, HOOD, rx=0.009, segs=8, closed=True, ow=0.5, mat=MAT["cloth"])
+    hem = [_hood_point(2 * math.pi * i / 90, _hem_y(2 * math.pi * i / 90), 0.0) for i in range(90)]
+    k.tube(hem, HOOD, rx=0.009, segs=8, closed=True, ow=0.5, mat=MAT["cloth"])
+    # the knot at the back of the head, and its two tails streaming out behind her to one side,
+    # as if caught in the wind of her dash: from the front they trail past her shoulder
+    kp = _hood_point(KNOT_PHI, KNOT_Y, 0.028)
+    k.add(superellipsoid(0.065, 0.055, 0.048, 0.8, 0.8, 16, 12), m_translate(kp), HOOD, mat=MAT["cloth"], ow=0.8)
+    for lift, reach, drop in ((0.0, 1.0, 0.0), (-0.07, 0.86, 0.06)):
+        ctrl = [(kp[0] + 0.02, kp[1] + lift * 0.2, kp[2] - 0.03),
+                (kp[0] + 0.16 * reach, kp[1] + 0.02 + lift * 0.5, kp[2] - 0.12),
+                (kp[0] + 0.34 * reach, kp[1] - 0.04 + lift - drop * 0.5, kp[2] - 0.13),
+                (kp[0] + 0.52 * reach, kp[1] + 0.0 + lift - drop, kp[2] - 0.09),
+                (kp[0] + 0.68 * reach, kp[1] - 0.08 + lift - drop * 1.5, kp[2] - 0.05)]
+        path = _catmull(ctrl, 10)
+
+        def tail(u, v, path=path, reach=reach):
+            x = u * (len(path) - 1)
+            i = min(int(x), len(path) - 2)
+            t = x - i
+            a, b = path[i], path[i + 1]
+            p = tuple(a[j] + (b[j] - a[j]) * t for j in range(3))
+            d = v_norm(tuple(b[j] - a[j] for j in range(3)))
+            w = v_norm((-d[2], 0.0, d[0]))  # across the band, level
+            half = 0.072 * reach * (1.0 - 0.3 * u) * (1.0 - u ** 8)  # a broad band tapering to a point
+            tw = 1.2 + 0.5 * math.sin(math.pi * 1.5 * u)  # flat face turned to the front, rippling
+            up = (0.0, 1.0, 0.0)
+            wv = tuple(w[j] * math.cos(tw) + up[j] * math.sin(tw) for j in range(3))
+            sag = 0.012 * math.sin(math.pi * v)  # a soft crease down the middle of the band
+            s = (2.0 * v - 1.0) * half
+            return tuple(p[j] + wv[j] * s - up[j] * sag for j in range(3))
+        k.add(surface(tail, 36, 4, thick=0.012), m_ident(), HOOD_TAIL, mat=MAT["cloth"], ow=0.7)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -740,6 +874,7 @@ PROPS = {
     "maiko_hair": maiko_hair_kit,
     "maiogi": maiogi_kit,
     "medicine_gourd": medicine_gourd_kit,
+    "ninja_hood": ninja_hood_kit,
 }
 
 

@@ -608,7 +608,7 @@ def stubby_arm(length=0.42, radius=0.112, pivot=0.07, flatten=0.86, droop=0.035,
 # Kit: rigidly transformed parts with stall material channels (Geo.mergeEx)
 # --------------------------------------------------------------------------
 
-MAT = {"solid": 0, "interior": 1, "hot": 2, "paper": 3, "pip": 4, "gold": 5}
+MAT = {"solid": 0, "interior": 1, "hot": 2, "paper": 3, "pip": 4, "gold": 5, "cloth": 6}
 
 
 def col(h, e=0.0):

@@ -12,6 +12,9 @@
     {"model": "prop_yumihari", "anchor": "hand_r", "offset": [0.03, 0.0, 0.03], "rotation_deg": [10.0, 0.0, -16.0], "scale": 1.15,
      "light": {"color": [1.0, 0.72, 0.42], "energy": 1.2, "range": 2.6}}
   ],
+  "ninja": [
+    {"model": "prop_ninja_hood", "anchor": "hat", "hold": [-0.9, -0.4, 0.0], "hold_blend": 0.75}
+  ],
   "samurai": [
     {"model": "prop_kabuto", "anchor": "hat"},
     {"model": "prop_katana", "anchor": "hand_r", "offset": [0.02, 0.0, 0.02], "rotation_deg": [12.0, 0.0, -28.0]}
