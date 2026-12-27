@@ -40,10 +40,11 @@ Every card in `data/` is neutral (`hero_id: ""`; Beast Call has no key, which de
 
 ## New Slice 1 cards (to build)
 
-Mechanics are proposals from the [Hustler backlog](archetypes-and-themes.md#hustler-1-starter-night-market-tycoon); no stats are final. Each needs JSON, skills, `locales/en.csv` rows, tests and a catalog row (moved out of the catalog's [Slice 1 backlog table](content-catalog.md#slice-1-backlog-cards-mechanics-defined-not-in-data)).
+Mechanics are proposals from the [Hustler backlog](archetypes-and-themes.md#hustler-1-starter-night-market-tycoon); no stats are final except Oden's (locked 2026-12-27). Each needs JSON, skills, `locales/en.csv` rows, tests and a catalog row (moved out of the catalog's [Slice 1 backlog table](content-catalog.md#slice-1-backlog-cards-mechanics-defined-not-in-data)).
 
 - [ ] **Beckoning Cat** (Hustler relic): guests Arrive with +2 Coins
-  - Puzzle: **Shines** feeding Coin-scalers (Portraits, Oden, Sushi, Hotpot). **Trap:** a run-long slot in a Free-stall deck; Kappas steal the Coins back
+  - Puzzle: **Shines** feeding Coin-scalers (Portraits, Sushi, Hotpot). **Trap:** a run-long slot in a Free-stall deck; Kappas steal the Coins back; Oden's extras drain them for no Serving
+  - No duplicate: Lucky Mallet, the other Coin-pump relic, was cut (Pern Jie 2026-12-27)
 - [ ] **Lion Dance** (Hustler Joy stall): Serve: +2 Coins to guests within 1 step
   - Puzzle: **Shines** with a busy walkway upstream of Coin-scalers. **Trap:** an empty walkway, or placed after your Coin-scalers
   - Open: "within 1 step" of the stall or of the served guest
@@ -51,18 +52,32 @@ Mechanics are proposals from the [Hustler backlog](archetypes-and-themes.md#hust
   - Puzzle: **Shines** as the last Food stop for a rich, very hungry guest. **Trap:** clogging: one guest holds it for many rounds (worse with an Elder or Drunkard); every round clones the Monkey King
 - [ ] **Sushi** (Hustler Food Stocked stall): multi-hit. The guest eats 3/4/5 stock in one visit, paying the Fee for each piece; each piece is a separate low-Serving hit
   - Puzzle: **Shines** for rich, hungry guests, with Well Rested (×2 per piece) and the Taster. **Trap:** a 1-Food guest wastes the rest of the stock; Tingling cuts every piece; Tengu flips after the first piece
-- [ ] **Oden** (Hustler Food stall): high base Serving (e.g. 3+) at a low base Fee; +1/2/3 extra Fee if the guest can pay it
-  - Puzzle: **Shines** on the last slot or for poor guests (5 Coins and 5 Food left with one slot to go: take Oden). **Trap:** ahead of Coin-scalers, where it drains rich guests' Coins
-  - Open: do the extras add Serving? If not, Oden at a lane end beats Smelly Tofu ([call 17](archetypes-and-themes.md#open-design-calls-living-checklist))
+- [ ] **Oden** (Hustler Food stall). **Stats locked (Pern Jie 2026-12-27):** Common · Stocked · Food · Fee 1 (never Free, so 0-Coin guests stay on Barley Tea) · Serving 2/3/4 · Stock 3 · Restock 3 · **Serve:** the guest spends up to 1/2/3 extra Coins if they can pay it
+  - Puzzle: **Shines** as cheap, steady Food for poor guests (Peddler, Lantern copies) and as the last Food stop; T1 is exactly 2 for the Tea Master. **Trap:** ahead of Fee-2+ stalls and Coin-scalers, where it drains Coins (at T3 up to 4 per guest). **Skip:** for raw Serving, take Smelly Tofu (+1 at every tier)
+  - **Decided ([call 17](archetypes-and-themes.md#open-design-calls-living-checklist)):** the extras buy no Serving, and Smelly Tofu keeps the 3/4/5 raw-Serving crown
+  - Watch: from T2 it may near-dominate Spicy Skewers outside debuff builds (same T1 Fee 1 / Serving 2). Its extras pay the player nothing, so in the "Coin-drain build" below Oden is a cost to place around, not a payoff ([catalog row](content-catalog.md#slice-1-backlog-cards-mechanics-defined-not-in-data))
+  - Open: does the Merchant's double Fee also double the extras?
 - [ ] **Portraits** (Hustler Joy stall): Serving = 50/100/150% of the guest's Coins, capped (e.g. 5)
   - Puzzle: **Shines** after Coin pumps, on rich guests (Tengu, Lantern Bearer and Spider Lady have 8 Coins). **Trap:** after Oden, Hotpot, Sushi or Kappas drained the Coins
   - Open: is the Fee paid before the Coins are read, and how do halves round
 - [ ] **Fireworks** (Hustler **relic**, not a stall): periodically fulfill 1 Joy for every guest in an area around its slot; not tied to Midnight. Each hit is a separate fulfillment, so it combos with per-hit triggers such as Roasted Chestnuts
   - Puzzle: **Shines** on a crowded walkway with per-hit payoffs (Roasted Chestnuts; Well Rested makes each hit exactly 2 for the Tea Master). **Trap:** every hit clones the Monkey King; one hit flips Tengu's Joy to Food mid-lane; Spooked guests take 0
   - Open: period and area (relics don't tier; [call 15](archetypes-and-themes.md#open-design-calls-living-checklist))
-- [ ] **Roasted Chestnuts** (Neutral Stocked stall): when the guest's Joy is next fulfilled, also +1/2/3 Food
+- [ ] **Roasted Chestnuts** (Neutral stall): when the guest's Joy is next fulfilled, also +1/2/3 Food
   - Puzzle: **Shines** before Joy stops or Fireworks for guests who need both Food and Joy. **Trap:** Food-only guests never trigger it; Joy-only guests get Food they don't need
-  - **Discrepancy to settle ([call 16](archetypes-and-themes.md#open-design-calls-living-checklist)):** the slice discussion framed it as a per-hit combo with Sushi and Fireworks. As written in the backlog, it fires on the guest's next **Joy** fulfillment, so Fireworks (Joy hits) triggers it, but Sushi (Food hits) never does. Its own need type is also unstated. Not changed here; decide before building
+  - **Decided (Pern Jie 2026-12-27; [call 16](archetypes-and-themes.md#open-design-calls-living-checklist) closed):** it stays on Joy. It combos with Fireworks in Slice 1, and with Toys and Prawn Fishing later
+  - Open: its own stall type (Stocked in the proposal) and stats, set when it is built
+
+## Live-data tweaks (locked 2026-12-27)
+
+Pern Jie locked these changes to **shipped** cards on 2026-12-27. Today's `data/` still has the old behaviour; the [catalog](content-catalog.md) rows show both. Each needs JSON or skill changes, `locales/en.csv` text, tests and a catalog row update (move the locked text into the shipped columns).
+
+- [ ] **Implement live-data tweaks**
+  - [ ] **Vine Basket** (`vine_basket`): cut "+1 card play" (`vine_basket_bonus_play`, `grant_bonus_play`); it becomes "**First Restock each turn:** draw 1 card". No draw-card skill effect exists in `src/skill_effects/` today, so this needs one. Resolves the Weaver's Shuttle overlap (catalog audit O2)
+  - [ ] **Hanzaki** (`hanzaki`): if a guest's remaining needs exceed its Banish threshold, it still spends 1 Encounter and applies 1 Wet. Today an Encounter only counts if one of its skills succeeds (`turn_system.gd:893-953`), and `encounter_banish` is its only skill, so a failed Banish spends nothing. Open: a Samurai (can't be Banished, ignores statuses)
+  - [ ] **Baku** (`baku`): its Encounter also applies 1 Lost (`lost`: 25% chance to walk backwards, loses 1 stack each turn). Lost is a debuff, so the guest stays debuffed for Zen Garden. Settle the order (remove a debuff, then apply Lost) so Baku never eats its own Lost
+- No change: **Kappa** (kept as-is: in no beast pool, purely Pickles' downside), **Parade Scroll** and **Beast Call** (overlap resolved as designed), **Blacksmith** (it waits on the backlog Yakitori)
+- Not live-data tweaks (new cards, outside Slice 1): Fortune Slips' Good / Bad Fortune rework and Yakitori are backlog proposals ([catalog backlog](content-catalog.md#backlog-not-in-game-data-yet))
 
 ## Guests
 
@@ -96,9 +111,9 @@ The shared core (shop, deck, Next Night) plus the Hustler's two Market perks ([B
 
 ## Verification / playtest checklist
 
-- [ ] **Archetype coverage:** a Hustler deck can win the slice with each of a Coin-pump build (Beckoning Cat, Lion Dance → Portraits), a Coin-drain build (Oden, Hotpot, Sushi) and a multi-hit build (Sushi, Fireworks, Roasted Chestnuts)
-- [ ] **Trap puzzles are real and learnable:** playtests hit each new card's trap at least once, and the card's text and preview make the cause readable (a clogged Hotpot, Sushi stock wasted on a 1-Food guest, Oden placed before Portraits, Fireworks cloning the Monkey King)
-- [ ] **No new strict dominance:** audit Oden against Smelly Tofu, the Coin pumps against each other, and Fireworks against Lion Dance ([audit](content-catalog.md#overlap--strict-dominance-audit))
+- [ ] **Archetype coverage:** a Hustler deck can win the slice with each of a Coin-pump build (Beckoning Cat, Lion Dance → Portraits), a Coin-drain build (Oden, Hotpot, Sushi) and a multi-hit build (Sushi, Fireworks, Roasted Chestnuts). Roasted Chestnuts triggers on Joy, so it pairs with Fireworks there, not Sushi
+- [ ] **Trap puzzles are real and learnable:** playtests hit each new card's trap (or its Skip reason, per the [Rarity & Puzzle Rubric](archetypes-and-themes.md#core-design-principles)) at least once, and the card's text and preview make the cause readable (a clogged Hotpot, Sushi stock wasted on a 1-Food guest, Oden placed before Portraits, Fireworks cloning the Monkey King)
+- [ ] **No new strict dominance:** audit Oden against Spicy Skewers (Smelly Tofu settled by call 17), the Coin pumps against each other, and Fireworks against Lion Dance ([audit](content-catalog.md#overlap--strict-dominance-audit))
 - [ ] **Tengu fight balance:** with Hustler decks, sims show a fair win rate on Night 5 (`run_sim.gd --hero=hustler`), and Tengu's alternation is beatable on one 6-slot lane without beasts
 - [ ] **Every new card has:** JSON, skills, `locales/en.csv` rows, a catalog row with its Puzzle cell, and tests
 - [ ] **Tests pass:** `bash tools/verify.sh` (import, GUT, data validation, gdlint, sim smoke + determinism) and `bash tools/verify_ui.sh` for the Hustler run from Start
@@ -107,3 +122,4 @@ The shared core (shop, deck, Next Night) plus the Hustler's two Market perks ([B
 
 - 2026-12-27: created. Slice 1 locked (Pern Jie): Hustler-first 5-Night Act 1 ending at Boss 1: Tengu; 8 new cards, 2 new guests, Interest and Hold. Shipped lists verified against `data/`.
 - 2026-12-27: the Serving-1-only guest is named **Taster** (`taster`; Pern Jie). Gourmet, Scholar and Ascetic were ruled out because they already name other design-doc concepts; "Picky Guest" stays rejected. Docs only.
+- 2026-12-27: Oden stats locked (Pern Jie: Common · Stocked · Food · Fee 1 · Serving 2/3/4 · Stock 3 · Restock 3 · extras drain up to 1/2/3 Coins; call 17 decided). Roasted Chestnuts stays on Joy, combos with Fireworks (call 16 closed; the discrepancy note is gone). Beckoning Cat notes Lucky Mallet's cut. Added the [Live-data tweaks](#live-data-tweaks-locked-2026-12-27) checklist (Vine Basket rework, Hanzaki and Baku downsides). The dominance check now targets Oden vs Spicy Skewers. Docs only.

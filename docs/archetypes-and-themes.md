@@ -13,7 +13,7 @@ What each entity *does* (stats, skills, puzzles, dominance audit) lives in [docs
 **Contents**
 1. [Core Design Principles](#core-design-principles)
 2. [Heroes](#heroes): order and codenames, [Between-Night Hub](#between-night-hub-decided-direction), [Hustler](#hustler-1-starter-night-market-tycoon), [Slice 1 lock](#slice-1-lock-decided), [Tamer](#tamer-2-pact-maker--night-parade), [Monk](#monk-3-the-way-of-emptiness), [Neutral backlog](#neutral-and-shared-backlog), [draft pool mapping](#draft-pool-mapping-draft-not-wired)
-3. [Legacy Sweep Summary (v1 & v2 → v3)](#legacy-sweep-summary-v1-tofu--v2-tofu2--v3), including [Puzzle-column decisions](#puzzle-column-decisions-2026-12-27)
+3. [Legacy Sweep Summary (v1 & v2 → v3)](#legacy-sweep-summary-v1-tofu--v2-tofu2--v3), including [Puzzle-column decisions](#puzzle-column-decisions-2026-12-27) and [Rubric and card decisions](#rubric-and-card-decisions-2026-12-27-follow-up)
 4. [Naming convention](#naming-convention)
 5. [Naming Standard](#naming-standard)
 6. [Category rules](#category-rules)
@@ -36,7 +36,13 @@ What each entity *does* (stats, skills, puzzles, dominance audit) lives in [docs
      - **Exception: Fireworks (Decided, Pern Jie 2026-12-27).** Fireworks is a relic that hits guests in an area around its slot on a timer. No guest ever enters it and it never merges, so it is a relic, not a stall.
    - **Spell** = a one-shot, targeted, timing-based intervention that takes **no** board slot (e.g. Roof Raising, Delivery, Beast Call, Blessing). Only make an effect a Spell when timing and targeting are the core puzzle.
 4. **Multi-archetype heroes.** Not every card in a hero's pool needs to align with one archetype. As in Slay the Spire, a hero supports multiple distinct builds that players choose between during a run. Example: Monk relics still occupy slots, so an empty-lane Meditate build and a relic-heavy Karma build are separate build paths, rather than everything serving empty slots.
-5. **Let players fall into traps and learn (Decided, Pern Jie 2026-12-27).** Don't smooth cards until they are safe everywhere. A card's puzzle is learning when it shines and when it is a trap, and skilled players learn to exploit the edge cases. Sharp failure modes are what make finding the right board and placement rewarding: clogging a Hotpot, wasting Sushi stock on a 1-Food guest, draining a rich guest's Coins early at Oden. Every card gets a real trap, recorded in the catalog's **Puzzle (Shines / Trap)** column ([content-catalog.md](content-catalog.md)). A card with no trap is flagged there, not praised.
+5. **Let players fall into traps and learn (Decided, Pern Jie 2026-12-27).** Don't smooth cards until they are safe everywhere. A card's puzzle is learning when it shines and when it is a trap, and skilled players learn to exploit the edge cases. Sharp failure modes are what make finding the right board and placement rewarding: clogging a Hotpot, wasting Sushi stock on a 1-Food guest, draining a rich guest's Coins early at Oden. Every card gets an honest **Skip / Trap** answer (Principle 6), recorded in the catalog's **Puzzle (Shines / Trap)** column ([content-catalog.md](content-catalog.md)). That answer is a real in-play trap where one exists; it is never a trap invented to fill the cell.
+6. **Rarity & Puzzle Rubric (Decided, Pern Jie 2026-12-27).**
+   - **Rarity sets the job.** **Starters and Commons** are foundational role-players with broad utility. **Rares** are sharper synergies and tradeoffs. **Epics** are narrow, high-ceiling build-arounds that players should often skip unless their deck fits. *Sanity check:* a Common that is too narrow, or an Epic that is too generic, is probably in the wrong rarity tier.
+   - **Not every card needs a literal self-sabotage trap.** Slay the Spire's Pommel Strike and Shrug It Off are clean role-players, and that is fine. Pern Jie: don't force a trap onto a card that doesn't have one. Each card answers three questions:
+     - **Shines:** a concrete situation where it is strong.
+     - **Skip / Trap:** either a real in-play trap, or a real reason a winning run passes on it (wrong deck, wrong timing, anti-synergy). Vanilla starters may say **Vanilla baseline**.
+     - **No duplicate job:** if two cards give the same Shines and Skip answers, one of them is redundant (as Lucky Mallet was to Beckoning Cat; see the [Hustler backlog](#hustler-1-starter-night-market-tycoon)).
 
 ---
 
@@ -127,15 +133,15 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Coins | **Beckoning Cat** (relic: guests Arrive with +2 Coins) | v1 | port | v1 Lucky Cat (+3). The basic Coin pump. Check against the placeholder hero name. **Slice 1** |
 | Coins | **Red Envelopes** (spell: +2 Coins to every guest in one lane) | v3 | adapt | v3 proposal; reuses the existing give-Coins effect |
 | Coins | **Lion Dance** (Joy: Serve: +2 Coins to guests within 1 step) | v3 | adapt | v3 proposal (v2 sweep). Also Spectacle. **Slice 1** |
-| Coins | **Fortune Slips** (Joy: Serve: 50/75/100% chance the guest finds +1/2/3 Coins) | v1 | adapt | v1 Lantern Wishing (a Monk Frog stall). Renamed because lantern names are reserved |
-| Coins | **Lucky Mallet** (relic: guests within 1 slot gain +1 Coin each turn) | v1 | adapt | v1 Magic Mallet (*uchide no kozuchi*), which covered a large radius |
+| Coins | **Fortune Slips** (Joy: Serve: the guest draws an omikuji. 50/75/100% chance of **Good Fortune** (+2 Coins and +1 Serving); otherwise **Bad Fortune** (apply 2 Bewitched)) | v1 | adapt | v1 Lantern Wishing (a Monk Frog stall). Renamed because lantern names are reserved. **Reworked (Pern Jie 2026-12-27):** it was a chance-of-Coins stall ("50/75/100% chance the guest finds +1/2/3 Coins"), too close to Lion Dance's Coin pump. Now it is a true *omikuji* fortune draw on every serve: Lion Dance is the AoE Coin pump, Fortune Slips is a per-guest good-or-bad omen. At T3 (100%) Bad Fortune never fires, so the Merge buys out the risk. Base Fee and Serving not set. Framed as a fortune draw, never betting (see the Hustler's Avoid column). Not in Slice 1 |
+| Coins | ~~**Lucky Mallet**~~ (relic: guests within 1 slot gain +1 Coin each turn) | v1 | **cut** | v1 Magic Mallet (*uchide no kozuchi*), which covered a large radius. **Cut (Pern Jie 2026-12-27):** it did the same job as Beckoning Cat, a relic that pumps Coins (Principle 6, no duplicate job). Kept here for the record |
 | Coins | **Merchant** (guest: many Coins, pays double Fees) | v1 | adapt | v1 Noble (12 Coins). An enemy-pool guest that Coin-scaling stalls love. **Slice 1** |
 | Scaling | **Portraits** (Joy: Serving = 50/100/150% of the guest's Coins, capped) | v1 | adapt | v1 Art Gallery. The cap (e.g. 5) is a v3 proposal. **Slice 1** |
 | Scaling | **Palm Reading** (Joy: Serving 3; Fee = half the guest's Coins) | v1 | port | Fortune telling, so it reads as Hustler, not betting |
 | Scaling | **Hotpot** (Food Service: when a service ends, the guest automatically starts a new one while it still has Coins for the Fee and Food left) | v1 | adapt | v1 Buffet Room ("guests continue eating if possible"). **Decided (Pern Jie 2026-12-27):** sequential re-service, each round its own separate duration (not one combined duration). Its trap is clogging: a rich, hungry guest holds the slot for many rounds. **Slice 1** |
 | Scaling | **Banquet** (Food: Serving 4, Fee 3; only guests with 3+ Food left may enter) | v1 | adapt | v1 Fine Dining (entry gate by remaining need) |
 | Scaling | **Sushi** (Food: the guest eats 3/4/5 stock at once, paying for each) | v1 | adapt | v1 Sushi Bar. A Coin sink for rich guests. Slice 1 framing: multi-hit, each piece a separate low-Serving hit, so it pairs with per-hit payoffs and is the candidate stall half of the Taster pair ([Thematic Synergy Pairs](#thematic-synergy-pairs)). Trap: a 1-Food guest wastes the stock. **Slice 1** |
-| Scaling | **Oden** (Food: high base Serving, e.g. 3+, at a low base Fee; +1/2/3 extra Fee when the guest can pay it) | v1 | adapt | v1 Hot Dog Stand, salvaged from Roast Duck. **Name and theme locked (Pern Jie 2026-12-27)**, replacing Roast Duck. **High base Serving decided (Pern Jie 2026-12-27):** it shines on the last slot or for poor guests (a guest with 5 Coins and 5 Food left, with one slot left on the street, wants Oden), and it is a trap ahead of Coin-scalers because it drains rich guests' Coins. **Slice 1**. Intent: a cheap base dish that poor guests can enjoy, while guests with extra Coins pile on extras and pay the extra Fee (in v1, guests with money added random toppings to their hot dog: it drained rich guests' Coins, and poor guests could still enjoy a high-value item). Theme: a simmering broth pot where anyone can grab a cheap skewer, and rich guests pile on more skewers. Pairs with Coin pumps |
+| Scaling | **Oden** (Common Stocked Food: Fee 1 · Serving 2/3/4 · Stock 3 · Restock 3. **Serve:** the guest spends up to 1/2/3 extra Coins, if they can pay it) | v1 | adapt | v1 Hot Dog Stand, salvaged from Roast Duck. **Name and theme locked (Pern Jie 2026-12-27)**, replacing Roast Duck. **Stats locked (Pern Jie 2026-12-27):** the stats above. The base Fee is 1 and never Free, so 0-Coin guests (the Cat, guests drained to 0 by Kappas or earlier Fees) stay on Barley Tea. The extras buy no Serving: they only drain Coins. Smelly Tofu keeps the raw-Serving crown (3/4/5 at Fee 2), which resolves [call 17](#open-design-calls-living-checklist). **Earlier direction (Pern Jie 2026-12-27), still the intent:** it shines on the last Food slot or for poor guests, and it is a trap ahead of Coin-scalers because it drains rich guests' Coins. (The earlier example, a guest with 5 Food left finished in one serve, no longer holds: T3 serves 4.) **Slice 1**. Intent: a cheap base dish that poor guests can enjoy, while guests with extra Coins pile on extras and pay for them (in v1, guests with money added random toppings to their hot dog: it drained rich guests' Coins, and poor guests could still enjoy a high-value item). Theme: a simmering broth pot where anyone can grab a cheap skewer, and rich guests pile on more skewers. Pairs with Coin pumps |
 | Scaling | **Private Show** (Joy: Serving 6, but 1 when more than 1/2/3 guests are inside) | v1 | adapt | v1 Lounge (it also reserved itself for bosses). Renamed from Private Room (2026-12-27): the stall names the activity, not the room |
 | Games | **Ring Toss** (Joy: each Fee goes into a prize pot on the stall; each serve has a chance the guest wins the pot back as Coins) | v1 | adapt | Re-skin of v1 Slot Machine (win chance 30/15/5% by tier as the pot grows). Guest-side prizes only: the player never stakes Jade |
 | Games | **Prawn Fishing** (Joy: 2/4/6 casts; each has a 50% chance to also catch 1 Food) | v1 | port | v1 Prawning Station. A real night-market game; chance with a floor |
@@ -147,7 +153,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Feng Shui | **Compass** (relic: Night start, mark 2 lucky slots; stalls placed there get +1 Serving or −1 Fee) | v3 | adapt | v3 proposal (v2 sweep). Slot identity rather than more adjacency, which other cards already own. The *luopan* goes in flavour |
 | Feng Shui | **Lucky Mirror** (relic: a stall's enhancements also apply to its neighbours) | v1 | adapt | v1 Tengu Totem ("enhancements are shared"); the bagua mirror goes in flavour |
 | Feng Shui | **Dumplings** (Food: +1 Serving per other Dumplings on the street) | v1 | adapt | v1 Themed Cafe and same-name scaling. Copies compete with Merge, which is the puzzle |
-| Restock | Vine Basket, Unagi | v1, v2 | shipped | Restock **engines** move to the Hustler pool (see the draft mapping) |
+| Restock | Vine Basket, Unagi | v1, v2 | shipped | Restock **engines** move to the Hustler pool (see the draft mapping). **Vine Basket rework locked (Pern Jie 2026-12-27), not yet in data:** cut "+1 card play"; it becomes "**First Restock each turn:** draw 1 card". That ends its overlap with Weaver's Shuttle (both gave bonus plays). Shipped data still grants +1 play; tracked in the [Slice 1 plan](slice-1-plan.md#live-data-tweaks-locked-2026-12-27) |
 | Restock | **Supply Cart** (relic: Stocked Stalls within 1 slot restock +1 and 1 turn sooner) | v1 | adapt | v1 Supplier (Well Supplied) |
 | Restock | **Noodles** (Food: while this stall restocks, its serves are ×2) | v1 | adapt | v1 Noodle Shop |
 | Restock | **Matcha** (Food: Serve: restock 1/2/3 random Stocked Stalls) | v1 | adapt | v1 Matcha House (a v1 Angry Bull stall); moves with Restock |
@@ -165,7 +171,8 @@ Keep it **one snappy screen**, not a multi-room town menu.
 ### Slice 1 lock (Decided)
 
 **Pern Jie (2026-12-27): "lock the rest for the first slice".** The first vertical slice is a **Hustler-first, 5-Night Act 1** (one lane, 6 slots; Nights 1-4 plus the Night 5 boss) that ends at **Boss 1: Tengu** (`tengu`, locked). Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md).
-- **New cards:** Beckoning Cat (relic), Lion Dance (Joy stall), Hotpot, Sushi and Oden (Food stalls), Portraits (Joy stall), Fireworks (periodic AoE relic), Roasted Chestnuts (Neutral Stocked stall).
+- **New cards:** Beckoning Cat (relic), Lion Dance (Joy stall), Hotpot, Sushi and Oden (Food stalls), Portraits (Joy stall), Fireworks (periodic AoE relic), Roasted Chestnuts (Neutral stall). **Oden's stats are locked** (2026-12-27, see its row); the rest are mechanics with stats still to set.
+- **Live-data tweaks locked alongside the slice (2026-12-27):** the Vine Basket rework and the Hanzaki and Baku downsides change shipped cards. They are tracked in the [Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27).
 - **Guests:** the shipped core guests, plus the Merchant and the **Taster** (`taster`, the Serving-1-only guest).
 - **Between-Night Hub (minimal Slice 1 twist):** Interest and Hold, on top of the shared shop core.
 - **Not in Slice 1** (stay in the backlog): Fortune Slips, Palm Reading, the Staff cards, Treasure Ship, the other shop perks, Feng Shui and the rest of the festival games.
@@ -207,7 +214,9 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Beasts | **Jade Flask** (relic: trap a beast; it leaves the street, +1 Jade) | v1 | adapt | v1 Jade Flask ("monsters get trapped for 1 money"); already in the design doc |
 | Beasts | **Fireflies** (non-guest entity in Arriving: walks the route, +1 Joy to each guest it passes) | v1 | adapt | v1 Butterfly Farm spawned butterflies (1/2/3 Joy). Non-core |
 | Beasts | **Charms** (Stocked Joy: the guest gets a charm: no Reputation loss if it drifts back, or always affords Fees, or ignores debuffs) | v1 | adapt | v1 Charm Workshop (Peace, Prosperity and Protection charms, i.e. *omamori*). Lets the Tamer take downsides safely. Could be Neutral |
-| Beasts | Parade Deck, Parade Offering, Parade Scroll, Beast Call, Spirit Medium | v1, v2 | shipped | Ancestors: v1 Monster House, Four Souls Marble, Mystic Scroll and Pig Curse; v2 Summon Monster |
+| Beasts | Parade Deck, Parade Offering, Parade Scroll, Beast Call, Spirit Medium | v1, v2 | shipped | Ancestors: v1 Monster House, Four Souls Marble, Mystic Scroll and Pig Curse; v2 Summon Monster. **Parade Scroll vs Beast Call: overlap resolved (Pern Jie 2026-12-27).** Parade Scroll fixes one beast when placed, so it is predictable and run-long (it walks every Night, after Midnight). Beast Call rerolls on every cast and summons at once: tactical, 1 of 3. Verified in data: both draw 3 random offers from the same 6-beast pool; the Scroll's pick is then stored and added to the Parade each Night start (`parade_scroll_discover` on place, `parade_scroll_summon` on Night start) |
+| Beasts | **Beast downsides** (Hanzaki, Baku; Kappa kept) | v3 | adapt | **Locked (Pern Jie 2026-12-27), not yet in data.** **Hanzaki:** if a guest's remaining needs exceed its Banish threshold, the Encounter still spends 1 Encounter and applies 1 Wet. **Baku:** its Encounter also applies 1 Lost (drowsy after it eats their dream). **Kappa:** kept as-is: it isn't in the Beast Call or Parade Scroll pool, and it exists purely as Pickles' downside. Tracked in the [Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27) |
+| Tradeoff | **Yakitori** (Stocked Food. **Aura (1):** adjacent stalls are **Smoky**: +1 Restock turn on Stocked Stalls, +1 Duration on Service Stalls) | v3 | adapt | **Backlog proposal, locked 2026-12-27 (Pern Jie); not in data.** A second stall-debuff aura beside Smelly Tofu (adjacent stalls −1 Serving), so Blacksmith (immune to every status) has a real build-around role (see [Status-blocking](#status-blocking-steel--forge-decided)). Strong-flavours family. Needs a new Smoky status. Fee, Serving, stock, rarity and pool not set (draft pool: Tamer, beside Smelly Tofu and Blacksmith) |
 | Midnight | **Golden Rope** (relic: before Midnight, bind one guest; it fulfills 1 need of any kind each turn) | v1 | adapt | v1 Golden Rope (every 3 s). Strong, so Midnight-gated |
 | Midnight | **Palm Fan** (relic: blow every guest on the street back into Arriving, once per Night) | v1 | adapt | v1 Leaf Fan (after 3 restocks). Re-key the trigger off Restock (Midnight or Banish). The Princess Iron Fan is in the Bull Demon King's household: an Ox tie |
 | Midnight | **Mooncakes** tiering (Midnight Serving ×2/×3/×4 by tier) | v1 | adapt | v1 scaled by tier; v3 is ×2 at every tier. A tuning lever |
@@ -291,7 +300,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | **Celestial** enhancement (+1/2/3 Serving, Capacity set to 1) and its source stall, **Stargazing** | v1 | adapt | v1 Moon Well; "Moon" is reserved for Midnight effects. Renamed from Star Well (2026-12-27): the stall names the activity, not the structure |
 | Gourd, Delivery | v1, v2 | shipped | Generic restock tools, now Neutral |
 | **Bottomless Jar** (relic: adjacent Stocked Stalls have a 50% chance not to use stock) | v1 | adapt | v1 Recycling Station |
-| **Roasted Chestnuts** (Stocked: when the guest's Joy is next fulfilled, also +1/2/3 Food) | v1 | adapt | v1 Popcorn Stand. **Slice 1.** Combo note: its rider fires on the guest's next **Joy** fulfillment, so Fireworks (Joy hits) triggers it, but Sushi (Food hits) does not. The slice discussion called it a per-hit combo with Sushi; that needs a call ([call 16](#open-design-calls-living-checklist)). Its own need type isn't stated yet |
+| **Roasted Chestnuts** (stall, Stocked in the proposal: when the guest's Joy is next fulfilled, also +1/2/3 Food) | v1 | adapt | v1 Popcorn Stand. **Slice 1.** **Decided (Pern Jie 2026-12-27):** the trigger stays on the guest's next **Joy** fulfillment. It combos with Fireworks in Slice 1, and later with Toys and Prawn Fishing (the earlier "combos with Sushi" framing was a misspeak). Its own stall type and stats are still to finalize when Slice 1 builds it ([call 16](#open-design-calls-living-checklist), closed) |
 | **Rice Wine** (Food: Serving +1 per serve, max 5; resets on restock) | v1 | adapt | v1 Wine Bar. Pairs with the Drunkard |
 | **Cameo** keyword (a card or guest that leaves after one Night) | v1 | adapt | v1 keyword. An **optional, later** keyword for temporary event cards. **Not** a staff label: staff cards stay in the deck (see the Staff rule). Needs a glossary call if adopted |
 | Bosses: **Snow Witch** (all stalls Serving 1; Snow Oni minions leave −1 miasma), **Giant Octopus** (swallows the Arriving queue, then releases guests at its own current position as it progresses down the street, ferrying them past the early stalls), **Bamboo** (guests arrive poorer, then richer; minions raise Fees), **Imperial Envoy** (visits only Fee 3+ stalls; nearby guests can't enter stalls) | v1 | adapt | v1 Snow Witch, Angry Octopus, Bamboo and the Jade Emperor's mechanics (the deity itself is cut). **Decided (2026-12-27):** keep all four; names may be revisited (the Bamboo boss needn't stay bamboo-themed unless it ties to a bamboo motif, e.g. Bamboo Grove). See the boss notes below |
@@ -316,7 +325,7 @@ This is a starting draft for when `hero_id` gets used. It maps existing cards to
 | Pool | Stalls | Relics | Spells | Enhancements |
 |---|---|---|---|---|
 | **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency) | Weaver's Shuttle, Lucky Frog, Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Economical |
-| **Hustler** | Unagi (restock ramp) | Vine Basket (restock tempo); Lucky Frog could move here with a Coin effect | — | — |
+| **Hustler** | Unagi (restock ramp) | Vine Basket (restock tempo today; restock card draw after its locked rework); Lucky Frog could move here with a Coin effect | — | — |
 | **Tamer** | Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Paper Boats, Ghost Stories, Teahouse, Mooncakes, Mochi, Moon Terrace, Silk Market, Parade Deck, Spirit Medium, Sumo Ring, Pufferfish, Paper Offerings, Blacksmith | Parade Offering, Parade Scroll, Midnight Bell | Beast Call | — |
 | **Monk** | Footbath, Zen Garden, Candied Fruit (a finisher reduces what's left) | — | Blessing (fulfill a need) | Healthy (cleanse) |
 
@@ -371,17 +380,30 @@ Pern Jie asked for a column in the main tables listing each confirmed item's puz
 - **Cut:** Rearrange. It was a legacy of v1, where stall placements stayed fixed across levels; v3 places stalls fresh each Night.
 - **Fireworks** is a periodic AoE **relic**, not a stall, and isn't tied to Midnight. It combos with per-hit triggers such as Roasted Chestnuts. See the Principle 3 exception.
 - **Hotpot:** the guest starts a new service automatically while it still has Coins and Food left; each round is a separate duration, not one combined duration.
-- **Oden** (salvaged from Roast Duck / v1 Hot Dog Stand): high base Serving (e.g. 3+) at a low base Fee, plus +1/2/3 extra Fee if the guest can pay it. Great on the last slot or for poor guests; a trap ahead of Coin-scalers.
+- **Oden** (salvaged from Roast Duck / v1 Hot Dog Stand): high base Serving (e.g. 3+) at a low base Fee, plus +1/2/3 extra Fee if the guest can pay it. Great on the last slot or for poor guests; a trap ahead of Coin-scalers. *Superseded by the locked stats below (Serving 2/3/4, Fee 1).*
 - **Tengu** is locked as **Boss 1** for the Act 1 vertical slice ([Slice 1 lock](#slice-1-lock-decided)).
 - **Serving-1-only guest:** named **Taster** (`taster`; Decided, Pern Jie 2026-12-27). "Picky Guest" is **rejected**; Gourmet, Scholar and Ascetic were ruled out because they already name other design-doc concepts ([call 14](#open-design-calls-living-checklist)).
 - **Slice 1** is locked ([Slice 1 lock](#slice-1-lock-decided), tracked in [docs/slice-1-plan.md](slice-1-plan.md)).
+
+### Rubric and card decisions (2026-12-27, follow-up)
+
+**Decided (Pern Jie):**
+- **Rarity & Puzzle Rubric:** added as [Core Design Principle 6](#core-design-principles). Commons are broad role-players, Rares sharper tradeoffs, Epics narrow build-arounds; the Puzzle column answers Shines, Skip / Trap and No duplicate job. Don't force a trap onto a card that doesn't have one.
+- **Cut:** Lucky Mallet. It duplicated Beckoning Cat as a Coin-pump relic.
+- **Oden stats locked:** Common · Stocked · Food · Fee 1 (never Free) · Serving 2/3/4 · Stock 3 · Restock 3 · **Serve:** the guest spends up to 1/2/3 extra Coins if they can pay it. Smelly Tofu keeps the 3/4/5 raw-Serving crown ([call 17](#open-design-calls-living-checklist), decided).
+- **Roasted Chestnuts** stays on Joy: it combos with Fireworks in Slice 1, and with Toys and Prawn Fishing later. "Combos with Sushi" was a misspeak ([call 16](#open-design-calls-living-checklist), closed). Its stall type and stats are set when Slice 1 builds it.
+- **Fortune Slips reworked** into an *omikuji* Good Fortune / Bad Fortune draw (50/75/100% Good: +2 Coins and +1 Serving; otherwise Bad: 2 Bewitched), so it no longer shares Lion Dance's Coin-pump job.
+- **Yakitori** added as a backlog proposal: a second stall-debuff aura (Smoky: +1 Restock turn / +1 Duration) beside Smelly Tofu, giving Blacksmith a real build-around role.
+- **Vine Basket rework:** "+1 card play" is cut; it becomes "First Restock each turn: draw 1 card", ending its overlap with Weaver's Shuttle. Pending implementation.
+- **Parade Scroll vs Beast Call:** overlap resolved. The Scroll fixes a beast at placement (predictable, run-long, after Midnight); Beast Call rerolls every cast (immediate, tactical, 1 of 3).
+- **Beast downsides:** Hanzaki spends 1 Encounter and applies 1 Wet when a guest's remaining needs exceed its Banish threshold; Baku also applies 1 Lost. Kappa is kept as-is (purely Pickles' downside, in no beast pool). Pending implementation ([call 7](#open-design-calls-living-checklist), decided).
 
 ### Keep / Port
 
 Details are in each hero's backlog.
 
 - **Hustler:**
-  - **Coins:** Beckoning Cat (v1), Red Envelopes (v3), Lion Dance (v3), Fortune Slips (v1), Lucky Mallet (v1), Merchant (v1)
+  - **Coins:** Beckoning Cat (v1), Red Envelopes (v3), Lion Dance (v3), Fortune Slips (v1; reworked 2026-12-27 into a Good / Bad Fortune draw), Merchant (v1). Lucky Mallet (v1) was cut (2026-12-27) as a duplicate of Beckoning Cat
   - **Coin-scaling stalls:** Portraits, Palm Reading, Hotpot, Banquet, Sushi, Oden, Private Show (all v1)
   - **Festival games:** Ring Toss (v1 Slot Machine), Prawn Fishing (v1), Toys (v1), Fireworks (v1; now a periodic AoE relic), Conch (v1), Tour Group (v1; category TBD), Street Opera (v1)
   - **Feng Shui:** Compass (v3), Lucky Mirror (v1), Dumplings (v1). Rearrange (v1) was cut (2026-12-27)
@@ -458,6 +480,7 @@ Details are in each hero's backlog.
 - v1 Dojo duel (2 guests enter; the one with fewer remaining needs is Banished): rescued in the review, then **cut as a duplicate** (2026-12-27). The shipped Sumo Ring (`sumo_ring`) has the same rule and stays the canonical Banish duel stall.
 - v1 Reminiscing (Mushroom World: walk backwards): Lost covers it.
 - Rearrange (v1 paid to move vendors, and had a "Moving" event): **cut** (Pern Jie 2026-12-27). It came from a game where stall placements stayed fixed across levels; v3 places every stall fresh each Night, so moving one is useless.
+- Lucky Mallet (v1 Magic Mallet; Hustler relic: guests within 1 slot gain +1 Coin each turn): **cut** (Pern Jie 2026-12-27). It duplicated Beckoning Cat as a Coin-pump relic (Core Design Principle 6: no duplicate job).
 - v1 Seaweed Snack (Prepared Palate), Tipsy, Messy, Bento Service and the enhancement side-effects (Queasy, Unwinding): vague or no v3 hook. The design doc's status table still parks Queasy and Unwinding.
 - v1 Scary Grove (spreading vines that spook): terrain spread doesn't fit fixed slots.
 - v1 Baby Dragon (a starting penalty that resets nearby needs): the design doc's Heavenly Maiden covers need resets.
@@ -552,7 +575,7 @@ This follows `docs/design-doc.md:61` strictly.
 - Relics don't tier or merge, so a relic's numbers are fixed (no "+1/2/3 by tier"). Fireworks, the periodic AoE relic, follows this too ([Core Design Principle 3](#core-design-principles)).
 - Current relics checked against this rule:
   - **Loom** was a craft *activity*, not a legendary object → renamed **Weaver's Shuttle** (`weavers_shuttle`, applied 2026-12-27)
-  - **Vine Basket** is borderline mundane: it needs mystical flavour ("a basket that never empties"), or a rename
+  - **Vine Basket** is borderline mundane: it needs mystical flavour ("a basket that never empties"), or a rename. Its locked rework (First Restock each turn: draw 1 card) suits "a basket that never empties"
   - Gourd (a magic gourd from folk-epic), Midnight Bell and Parade Scroll (`parade_scroll`) fit
   - Lucky Frog fits as a lucky charm
   - Moonlit Offering fit, but its name clashed with the Moonlit status → renamed **Parade Offering** (`parade_offering`, applied 2026-12-27)
@@ -563,7 +586,7 @@ This follows `docs/design-doc.md:61` strictly.
 |---|---|---|---|
 | **Spirit Guests** | Mostly **human roles** on the shared spirit template (`docs/art-direction.md:174`). Basic Food-only or Joy-only guests must **telegraph their need through name and prop** | Basic Spirit Guest | 13 core guests |
 | **Pets** | **Cozy companions** (cats, dogs) on a small companion template, separate from human spirits and from beasts. Non-core, so it costs nothing if one leaves wanting. Tiny needs, a cute boon | Small companion template (new) | Cat (summoned by Cat Lady). **Cat Lady + Cat pairing: keep** (Pern Jie likes it; no strong reason to change. The hero animals are placeholders, so a pet cat no longer collides with a hero) |
-| **Mythical Beasts** | Mythical **creatures**. Every beast carries a **boon + downside** tradeoff. They walk against the flow in the Parade | Not the guest template (`docs/art-direction.md:257`) | Akashita, Baku, Hanzaki, Kappa, Nine-Tailed Fox, Qilin, Tanuki. Kappa, Baku and Hanzaki currently break the boon+downside rule (catalog audit) |
+| **Mythical Beasts** | Mythical **creatures**. Every beast carries a **boon + downside** tradeoff. They walk against the flow in the Parade | Not the guest template (`docs/art-direction.md:257`) | Akashita, Baku, Hanzaki, Kappa, Nine-Tailed Fox, Qilin, Tanuki. In shipped data, Kappa, Baku and Hanzaki break the boon+downside rule (catalog audit). **Decided 2026-12-27:** Hanzaki and Baku get downsides (pending implementation); Kappa is the exception, kept as Pickles' downside with no boon of its own |
 | **Bosses** | In between: **legendary folk-epic figures or yokai lords**. Beloved folk-epic figures like the Monkey King are fine. **Solemn, actively worshipped pantheon deities stay offscreen** | Tinted, larger Basic Spirit today (`docs/art-direction.md:554`) | Tengu (**Boss 1** of the Act 1 vertical slice, locked 2026-12-27), Monkey King |
 
 #### Basic guests: names and props that telegraph the need (names applied 2026-12-27; props Proposed)
@@ -602,20 +625,20 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | **Moon / Midnight** (Tamer) | Midnight timing and payoffs | Mooncakes, Moon Terrace, Mochi, Silk Market, Teahouse (closes), Midnight Bell; Red Bean pulls Midnight earlier | Reserve "Moon/Moonlit" for Midnight effects (Moonlit Offering broke this; renamed Parade Offering 2026-12-27) |
 | **Sent on its way** (Tamer) | Banish | Sumo Ring, Pufferfish, Hanzaki, Paper Offerings (payoff); Samurai (immune) | Tone: a playful *poof*, never harm (glossary) |
 | **Harvest & porters** (Hustler / Neutral) | Restock | Gourd, Delivery (Neutral); Vine Basket, Unagi (Hustler); Peddler (enemy) | Restock left the Tamer pillars (2026-12-27). Beast-linked restock stays Tamer: Pickles (Kappa), Akashita, Paper Offerings (Banish payoff) |
-| **Strong flavours** (Tamer tradeoffs) | Big Serving plus a debuff | Smelly Tofu (Smelly), Spicy Skewers (Tingling), Ghost Stories (Spooked) | |
+| **Strong flavours** (Tamer tradeoffs) | Big Serving plus a debuff | Smelly Tofu (Smelly), Spicy Skewers (Tingling), Ghost Stories (Spooked) | Planned: Yakitori (Smoky stall aura; backlog, 2026-12-27) |
 | **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so the upgrade spell was renamed Roof Raising (`roof_raising`, applied 2026-12-27) |
-| **Water, where intuitive** | Wet | Paper Boats, Akashita | Not forced. See below |
+| **Water, where intuitive** | Wet | Paper Boats, Akashita | Not forced. See below. Planned: Hanzaki (giant salamander) applies 1 Wet on a failed Banish (locked 2026-12-27, not in data) |
 | **Bath, steam, herbal** | Cleanse | Footbath, Healthy, Baku (the dream-eater) | Not incense (reserved) |
 | **Incense** | *(reserved)* | none | Reserved for its own future spirit/Monk theme |
 | **Spider & silk** | Midnight need-switch | Spider Lady, Silk Market (and Tengu's swaps) | See below; also a [Thematic Synergy Pair](#thematic-synergy-pairs) |
 | **Fox fire & dance** | Bewitched | Nine-Tailed Fox, Dancer, Red Bean | Red Bean framing: the sweet aroma lures the next guest in early |
-| **Trickster** | Lost | Tanuki | |
+| **Trickster** | Lost | Tanuki | Planned: Baku's drowsy Lost (locked 2026-12-27, not in data) |
 | **Ghost stories** | Spooked | Ghost Stories | |
 | **Fortune** (Hustler) | Coins, Jade, chance | Qilin (Coins); `grant_tokens` (unused) | Needs content: see the [Hustler backlog](#hustler-1-starter-night-market-tycoon) |
 | **Spectacle** (Hustler) | Joy AoE | Cat (enemy-side pet) | Player content planned for Slice 1: Fireworks (periodic AoE relic) and Lion Dance |
 | **Stillness** (Monk) | Free service, reduce needs, calm | Stone Stacking, Blessing, Candied Fruit; Free stalls | |
 | **Processions & heralds** | Summon | Cat Lady, Lantern Bearer, Monkey King clones | Lantern is the setting and the UI; avoid more lantern-named cards (exception: the backlog Lanterns, whose lanterns *are* the enhancements) |
-| **Market opening** | Bonus plays | Loom, Vine Basket | |
+| **Market opening** | Bonus plays | Weaver's Shuttle (was Loom), Vine Basket (until its locked rework to card draw ships) | |
 | **Carpentry, roof-raising** | Upgrade / Merge | Roof Raising, Lucky Frog | Upgrades visibly add roof tiers |
 
 **Reserved and banned words**
@@ -642,7 +665,8 @@ Blocking **all** statuses, buffs included, is an **intentional double-edged puzz
 - Blacksmith refuses Moonlit and Lucky Frog (status) as well as Smelly.
 - Blacksmith's immunity is interesting because many harmful stall statuses will come from the beast tradeoff archetype. Because it also ignores buffs, it isn't always the right pick.
 - **Card text must say so plainly:** "Ignores all statuses, good and bad."
-- **Today's gap (verified):** the only harmful stall status in shipped data is Smelly (Closed only ever hits the Teahouse itself). Until the beast archetype adds more, Blacksmith is near-dominated by Stone Stacking at T1 (catalog audit D1).
+- **Today's gap (verified):** the only harmful stall status in shipped data is Smelly (Closed only ever hits the Teahouse itself). Until more exist, Blacksmith is near-dominated by Stone Stacking at T1 (catalog audit D1).
+- **Planned (backlog proposal, locked 2026-12-27; not in data):** **Yakitori**, a second stall-debuff aura (adjacent stalls are Smoky: +1 Restock turn / +1 Duration) alongside Smelly Tofu, so Blacksmith has a real build-around role. See the [Tamer backlog](#tamer-2-pact-maker--night-parade).
 
 ### Water vs Seafood (Decided)
 
@@ -819,8 +843,8 @@ These came from the earlier sweep and are now overruled:
 | 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
 | 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Traveler, Playful Child (the Food/Joy starter pair), Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |
 | 6 | Zen Garden (`zen_garden`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zen Garden 2026-12-27; the pool waits on call 4) |
-| 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | Add small tradeoffs; keep Kappa off Wet |
-| 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now, plus a small buff (Fee 1) |
+| 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | **Decided (Pern Jie 2026-12-27):** Hanzaki: if a guest's remaining needs exceed its Banish threshold, it still spends 1 Encounter and applies 1 Wet. Baku: also applies 1 Lost. Kappa: kept as-is (no boon; purely Pickles' downside, in no beast pool; still off Wet). Hanzaki and Baku are pending implementation ([Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27)) |
+| 8 | Blacksmith's body until harmful stall statuses exist | Fee 1 / Serving 3 / wait for beast stall debuffs | Clear text now (done 2026-12-27), plus a small buff (Fee 1). **Planned 2026-12-27:** Yakitori (backlog proposal, Smoky aura) becomes the second harmful stall status. Still open: whether Blacksmith needs a body buff before Yakitori ships |
 | 9 | Pets template (Cat; future dog) | Separate small companion template / reuse the guest template | Separate template |
 | 10 | Late-placed "Midnight:" stalls (Rest House never closed; Mooncakes and Silk Market never triggered) | Intended timing puzzle / add catch-up | **Resolved 2026-12-26: catch-up added.** A stall placed after Midnight fires its Midnight: skill once on placement (see catalog rules) |
 | 11 | Monk hero file and starting deck | Create `data/heroes/monk.json` | After the first Monk cards exist |
@@ -828,8 +852,8 @@ These came from the earlier sweep and are now overruled:
 | 13 | Matchmaker (`matchmaker`) design | Mechanic, rarity/tier, which Nights or pools it joins | Placeholder today (vanilla F2 J2, 3 Coins, no skills, in no pool), holding the red thread spool. Keep it out of Act 1 until designed; check its mechanic against the Spider/Silk thread rule. **Thematic Synergy Pair (2026-12-27):** the guest pairs with the Monk's Matchmaker stall (re-themed Tea Ceremony, Bonded) around the red thread of fate; the shared name is deliberate. Still open: how the mechanics split between guest and stall (see [Thematic Synergy Pairs](#thematic-synergy-pairs)) |
 | 14 | Serving-1-only guest name | Gourmet / Scholar / other ("Picky Guest" rejected) | **Decided: Taster** (`taster`; Pern Jie 2026-12-27). Gourmet, Scholar and Ascetic were ruled out because each already names a distinct concept in `docs/design-doc.md`: Scholar (needs fill faster at upgraded stalls), Ascetic (needs halved at every stall visit) and the Gourmand food sprite (refining taste), which Gourmet would echo |
 | 15 | Fireworks period and area | Every N turns; range in slots of its lane | Relics don't tier, so pick one fixed period and range. Not tied to Midnight (Decided). Watch the Monkey King (every hit clones) and Tengu (one hit flips its Joy) |
-| 16 | Roasted Chestnuts trigger and need type | Keep "next Joy fulfillment" / make it fire per serve | As written, Sushi's Food hits never trigger it; only Joy (Fireworks, Joy stalls) does. Confirm which combo is intended before it is built; its own need type is unstated |
-| 17 | Oden extras | Extra Fee only / extra Fee buys extra Serving | If the extras are a pure Coin drain, Oden at a lane end beats Smelly Tofu (catalog Slice 1 backlog row). Decide before sims |
+| 16 | Roasted Chestnuts trigger and need type | Keep "next Joy fulfillment" / make it fire per serve | **Closed (Pern Jie 2026-12-27): stays on Joy.** "Combos with Sushi" was a misspeak; it combos with Fireworks in Slice 1, and with Toys and Prawn Fishing later. Its own stall type and stats are set when Slice 1 builds it |
+| 17 | Oden extras | Extra Fee only / extra Fee buys extra Serving | **Decided (Pern Jie 2026-12-27): extras are a pure Coin drain, and the base Serving drops to 2/3/4.** Oden is Common · Stocked · Food · Fee 1 (never Free) · Serving 2/3/4 · Stock 3 · Restock 3 · Serve: the guest spends up to 1/2/3 extra Coins if they can pay it. Smelly Tofu keeps the 3/4/5 raw-Serving crown, so Oden no longer beats it at a lane end |
 
 ---
 
@@ -847,3 +871,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-27: entity ids, filenames and CSV keys renamed to match the display names applied above, so no entity has an id that conflicts with its name (Pern Jie). Heroes: `angry_bull` → `tamer`, `fat_cat` → `hustler` (folder `data/stalls/tamer/`). The full old → new list is in the [content catalog changelog](content-catalog.md#changelog). Earlier changelog lines keep the ids they had at the time.
 - 2026-12-27: recorded the [Puzzle-column decisions](#puzzle-column-decisions-2026-12-27). Added Core Design Principle 5 (let players fall into traps and learn) and the Fireworks exception to Principle 3. Cut Rearrange (removed from the Hustler table and Keep / Port; added to Rejected mechanics). Fireworks is now a periodic AoE relic, not tied to Midnight. Hotpot re-serves in separate sequential rounds. Oden has a high base Serving at a low base Fee. Tengu is locked as Boss 1. Added the [Slice 1 lock](#slice-1-lock-decided) (tracked in [docs/slice-1-plan.md](slice-1-plan.md)), Slice 1 tags on its backlog rows, the Serving-1-only guest naming note ("Picky Guest" rejected; Gourmet / Scholar proposed), and calls 14-17. Docs only.
 - 2026-12-27: call 14 **Decided: Taster** (`taster`; Pern Jie) for the Serving-1-only guest; Gourmet, Scholar and Ascetic were ruled out because they already name other design-doc concepts. Updated the Slice 1 lock, the Puzzle-column decisions and the Thematic Synergy Pair. Docs only.
+- 2026-12-27: recorded the [Rubric and card decisions](#rubric-and-card-decisions-2026-12-27-follow-up) (Pern Jie). Added Core Design Principle 6 (Rarity & Puzzle Rubric: Shines, Skip / Trap, No duplicate job; don't force traps) and reworded Principle 5 to match. **Cut** Lucky Mallet (duplicated Beckoning Cat; struck through in the Hustler table, noted in Keep / Port and Rejected mechanics). **Oden stats locked** (Fee 1, Serving 2/3/4, Stock 3, Restock 3, extras drain up to 1/2/3 Coins); call 17 decided. Roasted Chestnuts stays on Joy (Fireworks now; Toys, Prawn Fishing later); call 16 closed. **Fortune Slips** reworked into a Good / Bad Fortune omikuji draw. Added **Yakitori** (Smoky stall aura) as a Tamer backlog proposal for Blacksmith; call 8 updated. **Vine Basket** rework locked (draw 1 card on the first Restock each turn), pending implementation. Parade Scroll vs Beast Call overlap resolved (verified against `data/relics/parade_scroll.json` and its skills). **Beast downsides** locked for Hanzaki (Wet on a failed Banish) and Baku (1 Lost); Kappa kept; call 7 decided. Motif rows updated (Strong flavours, Water, Trickster; Market opening now says Weaver's Shuttle, not the stale Loom). Shipped data is unchanged; the live-data tweaks are tracked in [docs/slice-1-plan.md](slice-1-plan.md#live-data-tweaks-locked-2026-12-27). Docs only.
