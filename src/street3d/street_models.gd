@@ -14,6 +14,11 @@ extends RefCounted
 const PRODUCT_STALL: PackedScene = preload("res://assets/models/stall_tofu.glb")
 const SERVICE_STALL: PackedScene = preload("res://assets/models/stall_theatre.glb")
 const SPIRIT: PackedScene = preload("res://assets/models/spirit_base.glb")
+## Summoned spirit critters (tools/blender/build_critter.py): their own small body instead of the
+## guest's, driven by CritterRig.
+const CRITTERS: Dictionary = {
+	"cat": preload("res://assets/models/critter_cat.glb"),
+}
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
 const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STALL}
@@ -36,6 +41,11 @@ static func stall_kind(def: StallDefinition) -> String:
 
 static func stall_scene(kind: String) -> PackedScene:
 	return STALL_SCENES.get(kind, PRODUCT_STALL)
+
+
+## The critter scene for a guest id, or null when it uses the guest body.
+static func critter_scene(guest_id: String) -> PackedScene:
+	return CRITTERS.get(guest_id) as PackedScene
 
 
 static func guest_look(def: GuestDefinition) -> Dictionary:

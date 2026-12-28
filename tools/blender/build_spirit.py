@@ -518,4 +518,5 @@ def main():
     export_glb(out_path("assets/models/spirit_base.glb"))
 
 
-main()
+if __name__ == "__main__":
+    main()

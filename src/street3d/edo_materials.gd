@@ -7,6 +7,7 @@ extends RefCounted
 ##   theatre Screen     shadow_screen
 ##   plinth             cobble_plinth + stall ink
 ##   spirit Body / Arm  edo_toon (spirit mode) + edo_outline (spirit body / arm ink)
+##   critter Part_*     (ears, tail, paws) as the spirit arms
 ##   spirit face shells edo_toon (flat ink mode), no outline (as the study)
 
 const TOON_SHADER: Shader = preload("res://assets/shaders/edo_toon.gdshader")
@@ -114,7 +115,7 @@ func apply_spirit(root: Node, spirit_set: Dictionary) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mi.name == &"Body":
 			mi.material_override = spirit_set["body"]
-		elif String(mi.name).begins_with("Arm_"):
+		elif String(mi.name).begins_with("Arm_") or String(mi.name).begins_with("Part_"):
 			mi.material_override = spirit_set["arm"]
 		else:
 			mi.material_override = spirit_set["face"]

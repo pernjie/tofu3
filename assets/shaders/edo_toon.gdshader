@@ -97,6 +97,9 @@ uniform float rig_origin_y = -1.3357;
 uniform vec4 hem = vec4(0.036, 0.036, 1.0, 1.0);
 uniform vec3 trail = vec3(0.0, 0.02, -0.03);
 uniform float phase = 0.0;
+// Spirit critters: the wisp wave (edo_wisp_wave); 0 for guests.
+uniform float wisp_wave = 0.0;
+uniform float wisp_rate = 1.0;
 group_uniforms;
 
 varying vec3 v_world_pos;
@@ -122,6 +125,7 @@ void vertex() {
 	if (toon_mode == 1 && spirit_body) {
 		vec3 pb = VERTEX / rig_scale + vec3(0.0, rig_origin_y, 0.0);
 		vec3 pd = edo_form_deform(pb, UV2.x, UV.y, atan(pb.x, pb.z), anim_time, hem, trail, phase);
+		pd = edo_wisp_wave(pd, UV2.x, UV.y, anim_time + phase, wisp_wave, wisp_rate);
 		p = (pd - vec3(0.0, rig_origin_y, 0.0)) * rig_scale;
 		// Anime normal transfer from a smooth vertical capsule-egg: the cel terminator sweeps
 		// as one clean painted curve instead of kinking at the shoulder or the hem lobes.

@@ -52,6 +52,9 @@ uniform float rig_origin_y = -1.3357;
 uniform vec4 hem = vec4(0.036, 0.036, 1.0, 1.0);
 uniform vec3 trail = vec3(0.0, 0.02, -0.03);
 uniform float phase = 0.0;
+// Spirit critters: the wisp wave (edo_wisp_wave); 0 for guests.
+uniform float wisp_wave = 0.0;
+uniform float wisp_rate = 1.0;
 // Arm hinge axes in body-local units (origin at the buried root, direction along the arm).
 uniform vec3 arm_o0 = vec3(0.5, -0.5, 0.06);
 uniform vec3 arm_d0 = vec3(1.0, 0.0, 0.0);
@@ -76,6 +79,7 @@ void vertex() {
 	if (outline_mode == 1) {
 		pb = VERTEX / rig_scale + vec3(0.0, rig_origin_y, 0.0);
 		vec3 pd = edo_form_deform(pb, UV2.x, UV.y, atan(pb.x, pb.z), anim_time, hem, trail, phase);
+		pd = edo_wisp_wave(pd, UV2.x, UV.y, anim_time + phase, wisp_wave, wisp_rate);
 		p = (pd - vec3(0.0, rig_origin_y, 0.0)) * rig_scale;
 		brush_p = pb;
 	} else if (outline_mode == 2) {

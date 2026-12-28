@@ -9,6 +9,7 @@ extends RefCounted
 ## batch, speed up or skip it; skip() snaps to the end state.
 
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
+const CritterRig = preload("res://src/street3d/critter_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const GuestProps = preload("res://src/street3d/guest_props.gd")
@@ -45,10 +46,13 @@ var leaving: bool = false
 
 func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: float) -> void:
 	guest = p_guest
-	node = StreetModels.SPIRIT.instantiate() as Node3D
+	var def := guest.definition as GuestDefinition
+	var critter := StreetModels.critter_scene(def.id if def else "")
+	node = (critter if critter else StreetModels.SPIRIT).instantiate() as Node3D
 	node.name = "Guest_%s" % guest.instance_id
 	parent.add_child(node)
-	var rig: Dictionary = (node.find_child("SpiritBase") as Node3D).get_meta("extras", {})
+	var base := node.find_child("CritterBase" if critter else "SpiritBase") as Node3D
+	var rig: Dictionary = base.get_meta("extras", {})
 	var spirit_set := mats.make_spirit(rig.get("rig_scale", SpiritRig.RIG_SCALE),
 			rig.get("rig_origin_y", SpiritRig.RIG_ORIGIN_Y))
 	var look := StreetModels.guest_look(guest.definition as GuestDefinition)
@@ -61,11 +65,11 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 			mat.set_shader_parameter("col_mid", colors[1])
 			mat.set_shader_parameter("col_bot", colors[2])
 	mats.apply_spirit(node, spirit_set)
-	spirit = SpiritRig.new(node, {"state": "idle", "phase": phase})
+	var rig_script: GDScript = CritterRig if critter else SpiritRig
+	spirit = rig_script.new(node, {"state": "idle", "phase": phase})
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
 	spirit.body_ink = spirit_set["body_ink"]
-	var def := guest.definition as GuestDefinition
-	if def:
+	if def and not critter:
 		prop_material = GuestProps.attach(spirit, def.id, mats)
 
 
@@ -80,7 +84,7 @@ func is_shown() -> bool:
 
 ## Head centre (world), for picking and floating feedback.
 func head_world() -> Vector3:
-	return pos + Vector3(0.0, 1.05 * look_scale, 0.0)
+	return pos + Vector3(0.0, spirit.head_y * look_scale, 0.0)
 
 
 func set_happy(now: float) -> void:

@@ -98,6 +98,9 @@ var _hand_r: Node3D
 var _hand_l: Node3D
 var _body_anchor: Node3D
 var _hem_tips: Array[Vector3] = []
+## Height of the head centre above the guest's foot position at rest (glb units), for picking and
+## floating feedback.
+var head_y: float = 1.05
 
 
 func _init(spirit_root: Node3D, config: Dictionary) -> void:
@@ -111,6 +114,13 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 	for feature in _face.find_children("*", "Node3D", true, false):
 		_features[String(feature.name)] = feature
 		_rest[String(feature.name)] = (feature as Node3D).transform
+	_bind_parts()
+	_ensure_blink_events()
+	set_state(state)
+
+
+## Finds the arms, hand anchors and hem tips (a critter rig binds its own parts instead).
+func _bind_parts() -> void:
 	_arm_r = node.find_child("Arm_R", true, false) as Node3D
 	_arm_l = node.find_child("Arm_L", true, false) as Node3D
 	_arm_r_origin = _arm_r.position
@@ -122,8 +132,6 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 	for i in range(1, 6):
 		var tip := node.find_child("Anchor_HemTip_%d" % i, true, false) as Node3D
 		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, RIG_ORIGIN_Y, 0.0))
-	_ensure_blink_events()
-	set_state(state)
 
 
 static func _add_anchor(arm: Node3D, anchor_name: String, at: Vector3) -> Node3D:

@@ -294,6 +294,16 @@ Lessons from the first guests (Samurai, Lantern Bearer, Dancer). These are habit
 - Happy bounce when served
 - Ascend (satisfied) and descend (left wanting)
 
+### Spirit critters (summoned tokens)
+
+Summons (the Cat Lady's Cat first; a dog and a chicken are planned) are small floating spirit animals, about half a guest's height, built on their own shared body instead of the guest's (`tools/blender/build_critter.py` -> `assets/models/critter_<species>.glb`, driven by `CritterRig`).
+
+- **Body:** a big round head with full cheeks and a small chest, flowing behind into one long ghostly wisp that trails and billows like the guests' hem, with nothing underneath. That trailing shape is what makes the guests read as spirits, so the critters share it. (A first try with a chubby loaf body and three small drips looked like a plush toy, not a spirit.) It floats with a bob and hops a little when happy; it never walks. A wave runs along the wisp from root to tip, rising and falling and growing toward the tip, so the tail swims like a ghost's (`edo_wisp_wave` in the spirit shaders; faster when happy or moving, 0 for guests).
+- **Same family as the guests:** the same pastel body gradient (kept for rarity and status colours, so species read by shape, never by a coat colour), sumi ink, hem billow, and the guests' face shells, blink and gaze, scaled up a little for a younger, cuter face.
+- **Cat:** the wisp is its tail: it curls up at the tip and sways like a cat's (a separate tail as well looked like two tails). Tall soft triangle ears with pink inner ears that twitch, perk forward when curious and fold back in a happy wiggle; a face designed for street size first in three marks: the guests' eyes as the strongest mark, one bold "w" mouth in the guests' smile line weight, and a small pink nose in the dip of the "w" so nose and mouth read as one shape (drawn whiskers crowded the small face); two front paws, the right one beckoning like a maneki-neko when happy.
+- **Other species:** each adds only its own parts in `SPECIES` (ears, paws, face extras, and a separate `Part_Tail` only if its tail isn't the wisp, such as a chicken's tail feathers).
+- **How it is built:** the body is a smooth union of ellipsoids and a tapered tube along the wisp's curve (a signed distance field), meshed by marching tetrahedra with the vertices relaxed and pulled onto the exact surface, and normals from the field's gradient, so the ink outline stays as clean as on the guests. Ears and paws are separate nodes (`Part_*`) in the guests' arm material; inner ears and the nose take the flat ink material with their own colour.
+
 ### Midnight parade beasts
 
 - Mythical beasts do **not** use the guest spirit template.

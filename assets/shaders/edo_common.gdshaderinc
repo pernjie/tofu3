@@ -86,6 +86,19 @@ float edo_pool(float a) {
 // Spirit cloak deformation (keep in sync with LookdevSpirit + the v3 study's DEFORM chunk).
 // Weight 0 over head/face/shoulders (rock steady) -> 1 at the hem lip. All in body units.
 //   hem: x billow, y lobe flutter, z speed, w enable.  trail: hem trails behind travel.
+// A spirit critter's wisp (tools/blender/build_critter.py): a wave that travels from the root to the
+// tip, rising and falling (with a little side sway) and growing toward the tip, so the wisp swims
+// like a ghost's tail instead of only billowing. w = wisp weight (UV2.x), s = spine arc (UV.y).
+// Guests leave amp at 0. CritterRig.deform_local mirrors it on the CPU.
+vec3 edo_wisp_wave(vec3 p, float w, float s, float t, float amp, float rate) {
+	if (amp <= 0.0 || w <= 0.0) {
+		return p;
+	}
+	float ph = s * 13.0 - t * rate * 4.2;
+	float a = amp * pow(w, 1.4);
+	return p + vec3(0.3 * a * sin(ph * 0.5 + 1.3), a * sin(ph), 0.0);
+}
+
 vec3 edo_form_deform(vec3 p, float w, float s, float th, float t_now, vec4 hem, vec3 trail, float phase) {
 	if (w <= 0.0) {
 		return p;
