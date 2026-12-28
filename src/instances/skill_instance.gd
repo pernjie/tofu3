@@ -10,6 +10,11 @@ var owner: BaseInstance  # The entity that has this skill
 var state: Dictionary     # Runtime state (counters, etc.)
 var is_active: bool = true
 var parameter_overrides: Dictionary = {}  # Instance-level parameter overrides
+## Id of the status effect that granted this skill (StatusEffectInstance.grant_skills),
+## empty for an entity's own skills. consume_status_stacks spends this status's stacks.
+## An id, not the instance, so status and skill don't hold each other (an entity has
+## at most one instance per status id).
+var granted_by_status_id: String = ""
 
 
 func _init(def: SkillDefinition = null, skill_owner: BaseInstance = null) -> void:

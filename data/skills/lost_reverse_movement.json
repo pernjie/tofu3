@@ -3,7 +3,7 @@
   "id": "lost_reverse_movement",
   "display_name_key": "SKILL_LOST_REVERSE_MOVEMENT_NAME",
   "description_key": "SKILL_LOST_REVERSE_MOVEMENT_DESC",
-  "description": "25% chance to reverse movement.",
+  "description": "25% chance to reverse movement. Spends 1 Lost per movement checked.",
   "icon_path": "",
 
   "owner_types": ["guest"],
@@ -24,6 +24,7 @@
     {
       "type": "chance_reverse_movement",
       "chance": "{chance}"
-    }
+    },
+    { "type": "consume_status_stacks", "amount": 1 }
   ]
 }

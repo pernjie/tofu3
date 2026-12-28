@@ -10,6 +10,13 @@ const MAX_TRIGGER_DEPTH: int = 10
 var _skills_by_trigger: Dictionary = {}  # trigger_type -> Array[SkillInstance]
 var _trigger_depth: int = 0
 var pending_deferred_requests: Array = []  # Deferred effect requests awaiting UI resolution
+# Skills unregistered while a trigger call is iterating (depth > 0). They stop
+# firing at once but stay in _skills_by_trigger until the outermost call returns,
+# so no loop over a registry list is mutated mid-iteration.
+var _pending_unregister: Dictionary = {}  # SkillInstance -> true
+# Actions queued by effects with after_trigger(), keyed by the trigger depth
+# they were queued at; each runs when that trigger call finishes.
+var _after_trigger_actions: Dictionary = {}  # int depth -> Array[Callable]
 
 
 func _ready() -> void:
@@ -77,18 +84,27 @@ func register_skill(skill: SkillInstance) -> void:
 	if not _skills_by_trigger.has(trigger_type):
 		_skills_by_trigger[trigger_type] = []
 
+	_pending_unregister.erase(skill)
 	if skill not in _skills_by_trigger[trigger_type]:
 		_skills_by_trigger[trigger_type].append(skill)
 
 
 func unregister_skill(skill: SkillInstance) -> void:
-	## Remove a skill from the registry.
+	## Remove a skill from the registry. During a trigger call (e.g. a status
+	## granted the skill and lost its last stack while its trigger fires), the
+	## skill stops firing immediately and is erased once the outermost trigger
+	## call returns, so the loops below never see their list shrink.
 	if not skill or not skill.definition:
 		return
 
 	var trigger_type = skill.definition.trigger_type
-	if _skills_by_trigger.has(trigger_type):
-		_skills_by_trigger[trigger_type].erase(skill)
+	if not _skills_by_trigger.has(trigger_type):
+		return
+	if _trigger_depth > 0:
+		if skill in _skills_by_trigger[trigger_type]:
+			_pending_unregister[skill] = true
+		return
+	_skills_by_trigger[trigger_type].erase(skill)
 
 
 func register_entity_skills(entity: BaseInstance) -> void:
@@ -108,6 +124,48 @@ func clear_all() -> void:
 	_skills_by_trigger.clear()
 	_trigger_depth = 0
 	pending_deferred_requests.clear()
+	_pending_unregister.clear()
+	_after_trigger_actions.clear()
+
+
+func is_registered(skill: SkillInstance) -> bool:
+	## True if the skill is registered and not pending unregistration.
+	if not skill or not skill.definition or _pending_unregister.has(skill):
+		return false
+	var trigger_type = skill.definition.trigger_type
+	return _skills_by_trigger.has(trigger_type) and skill in _skills_by_trigger[trigger_type]
+
+
+func after_trigger(action: Callable) -> void:
+	## Run action once the trigger call currently executing finishes, after every
+	## skill of that call has fired (so they all see the same state), or now when
+	## no trigger call is running. Used by consume_status_stacks: a charge status
+	## spends its stack after the trigger resolves, so the last stack still
+	## applies its effect and other skills on that trigger still see the status.
+	if _trigger_depth <= 0:
+		action.call()
+		return
+	if not _after_trigger_actions.has(_trigger_depth):
+		_after_trigger_actions[_trigger_depth] = []
+	_after_trigger_actions[_trigger_depth].append(action)
+
+
+func _finish_trigger_call() -> void:
+	## Closes a trigger call: runs its after_trigger actions (still inside the
+	## call's depth, so any unregistration they cause is deferred), then leaves
+	## the depth and, at the outermost level, erases pending unregistrations.
+	while _after_trigger_actions.has(_trigger_depth):
+		var actions: Array = _after_trigger_actions[_trigger_depth]
+		_after_trigger_actions.erase(_trigger_depth)
+		for action in actions:
+			action.call()
+	_trigger_depth -= 1
+	if _trigger_depth == 0 and not _pending_unregister.is_empty():
+		for skill in _pending_unregister:
+			var trigger_type = skill.definition.trigger_type
+			if _skills_by_trigger.has(trigger_type):
+				_skills_by_trigger[trigger_type].erase(skill)
+		_pending_unregister.clear()
 
 
 # =============================================================================
@@ -140,7 +198,7 @@ func trigger_skills(
 
 	_trigger_depth += 1
 	for skill in skills:
-		if not skill.is_active:
+		if not skill.is_active or _pending_unregister.has(skill):
 			continue
 		if snapshot and skill not in live:
 			continue
@@ -148,7 +206,7 @@ func trigger_skills(
 		var skill_results = _execute_skill(skill, context)
 		results.append_array(skill_results)
 
-	_trigger_depth -= 1
+	_finish_trigger_call()
 	return results
 
 
@@ -173,7 +231,7 @@ func trigger_entity_skills(
 
 	_trigger_depth += 1
 	for skill in _skills_by_trigger[trigger_type]:
-		if not skill.is_active:
+		if not skill.is_active or _pending_unregister.has(skill):
 			continue
 
 		if skill.owner not in entities and (not include_global or not skill.definition.global):
@@ -182,7 +240,7 @@ func trigger_entity_skills(
 		var skill_results = _execute_skill(skill, context)
 		results.append_array(skill_results)
 
-	_trigger_depth -= 1
+	_finish_trigger_call()
 	return results
 
 

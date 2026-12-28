@@ -3,7 +3,7 @@
   "id": "wet_block_entry",
   "display_name_key": "SKILL_WET_BLOCK_ENTRY_NAME",
   "description_key": "SKILL_WET_BLOCK_ENTRY_DESC",
-  "description": "Block entry.",
+  "description": "Block entry, then spend 1 Wet (kept if something else also blocked it).",
   "icon_path": "",
 
   "owner_types": ["guest"],
@@ -14,7 +14,8 @@
   "conditions": [],
 
   "effects": [
-    { "type": "block_entry" }
+    { "type": "block_entry" },
+    { "type": "consume_status_stacks", "amount": 1, "unless_blocked_by_other": true }
   ],
 
   "tags": ["debuff", "entry_block"]

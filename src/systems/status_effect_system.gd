@@ -5,6 +5,11 @@ extends Node
 ## Manages status effect lifecycle: apply, tick, remove.
 ## Processes on_turn_end_effects (stack decay) and handles cleanup.
 ##
+## Stack types: "time" statuses lose stacks at TURN_END (on_turn_end_effects);
+## "trigger" statuses are charges, spent only by a consume_status_stacks effect in
+## one of their granted skills (remove_stacks below), never by the turn tick;
+## "passive" statuses last until removed.
+##
 ## Fresh-application grace: a time status newly applied to an entity that doesn't
 ## have it skips its first TURN_END tick (StatusEffectInstance.skip_next_decay),
 ## so a status applied mid-turn lasts through the next turn. Stacks added to an
@@ -98,6 +103,18 @@ func remove_status_instance(target: BaseInstance, instance: StatusEffectInstance
 	# Untrack entity if no effects remain
 	if target.status_effects.is_empty():
 		_tracked_entities.erase(target)
+
+
+func remove_stacks(target: BaseInstance, instance: StatusEffectInstance, amount: int) -> bool:
+	## Spend stacks of a status (trigger-consumed charges). Removes the status
+	## entirely (modifiers + granted skills) when it reaches 0. Returns true if it
+	## was removed. State only: does NOT emit events or queue visuals.
+	if amount <= 0:
+		return false
+	if instance.remove_stacks(amount):
+		remove_status_instance(target, instance)
+		return true
+	return false
 
 
 # =============================================================================

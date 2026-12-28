@@ -107,6 +107,7 @@ func grant_skills(trigger_system) -> void:
 			continue
 
 		var skill_instance = SkillInstance.new(skill_def, target)
+		skill_instance.granted_by_status_id = definition.id
 
 		# Apply parameter overrides at instance level (don't mutate shared definition)
 		var param_overrides = skill_data.get("parameters", {})

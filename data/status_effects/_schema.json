@@ -29,7 +29,7 @@
     "stack_type": {
       "type": "string",
       "enum": ["time", "trigger", "passive"],
-      "description": "How stacks are consumed (time=per turn, trigger=on event, passive=permanent)"
+      "description": "How stacks are consumed. time: on_turn_end_effects each TURN_END (a fresh application skips its first tick). trigger: charges, spent only by a consume_status_stacks effect in a granted skill (tools/validate_data.py requires one). passive: last until removed."
     },
     "max_stacks": {
       "type": "integer",
@@ -83,7 +83,7 @@
     "on_turn_end_effects": {
       "type": "array",
       "items": { "type": "object" },
-      "description": "Effects triggered at end of each turn"
+      "description": "Effects run at each TURN_END (remove_stacks). Only for stack_type time"
     },
     "on_remove_effects": {
       "type": "array",

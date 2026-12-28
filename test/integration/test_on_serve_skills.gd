@@ -230,7 +230,7 @@ class TestGhostStoriesApplySpooked:
 		assert_not_null(spooked, "Guest should have spooked status after being served at Ghost Stories")
 		assert_eq(spooked.stacks, 4, "Spooked should have 4 stacks at T1")
 
-	func test_spooked_is_time_based():
+	func test_spooked_is_a_trigger_consumed_charge():
 		var guest = create_guest("playful_child")
 		var stall = create_stall("ghost_stories")
 		register_guest(guest, Vector2i(2, 0))
@@ -242,8 +242,8 @@ class TestGhostStoriesApplySpooked:
 
 		var spooked = guest.get_status("spooked")
 		assert_not_null(spooked, "Spooked status should exist")
-		assert_eq(spooked.definition.stack_type, "time",
-			"Spooked should be a time-based (decaying) status")
+		assert_eq(spooked.definition.stack_type, "trigger",
+			"Spooked is a charge: 1 stack per Joy fulfillment it lowers, no turn decay")
 
 
 class TestFootbathCleanse:

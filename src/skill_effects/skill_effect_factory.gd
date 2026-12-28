@@ -41,6 +41,8 @@ static func create(effect_data: Dictionary) -> SkillEffect:
 			return StealMoneyEffect.new(effect_data)
 		"remove_status":
 			return RemoveStatusEffect.new(effect_data)
+		"consume_status_stacks":
+			return ConsumeStatusStacksEffect.new(effect_data)
 		"banish":
 			return BanishEffect.new(effect_data)
 		"banish_from_group":

@@ -556,6 +556,37 @@ func remove_status_effect(target: BaseInstance, status_id: String) -> void:
 		board_view.queue_status_removed(target, status_def)
 
 
+func consume_status_stacks(target: BaseInstance, instance: StatusEffectInstance, amount: int = 1) -> int:
+	## Spend stacks of a status the target has (trigger-consumed charges):
+	## state + data display + animation + event. At 0 stacks the status is removed
+	## like revoke_status (queue_status_removed + status_removed); otherwise the
+	## badge ticks down (queue_status_stacks_changed + status_stack_changed).
+	## No-op if the instance is no longer on the target (cleansed or replaced
+	## meanwhile). Returns the stacks spent. Does NOT play batch.
+	if not status_effect_system:
+		push_warning("BoardSystem: status_effect_system not set")
+		return 0
+	if not instance or instance not in target.status_effects or amount <= 0:
+		return 0
+
+	var old_stacks = instance.stacks
+	var removed = status_effect_system.remove_stacks(target, instance, amount)
+	var spent = old_stacks - instance.stacks
+
+	if board_view:
+		board_view.refresh(target)
+		if removed:
+			board_view.queue_status_removed(target, instance.definition)
+		else:
+			board_view.queue_status_stacks_changed(target, instance.definition, -spent)
+
+	if removed:
+		EventBus.status_removed.emit(target, instance)
+	else:
+		EventBus.status_stack_changed.emit(instance, old_stacks, instance.stacks)
+	return spent
+
+
 func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) -> StatusEffectInstance:
 	## Convenience: apply_status_effect + emit appropriate event.
 	## For skill effects and debug console. Does NOT play batch.

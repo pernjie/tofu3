@@ -3,7 +3,7 @@
   "id": "spooked_reduce_joy",
   "display_name_key": "SKILL_SPOOKED_REDUCE_JOY_NAME",
   "description_key": "SKILL_SPOOKED_REDUCE_JOY_DESC",
-  "description": "Joy fulfillment -1.",
+  "description": "Joy fulfillment -1, then spend 1 Spooked.",
   "icon_path": "",
 
   "owner_types": ["guest"],
@@ -19,10 +19,13 @@
   },
 
   "conditions": [
-    { "type": "need_type_check", "need_type": "joy" }
+    { "type": "need_type_check", "need_type": "joy" },
+    { "type": "amount_check", "comparison": "greater_than", "value": 0 },
+    { "type": "need_threshold", "target": "guest", "need_type": "joy", "comparison": "greater_than", "value": 0 }
   ],
 
   "effects": [
-    { "type": "modify_fulfillment", "bonus": "{bonus}" }
+    { "type": "modify_fulfillment", "bonus": "{bonus}" },
+    { "type": "consume_status_stacks", "amount": 1 }
   ]
 }

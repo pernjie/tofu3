@@ -216,13 +216,14 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `bonus_restock` | Grants bonus stock to a stall | `amount` |
 | `steal_money` | Steals a fraction of guest's money | `target`, `fraction` |
 | `remove_status` | Removes status effects by type or ID | `target`, `status_type`, `status_id`, `count` |
+| `consume_status_stacks` | Spends stacks of a charge (`stack_type: "trigger"`) status, after the current trigger call resolves; removes it at 0. Default status: the one that granted the skill. Put it last in a status's granted skill (Wet, Lost, Bewitched, Spooked, Tingling). `unless_blocked_by_other` (on_pre_enter_stall) keeps the stacks if another skill also blocked the entry. See [status-effect-system.md](status-effect-system.md#trigger-consumed-charges-stack_type-trigger) | `amount`, `status_id`, `target`, `unless_blocked_by_other` |
 | `banish` | Forces a guest off the board (no reputation penalty). Optional `conditions` gate the attempt; optional `fallback_effects` run instead when it doesn't happen (a condition failed or an `on_pre_banish` skill blocked it), and then the effect counts as succeeded even if the fallback was blocked (Hanzaki: 1 Wet) | `target`, `conditions`, `fallback_effects` |
 | `draw_cards` | Draws cards into the hand via `DeckSystem.draw_cards` (stops at the hand limit or an empty draw pile; fails if nothing was drawn) | `amount` |
 | `grant_bonus_play` | +N card plays this turn (Weaver's Shuttle) | `amount` |
 | `force_ascend` | Forces a guest to ascend regardless of remaining needs (sweep handles animation/lifecycle) | `target` |
 | `block_status` | Blocks a status effect from being applied (sets status_result.blocked) | — |
 | `block_banish` | Blocks a guest from being banished (sets banish_result.blocked) | — |
-| `block_entry` | Blocks a guest from entering a stall (sets entry_result.blocked; use with `on_pre_enter_stall`) | — |
+| `block_entry` | Blocks a guest from entering a stall (sets entry_result.blocked and appends the skill to entry_result.blocked_by; use with `on_pre_enter_stall`) | — |
 
 ### Guest stats read by systems
 

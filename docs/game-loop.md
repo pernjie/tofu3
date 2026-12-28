@@ -14,7 +14,7 @@ Each turn executes phases in this order:
 4. **STALL_ENTRY** — Guests enter adjacent stalls, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
 5. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
 6. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
-7. **TURN_END** — Fire `on_turn_end` skills, tick status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states
+7. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Tingling on a lowered fulfillment)
 
 After the player action completes, the turn ends and the next turn begins automatically.
 
@@ -323,10 +323,12 @@ If a guest moves and a skill triggers on that move, the player sees: guest walks
 | `guest_need_fulfilled` | After fulfillment (inline via `fulfill_and_notify`) | Fulfillment notification skills |
 | `stall_restocked` | After restock batch | Restock skills |
 | `status_applied` | Inline via `inflict_status()` | Status application skills |
-| `status_stack_changed` | Inline via `inflict_status()` | Stack change skills |
-| `status_removed` | Inline via `revoke_status()`, or during tick/exit cleanup | Status removal skills |
+| `status_stack_changed` | Inline via `inflict_status()`, or `consume_status_stacks()` when a charge is spent (after the trigger call that spent it) | Stack change skills |
+| `status_removed` | Inline via `revoke_status()` / `consume_status_stacks()` (last charge), or during tick/exit cleanup | Status removal skills |
 
 ## Status Effect Tick Processing
+
+Only `time` statuses tick (none ship today; the five guest debuffs are trigger-consumed charges, see [status-effect-system.md](status-effect-system.md#trigger-consumed-charges-stack_type-trigger)). A charge is spent through `BoardSystem.consume_status_stacks()` from its granted skill's `consume_status_stacks` effect, deferred to the end of the trigger call (`TriggerSystem.after_trigger`); it queues `queue_status_stacks_changed` / `queue_status_removed` through BoardSystem's view and emits `status_stack_changed` / `status_removed`, and the phase's next `flush_and_sweep()` plays it.
 
 Status effect tick processing (stack decay, expiration) happens during TURN_END via `StatusEffectSystem._on_turn_ended()`. This follows a different pattern from external callers because it's internal system bookkeeping — similar to how TurnSystem queues service tick countdown text directly.
 
@@ -341,7 +343,7 @@ turn_ended signal fires
 
 The tick method queues visuals directly through its own `board_view` reference (`queue_status_removed` / `queue_status_stacks_changed`), bypassing BoardSystem entirely. StatusEffectSystem tracks entities internally (added/removed as status effects are applied/removed), so it never needs to scan BoardSystem. This eliminates any circular dependency and matches TurnSystem's internal visual queueing pattern.
 
-**Fresh-application grace:** a freshly applied time status skips its first end-of-turn tick (`StatusEffectInstance.skip_next_decay`, set only when `apply_status()` creates the instance). The skipped tick just clears the flag and queues no visual; from the next TURN_END on, it decays normally. Re-applying to a status the entity already has only adds stacks and does not re-arm the skip. So a status applied during turn T (any phase, including PLAYER_ACTION) is live for all of turn T+1: N stacks are gone after turn T+N's end. See [status-effect-system.md](status-effect-system.md#fresh-application-grace).
+**Fresh-application grace:** a freshly applied time status skips its first end-of-turn tick (`StatusEffectInstance.skip_next_decay`, set only when `apply_status()` creates the instance). The skipped tick just clears the flag and queues no visual; from the next TURN_END on, it decays normally. Re-applying to a status the entity already has only adds stacks and does not re-arm the skip. So a time status applied during turn T (any phase, including PLAYER_ACTION) is live for all of turn T+1: N stacks are gone after turn T+N's end. See [status-effect-system.md](status-effect-system.md#fresh-application-grace).
 
 Tick-based stack decay does NOT emit `status_stack_changed` — it's visual-only feedback. Only explicit application via `inflict_status()` emits stack change events. Tick-based expiration (stacks reaching 0) DOES emit `status_removed`, since skills should react to effect expiration regardless of cause.
 

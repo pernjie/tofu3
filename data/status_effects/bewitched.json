@@ -6,7 +6,7 @@
   "icon_path": "res://assets/sprites/effects/charmed.png",
 
   "effect_type": "debuff",
-  "stack_type": "time",
+  "stack_type": "trigger",
   "max_stacks": 10,
   "initial_stacks": 1,
 
@@ -24,13 +24,6 @@
   ],
 
   "on_apply_effects": [],
-
-  "on_turn_end_effects": [
-    {
-      "type": "remove_stacks",
-      "amount": 1
-    }
-  ],
 
   "on_remove_effects": [],
 

@@ -114,7 +114,7 @@ class TestBlockEntry:
 		assert_false(context.entry_result["blocked"],
 			"Non-wet guest should not have entry blocked")
 
-	func test_wet_guest_can_enter_after_expiry():
+	func test_wet_guest_can_enter_after_its_stack_is_spent():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
@@ -123,17 +123,22 @@ class TestBlockEntry:
 		# Apply wet with 1 stack
 		BoardSystem.inflict_status(guest, "wet", 1)
 
-		# Revoke to simulate expiry (status removed, granted skill revoked)
-		BoardSystem.revoke_status(guest, "wet")
+		# The first entry attempt is blocked and spends the only stack
+		var first = TriggerContext.create("on_pre_enter_stall") \
+			.with_guest(guest).with_stall(stall).with_source(guest) \
+			.with_target(guest).with_entry_result()
+		fire_for("on_pre_enter_stall", first, [guest, stall])
+		assert_true(first.entry_result["blocked"], "1 Wet blocks one entry")
+		assert_false(guest.has_status("wet"), "and is spent doing it")
 
-		# After expiry, entry should NOT be blocked
+		# The next attempt enters
 		var context = TriggerContext.create("on_pre_enter_stall") \
 			.with_guest(guest).with_stall(stall).with_source(guest) \
 			.with_target(guest).with_entry_result()
 		fire_for("on_pre_enter_stall", context, [guest, stall])
 
 		assert_false(context.entry_result.get("blocked", false),
-			"Guest should enter stall after wet expires")
+			"Guest should enter stall once its Wet is spent")
 
 
 class TestNobleRefusesFree:

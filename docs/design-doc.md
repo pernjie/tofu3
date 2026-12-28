@@ -161,7 +161,7 @@ Guests have two core needs, food and joy, plus statuses that change how needs ar
 | Apathetic | Divine shield | Blocks the next fulfilment | Idea |
 | Uptight | Uptight | Can only be fulfilled 1 at a time | Idea |
 | Charmed | Charmed | Chance of not being fulfilled | Yes |
-| Other | Wet | Blocks stall entry; ticks down each turn | Yes |
+| Other | Wet | Skips the next stall it would enter; 1 stack per stall skipped (a charge) | Yes |
 | Other | Healthy, queasy, unwinding | Applied by enhancements (effects to define) | Idea |
 
 Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, well rested, tingling, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
@@ -817,7 +817,7 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 | Spider | Tier 2; all needs become hunger at midnight | Tier 4; joy becomes food only | spider_lady.json | Update design |
 | Cat (guest) | Gives a coin to guests on spawn | Summoned by Cat Lady; ascend gives +1 joy nearby | data/guests/cat.json | Update design |
 | Spooked | -1 and walks slower | -1 joy only | spooked.json | Update design |
-| Wet | Expires; relics change it | Blocks stall entry; no relic touches it | wet.json | Update design |
+| Wet | Expires; relics change it | A charge: 1 stack per stall entry it blocks, no turn decay (like every guest debuff since 2026-12-28); no relic touches it | wet.json | Update design |
 | Qilin | Units gain money | Encountered guest gets +3 money | data/guests/qilin.json | Update design |
 | Hanzaki | Also discards a card on enter | No on-enter skill | data/guests/hanzaki.json | Update design |
 | Fox | Shared: 2 fun + charm. Bull: big fun | Matches the shared version | nine_tailed_fox.json | Update design |

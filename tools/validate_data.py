@@ -15,7 +15,9 @@ Checks (mirroring how src/ actually loads and resolves content):
               "{param}" placeholders resolved the way SkillInstance does.
   types       Effect types, condition types, trigger types and status
               on_turn_end_effects types are implemented in src/ (parsed from
-              the factories / dispatch code, not hard-coded here).
+              the factories / dispatch code, not hard-coded here). Charge
+              ("trigger") statuses have a consume_status_stacks skill, and every
+              consume_status_stacks effect knows which status it spends.
 
 Severity:
   ERROR    Genuinely broken: will fail or silently do nothing at runtime.
@@ -392,6 +394,7 @@ EFFECT_REFS = [
     ("apply_status", "status_id", "status_effects", True),
     ("spawn_next_from_queue", "status_id", "status_effects", True),
     ("modify_reputation", "per_stack_of", "status_effects", True),
+    ("consume_status_stacks", "status_id", "status_effects", True),
     ("summon_guest", "guest_id", "guests", True),
     ("add_to_beast_queue", "guest_id", "guests", True),
     ("discover", "pool", "guests", True),
@@ -614,11 +617,59 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
             if isinstance(e, dict):
                 check(d, f"on_turn_end_effects[{i}]/type", e.get("type", ""), "turn_end",
                       "on_turn_end effect type", "StatusEffectSystem._tick_effect")
+        # on_turn_end_effects only run for time statuses (StatusEffectSystem._tick_effect).
+        if d.data.get("on_turn_end_effects") and d.data.get("stack_type", "time") != "time":
+            report.add(WARNING, "types", d.path,
+                       f'on_turn_end_effects only run for stack_type "time" (this is '
+                       f'"{d.data.get("stack_type")}"); these effects do nothing')
         # on_apply_effects / on_remove_effects are parsed but never executed by src/.
         for key in ("on_apply_effects", "on_remove_effects"):
             if d.data.get(key):
                 report.add(WARNING, "types", d.path,
                            f"{key} is non-empty but no code in src/ executes {key}; these effects do nothing")
+    return checked
+
+
+def check_charge_statuses(report: Report, index: dict[str, dict[str, Definition]]) -> int:
+    """Trigger-consumed ("trigger") statuses only lose stacks through a
+    consume_status_stacks effect, so check every such status has one, and that every
+    consume_status_stacks effect knows which status it spends."""
+    checked = 0
+    granted_by: dict[str, list[str]] = defaultdict(list)  # skill id -> granting status ids
+    for sid, d in index["status_effects"].items():
+        for g in d.data.get("granted_skills", []) or []:
+            if isinstance(g, dict) and g.get("skill_id"):
+                granted_by[g["skill_id"]].append(sid)
+
+    spends: dict[str, set[str]] = defaultdict(set)  # status id -> skills that spend it
+    for skill_id, d in index["skills"].items():
+        for _kind, loc, block in _blocks(d.data, "effects"):
+            if block.get("type") != "consume_status_stacks":
+                continue
+            checked += 1
+            explicit = block.get("status_id")
+            if explicit and not PLACEHOLDER.match(str(explicit)):
+                spends[str(explicit)].add(skill_id)
+            elif not explicit:
+                if not granted_by.get(skill_id):
+                    report.add(ERROR, "types", d.path,
+                               f"{loc}: consume_status_stacks has no status_id and no status grants "
+                               f"this skill, so it has no status to spend")
+                for status_id in granted_by.get(skill_id, []):
+                    spends[status_id].add(skill_id)
+            if block.get("unless_blocked_by_other") and d.data.get("trigger_type") != "on_pre_enter_stall":
+                report.add(WARNING, "types", d.path,
+                           f"{loc}: unless_blocked_by_other only applies to on_pre_enter_stall "
+                           f"(entry_result.blocked_by); it does nothing on {d.data.get('trigger_type')}")
+
+    for sid, d in sorted(index["status_effects"].items()):
+        if d.data.get("stack_type") != "trigger":
+            continue
+        checked += 1
+        if not spends.get(sid):
+            report.add(ERROR, "types", d.path,
+                       'stack_type "trigger" but no skill spends its stacks (add a consume_status_stacks '
+                       'effect to a granted skill); it would never expire')
     return checked
 
 
@@ -689,6 +740,7 @@ def main() -> int:
     stats = {"assets": check_assets(report, defs)}
     stats["references"], referenced_skills = check_references(report, defs, index)
     stats["types"] = check_types(report, defs, known)
+    stats["types"] += check_charge_statuses(report, index)
     check_unreferenced(report, index, referenced_skills)
 
     print_report(report, defs, stats, show_notes=not args.no_notes, use_color=use_color)

@@ -109,13 +109,13 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `taster_serving_one_only` | `Enters only stalls with Serving {serving}.` |
 | `samurai_banish_immunity` | `Block banish.` |
 | `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
-| `lost_reverse_movement` | `25% chance to reverse movement.` |
-| `bewitched_block_fulfillment` | `25% chance to block fulfillment.` |
-| `wet_block_entry` | `Block entry.` |
+| `lost_reverse_movement` | `25% chance to reverse movement. Spends 1 Lost per movement checked.` |
+| `bewitched_block_fulfillment` | `25% chance to block fulfillment. Spends 1 Bewitched per serve checked.` |
+| `wet_block_entry` | `Block entry, then spend 1 Wet (kept if something else also blocked it).` |
 | `trance_block_entry` | `Block entry.` |
 | `trance_double_encounter` | `Double encounter benefits.` |
-| `tingling_reduce_food` | `Food fulfillment -1.` |
-| `spooked_reduce_joy` | `Joy fulfillment -1.` |
+| `tingling_reduce_food` | `Food fulfillment -1, then spend 1 Tingling.` |
+| `spooked_reduce_joy` | `Joy fulfillment -1, then spend 1 Spooked.` |
 | `well_rested_double_fulfillment` | `Double fulfillment.` |
 | `restock_on_deplete` | `Serve: Restock stall. If stock is empty.` |
 

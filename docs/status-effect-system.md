@@ -21,7 +21,8 @@ Status effects are buffs or debuffs applied to entities (guests, stalls). They c
 
 | File | Purpose |
 |------|---------|
-| `src/systems/status_effect_system.gd` | Lifecycle manager (apply, tick, remove, cleanup) |
+| `src/systems/status_effect_system.gd` | Lifecycle manager (apply, tick, spend stacks, remove, cleanup) |
+| `src/skill_effects/consume_status_stacks_effect.gd` | `consume_status_stacks`: how a charge (`trigger`) status spends its stacks |
 | `src/instances/status_effect_instance.gd` | Runtime state (stacks, modifiers, granted skills) |
 | `src/definitions/status_effect_definition.gd` | Parses JSON into typed definition |
 | `data/status_effects/_schema.json` | JSON schema for validation |
@@ -68,11 +69,45 @@ Guest has Bewitched (2 stacks)
   -> stat modifiers recalculated for 5 stacks
 ```
 
-Adding stacks to an existing status never re-arms its fresh-application grace (below).
+Adding stacks to an existing status never re-arms its fresh-application grace (below). For a charge status, re-applying simply adds charges: 1 Wet + 1 Wet = 2 stalls skipped.
+
+### Trigger-consumed charges (`stack_type: "trigger"`)
+
+**Every shipped guest debuff (Wet, Lost, Bewitched, Spooked, Tingling) is a charge since 2026-12-28: its badge is "how many more times this triggers".** A charge never ticks at TURN_END; it persists across turns, empty tiles and stall visits until its granted skill fires, and each firing spends stacks.
+
+The mechanism is data-driven and works on any trigger type:
+
+- The granted skill ends with a `consume_status_stacks` effect (`src/skill_effects/consume_status_stacks_effect.gd`):
+
+  ```json
+  "effects": [
+    { "type": "block_entry" },
+    { "type": "consume_status_stacks", "amount": 1, "unless_blocked_by_other": true }
+  ]
+  ```
+
+  Fields: `amount` (int or `{param}`, default 1); `status_id` (optional, default: the status that granted the skill, `SkillInstance.granted_by_status_id`, set by `StatusEffectInstance.grant_skills`); `target` (default `self`); `unless_blocked_by_other` (`on_pre_enter_stall` only, see Wet below).
+- The skill's **conditions decide what counts as one trigger** (e.g. Spooked's `need_type_check` + `amount_check` + `need_threshold`): if the skill doesn't fire, nothing is spent.
+- **The spend waits until the trigger call finishes** (`TriggerSystem.after_trigger`). So the firing skill's own effects always apply, including on the last stack, and every other skill on the same trigger still sees the status, whatever the registration order (Zen Garden's "guest has a debuff" bonus on the serve that spends the last Bewitched). The status is gone before the next trigger call (the next stall, move, serve or fulfillment).
+- `BoardSystem.consume_status_stacks(target, instance, amount)` does the state change through `StatusEffectSystem.remove_stacks()` plus visuals and events, like the other removal paths: above 0 it queues `queue_status_stacks_changed(-n)` and emits `status_stack_changed`; at 0 it removes the status (modifiers, granted skills) like `revoke_status`, queuing `queue_status_removed` and emitting `status_removed`. It is bound to the instance: if the status was cleansed (or cleansed and re-applied) before the spend runs, it is a no-op.
+- **TriggerSystem safety.** Removing the last stack unregisters the granted skill. A skill unregistered while a trigger call is running stops firing at once but stays in the registry list until the outermost call returns (`TriggerSystem._pending_unregister`), so no loop over a registry list is mutated mid-iteration and no other skill is skipped. This applies to every unregistration during a trigger (banishes, cleanses), not only charges.
+- `tools/validate_data.py` requires every `trigger` status to have a skill that spends it, and every `consume_status_stacks` to know which status it spends.
+
+What one trigger is, per debuff:
+
+| Status | Spends 1 stack | Notes |
+|---|---|---|
+| Wet | per stall entry it blocks (`on_pre_enter_stall`) | Only stalls that could serve the guest are tried (`can_serve_guest`: need, Coins, stock, capacity), so a Wet is never spent on a full, out-of-stock or wrong-need stall. **Kept if another rule also blocked that entry** (a Closed stall, the Noble refusing a Free stall, the Taster's Serving rule, Trance): `block_entry` records `entry_result.blocked_by`, and Wet's spend (`unless_blocked_by_other`) checks it after the trigger, so the order doesn't matter. 1 Wet = skips exactly the next stall the guest would have entered, from any source (Paper Boats, Hanzaki, Akashita) |
+| Lost | per movement check (`on_pre_move`), reversed or not | `on_pre_move` fires once per guest per GUEST_MOVEMENT, before `advance_guest_on_path` moves the whole `movement_speed`. One movement = one turn's walk: a Ninja (speed 2) risks both tiles on one roll and spends 1 stack. Not checked while in a stall, or on a turn the guest was Encountered (it doesn't move). Beasts never fire `on_pre_move` |
+| Bewitched | per serve checked (`on_pre_serve`), blocked or not | `on_pre_serve` fires once per serve for every operation model: Stocked stalls on entry, Service and Crowd stalls when the service completes (not on entry) |
+| Spooked | per Joy fulfillment it lowers (`on_pre_fulfill`) | `on_pre_fulfill` runs for every fulfillment (stall serves, spells, Encounter boons, Cat's Ascend). Spent only when there is Joy to lower: amount > 0 and the guest still needs Joy (a Bewitched-zeroed serve or a full Joy need spends nothing) |
+| Tingling | per Food fulfillment it lowers | Same rule for Food |
+
+A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Tingling. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Tingling has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
 
 ### Turn Ticking
 
-`StatusEffectSystem` listens to `EventBus.turn_ended`. Each turn:
+`StatusEffectSystem` listens to `EventBus.turn_ended`. Only `time` statuses tick (no shipped status is `time` any more; the rule stays for future turn-based statuses and is covered by `test_time_status_decay.gd` with a test-only status). Each turn:
 
 1. Collects all entities with active status effects
 2. For each effect with `stack_type == "time"`:
@@ -89,15 +124,18 @@ Adding stacks to an existing status never re-arms its fresh-application grace (b
 - **Re-applying to an existing status does not re-arm the skip.** It only adds stacks, so re-applying every turn can't freeze decay. Stacks added before the first tick share the one grace.
 - A status that expires (or is removed, e.g. by Baku or Footbath) and is applied again is a new instance, so it gets the skip again.
 - Passive statuses never decay, so they are never armed.
-- Timeline for N stacks applied on turn T: N after turn T's end, N-1 after T+1, ..., gone after turn T+N. So 1 Wet from an Encounter on turn T blocks stall entry for all of turn T+1 and is gone after T+1's end.
+- Timeline for N stacks applied on turn T: N after turn T's end, N-1 after T+1, ..., gone after turn T+N.
+- History: the grace shipped (2026-12-28) for the then-time debuffs, so a 1 Wet / 1 Lost from an Encounter lasted into the next turn; it made Paper Boats' 1 Wet (applied in SERVICE_RESOLUTION) block two stalls. The five debuffs became charges the same day, which fixes both: 1 Wet skips exactly 1 stall from any source.
 - `apply_status()` is the only place instances are created. Clones (Monkey King) and summons (Lantern Bearer copies, Red Bean pulls, the Cat) start with no statuses; a status a summon arrives with (Red Bean's Bewitched) is a fresh application. There is no save/load of statuses. The debug console's `apply_status` goes through `inflict_status` (fresh or stacking, same rule) and its guest dump shows "skips next decay".
 
 ### Removal
 
-When an effect is removed (expired or explicitly):
+When an effect is removed (expired, its last charge spent, or explicitly):
 1. Stat modifiers are removed from the target's `ModifierStack`
-2. Granted skills are unregistered from `TriggerSystem` and removed from the target
+2. Granted skills are unregistered from `TriggerSystem` (deferred to the end of the outermost trigger call if one is running) and removed from the target
 3. `EventBus.status_removed` is emitted
+
+Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, every charge at once.
 
 ### Guest Exit Cleanup
 
@@ -112,14 +150,14 @@ Status effects can grant temporary skills to their target. This is how effects l
   "id": "bewitched",
   "granted_skills": [
     {
-      "skill_id": "bewitched_block_service",
+      "skill_id": "bewitched_block_fulfillment",
       "parameters": { "chance": 0.25 }
     }
   ]
 }
 ```
 
-When Bewitched is applied, a `SkillInstance` for `bewitched_block_service` is created on the guest. When Bewitched is removed, that skill instance is destroyed.
+When Bewitched is applied, a `SkillInstance` for `bewitched_block_fulfillment` is created on the guest (with `granted_by_status_id = "bewitched"`). When Bewitched is removed, that skill instance is destroyed.
 
 ### Parameter Overrides
 
@@ -173,19 +211,18 @@ Create `data/status_effects/<id>.json`:
   "description_key": "STATUS_MY_EFFECT_DESC",
   "icon_path": "res://assets/sprites/effects/my_effect.png",
 
-  "effect_type": "buff",
-  "stack_type": "time",
+  "effect_type": "debuff",
+  "stack_type": "trigger",
   "max_stacks": 5,
   "initial_stacks": 1,
 
   "applicable_to": ["guest"],
 
   "stat_modifiers": [],
-  "granted_skills": [],
-  "on_apply_effects": [],
-  "on_turn_end_effects": [
-    { "type": "remove_stacks", "amount": 1 }
+  "granted_skills": [
+    { "skill_id": "my_effect_skill" }
   ],
+  "on_apply_effects": [],
   "on_remove_effects": [],
 
   "visual": {
@@ -216,54 +253,57 @@ Create `data/status_effects/<id>.json`:
 
 Then create the skill definition in `data/skills/` and the effect class in `src/skill_effects/` (register in `SkillEffectFactory`).
 
+**Charges** (`stack_type: "trigger"`, the default for debuffs): end the granted skill's effects with `{ "type": "consume_status_stacks", "amount": 1 }`, and use its conditions to say what one trigger is. **Turn-based** (`stack_type: "time"`): add `"on_turn_end_effects": [{ "type": "remove_stacks", "amount": 1 }]` instead (they only run for `time` statuses; the validator warns otherwise).
+
 ### 3. Stack types
 
 | Type | Behavior |
 |------|----------|
-| `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. |
-| `trigger` | Stacks consumed by specific events (not yet implemented). |
+| `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
+| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Tingling. |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)). |
 
 ## Example: Bewitched
 
-Bewitched is a debuff that gives a 25% chance to waste a guest's stall visit.
+Bewitched is a debuff charge: each serve checked has a 25% chance to fulfill nothing (the guest still pays), and each serve checked spends 1 stack.
 
 **Data flow:**
 ```
-bewitched.json (status effect)
-  -> granted_skills: ["bewitched_block_service"]
+bewitched.json (status effect, stack_type "trigger")
+  -> granted_skills: ["bewitched_block_fulfillment"]
 
-bewitched_block_service.json (skill)
+bewitched_block_fulfillment.json (skill)
   -> trigger_type: "on_pre_serve"
-  -> effects: [{ type: "chance_block_service", chance: "{chance}" }]
+  -> effects: [{ type: "chance_block_fulfillment", chance: "{chance}" },
+               { type: "consume_status_stacks", amount: 1 }]
 
-ChanceBlockServiceEffect (GDScript)
+ChanceBlockFulfillmentEffect (GDScript)
   -> rolls GameRng.chance(GameRng.EFFECTS, 0.25)
-  -> sets context.service_result["blocked"] = true
+  -> sets context.service_result["fulfillment_multiplier"] = 0.0
 ```
 
 **Lifecycle:**
-1. Some skill applies Bewitched to a guest (e.g., fox spirit encounter)
-2. `StatusEffectSystem.apply_status()` creates the instance and grants `bewitched_block_service` skill
-3. Guest enters a stall, TurnSystem calls `_check_service_blocked()`
-4. `on_pre_serve` fires, `ChanceBlockServiceEffect` rolls 25%
-5. If blocked: guest wastes the visit. If not: normal service.
-6. Each turn end after the first (a fresh application skips one tick): stacks decrement by 1
-7. At 0 stacks: Bewitched removed, `bewitched_block_service` skill unregistered
+1. Some skill applies Bewitched to a guest (Nine-Tailed Fox's Encounter, the Dancer's Ascend, a Red Bean pull)
+2. `StatusEffectSystem.apply_status()` creates the instance and grants `bewitched_block_fulfillment`
+3. A stall serves the guest (a Stocked stall on entry, a Service / Crowd stall when the service completes); TurnSystem fires `on_pre_serve`
+4. `ChanceBlockFulfillmentEffect` rolls 25%: on a hit the serve fulfills nothing
+5. After the trigger resolves, `consume_status_stacks` spends 1 stack, hit or miss
+6. At 0 stacks: Bewitched removed, `bewitched_block_fulfillment` unregistered
 
 ## Example: Tingling
 
-Tingling is a debuff that reduces all food fulfillment by 1 for the affected guest.
+Tingling is a debuff charge: each Food fulfillment it lowers by 1 spends 1 stack.
 
 **Data flow:**
 ```
-tingling.json (status effect)
+tingling.json (status effect, stack_type "trigger")
   -> granted_skills: ["tingling_reduce_food"]
 
 tingling_reduce_food.json (skill)
   -> trigger_type: "on_pre_fulfill"
-  -> conditions: [{ type: "need_type_check", need_type: "food" }]
-  -> effects: [{ type: "modify_fulfillment", bonus: "{bonus}" }]  (bonus defaults to -1)
+  -> conditions: [need_type_check food, amount_check > 0, need_threshold food > 0]
+  -> effects: [{ type: "modify_fulfillment", bonus: "{bonus}" },  (bonus defaults to -1)
+               { type: "consume_status_stacks", amount: 1 }]
 
 ModifyFulfillmentEffect (GDScript)
   -> writes bonus to context.fulfillment_result["fulfillment_bonus"]
@@ -274,8 +314,8 @@ ModifyFulfillmentEffect (GDScript)
 2. `ApplyStatusEffect` applies Tingling to the guest, granting `tingling_reduce_food` skill
 3. Guest visits another food stall, `fulfill_guest_need()` fires `on_pre_fulfill`
 4. `need_type_check` condition passes (need_type == "food"), `modify_fulfillment` applies -1 bonus
-5. Guest receives 1 less food fulfillment from the service
-6. Each turn end after the first (a fresh application skips one tick): stacks decrement by 1
+5. Guest receives 1 less food fulfillment from the service; after the trigger, 1 stack is spent
+6. Food from other sources (a second fulfillment, an Encounter boon) is another trigger while stacks remain
 7. At 0 stacks: Tingling removed, `tingling_reduce_food` skill unregistered
 
 **Key difference from Bewitched:** Bewitched uses `on_pre_serve` (stall-service-specific interception). Tingling uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.

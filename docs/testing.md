@@ -282,6 +282,8 @@ test/
     test_on_need_fulfilled_skills.gd # on_need_fulfilled triggers
     test_on_restock_skills.gd       # on_restock triggers (relic skills)
     test_status_effects.gd          # Status application, stacking, granted skills
+    test_charge_statuses.gd         # Trigger-consumed charges (Wet, Lost, Bewitched, Spooked, Tingling)
+    test_time_status_decay.gd       # Time-status decay + fresh-application grace (test-only status)
     test_skill_conditions.gd        # Condition evaluation in isolation
 ```
 
@@ -483,7 +485,7 @@ func test_doubles_first_restock():
 Status effects can grant temporary skills. The full chain: apply status -> skill gets registered -> trigger fires -> effect executes.
 
 ```gdscript
-func test_bewitched_registers_block_service_skill():
+func test_bewitched_registers_block_fulfillment_skill():
     var guest = create_guest("hungry_traveler")
     register_guest(guest, Vector2i(2, 0))
 
@@ -494,11 +496,11 @@ func test_bewitched_registers_block_service_skill():
     # Verify the granted skill exists on the guest
     var has_block_skill = false
     for skill in guest.skill_instances:
-        if skill.definition.id == "bewitched_block_service":
+        if skill.definition.id == "bewitched_block_fulfillment":
             has_block_skill = true
             break
     assert_true(has_block_skill,
-        "Bewitched should grant bewitched_block_service skill")
+        "Bewitched should grant bewitched_block_fulfillment skill")
 ```
 
 **Key considerations:**

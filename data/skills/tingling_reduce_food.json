@@ -3,7 +3,7 @@
   "id": "tingling_reduce_food",
   "display_name_key": "SKILL_TINGLING_REDUCE_FOOD_NAME",
   "description_key": "SKILL_TINGLING_REDUCE_FOOD_DESC",
-  "description": "Food fulfillment -1.",
+  "description": "Food fulfillment -1, then spend 1 Tingling.",
   "icon_path": "",
 
   "owner_types": ["guest"],
@@ -19,10 +19,13 @@
   },
 
   "conditions": [
-    { "type": "need_type_check", "need_type": "food" }
+    { "type": "need_type_check", "need_type": "food" },
+    { "type": "amount_check", "comparison": "greater_than", "value": 0 },
+    { "type": "need_threshold", "target": "guest", "need_type": "food", "comparison": "greater_than", "value": 0 }
   ],
 
   "effects": [
-    { "type": "modify_fulfillment", "bonus": "{bonus}" }
+    { "type": "modify_fulfillment", "bonus": "{bonus}" },
+    { "type": "consume_status_stacks", "amount": 1 }
   ]
 }
