@@ -22,6 +22,7 @@ const RENAMED: Array = [
 	["stalls", "unagi", "Unagi"],
 	["stalls", "oden", "Oden"],
 	["stalls", "festival_drum", "Festival Drum"],
+	["stalls", "hotpot", "Hotpot"],
 	["stalls", "portraits", "Portraits"],
 	["stalls", "barley_tea", "Barley Tea"],
 	["stalls", "candied_fruit", "Candied Fruit"],

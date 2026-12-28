@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "hotpot_another_round",
+  "display_name_key": "SKILL_HOTPOT_ANOTHER_ROUND_NAME",
+  "description_key": "SKILL_HOTPOT_ANOTHER_ROUND_DESC",
+  "description": "Serve: If the guest still needs Food and can pay the Fee, they start another round.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+
+  "parameters": {},
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "repeat_service" }
+  ],
+
+  "tags": ["food", "scaling", "economy"]
+}

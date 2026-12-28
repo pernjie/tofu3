@@ -318,6 +318,22 @@ This fires when any guest enters the stall. The context provides both the guest 
 
 It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry; `TurnSystem` charges `stall.get_cost_to_guest()` right after fulfilling), so "remaining Coins" are read as `guest.get_money_after_spending(live Fee)`: the Coins `spend_money` will leave, with the Fee subtracted exactly once. The bonus goes into `service_result.fulfillment_bonus`, so static Serving buffs (Moonlit, Lucky Frog) add on top and the serve's multiplier (Bewitched's 0) scales the total. The tiers set `coins_per_bonus` (3/2/1) and leave `bonus` to the skill default.
 
+**Example — another round after the serve (Hotpot, `hotpot_another_round`):**
+```json
+{
+  "id": "hotpot_another_round",
+  "description": "Serve: If the guest still needs Food and can pay the Fee, they start another round.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+  "parameters": {},
+  "effects": [
+    { "type": "repeat_service" }
+  ]
+}
+```
+
+`repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
+
 ### Scaling Skills with Tiers
 
 Tiers don't just scale raw stats like `value` and `restock_amount` — they can also scale skill behavior through parameter overrides.
@@ -383,6 +399,7 @@ The `on_pre_serve` trigger is the interception point for modifying or blocking s
 - `service_result["blocked"] = true` — prevents the service entirely
 - `service_result["fulfillment_multiplier"]` — scales the serve's whole Serving: `(stall Serving + fulfillment_bonus) * multiplier` (`TurnSystem._apply_fulfillment_modifiers`), so Bewitched's 0 fulfills nothing, bonuses included
 - `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled (`modify_fulfillment`, `apply_persistent_bonus`, and `scale_fulfillment_by_guest_coins`, which adds +`bonus` per `coins_per_bonus` of the guest's Coins left after the live Fee: Portraits)
+- `service_result["repeat_service"]` — an offer: the guest starts another round at this Service stall after the serve, if the stall can still serve them (`repeat_service`, Hotpot). Settled in `TurnSystem._execute_service_resolution` (Phase 3), after the round fulfilled the need, charged the live Fee and fired its triggers; see the Hotpot example above
 - `service_result["coins_instead_of_stock"]` — an offer: the guest pays this many extra Coins instead of Stock, if able (`pay_coins_instead_of_stock`, Oden). Nothing is charged in `on_pre_serve`: `TurnSystem._complete_service` settles it after the Fee, so the check reads the Coins left after the live Fee, and a blocked serve (which never reaches `_complete_service`) charges nothing and keeps its Stock. If the guest pays, no Stock is used: no depletion, no Restock timer, no `Restock:` triggers. Only the Stocked serve path reads it; on Service and Crowd stalls the effect fails and the guest pays just the Fee. Bewitched is not a block (it zeroes fulfillment), so a Bewitched serve still settles the offer like the Fee
 
 This is how effects like `chance_block_service` work. A stall could own a pre-serve skill that, say, doubles fulfillment for the first service each turn.

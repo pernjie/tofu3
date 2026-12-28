@@ -213,17 +213,27 @@ func can_serve_guest(guest: GuestInstance) -> bool:
 
 	# For service stalls, check capacity
 	if stall_def.operation_model == "service":
-		if current_occupants.size() >= get_capacity():
+		if not has_seat_for(guest):
 			return false
 
 	# For bulk_service stalls, check capacity and phase
 	if stall_def.operation_model == "bulk_service":
-		if current_occupants.size() >= get_capacity():
+		if not has_seat_for(guest):
 			return false
 		if bulk_phase == BulkPhase.SERVING:
 			return false
 
 	return true
+
+
+func has_seat_for(guest: GuestInstance) -> bool:
+	## Whether this stall has a seat for the guest: fewer other occupants than its
+	## capacity. A guest already seated here keeps their own seat, so a guest starting
+	## another round (repeat_service) is checked like a guest entering an empty seat.
+	var taken: int = current_occupants.size()
+	if guest in current_occupants:
+		taken -= 1
+	return taken < get_capacity()
 
 
 func use_stock(amount: int = 1) -> bool:

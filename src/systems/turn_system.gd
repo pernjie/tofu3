@@ -157,7 +157,9 @@ func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dic
 
 func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_serve, fulfill need, charge cost, queue animations.
-	## Returns service event data dict (includes "blocked" key).
+	## Returns service event data dict (includes "blocked" key, and "repeat_service": the
+	## serve's offer of another round, settled in Phase 3 of _execute_service_resolution;
+	## a blocked serve never offers one).
 	var service_result = _resolve_pre_serve(guest, stall)
 
 	var need_type = stall.resolve_need_type_for_guest(guest)
@@ -182,8 +184,33 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 		"guest": guest,
 		"stall": stall,
 		"need_type": need_type,
-		"fulfilled": fulfilled
+		"fulfilled": fulfilled,
+		"repeat_service": service_result.get("repeat_service", false),
 	}
+
+
+func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
+	## Whether a guest whose serve offered another round (service_result.repeat_service,
+	## Hotpot) stays seated for it. Runs after the round fulfilled the need, charged the
+	## live Fee and fired its Serve: / Need fulfilled: triggers; the caller has already
+	## skipped guests who are Ascending, Banished or off the street. The guest stays only
+	## if it is still seated in this Service stall, the stall can still serve it
+	## (StallInstance.can_serve_guest: the stall's need is unmet, the live Fee is
+	## affordable, a seat: the guest keeps their own) and the stall is not Closed.
+	##
+	## Entry refusals (on_pre_enter_stall: Wet, Trance, a Noble at a Free stall, the
+	## Taster's Serving check) are not re-run: the guest is already seated and is not
+	## entering, so a Wet guest keeps its Wet and is not turned away (Pern Jie,
+	## 2026-12-29). Closed is kept because it also blocks the serve itself
+	## (closed_block_service): another round there would only hold the seat for a serve
+	## that fulfills nothing. The new round is not a new entry: no Enter: triggers fire.
+	if stall.get_operation_model() != "service":
+		return false
+	if not guest.is_in_stall or guest.current_stall != stall or guest.is_exiting:
+		return false
+	if stall.has_status("closed"):
+		return false
+	return stall.can_serve_guest(guest)
 
 
 func flush_and_sweep() -> void:
@@ -451,6 +478,7 @@ func _execute_service_resolution() -> void:
 		var is_service = op_model == "service" \
 				or (op_model == "bulk_service" and stall.bulk_phase == StallInstance.BulkPhase.SERVING)
 		var completed_guests: Array[GuestInstance] = []
+		var repeat_offers: Dictionary = {}  # GuestInstance -> true: the serve offered another round
 
 		for guest in stall.current_occupants:
 			guest.service_turns_remaining -= 1
@@ -459,6 +487,8 @@ func _execute_service_resolution() -> void:
 				if is_service:
 					var event = _resolve_service_for_guest(guest, stall)
 					service_events.append(event)
+					if event.get("repeat_service", false):
+						repeat_offers[guest] = true
 				completed_guests.append(guest)
 			elif is_service:
 				service_events.append({
@@ -471,7 +501,8 @@ func _execute_service_resolution() -> void:
 					board_view.queue_service_tick(guest, guest.service_turns_remaining)
 
 		for guest in completed_guests:
-			completed_by_stall.append({"guest": guest, "stall": stall})
+			completed_by_stall.append({"guest": guest, "stall": stall,
+				"repeat_service": repeat_offers.has(guest)})
 
 		# Collect bulk_serve data for completed bulk_service stalls
 		if is_service and not completed_guests.is_empty() and op_model == "bulk_service":
@@ -500,7 +531,9 @@ func _execute_service_resolution() -> void:
 		bulk_event.stall.bulk_phase = StallInstance.BulkPhase.IDLE
 		_refresh_stall_entity(bulk_event.stall)
 
-	# Phase 3: Remove completed/timed-out guests from stall
+	# Phase 3: Remove completed/timed-out guests from stall. A guest whose serve offered
+	# another round (repeat_service) and can still be served here stays seated
+	# and starts a full new round instead; it first ticks in next turn's SERVICE_RESOLUTION.
 	var exiting_guests: Array[GuestInstance] = []
 	var exit_events: Array = []
 
@@ -510,6 +543,11 @@ func _execute_service_resolution() -> void:
 		if guest.are_all_needs_fulfilled() or guest.is_banished or guest.force_ascend:
 			continue
 		if guest not in board_system.active_guests:
+			continue
+		if entry.repeat_service and _starts_another_round(guest, stall):
+			board_system.reset_guest_service(guest)
+			if board_view:
+				board_view.queue_service_tick(guest, guest.service_turns_remaining)
 			continue
 		guest.is_in_stall = false
 		guest.current_stall = null

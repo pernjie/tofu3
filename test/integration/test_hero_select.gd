@@ -110,6 +110,8 @@ class TestHeroSelectScreen:
 	func test_summary_helpers_read_the_hero_data():
 		var tamer: HeroDefinition = ContentRegistry.get_definition("heroes", "tamer")
 		assert_eq(HeroSelectScreen.deck_size(tamer), 8)
-		assert_eq(HeroSelectScreen.hero_card_names("hustler"),
-			["Festival Drum", "Oden", "Portraits", "Unagi", "Beckoning Cat", "Red Envelope", "Vine Basket"] as Array[String])
+		assert_eq(HeroSelectScreen.hero_card_names("hustler"), [
+			"Festival Drum", "Hotpot", "Oden", "Portraits", "Unagi",
+			"Beckoning Cat", "Red Envelope", "Vine Basket",
+		] as Array[String])
 		assert_true(HeroSelectScreen.hero_card_names("").is_empty())
