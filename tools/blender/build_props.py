@@ -52,6 +52,7 @@ from edo_geo import (  # noqa: E402
     m_translate,
     out_path,
     reset_scene,
+    smooth,
     superellipsoid,
     surface,
     v_add,
@@ -2171,6 +2172,480 @@ def sly_eyes_build(root):
         eye, frame = bs.face_feature("Eye_" + name, root, head, tpl, f, ink)
         bs.face_feature("Eye_%s_Highlight" % name, eye, head, catch, f, white, rel=frame)
 
+# ---------------------------------------------------------------------------
+# Tengu (boss): the mountain yokai of Edo stories, in a mountain monk's small black cap (tokin),
+# whipping up winds with a feather fan. Two forms that swap each time its need flips (tengu_shift):
+# the red long-nosed Tengu (wants Joy) and the crow Tengu (wants Food), whose beak reads as hungry.
+# Its crimson body is the boss's own body colour (StreetModels.BOSS_COLORS).
+# ---------------------------------------------------------------------------
+
+TENGU_RED = col("#d24a3c", 0.03)
+TENGU_RED_TIP = col("#e0604a", 0.05)
+TOKIN = col("#2c2734", 0.02)
+TOKIN_PLEAT = col("#4d4559")
+FEATHER = col("#f8dc98", 0.3)
+FEATHER_TIP = col("#6a3f2a")
+FAN_HANDLE = col("#6e2a2a")
+WING = col("#27222e", 0.02)
+WING_EDGE = col("#8a809a", 0.05)
+BEAK = col("#4a4458", 0.04)
+BEAK_HI = col("#8c849c", 0.06)
+
+
+def _feather(base, axis, across, length, width, normal, color_of, curl=0.0, thick=0.004, nu=6, nv=16):
+    """One feather: a thin leaf from a point at its root to a rounded tip, curling a little toward
+    `normal`; color_of(t) colours it along its length (t = 0 root, 1 tip)."""
+    def fn(u, v):
+        x = u * 2 - 1
+        half = width * math.sin(math.pi * min(1.0, 0.15 + 0.85 * v ** 0.7)) ** 0.55 * (1.0 - 0.2 * v)
+        if v > 0.82:
+            half *= math.sqrt(max(0.0, 1.0 - ((v - 0.82) / 0.18) ** 2))
+        p = v_add(base, v_scale(axis, v * length))
+        p = v_add(p, v_scale(across, x * half))
+        return v_add(p, v_scale(normal, curl * v * v * length + 0.003 * (1 - x * x)))
+    g = surface(fn, nu, nv, hint=normal, thick=thick)
+    k = Kit()
+    k.add(g, m_ident(), color_of(0.0), color_fn=lambda q: color_of(clamp(v_dot(v_sub(q, base), axis) / length, 0.0, 1.0)),
+          ow=0.7)
+    return k
+
+
+def _face_point(yaw, pitch):
+    """Point and normal on the head (Face node space: head centre at the origin, glb units)."""
+    import build_spirit as bs
+    global _HEAD_SURFACE
+    if _HEAD_SURFACE is None:
+        _HEAD_SURFACE = bs.HeadSurface()
+    p, n = _HEAD_SURFACE.sample(yaw, pitch)
+    return v_scale(p, bs.RIG_SCALE), n
+
+
+_HEAD_SURFACE = None
+
+
+def tengu_nose_kit():
+    """Face: the red Tengu's long nose, straight out from between the eyes and tilted up a little,
+    tapering to a soft rounded tip, its root sunk into the face."""
+    k = Kit()
+    p, _ = _face_point(0.0, -0.15)
+    d = v_norm((0.0, math.sin(math.radians(22)), math.cos(math.radians(22))))
+    sink, L = 0.045, 0.34
+    base = v_sub(p, v_scale(d, sink))
+    xa = (1.0, 0.0, 0.0)
+    za = v_norm(_cross(xa, d))
+
+    def centre(t):  # straight out, lifting a little more toward the tip
+        return v_add(v_add(base, v_scale(d, t * (L + sink))), v_scale(za, 0.03 * t * t))
+
+    def frame_at(t):
+        tan = v_norm(v_sub(centre(min(1.0, t + 0.01)), centre(max(0.0, t - 0.01))))
+        return {"p": centre(t), "X": xa, "Z": v_norm(_cross(tan, xa)), "T": tan}
+
+    def radius_at(t):
+        r = 0.066 * (1.0 - 0.5 * t ** 0.8) + 0.01 * smooth(0.62, 0.9, t)  # thick root, a rounded tip
+        if t > 0.86:
+            r *= math.sqrt(max(0.0, 1.0 - ((t - 0.86) / 0.14) ** 2))
+        return (r, r * 0.92)
+
+    def shade(q):
+        t = clamp(v_dot(v_sub(q, base), d) / (L + sink), 0.0, 1.0)
+        return TENGU_RED_TIP if t > 0.72 else TENGU_RED
+    rings = [0.5 - 0.5 * math.cos(math.pi * (i / 30)) for i in range(31)]
+    k.add(loft(rings, 32, frame_at, radius_at, smooth_normals=True), m_ident(), TENGU_RED, color_fn=shade, ow=0.85)
+    return k
+
+
+def tokin_kit():
+    """The mountain monk's small black cap (tokin) worn on the brow (Anchor_Hat = crown top): a
+    six-sided cap with soft creases, flat-topped and standing up above the brow, so it shows over
+    the head from the front and reads as a cap from the side."""
+    k = Kit()
+    a = math.radians(20)  # from the crown toward the front, so it stands up above the brow
+    c = (0.0, -HEAD["ry"] + HEAD["ry"] * math.cos(a), HEAD["rz"] * math.sin(a))
+    up = v_norm((0.0, math.cos(a) / HEAD["ry"], math.sin(a) / HEAD["rz"]))
+    fwd = v_norm(_cross((1.0, 0.0, 0.0), up))
+    xa = (1.0, 0.0, 0.0)
+    R, H = 0.08, 0.15
+
+    def hexr(th):  # a soft hexagon
+        return math.cos(math.pi / 6) / math.cos(((th + math.pi / 6) % (math.pi / 3)) - math.pi / 6) * 0.35 + 0.65
+
+    def cap(u, v):
+        th = 2 * math.pi * u
+        taper = 1.0 - 0.32 * v ** 1.4
+        top = math.sqrt(max(0.0, 1.0 - max(0.0, (v - 0.82) / 0.18) ** 2)) if v > 0.82 else 1.0
+        r = R * hexr(th) * taper * top
+        h = -0.025 + H * min(v, 0.86) / 0.86 + 0.012 * max(0.0, v - 0.86) / 0.14
+        return v_add(c, v_add(v_scale(up, h), v_add(v_scale(xa, math.sin(th) * r), v_scale(fwd, math.cos(th) * r))))
+
+    def crease(q):
+        d = v_sub(q, c)
+        th = math.atan2(v_dot(d, xa), v_dot(d, fwd))
+        f = ((th + math.pi / 6) % (math.pi / 3)) - math.pi / 6
+        return TOKIN_PLEAT if abs(f) < 0.07 else TOKIN
+    k.add(surface(cap, 120, 22, hint=up), m_ident(), TOKIN, color_fn=crease, ow=0.85)
+    return k
+
+
+def tengu_fan_kit():
+    """Right paw: a feather fan (hauchiwa) held up by its handle: nine cream feathers with brown
+    tips spread in an arc above a gold boss, on a short lacquered handle. Origin = the grip."""
+    k = Kit()
+    k.tube([(0.0, -0.07, 0.0), (0.0, 0.06, 0.0)], FAN_HANDLE, rx=0.016, segs=12, ow=0.75)
+    for y in (-0.07, 0.035):
+        k.add(lathe_smooth([(0.0, -0.006), (0.019, -0.006), (0.019, 0.006), (0.0, 0.006)], 16),
+              m_translate((0.0, y, 0.0)), PAL["gold"], mat=MAT["gold"], ow=0.0)
+    hub = (0.0, 0.075, 0.0)
+    n = 9
+    for i in range(n):
+        ang = math.radians(-58 + 116 * i / (n - 1))
+        axis = (math.sin(ang), math.cos(ang), 0.0)
+        across = (math.cos(ang), -math.sin(ang), 0.0)
+        z = 0.004 * abs(i - (n - 1) / 2)  # the middle feathers lie in front
+        k.merge(_feather(v_add(hub, (0.0, 0.0, -z)), axis, across, 0.34 - 0.03 * abs(i - 4) / 4, 0.078,
+                         (0.0, 0.0, 1.0), lambda t: FEATHER_TIP if t > 0.8 else FEATHER, curl=-0.05), m_ident())
+    k.add(superellipsoid(0.032, 0.032, 0.014, 1, 1, 20, 8), m_translate(v_add(hub, (0.0, 0.0, 0.012))), PAL["gold"],
+          mat=MAT["gold"], ow=0.6)
+    return k
+
+
+def _wing(sx, scale, spread, root_q=0.72, color=None, edge=None):
+    """One folded wing on the back, in the toy style of the bodies: a soft, thick, rounded wing
+    rising up and out from the shoulder blade, its leading edge a smooth arc and its trailing edge
+    scalloped into four broad feather tips, dark with a paler band of tips. Returns (kit, root)."""
+    k = Kit()
+    import build_boss
+    th = math.pi - sx * 0.5
+    root = build_boss.on_body(th, root_q, -0.04)  # on the boss's shoulder blade
+    color, edge = color or WING, edge or WING_EDGE
+    out = v_norm((sx, 0.0, 0.0))
+    up = (0.0, 1.0, 0.0)
+    back = (0.0, 0.0, -1.0)
+    a = math.radians(spread)  # how far the wing's span leans from straight up toward the side
+    span_dir = v_norm(v_add(v_add(v_scale(up, math.cos(a)), v_scale(out, math.sin(a))), v_scale(back, 0.3)))
+    normal = v_norm(v_add(back, v_scale(out, 0.25)))
+    chord_dir = v_norm(_cross(normal, span_dir))  # across the wing, toward its trailing edge
+    if v_dot(chord_dir, (0.0, -1.0, 0.0)) + v_dot(chord_dir, out) * 0.3 < 0:
+        chord_dir = v_scale(chord_dir, -1)
+    span = 0.34 * scale
+    n_tip = 4
+
+    def chord(u):  # chord length along the span: broad near the root, rounding to the tip
+        return 0.2 * scale * math.sin(math.pi * min(1.0, 0.12 + 0.88 * u) ) ** 0.5 * (1.0 - 0.35 * u)
+
+    def scallop(u):  # trailing edge: four rounded feather tips
+        return 0.032 * scale * abs(math.sin(math.pi * n_tip * u)) ** 0.6
+
+    def wing(u, v, side):
+        c = chord(u) + scallop(u) * smooth(0.3, 1.0, v)
+        p = v_add(root, v_scale(span_dir, u * span))
+        p = v_add(p, v_scale(chord_dir, (v - 0.15) * c))
+        # thick, soft cross-section: fullest near the leading edge, thinning to the tips
+        t = 0.022 * scale * math.sin(math.pi * min(1.0, 0.05 + v)) ** 0.7 * (1.0 - 0.6 * u) + 0.002
+        bow = 0.03 * scale * math.sin(math.pi * u) * (1.0 - v)  # a gentle arch along the span
+        return v_add(p, v_scale(normal, side * t + bow))
+
+    def shade(q):
+        d = v_sub(q, root)
+        u = clamp(v_dot(d, span_dir) / span, 0.0, 1.0)
+        v = v_dot(d, chord_dir) / max(chord(u), 1e-4) + 0.15
+        return edge if v > 0.74 else color
+    for side, hint in ((1.0, normal), (-1.0, v_scale(normal, -1))):
+        k.add(surface(lambda u, v, side=side: wing(u, v, side), 48, 20, hint=hint), m_ident(), color, color_fn=shade,
+              ow=0.85)
+    # a soft rounded root where the wing joins the back
+    k.add(superellipsoid(0.055 * scale, 0.05 * scale, 0.035, 1, 1, 14, 8),
+          m_from_basis(out, up, back, v_add(root, v_scale(normal, 0.0))), color, ow=0.6)
+    return k, root
+
+
+GARB_WHITE = col("#f3ede2", 0.3)
+GARB_SASH = col("#2e2a3a", 0.02)
+GARB_SASH_HI = col("#4a4458", 0.03)
+BONTEN = col("#f7f1e6", 0.34)
+
+
+def _body_frame(th, q, off):
+    """Point, outward normal and the two surface tangents (d/dth, d/dq) on the boss's body."""
+    import build_boss
+    e = 1e-3
+    p = build_boss.on_body(th, q, off)
+    dth = v_sub(build_boss.on_body(th + e, q, off), build_boss.on_body(th - e, q, off))
+    dq = v_sub(build_boss.on_body(th, q + e, off), build_boss.on_body(th, q - e, off))
+    n = v_norm(_cross(dth, dq))
+    if v_dot(n, (math.sin(th), 0.0, math.cos(th))) < 0:
+        n = v_scale(n, -1)
+    return p, n
+
+
+def _band(path, width, thick, off, n=48, closed=False):
+    """A soft flat band lying on the boss's body along path(t) -> (th, q)."""
+    def frame_at(t):
+        th, q = path(t)
+        p, nrm = _body_frame(th, q, off)
+        a, b = path(max(0.0, t - 0.01)), path(min(1.0, t + 0.01))
+        tan = v_sub(_body_frame(b[0], b[1], off)[0], _body_frame(a[0], a[1], off)[0])
+        tan = v_norm(v_sub(tan, v_scale(nrm, v_dot(tan, nrm))))
+        across = v_norm(_cross(nrm, tan))
+        return {"p": v_add(p, v_scale(nrm, thick * 0.5)), "X": across, "Z": nrm, "T": tan}
+
+    def radius_at(t):
+        k = 1.0 if closed else min(1.0, math.sin(math.pi * min(1.0, t * 12.0, (1.0 - t) * 12.0) * 0.5) ** 0.4 + 0.02)
+        return (width * 0.5 * k, thick * 0.5 * k)
+    rings = [i / n for i in range(n + 1)]
+    return loft(rings, 20, frame_at, radius_at, smooth_normals=True)
+
+
+def _bonten(r):
+    """A fluffy pom-pom: a ball of soft tufts."""
+    def fn(u, v):
+        th, ph = 2 * math.pi * u, math.pi * v
+        bump = 1.0 + 0.09 * math.sin(7 * th + 2 * math.sin(5 * ph)) * math.sin(6 * ph) ** 2
+        return (r * bump * math.sin(ph) * math.sin(th), r * bump * math.cos(ph), r * bump * math.sin(ph) * math.cos(th))
+    return surface(fn, 40, 24, hint=None)
+
+
+def _tengu_garb(k):
+    """The mountain monk's (yamabushi) dress the Tengu wears in Edo prints, laid on the boss's body:
+    a broad white collar round the back of the neck whose two lapels cross on the chest, left
+    over right, into a dark sash, and the six big white pom-poms (bonten) of the monk's vest down
+    the front in two rows."""
+    k.add(_band(lambda t: (math.pi * 0.3 + math.pi * 1.4 * t, 0.62), 0.17, 0.03, 0.0, n=64), m_ident(), GARB_WHITE,
+          ow=0.75)
+    for side, lift in ((-1.0, 0.0), (1.0, 0.012)):  # the right lapel first, the left lies over it
+        def lapel(t, side=side):
+            return (side * (math.pi * 0.3 - 1.22 * t), 0.62 + 0.5 * t)
+        k.add(_band(lapel, 0.17, 0.03, lift, n=40), m_ident(), GARB_WHITE, ow=0.75)
+
+    def sash(t):
+        return (2 * math.pi * t, 1.16)
+
+    def sash_shade(q):
+        return GARB_SASH_HI if abs(q[1] - _body_frame(0.0, 1.16, 0.0)[0][1]) < 0.012 else GARB_SASH
+    k.add(_band(sash, 0.15, 0.03, 0.0, n=96, closed=True), m_ident(), GARB_SASH, color_fn=sash_shade, ow=0.75)
+    for side in (-1.0, 1.0):
+        for i, q in enumerate((0.74, 0.88, 1.02)):
+            p, nrm = _body_frame(side * (0.36 + 0.05 * i), q, 0.03)
+            k.add(_bonten(0.068), m_translate(v_add(p, v_scale(nrm, 0.035))), BONTEN, ow=0.6)
+    return k
+
+
+def _wings_kit(scale, spread, root_q=0.72, color=None, edge=None, k=None):
+    k = _tengu_garb(k or Kit())
+    parts = {}
+    for sx, side in ((1.0, "R"), (-1.0, "L")):
+        w, root = _wing(sx, scale, spread, root_q, color, edge)
+        parts["Sway_Wing_" + side] = _part(w, root)
+    return {"kit": k, "parts": parts}
+
+
+def tengu_wings_kit():
+    """Body: the red Tengu's mountain monk's dress (collar, sash, pom-poms) and small dark wings
+    on its back (each wing its own node, so it flaps)."""
+    return _wings_kit(1.15, 60)
+
+
+def crow_wings_kit():
+    """Body: the crow Tengu's mountain monk's dress, a robe that ends in layered feathers under the
+    sash, a fan of tail feathers at the back, and big wings folded high behind the shoulders so
+    they frame its head from the front (each wing its own node, so it flaps)."""
+    k = Kit()
+    import build_boss
+
+    def plume(th, q, length, width, out=0.02, curl=0.05):
+        p, nrm = _body_frame(th, q, out)
+        down = v_norm(v_sub(build_boss.on_body(th, q + 0.02, out), build_boss.on_body(th, q - 0.02, out)))
+        axis = v_norm(v_add(down, v_scale(nrm, 0.22)))
+        across = v_norm(_cross(nrm, axis))
+        return _feather(p, axis, across, length, width, nrm, lambda t: CROW_SHEEN if t > 0.72 else CROW_FEATHER,
+                        curl=curl, thick=0.006)
+    for layer, (q, length, n, off) in enumerate(((1.2, 0.27, 12, 0.0), (1.25, 0.22, 12, 0.5))):
+        for i in range(n):
+            th = 2 * math.pi * (i + off) / n
+            k.merge(plume(th, q, length * (0.9 + 0.1 * math.cos(3 * th)), 0.075, out=0.012 + 0.014 * layer), m_ident())
+    for i in range(5):  # tail feathers fanning out behind
+        th = math.pi + math.radians(-28 + 14 * i)
+        k.merge(plume(th, 1.18, 0.34 - 0.04 * abs(i - 2), 0.055, out=0.04, curl=-0.12), m_ident())
+    return _wings_kit(2.25, 26, root_q=0.62, color=CROW_FEATHER, edge=CROW_SHEEN, k=k)
+
+
+def crow_beak_kit():
+    """Face: the crow Tengu's big gold beak, built into the face from between the eyes over the
+    mouth: a strong upper beak hooking down at the tip over a shorter lower one, a deeper gold
+    along the gape and a paler ridge, so it reads at street size on the dark feathers."""
+    k = Kit()
+    p, _ = _face_point(0.0, -0.2)
+    d = (0.0, 0.0, 1.0)
+    sink = 0.07
+    base = v_sub(p, v_scale(d, sink))
+    up, xa = (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)
+    L_UP, L_LO = 0.31, 0.2
+
+    def upper_at(t):
+        hook = -0.075 * smooth(0.55, 1.0, t) ** 1.6
+        q = v_add(base, (0.0, 0.018 + hook, t * (L_UP + sink)))
+        return {"p": q, "X": xa, "Z": up, "T": v_norm((0.0, -0.1 * smooth(0.5, 1.0, t), 1.0))}
+
+    def upper_r(t):
+        w = 0.1 * (1.0 - t) ** 0.85 + 0.006
+        h = 0.062 * (1.0 - t) ** 0.8 + 0.008
+        if t > 0.9:
+            s_ = math.sqrt(max(0.0, 1.0 - ((t - 0.9) / 0.1) ** 2))
+            w, h = w * s_, h * s_
+        return (w, h)
+
+    def ridge(q):
+        return CROW_GOLD_HI if (q[1] - base[1] > 0.045 and abs(q[0]) < 0.016) else CROW_GOLD
+    rings = [0.5 - 0.5 * math.cos(math.pi * (i / 30)) for i in range(31)]
+    k.add(loft(rings, 32, upper_at, upper_r, smooth_normals=True), m_ident(), CROW_GOLD, color_fn=ridge, ow=0.85)
+
+    def lower_at(t):
+        return {"p": v_add(base, (0.0, -0.038 - 0.016 * t, t * (L_LO + sink))), "X": xa, "Z": up, "T": d}
+
+    def lower_r(t):
+        w = 0.078 * (1.0 - t) ** 0.8 + 0.005
+        h = 0.034 * (1.0 - t) ** 0.8 + 0.005
+        if t > 0.88:
+            s_ = math.sqrt(max(0.0, 1.0 - ((t - 0.88) / 0.12) ** 2))
+            w, h = w * s_, h * s_
+        return (w, h)
+    k.add(loft(rings, 28, lower_at, lower_r, smooth_normals=True), m_ident(), CROW_GOLD_DEEP, ow=0.8)
+    return k
+
+
+CROW_FEATHER = col("#1b1826", 0.0)
+CROW_SHEEN = col("#3d6573", 0.04)
+CROW_GOLD = col("#f2b63c", 0.14)
+CROW_GOLD_HI = col("#ffd877", 0.2)
+CROW_GOLD_DEEP = col("#c98a22", 0.08)
+CLAW = col("#2a2333")
+
+
+def crow_head_kit():
+    """The crow Tengu's head feathers (Anchor_Hat = crown top), in place of the monk's cap: a
+    crest of five feathers sweeping up and back from the brow, and a fan of nape feathers lying
+    down the back of the head and flaring out at the neck, so the round head reads as a bird's."""
+    k = Kit()
+    xa, up = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+
+    def head_pt(a, side=0.0):  # a from the crown toward the front (+) or back (-), on the mid plane
+        y = -HEAD["ry"] + HEAD["ry"] * math.cos(a)
+        z = HEAD["rz"] * math.sin(a)
+        n = v_norm((0.0, math.cos(a) / HEAD["ry"], math.sin(a) / HEAD["rz"]))
+        return (side, y, z), n
+
+    def color_of(t):
+        return CROW_SHEEN if t > 0.7 else CROW_FEATHER
+    for i in range(5):  # crest
+        x = (i - 2) * 0.028
+        p, n = head_pt(math.radians(14 - 4 * abs(i - 2)), x)
+        p = v_sub(p, v_scale(n, 0.02))
+        axis = v_norm(v_add(v_add(up, v_scale((0.0, 0.0, -1.0), 0.55 + 0.1 * abs(i - 2))), v_scale(xa, 0.35 * (i - 2) / 2)))
+        across = v_norm(_cross((0.0, 0.0, 1.0), axis)) if abs(axis[2]) < 0.99 else xa
+        k.merge(_feather(p, axis, across, 0.3 - 0.05 * abs(i - 2), 0.065, v_norm(_cross(axis, across)), color_of,
+                         curl=-0.12, thick=0.007), m_ident())
+    for i in range(9):  # nape fan: from the back of the head down to the neck
+        f = (i - 4) / 4
+        a = -math.radians(70)
+        p, n = head_pt(a, 0.0)
+        th = f * 0.9
+        p = (HEAD["rx"] * 0.95 * math.sin(th) * math.cos(a) * 0.0 + math.sin(th) * HEAD["rx"] * 0.7, p[1],
+             -math.cos(th) * HEAD["rz"] * 0.88)
+        n = v_norm((math.sin(th), 0.25, -math.cos(th)))
+        axis = v_norm(v_add((0.0, -1.0, 0.0), v_scale(n, 0.45)))
+        across = v_norm(_cross(n, axis))
+        k.merge(_feather(v_sub(p, v_scale(n, 0.01)), axis, across, 0.24 - 0.04 * abs(f), 0.06, n, color_of, curl=0.06,
+                         thick=0.006), m_ident())
+    return k
+
+
+def _talons(k, grip, fist):
+    """Gold toes wrapped round the grip (the fan's handle runs up through it), three in front and
+    one behind, each ending in a dark claw: the crow Tengu's talons over its paw."""
+    gx, gy, gz = grip
+    R = 0.064 if not fist else 0.058
+    for dy, a0, a1, rad in ((0.03, -20, 200, 0.017), (0.0, -30, 215, 0.018), (-0.03, -20, 200, 0.017),
+                            (0.005, 160, 300, 0.015)):
+        pts = []
+        n = 12
+        for j in range(n + 1):
+            a = math.radians(a0 + (a1 - a0) * j / n)
+            rr = R * (1.0 - 0.18 * (j / n) ** 2)
+            pts.append((gx + rr * math.cos(a), gy + dy - 0.012 * (j / n), gz + rr * math.sin(a)))
+        cut = n - 3
+        k.tube(pts[:cut + 1], CROW_GOLD, rx=rad, segs=10, ow=0.7)
+        k.tube(pts[cut:], CLAW, rx=rad * 0.85, segs=8, ow=0.6, radius_fn=lambda t: 1.0 - 0.8 * t)
+
+
+def _crow_cuff(fist):
+    """Arm (arm_r / arm_l, the sleeve's frame in glb units): layered feather points round the
+    sleeve's open end, and the talons at the paw."""
+    import build_boss
+    k = Kit()
+    sc = build_boss.bs.RIG_SCALE
+    x_end = (build_boss.SLEEVE_LEN - 0.04) * sc
+    r = 0.25 * sc
+    for layer in range(2):
+        for i in range(12):
+            a = 2 * math.pi * (i + 0.5 * layer) / 12
+            radial = (0.0, math.sin(a), math.cos(a))
+            base = (x_end - 0.03 * layer, -0.035 * sc + radial[1] * r * (1.0 - 0.1 * layer), radial[2] * r * (1.0 - 0.1 * layer))
+            axis = v_norm(v_add((1.0, 0.0, 0.0), v_scale(radial, 0.5)))
+            across = v_norm(_cross(radial, axis))
+            k.merge(_feather(base, axis, across, 0.085, 0.034, radial,
+                             lambda t: CROW_SHEEN if t > 0.6 else CROW_FEATHER, curl=0.1, thick=0.005), m_ident())
+    hand = tuple(c * sc for c in build_boss.HAND)
+    _talons(k, hand, fist)
+    return k
+
+
+def crow_cuff_r_kit():
+    """Right arm: feathered cuff and talons gripping the fan."""
+    return _crow_cuff(False)
+
+
+def crow_cuff_l_kit():
+    """Left arm: feathered cuff and talons curled into a fist."""
+    return _crow_cuff(True)
+
+
+def crow_eyes_build(root):
+    """The crow Tengu's eyes (face, "eyes": true): big round gold eyes with dark rims and round
+    pupils, the top cut on a slight glare, built in the base eyes' frame so SpiritRig moves and
+    blinks them; and gold happy eyes (HappyEye_R / HappyEye_L) that stay readable on the dark
+    feathers, where ink ones would vanish."""
+    import build_spirit as bs
+    head = bs.HeadSurface()
+    ink = tuple(bs.hex_rgb("#1a1428")) + (1.0,)
+    gold = tuple(bs.hex_rgb("#f5bf3a")) + (1.0,)
+    white = (1.0, 1.0, 1.0, 1.0)
+    anchor = -0.32 * bs.EYE["ry"]
+    for name, side in (("R", 1.0), ("L", -1.0)):
+        def cut(rx, ry, top, slope, cy=0.0):
+            def boundary(phi):
+                u, v = math.cos(phi) * rx, cy + math.sin(phi) * ry
+                return (u, min(v, top + slope * u * side))
+            return boundary
+        rim = bs.dome_template(cut(0.112, 0.124, 0.085, 0.25), center=(0.0, -0.02), rings=10, segs=72,
+                               height=bs.EYE["h"], rim_lift=bs.EYE["lift"], skirt=0.014, prof=6)
+        iris = bs.seat(bs.dome_template(cut(0.094, 0.106, 0.07, 0.25), center=(0.0, -0.02), rings=8, segs=72,
+                                        height=0.001, rim_lift=0.0009, skirt=0.003, prof=6), bs.EYE_TOP)
+        pupil = bs.seat(bs.dome_template(bs.ellipse(0.042, 0.052, 0.006 * side, -0.018), center=(0.006 * side, -0.018),
+                                         rings=5, segs=40, height=0.0008, rim_lift=0.0009, skirt=0.003, prof=6),
+                        bs.EYE_TOP + 0.0016)
+        catch_c = (-0.034, 0.022)
+        catch = bs.seat(bs.dome_template(bs.ellipse(0.019, 0.021, *catch_c), center=catch_c, rings=5, segs=28,
+                                         height=0.0008, rim_lift=0.0009, skirt=0.003, prof=6), bs.EYE_TOP + 0.0032)
+        f = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"], "anchorV": anchor}
+        eye, frame = bs.face_feature("Eye_" + name, root, head, rim, f, ink)
+        bs.face_feature("Eye_%s_Iris" % name, eye, head, iris, f, gold, rel=frame)
+        bs.face_feature("Eye_%s_Pupil" % name, eye, head, pupil, f, ink, rel=frame)
+        bs.face_feature("Eye_%s_Highlight" % name, eye, head, catch, f, white, rel=frame)
+        happy = bs.ribbon_template(lambda t: ((t - 0.5) * 2 * 0.09, 0.055 * (1 - ((t - 0.5) * 2) ** 2) - 0.026),
+                                   samples=48, across=8, width=0.042, taper=0.55, skirt=0.012)
+        hf = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"] + 0.02, "rot": -side * 0.1}
+        bs.face_feature("HappyEye_" + name, root, head, happy, hf, gold)
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -2192,6 +2667,15 @@ PROPS = {
     "sugegasa": sugegasa_kit,
     "pilgrim_staff": pilgrim_staff_kit,
     "cat_scarf": cat_scarf_kit,
+    "tengu_nose": tengu_nose_kit,
+    "tokin": tokin_kit,
+    "tengu_fan": tengu_fan_kit,
+    "tengu_wings": tengu_wings_kit,
+    "crow_wings": crow_wings_kit,
+    "crow_beak": crow_beak_kit,
+    "crow_head": crow_head_kit,
+    "crow_cuff_r": crow_cuff_r_kit,
+    "crow_cuff_l": crow_cuff_l_kit,
     "spider_hair": spider_hair_kit,
     "spider_sash": spider_sash_kit,
     "spider_night": spider_night_kit,
@@ -2210,6 +2694,7 @@ def out_dir():
 # spirit's own feature nodes)
 NODE_PROPS = {
     "sly_eyes": sly_eyes_build,
+    "crow_eyes": crow_eyes_build,
 }
 
 

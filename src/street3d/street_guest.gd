@@ -49,6 +49,8 @@ var form: String = ""
 var spin: float = 0.0
 var squash: float = 0.0
 var _mats: EdoMaterials
+## The body and arm materials (EdoMaterials.make_spirit), recoloured when a boss changes form.
+var _body_set: Dictionary = {}
 var _puff: Node3D
 ## Where the guest's last queued motion ends (motions in one batch chain from here).
 var goal: Vector3 = Vector3.ZERO
@@ -60,22 +62,20 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	guest = p_guest
 	var def := guest.definition as GuestDefinition
 	var critter := StreetModels.critter_scene(def.id if def else "")
-	node = (critter if critter else StreetModels.SPIRIT).instantiate() as Node3D
+	node = StreetModels.guest_scene(def).instantiate() as Node3D
 	node.name = "Guest_%s" % guest.instance_id
 	parent.add_child(node)
 	var base := node.find_child("CritterBase" if critter else "SpiritBase") as Node3D
 	var rig: Dictionary = base.get_meta("extras", {})
 	var spirit_set := mats.make_spirit(rig.get("rig_scale", SpiritRig.RIG_SCALE),
 			rig.get("rig_origin_y", SpiritRig.RIG_ORIGIN_Y))
-	var look := StreetModels.guest_look(guest.definition as GuestDefinition)
+	_body_set = spirit_set
+	if def and not critter:
+		# a guest that changed form before it reached the street (a clone) arrives changed
+		form = guest.form if GuestProps.forms(def.id).has(guest.form) else GuestProps.start_form(def.id)
+	var look := StreetModels.guest_look(def, form)
 	look_scale = look["scale"]
-	var colors: Array = look["colors"]
-	if colors.size() == 3:
-		for key: String in ["body", "arm"]:
-			var mat: ShaderMaterial = spirit_set[key]
-			mat.set_shader_parameter("col_top", colors[0])
-			mat.set_shader_parameter("col_mid", colors[1])
-			mat.set_shader_parameter("col_bot", colors[2])
+	_apply_colors(look["colors"])
 	mats.apply_spirit(node, spirit_set)
 	var rig_script: GDScript = CritterRig if critter else SpiritRig
 	spirit = rig_script.new(node, {"state": "idle", "phase": phase})
@@ -83,9 +83,18 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	spirit.body_ink = spirit_set["body_ink"]
 	_mats = mats
 	if def and not critter:
-		# a guest that changed form before it reached the street (a clone) arrives changed
-		form = guest.form if GuestProps.forms(def.id).has(guest.form) else GuestProps.start_form(def.id)
 		prop_material = GuestProps.attach(spirit, def.id, mats, form)
+
+
+## Body colours for the current form (a boss's own colour; none keeps the shared gradient).
+func _apply_colors(colors: Array) -> void:
+	if colors.size() != 3:
+		return
+	for key: String in ["body", "arm"]:
+		var mat: ShaderMaterial = _body_set[key]
+		mat.set_shader_parameter("col_top", colors[0])
+		mat.set_shader_parameter("col_mid", colors[1])
+		mat.set_shader_parameter("col_bot", colors[2])
 
 
 func free_node() -> void:
@@ -130,6 +139,7 @@ func set_form(value: String) -> void:
 	GuestProps.detach(spirit)
 	prop_material = GuestProps.attach(spirit, guest.definition.id, _mats, value)
 	form = value
+	_apply_colors(StreetModels.guest_look(guest.definition as GuestDefinition, value)["colors"])
 
 
 ## Changes form with a flourish: the guest squashes and spins inside a puff of mist, the props
@@ -139,7 +149,7 @@ func form_animation(host: Node, value: String) -> MethodAnimation:
 	var state := {"swapped": false}
 	var start := func() -> void:
 		if _puff == null:
-			_puff = FormPuff.new()
+			_puff = FormPuff.new(StreetModels.FORM_PUFFS.get(guest.definition.id if guest.definition else "", "mist"))
 			node.get_parent().add_child(_puff)
 	var step := func(k: float) -> void:
 		spin = TAU * (1.0 - pow(1.0 - k, 2.2))

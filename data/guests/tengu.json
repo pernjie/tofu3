@@ -16,19 +16,21 @@
   },
   "skills": [
     {
-      "skill_id": "transform_need_on_fulfill",
+      "skill_id": "tengu_shift",
       "parameters": {
         "trigger_need_type": "joy",
         "from_need_type": "joy",
-        "to_need_type": "food"
+        "to_need_type": "food",
+        "form": "crow"
       }
     },
     {
-      "skill_id": "transform_need_on_fulfill",
+      "skill_id": "tengu_shift",
       "parameters": {
         "trigger_need_type": "food",
         "from_need_type": "food",
-        "to_need_type": "joy"
+        "to_need_type": "joy",
+        "form": "red"
       }
     }
   ],

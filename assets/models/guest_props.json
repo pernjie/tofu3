@@ -39,6 +39,27 @@
   "cat_lady": [
     {"model": "prop_cat_scarf", "anchor": "hat"}
   ],
+  "tengu": {
+    "red": [
+      {"model": "prop_tokin", "anchor": "hat"},
+      {"model": "prop_tengu_nose", "anchor": "face"},
+      {"model": "prop_tengu_fan", "anchor": "hand_r", "offset": [0.02, 0.0, 0.06], "rotation_deg": [-8.0, -20.0, -22.0], "hold": [0.6, 0.62, 0.3], "hold_blend": 0.85},
+      {"model": "prop_tengu_wings", "anchor": "body",
+       "animate": [{"node": "Sway_Wing_R", "type": "sway", "axis": [0.0, 1.0, 0.0], "rate": 0.45, "deg": 7.0, "happy": 2.5, "moving": 1.8},
+                 {"node": "Sway_Wing_L", "type": "sway", "axis": [0.0, -1.0, 0.0], "rate": 0.45, "deg": 7.0, "happy": 2.5, "moving": 1.8}]}
+    ],
+    "crow": [
+      {"model": "prop_crow_head", "anchor": "hat"},
+      {"model": "prop_crow_beak", "anchor": "face"},
+      {"model": "prop_crow_eyes", "anchor": "face", "eyes": true},
+      {"model": "prop_tengu_fan", "anchor": "hand_r", "offset": [0.02, 0.0, 0.06], "rotation_deg": [-8.0, -20.0, -22.0], "hold": [0.6, 0.62, 0.3], "hold_blend": 0.85},
+      {"model": "prop_crow_cuff_r", "anchor": "arm_r"},
+      {"model": "prop_crow_cuff_l", "anchor": "arm_l"},
+      {"model": "prop_crow_wings", "anchor": "body",
+       "animate": [{"node": "Sway_Wing_R", "type": "sway", "axis": [0.0, 1.0, 0.0], "rate": 0.45, "deg": 5.0, "happy": 2.5, "moving": 1.8},
+                 {"node": "Sway_Wing_L", "type": "sway", "axis": [0.0, -1.0, 0.0], "rate": 0.45, "deg": 5.0, "happy": 2.5, "moving": 1.8}]}
+    ]
+  },
   "pilgrim": [
     {"model": "prop_sugegasa", "anchor": "hat"},
     {"model": "prop_pilgrim_staff", "anchor": "hand_l", "offset": [0.06, 0.0, 0.04], "rotation_deg": [-12.0, 0.0, 6.0], "hold": [0.3, 0.2, 0.0], "hold_blend": 0.85,

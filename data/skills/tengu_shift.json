@@ -1,0 +1,24 @@
+{
+  "$schema": "./_schema.json",
+  "id": "tengu_shift",
+  "display_name_key": "SKILL_TENGU_SHIFT_NAME",
+  "description_key": "SKILL_TENGU_SHIFT_DESC",
+  "description": "Need fulfilled: Transform one need type into another. If needs remain.",
+  "owner_types": ["guest"],
+  "trigger_type": "on_need_fulfilled",
+  "parameters": {
+    "trigger_need_type": { "type": "string", "default": "" },
+    "from_need_type": { "type": "string", "default": "" },
+    "to_need_type": { "type": "string", "default": "" },
+    "form": { "type": "string", "default": "" }
+  },
+  "conditions": [
+    { "type": "need_type_check", "need_type": "{trigger_need_type}" },
+    { "type": "has_remaining_needs", "target": "self" }
+  ],
+  "effects": [
+    { "type": "transform_need", "from_need_type": "{from_need_type}", "to_need_type": "{to_need_type}" },
+    { "type": "set_form", "form": "{form}" }
+  ],
+  "tags": ["boss", "transformation"]
+}

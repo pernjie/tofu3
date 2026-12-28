@@ -7,13 +7,17 @@ extends RefCounted
 ##            designed yet; every stall of a model shares its baseline.
 ##   relics   no relic models yet: a small procedural stone toro (lantern shrine) in the
 ##            stall toon finish + sumi outline, its firebox glowing warm.
-##   guests   every guest is the Basic Spirit Guest (spirit_base.glb). Bosses and midnight
-##            parade beasts have no models yet; they fall back to the same spirit, larger and
-##            tinted (beasts warm amber-jade, bosses lavender-gold) so they read apart.
+##   guests   every guest is the Basic Spirit Guest (spirit_base.glb). Bosses are legends, not
+##            spirits: they float on the same hem but have a body of their own (boss_base.glb:
+##            neck, broad shoulders, longer robe, sleeves and hands, fierce face), larger and in
+##            their own body colour. Midnight parade beasts have no models yet; they fall back to
+##            the spirit, larger and tinted warm amber-jade.
 
 const PRODUCT_STALL: PackedScene = preload("res://assets/models/stall_tofu.glb")
 const SERVICE_STALL: PackedScene = preload("res://assets/models/stall_theatre.glb")
 const SPIRIT: PackedScene = preload("res://assets/models/spirit_base.glb")
+## The bosses' shared body (tools/blender/build_boss.py), driven by the same SpiritRig.
+const BOSS: PackedScene = preload("res://assets/models/boss_base.glb")
 ## Summoned spirit critters (tools/blender/build_critter.py): their own small body instead of the
 ## guest's, driven by CritterRig.
 const CRITTERS: Dictionary = {
@@ -25,9 +29,23 @@ const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STAL
 ## Spirit looks: scale and body gradient (top, mid, bottom); empty colours = baseline palette.
 const GUEST_LOOKS: Dictionary = {
 	"guest": {"scale": 1.0, "colors": []},
-	"boss": {"scale": 1.2, "colors": [Color(0.96, 0.9, 1.0), Color(0.86, 0.76, 1.0), Color(0.93, 0.78, 0.55)]},
+	"boss": {"scale": 1.3, "colors": []},
 	"beast": {"scale": 1.3, "colors": [Color(1.0, 0.9, 0.7), Color(0.98, 0.74, 0.5), Color(0.55, 0.8, 0.7)]},
 }
+## Each boss's own body gradient (top, mid, bottom), or one per form when its forms are different
+## creatures (the red Tengu is crimson, the crow Tengu indigo-black). Body colour is kept free for
+## game state on every other guest; a boss is the exception, so it reads as a boss at a glance
+## (Pern Jie 2026-12-28).
+const BOSS_COLORS: Dictionary = {
+	"tengu": {
+		"red": [Color(1.0, 0.8, 0.76), Color(0.9, 0.5, 0.52), Color(0.66, 0.3, 0.4)],
+		"crow": [Color(0.5, 0.56, 0.78), Color(0.27, 0.27, 0.48), Color(0.15, 0.13, 0.27)],
+	},
+	"monkey_king": [Color(1.0, 0.9, 0.62), Color(0.97, 0.72, 0.36), Color(0.7, 0.44, 0.22)],
+}
+## How a guest's change of form looks (FormPuff styles): the Tengu turns between its red and crow
+## forms in a burst of black feathers; everyone else in the lavender puff.
+const FORM_PUFFS: Dictionary = {"tengu": "feathers"}
 ## Relic toro: material codes follow tools/blender/edo_geo.py (0 solid, 3 lantern paper, 5 gold).
 const RELIC_HEIGHT: float = 2.35
 const RELIC_LIGHT: Vector3 = Vector3(0.0, 1.45, 0.0)
@@ -48,11 +66,28 @@ static func critter_scene(guest_id: String) -> PackedScene:
 	return CRITTERS.get(guest_id) as PackedScene
 
 
-static func guest_look(def: GuestDefinition) -> Dictionary:
+## The body scene a guest is built on: its critter, the bosses' body, or the guest spirit.
+static func guest_scene(def: GuestDefinition) -> PackedScene:
+	var critter := critter_scene(def.id if def else "")
+	if critter:
+		return critter
+	if def and def.is_boss:
+		return BOSS
+	return SPIRIT
+
+
+## A guest's look in one of its forms ("" = the form it starts in): its scale and body colours.
+static func guest_look(def: GuestDefinition, form: String = "") -> Dictionary:
 	if def and def.is_mythical_beast:
 		return GUEST_LOOKS["beast"]
 	if def and def.is_boss:
-		return GUEST_LOOKS["boss"]
+		var look: Dictionary = GUEST_LOOKS["boss"].duplicate()
+		var colors: Variant = BOSS_COLORS.get(def.id, [])
+		if colors is Dictionary:
+			var by_form: Dictionary = colors
+			colors = by_form.get(form, by_form.values()[0])
+		look["colors"] = colors
+		return look
 	return GUEST_LOOKS["guest"]
 
 

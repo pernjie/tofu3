@@ -160,6 +160,20 @@ class TestTenguTransform:
 		assert_eq(tengu.get_remaining_need("joy"), 5,
 			"Remaining 5 food should have become joy")
 
+	func test_tengu_changes_form_each_time_its_need_flips():
+		var tengu = create_guest("tengu")
+		register_guest(tengu, Vector2i(1, 0))
+		tengu.fulfill_need("joy", 3)
+		fire_for("on_need_fulfilled", TriggerContext.create("on_need_fulfilled") \
+			.with_guest(tengu).with_source(tengu) \
+			.with_need_type("joy").with_amount(3), [tengu])
+		assert_eq(tengu.form, "crow", "wanting Food, it turns into the crow Tengu")
+		tengu.fulfill_need("food", 2)
+		fire_for("on_need_fulfilled", TriggerContext.create("on_need_fulfilled") \
+			.with_guest(tengu).with_source(tengu) \
+			.with_need_type("food").with_amount(2), [tengu])
+		assert_eq(tengu.form, "red", "wanting Joy again, it turns back into the red Tengu")
+
 	func test_full_alternation_cycle():
 		var tengu = create_guest("tengu")
 		register_guest(tengu, Vector2i(1, 0))

@@ -11,6 +11,7 @@ const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetGuest = preload("res://src/street3d/street_guest.gd")
+const FormPuff = preload("res://src/street3d/form_puff.gd")
 
 
 func test_table_entries_follow_the_variant_rules():
@@ -19,23 +20,26 @@ func test_table_entries_follow_the_variant_rules():
 	for guest_id: String in table:
 		assert_true(ContentRegistry.guests.has(guest_id), "%s is a guest id" % guest_id)
 		var forms := GuestProps.forms(guest_id)
+		var def: GuestDefinition = ContentRegistry.guests.get(guest_id)
+		var cap := GuestProps.MAX_BOSS_PROPS if def and def.is_boss else GuestProps.MAX_PROPS
 		if forms.is_empty():
-			_check_entries(guest_id, table[guest_id])
+			_check_entries(guest_id, table[guest_id], cap)
 		for form in forms:
-			_check_entries("%s (%s)" % [guest_id, form], GuestProps.props_for(guest_id, form))
+			_check_entries("%s (%s)" % [guest_id, form], GuestProps.props_for(guest_id, form), cap)
 
 
-func _check_entries(guest_id: String, entries: Array) -> void:
-	assert_lte(GuestProps.counted_props(entries), GuestProps.MAX_PROPS,
-			"%s wears at most %d props" % [guest_id, GuestProps.MAX_PROPS])
+func _check_entries(guest_id: String, entries: Array, cap: int) -> void:
+	assert_lte(GuestProps.counted_props(entries), cap, "%s wears at most %d props" % [guest_id, cap])
 	var anchors := {}
 	for entry: Dictionary in entries:
 		for key: String in entry:
 			assert_has(GuestProps.KEYS, key, "%s prop key %s is allowed (no body colour)" % [guest_id, key])
 		var anchor: String = entry.get("anchor", "")
 		assert_true(GuestProps.ANCHORS.has(anchor), "%s anchor %s is known" % [guest_id, anchor])
-		assert_false(anchors.has(anchor), "%s has one prop on %s" % [guest_id, anchor])
-		anchors[anchor] = true
+		# a set of eye shells is a change of face, so it can share the face with a prop (a beak)
+		var slot := anchor + ("/eyes" if entry.get("eyes", false) else "")
+		assert_false(anchors.has(slot), "%s has one prop on %s" % [guest_id, slot])
+		anchors[slot] = true
 		var path := GuestProps.model_path(str(entry.get("model", "")))
 		assert_true(ResourceLoader.exists(path), "%s prop model %s exists" % [guest_id, path])
 
@@ -335,6 +339,116 @@ func test_spider_lady_changes_from_her_sash_and_bow_to_spider_legs_and_back():
 	assert_eq(hat.get_child_count(), 0, "and nothing on her head")
 	assert_eq(rig.prop_motions.size(), 0, "with no moving parts left")
 	rig.update(1.5)
+
+
+func test_tengu_turns_between_its_red_and_crow_forms():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.BOSS.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	rig.body_ink = ShaderMaterial.new()
+	assert_eq(GuestProps.forms("tengu"), ["red", "crow"] as Array[String], "a red Tengu and a crow Tengu")
+	assert_eq(GuestProps.start_form("tengu"), "red", "it arrives as the red long-nosed Tengu")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	var face := spirit.find_child("Face", true, false)
+	var body := spirit.find_child("Anchor_Body", true, false)
+	var hand := spirit.find_child("Anchor_Hand_R", true, false)
+	assert_not_null(GuestProps.attach(rig, "tengu", mats, "red"), "the red form")
+	assert_not_null(hat.find_child("Prop_prop_tokin", false, false), "the mountain monk's cap")
+	assert_not_null(face.find_child("Prop_prop_tengu_nose", false, false), "the long nose")
+	assert_not_null(hand.find_child("Prop_prop_tengu_fan", false, false), "the feather fan")
+	assert_not_null(body.find_child("Prop_prop_tengu_wings", false, false), "the small wings")
+	assert_eq(rig.prop_motions.size(), 2, "both wings flap")
+	GuestProps.detach(rig)
+	await get_tree().process_frame
+	assert_not_null(GuestProps.attach(rig, "tengu", mats, "crow"), "the crow form")
+	assert_not_null(hat.find_child("Prop_prop_crow_head", false, false), "a crow's crest in place of the cap")
+	assert_null(hat.find_child("Prop_prop_tokin", false, false), "the cap is gone")
+	assert_not_null(face.find_child("Prop_prop_crow_beak", false, false), "a big gold beak")
+	assert_null(face.find_child("Prop_prop_tengu_nose", false, false), "in place of the nose")
+	assert_not_null(body.find_child("Prop_prop_crow_wings", false, false), "big wings and a feathered robe")
+	assert_not_null(hand.find_child("Prop_prop_tengu_fan", false, false), "the same fan")
+	assert_not_null(spirit.find_child("Arm_R", true, false).find_child("Prop_prop_crow_cuff_r", false, false),
+			"feathered cuffs and talons ride the arms")
+	assert_not_null(spirit.find_child("Arm_L", true, false).find_child("Prop_prop_crow_cuff_l", false, false),
+			"on both sides")
+	var crow_eyes := face.find_child("Prop_prop_crow_eyes", false, false)
+	assert_not_null(crow_eyes, "round gold eyes")
+	rig.update(1.0)
+	assert_false((face.find_child("Eye_R", false, false) as Node3D).visible, "its own eyes hide")
+	rig.set_state("happy")
+	assert_true((crow_eyes.find_child("HappyEye_R", true, false) as Node3D).visible, "happy, it shuts its gold eyes")
+	assert_false((face.find_child("HappyEye_R", false, false) as Node3D).visible, "not the ink ones")
+	rig.set_state("idle")
+	GuestProps.detach(rig)
+	await get_tree().process_frame
+
+
+func test_bosses_are_bigger_and_wear_their_own_colour():
+	var tengu := StreetModels.guest_look(ContentRegistry.get_definition("guests", "tengu") as GuestDefinition)
+	var monkey := StreetModels.guest_look(ContentRegistry.get_definition("guests", "monkey_king") as GuestDefinition)
+	var plain := StreetModels.guest_look(ContentRegistry.get_definition("guests", "samurai") as GuestDefinition)
+	assert_gt(float(tengu["scale"]), float(plain["scale"]), "a boss stands taller than a guest")
+	assert_eq((tengu["colors"] as Array).size(), 3, "the Tengu has its own body colour")
+	assert_eq((monkey["colors"] as Array).size(), 3, "so does the Monkey King")
+	assert_ne(tengu["colors"], monkey["colors"], "each boss its own")
+	assert_eq((plain["colors"] as Array).size(), 0, "guests keep the shared body colour")
+
+
+func test_bosses_stand_on_the_legends_body_and_guests_on_the_spirit():
+	var tengu_def := ContentRegistry.get_definition("guests", "tengu") as GuestDefinition
+	var samurai_def := ContentRegistry.get_definition("guests", "samurai") as GuestDefinition
+	assert_eq(StreetModels.guest_scene(tengu_def), StreetModels.BOSS, "a boss is built on the legends' body")
+	assert_eq(StreetModels.guest_scene(samurai_def), StreetModels.SPIRIT, "a guest on the spirit")
+	var boss := StreetModels.BOSS.instantiate() as Node3D
+	add_child_autofree(boss)
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var boss_rig := SpiritRig.new(boss, {"state": "idle"})
+	var spirit_rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_almost_eq(spirit_rig.rig_origin_y, SpiritRig.RIG_ORIGIN_Y, 1e-5, "the guest keeps the spirit's rig")
+	assert_eq(spirit_rig.shoulder, SpiritRig.SHOULDER, "and its shoulders")
+	assert_lt(boss_rig.rig_origin_y, spirit_rig.rig_origin_y, "the legend's robe reaches lower")
+	assert_gt(boss_rig.head_y, spirit_rig.head_y, "so its head rides higher")
+	assert_gt(boss_rig.shoulder.x, spirit_rig.shoulder.x, "on broader shoulders")
+	assert_ne(boss_rig.hand_grip, spirit_rig.hand_grip, "its hands are out at the sleeve cuffs")
+	var face := boss.find_child("Face", true, false)
+	assert_not_null(face.find_child("Brow_R", false, false), "a fierce face: heavy brows")
+	assert_not_null(face.find_child("Brow_L", false, false), "both of them")
+	for part in ["Eye_R", "HappyEye_R", "Mouth_Smile", "Mouth_O", "Mouth_Happy", "Anchor_Hat"]:
+		assert_not_null(boss.find_child(part, true, false), "the legend keeps the rig's %s" % part)
+	boss_rig.body_ink = ShaderMaterial.new()
+	boss_rig.update(1.0)
+	assert_gt(boss_rig.root_world.y, 1.0, "and it still floats over the street")
+
+
+func test_tengu_turns_into_the_indigo_crow_in_a_burst_of_feathers():
+	var mats := EdoMaterials.new()
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var guest := GuestInstance.new(ContentRegistry.get_definition("guests", "tengu") as GuestDefinition)
+	var entity := StreetGuest.new(guest, root, mats, 0.0)
+	var body := entity.node.find_child("Body", true, false) as MeshInstance3D
+	var body_mat := body.get_surface_override_material(0)
+	if body_mat == null:
+		body_mat = body.material_override
+	var red: Color = body_mat.get_shader_parameter("col_mid")
+	assert_eq(entity.form, "red", "it arrives as the red Tengu")
+	var anim := entity.form_animation(root, "crow")
+	anim.start.call()
+	anim.step.call(0.2)
+	var puff := root.find_child("FormPuff", false, false)
+	assert_not_null(puff, "a puff hides the change")
+	assert_gt(puff.get_child_count(), FormPuff.PUFFS, "with feathers flying out of it")
+	anim.step.call(1.0)
+	anim.finish.call()
+	assert_eq(entity.form, "crow", "it is the crow Tengu now")
+	var crow: Color = body_mat.get_shader_parameter("col_mid")
+	assert_ne(crow, red, "its body turned from crimson")
+	assert_lt(crow.r, crow.b, "to indigo-black")
+	entity.set_form("red")
+	assert_eq(body_mat.get_shader_parameter("col_mid"), red, "and back to crimson")
+	entity.free_node()
 
 
 func test_street_guest_changes_form_inside_a_puff():

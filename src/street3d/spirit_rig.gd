@@ -88,6 +88,9 @@ var prop_grow: float = 1.0
 var _last_t: float = -1.0
 ## Open eyes replaced by a prop's eye shells (use_eyes): the Spider Lady's sly Midnight eyes.
 var _alt_eyes: bool = false
+## Happy eyes replaced too (use_eyes with HappyEye_R / HappyEye_L): the crow Tengu's gold eyes, which
+## stay readable on its dark body where the ink happy eyes would vanish.
+var _alt_happy: bool = false
 
 var body_materials: Array[ShaderMaterial] = []
 var body_ink: ShaderMaterial
@@ -106,6 +109,13 @@ var _hem_tips: Array[Vector3] = []
 ## Height of the head centre above the guest's foot position at rest (glb units), for picking and
 ## floating feedback.
 var head_y: float = 1.05
+## The body form's rig values: the guest's constants, or the ones a different form (the bosses'
+## boss_base.glb) exports as glTF extras on SpiritBase (see _read_form).
+var rig_origin_y: float = RIG_ORIGIN_Y
+var shoulder: Vector3 = SHOULDER
+var arm_pivot: float = ARM_PIVOT
+var hand_grip: Vector3 = HAND_GRIP
+var hem_tip_s: float = HEM_TIP_S
 
 
 func _init(spirit_root: Node3D, config: Dictionary) -> void:
@@ -125,18 +135,38 @@ func _init(spirit_root: Node3D, config: Dictionary) -> void:
 
 
 ## Finds the arms, hand anchors and hem tips (a critter rig binds its own parts instead).
+## Takes the rig values a body form exports on its SpiritBase (glTF extras), so a form with
+## other proportions (the bosses' longer robe and broad shoulders) rides the same rig.
+func _read_form() -> void:
+	var base := node.find_child("SpiritBase", true, false)
+	if base == null:
+		return
+	var extras: Dictionary = base.get_meta("extras", {})
+	rig_origin_y = extras.get("rig_origin_y", RIG_ORIGIN_Y)
+	arm_pivot = extras.get("arm_pivot", ARM_PIVOT)
+	hem_tip_s = extras.get("hem_tip_s", HEM_TIP_S)
+	head_y += (RIG_ORIGIN_Y - rig_origin_y) * RIG_SCALE
+	var sh: Array = extras.get("shoulder", [])
+	if sh.size() == 3:
+		shoulder = Vector3(sh[0], sh[1], sh[2])
+	var grip: Array = extras.get("hand_grip", [])
+	if grip.size() == 3:
+		hand_grip = Vector3(grip[0], grip[1], grip[2])
+
+
 func _bind_parts() -> void:
+	_read_form()
 	_arm_r = node.find_child("Arm_R", true, false) as Node3D
 	_arm_l = node.find_child("Arm_L", true, false) as Node3D
 	_arm_r_origin = _arm_r.position
 	_arm_l_origin = _arm_l.position
-	_hand_r = _add_anchor(_arm_r, "Anchor_Hand_R", HAND_GRIP)
-	_hand_l = _add_anchor(_arm_l, "Anchor_Hand_L", Vector3(-HAND_GRIP.x, HAND_GRIP.y, HAND_GRIP.z))
+	_hand_r = _add_anchor(_arm_r, "Anchor_Hand_R", hand_grip)
+	_hand_l = _add_anchor(_arm_l, "Anchor_Hand_L", Vector3(-hand_grip.x, hand_grip.y, hand_grip.z))
 	# body frame (glb units, origin at the lowest hem point): for a prop held in front with both arms
 	_body_anchor = _add_anchor(node, "Anchor_Body", Vector3.ZERO)
 	for i in range(1, 6):
 		var tip := node.find_child("Anchor_HemTip_%d" % i, true, false) as Node3D
-		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, RIG_ORIGIN_Y, 0.0))
+		_hem_tips.append(tip.position / RIG_SCALE + Vector3(0.0, rig_origin_y, 0.0))
 
 
 static func _add_anchor(arm: Node3D, anchor_name: String, at: Vector3) -> Node3D:
@@ -158,14 +188,16 @@ func set_state(value: String) -> void:
 		_features["Eye_" + side].visible = normal and not _alt_eyes
 		if _alt_eyes:
 			_features["AltEye_" + side].visible = normal
-		_features["HappyEye_" + side].visible = not normal
+		_features["HappyEye_" + side].visible = not normal and not _alt_happy
+		if _alt_happy:
+			_features["AltHappyEye_" + side].visible = not normal
 	for mouth in MOUTHS:
 		_features[mouth].visible = mouth == expr["mouth"]
 
 
 ## Swaps the open eyes for a prop's eye shells (Eye_R / Eye_L and their highlights, built in the
-## base eyes' own frame under Face): they take the base eyes' ink material, gaze and blink, and the
-## happy eyes stay the guest's own.
+## base eyes' own frame under Face): they take the base eyes' ink material, gaze and blink. The
+## happy eyes stay the guest's own unless the prop brings its own (HappyEye_R / HappyEye_L).
 func use_eyes(root: Node3D) -> void:
 	for side in ["R", "L"]:
 		var eye := root.find_child("Eye_" + side, true, false) as MeshInstance3D
@@ -175,11 +207,24 @@ func use_eyes(root: Node3D) -> void:
 			return
 		eye.material_override = (_features["Eye_" + side] as MeshInstance3D).material_override
 		catch.material_override = (_features["Eye_%s_Highlight" % side] as MeshInstance3D).material_override
+		# any other layers of the shell (the crow Tengu's gold iris and pupil) are face ink too
+		for layer in eye.find_children("*", "MeshInstance3D", true, false):
+			if layer != catch:
+				(layer as MeshInstance3D).material_override = eye.material_override
 		for key: String in ["AltEye_" + side, "AltEye_%s_Highlight" % side]:
 			var feature: MeshInstance3D = eye if key == "AltEye_" + side else catch
 			_features[key] = feature
 			_rest[key] = feature.transform
 	_alt_eyes = true
+	var happy_r := root.find_child("HappyEye_R", true, false) as MeshInstance3D
+	var happy_l := root.find_child("HappyEye_L", true, false) as MeshInstance3D
+	if happy_r and happy_l:
+		for side in ["R", "L"]:
+			var happy: MeshInstance3D = happy_r if side == "R" else happy_l
+			happy.material_override = (_features["HappyEye_" + side] as MeshInstance3D).material_override
+			_features["AltHappyEye_" + side] = happy
+			_rest["AltHappyEye_" + side] = happy.transform
+		_alt_happy = true
 	set_state(state)
 
 
@@ -200,19 +245,24 @@ func reset_props() -> void:
 				_features.erase(key)
 				_rest.erase(key)
 		_alt_eyes = false
+	if _alt_happy:
+		for side in ["R", "L"]:
+			_features.erase("AltHappyEye_" + side)
+			_rest.erase("AltHappyEye_" + side)
+		_alt_happy = false
 	set_state(state)
 
 
 ## Body-local point (study units, head centre at origin) -> world.
 func body_to_world(p: Vector3) -> Vector3:
-	return node.global_transform * ((p - Vector3(0.0, RIG_ORIGIN_Y, 0.0)) * RIG_SCALE)
+	return node.global_transform * ((p - Vector3(0.0, rig_origin_y, 0.0)) * RIG_SCALE)
 
 
 ## World positions of the (deformed) hem lobe tips, for the mote emitters.
 func hem_tip_world(index: int) -> Vector3:
 	var i := index % _hem_tips.size()
 	var th := float(i) / _hem_tips.size() * TAU
-	return body_to_world(deform_local(_hem_tips[i], HEM_TIP_S, th))
+	return body_to_world(deform_local(_hem_tips[i], hem_tip_s, th))
 
 
 ## Poses the rig at t. Warm light comes from the real lights around it (street_lights.gd); the
@@ -224,9 +274,9 @@ func update(t: float, _lantern_pos: Vector3 = Vector3.ZERO, _lantern_color: Vect
 	var p := raw_pose(tt)
 	var base_r := Basis(Vector3.UP, yaw)
 	var origin: Vector3 = stand_pos + Vector3(0.0, SPIRIT_GAP, 0.0) + base_r * (p["pos"] * RIG_SCALE)
-	root_world = origin + Vector3(0.0, -RIG_ORIGIN_Y * RIG_SCALE, 0.0)
+	root_world = origin + Vector3(0.0, -rig_origin_y * RIG_SCALE, 0.0)
 	var r := _euler(p["yaw"], p["pitch"], p["roll"])
-	var pivot := Vector3(0.0, (POSE_PIVOT_Y - RIG_ORIGIN_Y) * RIG_SCALE, 0.0)
+	var pivot := Vector3(0.0, (POSE_PIVOT_Y - rig_origin_y) * RIG_SCALE, 0.0)
 	node.transform = (Transform3D(base_r, origin) * Transform3D(Basis.IDENTITY, pivot)
 			* Transform3D(r, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot))
 
@@ -303,9 +353,9 @@ func _apply_arms(arm_r: Vector3, arm_l: Vector3) -> Array[Vector3]:
 	_arm_l.transform = Transform3D(rl * Basis(Vector3.UP, -PI), turn_l * _arm_l_origin)
 	_hand_r.basis = _hand_basis(rr)
 	_hand_l.basis = _hand_basis(_arm_l.basis)
-	var sh_l := Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z)
-	return [turn_r * SHOULDER + rr * Vector3(-ARM_PIVOT, 0.0, 0.0), rr * Vector3.RIGHT,
-		turn_l * sh_l + rl * Vector3(-ARM_PIVOT, 0.0, 0.0), rl * Vector3.RIGHT]
+	var sh_l := Vector3(-shoulder.x, shoulder.y, shoulder.z)
+	return [turn_r * shoulder + rr * Vector3(-arm_pivot, 0.0, 0.0), rr * Vector3.RIGHT,
+		turn_l * sh_l + rl * Vector3(-arm_pivot, 0.0, 0.0), rl * Vector3.RIGHT]
 
 
 ## Moves the props' moving parts: spins them, or swings them gently. Faster when happy or
@@ -346,7 +396,8 @@ func _apply_face(tt: float, p: Dictionary, lag: Vector2) -> void:
 		var eye: String = ("AltEye_" if _alt_eyes else "Eye_") + side
 		_place(eye, lag.x + gaze.x * 0.06, lag.y + gaze.y * 0.045, Vector3(sx, sy, 1.0))
 		_features[eye + "_Highlight"].visible = close < 0.5
-		_place("HappyEye_" + side, lag.x + gaze.x * 0.03, lag.y + gaze.y * 0.02, Vector3.ONE)
+		var happy: String = ("AltHappyEye_" if _alt_happy else "HappyEye_") + side
+		_place(happy, lag.x + gaze.x * 0.03, lag.y + gaze.y * 0.02, Vector3.ONE)
 	var my := lag.x * 1.15 + gaze.x * 0.03
 	var mp := lag.y * 1.2 + gaze.y * 0.02
 	var pulse := sin(tt * 2.4) * 0.5 + 0.5

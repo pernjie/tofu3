@@ -104,6 +104,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `perfectionist` | `Need fulfilled: Ascend immediately. If fulfilled exactly 2.` |
 | `transform_need_on_fulfill` | `Need fulfilled: Transform one need type into another.` |
 | `spider_transform` | `Midnight: Transform Joy needs into Food.` |
+| `tengu_shift` | `Need fulfilled: Transform one need type into another. If needs remain.` |
 | `high_hopes_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
 | `noble_refuses_free` | `Never enters Free stalls.` |
 | `taster_serving_one_only` | `Enters only stalls with Serving {serving}.` |

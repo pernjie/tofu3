@@ -1,5 +1,6 @@
 extends RefCounted
-## Per-guest props on the one shared Basic Spirit Guest (spirit_base.glb).
+## Per-guest props on the one shared Basic Spirit Guest (spirit_base.glb), or on the bosses'
+## shared legend body (boss_base.glb), which has the same anchors.
 ##
 ## Every guest keeps the same body, face, ink and animation; its identity comes from at most
 ## two props: one on the crown (Anchor_Hat, baked into the glb) and one in a hand
@@ -13,7 +14,9 @@ extends RefCounted
 ## them (detach() then attach() with the new form). A prop on the "face" anchor with "eyes": true
 ## is a set of eye shells that replaces the guest's open eyes (SpiritRig.use_eyes).
 ##
-## Body colour is never set per guest: it is reserved for game state (StreetModels.guest_look).
+## Body colour is never set here: it is reserved for game state, apart from each boss's own body
+## colour (StreetModels.guest_look). A boss may wear up to MAX_BOSS_PROPS props, and may hang them
+## on its arms (arm_r / arm_l).
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
@@ -23,7 +26,7 @@ const TABLE_PATH: String = "res://assets/models/guest_props.json"
 const MODELS_DIR: String = "res://assets/models/"
 const ANCHORS: Dictionary = {
 	"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L", "body": "Anchor_Body",
-	"face": "Face",
+	"face": "Face", "arm_r": "Arm_R", "arm_l": "Arm_L",
 }
 const KEYS: Array[String] = [
 	"model", "anchor", "offset", "rotation_deg", "scale", "light",
@@ -37,6 +40,7 @@ const PROP_META: StringName = &"guest_prop"
 ## StreetLights lantern light, at most one per guest, so it fits the street's light budget.
 const LIGHT_NAME: String = "PropLight"
 const MAX_PROPS: int = 2
+const MAX_BOSS_PROPS: int = 6
 
 
 ## Props that count toward MAX_PROPS: a face prop that replaces the eyes is a change of face, not
@@ -104,7 +108,9 @@ static func model_path(model: String) -> String:
 
 
 ## Local transform of one prop under its anchor. hand_l mirrors the right-hand transform
-## across the body's YZ plane (offset.x and the Y / Z rotations flip).
+## across the body's YZ plane (offset.x and the Y / Z rotations flip). arm_r / arm_l ride the whole
+## arm (a cuff on the sleeve end turns fully with it); a prop is built for the right arm, and on
+## the left it turns half round about Y, as the left arm mesh itself is baked.
 static func prop_transform(entry: Dictionary) -> Transform3D:
 	var off := _vec3(entry.get("offset", [0.0, 0.0, 0.0]))
 	var rot := _vec3(entry.get("rotation_deg", [0.0, 0.0, 0.0]))
@@ -112,7 +118,10 @@ static func prop_transform(entry: Dictionary) -> Transform3D:
 		off.x = -off.x
 		rot = Vector3(rot.x, -rot.y, -rot.z)
 	var basis := Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
-	return Transform3D(basis.scaled(Vector3.ONE * float(entry.get("scale", 1.0))), off)
+	var xf := Transform3D(basis.scaled(Vector3.ONE * float(entry.get("scale", 1.0))), off)
+	if entry.get("anchor", "") == "arm_l":
+		xf = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * xf
+	return xf
 
 
 ## Parents the guest's props under the anchors of a spirit driven by `rig` (SpiritRig adds the
