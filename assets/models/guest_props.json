@@ -36,6 +36,9 @@
     {"model": "prop_peddler_basket", "anchor": "hat",
      "animate": [{"node": "Sway_Leaves", "type": "sway", "axis": [0.0, 0.0, 1.0], "rate": 0.6, "deg": 6.0, "happy": 1.8, "moving": 1.6}]}
   ],
+  "cat_lady": [
+    {"model": "prop_cat_scarf", "anchor": "hat"}
+  ],
   "pilgrim": [
     {"model": "prop_sugegasa", "anchor": "hat"},
     {"model": "prop_pilgrim_staff", "anchor": "hand_l", "offset": [0.06, 0.0, 0.04], "rotation_deg": [-12.0, 0.0, 6.0], "hold": [0.3, 0.2, 0.0], "hold_blend": 0.85,

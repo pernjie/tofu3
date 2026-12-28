@@ -1,9 +1,9 @@
 """Spirit critters (summoned tokens) -> assets/models/critter_<species>.glb
 
 A small floating spirit animal, built for the summons (the Cat Lady's Cat first; a dog and a
-chicken later). It is its own body, not the guest's: a chubby loaf lying along the street with a
-big round head, full cheeks and a small chest, its body trailing behind into one long ghostly wisp
-(the guests' hem, in critter form) that curls up at the tip as the tail, floating with no legs. One shared body; each species only adds
+chicken later). It is its own body, not the guest's: a big round head with full cheeks and a
+small chest, trailing behind into one long ghostly wisp (the guests' hem, in critter form) that
+curls up at the tip as the tail, floating with no legs. One shared body; each species only adds
 its own parts (ears, tail, paws, face extras) in SPECIES below.
 
 The body is a smooth union of ellipsoids and a tapered tube along the wisp's curve (a signed

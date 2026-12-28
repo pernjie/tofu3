@@ -40,6 +40,7 @@ from edo_geo import (  # noqa: E402
     export_glb,
     kit_object,
     lathe_smooth,
+    loft,
     m_chain,
     m_from_basis,
     m_ident,
@@ -1589,6 +1590,110 @@ def pilgrim_staff_kit():
              PAL["goldDeep"], mat=MAT["gold"], ow=0.0)
     return {"kit": k, "parts": {"Sway_Bell": _part(bell, hang)}}
 
+# ---------------------------------------------------------------------------
+# Cat Lady: a cotton tenugui tied over her head, as Edo women wore one at work, with its two knotted
+# corners standing up like cat ears, so she and her summoned Cat read as a pair. (Story: the Imado
+# legend of the old woman whose cat asked her to make the first beckoning-cat figures.)
+# ---------------------------------------------------------------------------
+
+SCARF = col("#e8893a", 0.1)  # persimmon (kaki-shibu) orange: warm against the cool night street
+SCARF_DOT = col("#eef2fb", 0.12)  # white shibori dots
+
+
+def _scarf_hem(th):
+    """Hem height (crown = 0): above the brows in front, lower at the sides and the nape."""
+    return -0.2 - 0.07 * (0.5 - 0.5 * math.cos(th)) - 0.015 * math.sin(th) ** 2
+
+
+def _scarf_point(th, v, off=0.014):
+    """Point on the scarf: th round the head (0 = front), v from the hem (0) up to the crown (1)."""
+    y = _scarf_hem(th) * (1.0 - v) ** 1.0
+    r = max(_body_r(y + CROWN_Y, th) + off, 0.0) if v < 0.999 else 0.0
+    # soft gathers toward the back, fading at the hem and the crown
+    r += 0.006 * math.sin(6 * th) * math.sin(math.pi * v) * (0.5 - 0.5 * math.cos(th))
+    return (math.sin(th) * r, y + off * v, math.cos(th) * r)
+
+
+def cat_scarf_kit():
+    """Tenugui over the head (Anchor_Hat = crown top): a persimmon-orange cloth with a few white
+    dots, a soft folded edge along the brow, and two knotted corners standing up on top like cat
+    ears."""
+    k = Kit()
+
+    def shell(u, v):
+        return _scarf_point(2 * math.pi * u, v)
+    k.add(surface(shell, 160, 44, hint=(0.0, 1.0, 0.0)), m_ident(), SCARF, mat=MAT["cloth"], ow=0.85)
+    # the folded edge: a soft roll along the hem
+    hem = [_scarf_point(2 * math.pi * i / 96, 0.0, 0.016) for i in range(96)]
+    k.tube(hem, SCARF, rx=0.011, ry=0.009, segs=10, closed=True, mat=MAT["cloth"], ow=0.75)
+    # white shibori dots in staggered rows, each a thin disc lying on the cloth
+    for row in range(4):
+        v = 0.12 + row * 0.24
+        y = _scarf_hem(0.0) * (1.0 - v)
+        circ = 2 * math.pi * max(_body_r(y + CROWN_Y, math.pi / 2), 0.05)
+        n = max(3, int(circ / 0.16))
+        for i in range(n):
+            th = 2 * math.pi * (i + 0.5 * (row % 2)) / n
+            if _near_ear(th, v):
+                continue
+            p = _scarf_point(th, v, 0.0185)
+            q = _scarf_point(th, v + 0.01, 0.0185)
+            t = _scarf_point(th + 0.01, v, 0.0185)
+            nrm = v_norm(_cross(v_sub(t, p), v_sub(q, p)))
+            if v_dot(nrm, v_sub(p, (0.0, -0.3, 0.0))) < 0:
+                nrm = v_scale(nrm, -1)
+            xa = v_norm(v_sub(t, p))
+            za = _cross(xa, nrm)
+            k.add(superellipsoid(0.024, 0.003, 0.024, 1, 1, 16, 4), m_from_basis(xa, nrm, za, p), SCARF_DOT,
+                  mat=MAT["cloth"], ow=0.0)
+    for side in (1.0, -1.0):
+        _scarf_ear(k, side)
+    return k
+
+
+EAR_TH, EAR_V = 0.88, 0.56  # where the knots sit: the top corners of the head, a little forward of the sides
+
+
+def _near_ear(th, v):
+    for side in (1.0, -1.0):
+        d = math.atan2(math.sin(th - side * EAR_TH), math.cos(th - side * EAR_TH))
+        if abs(d) < 0.5 and abs(v - EAR_V) < 0.3:
+            return True
+    return False
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _scarf_ear(k, side):
+    """One knotted corner: the cloth's corner standing up out of a soft knot like a cat's ear, a wide,
+    thin soft triangle facing forward with a rounded point that leans out (the same shape as her
+    Cat's ears)."""
+    th = side * EAR_TH
+    base = _scarf_point(th, EAR_V, 0.0)
+    axis = v_norm((math.sin(th) * 0.42, 1.0, 0.04))
+    fwd = v_norm(v_sub((0.0, 0.0, 1.0), v_scale(axis, axis[2])))
+    xa = v_norm(_cross(axis, fwd))
+    h = 0.25
+
+    def frame_at(t):
+        p = v_add(base, v_scale(axis, -0.012 + t * h))
+        p = v_add(p, v_scale(xa, side * 0.035 * t * t))  # the point curls out a little
+        return {"p": p, "X": xa, "Z": fwd, "T": axis}
+
+    def radius_at(t):
+        taper = (1.0 - t) ** 0.85
+        tip = math.sqrt(max(0.0, 1.0 - ((t - 0.86) / 0.14) ** 2)) if t > 0.86 else 1.0
+        return (0.115 * (0.14 + 0.86 * taper) * tip, 0.034 * (0.45 + 0.55 * taper) * tip)
+
+    rings = [0.5 - 0.5 * math.cos(math.pi * (i / 30)) for i in range(31)]
+    k.add(loft(rings, 32, frame_at, radius_at, smooth_normals=True), m_ident(), SCARF, mat=MAT["cloth"], ow=0.85)
+    # the knot: a soft round bundle where the corner is tied
+    kc = v_add(base, v_scale(axis, 0.004))
+    k.add(superellipsoid(0.105, 0.03, 0.044, 0.8, 0.8, 24, 12), m_from_basis(xa, axis, fwd, kc), SCARF,
+          mat=MAT["cloth"], ow=0.6)
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1609,6 +1714,7 @@ PROPS = {
     "teapot": teapot_kit,
     "sugegasa": sugegasa_kit,
     "pilgrim_staff": pilgrim_staff_kit,
+    "cat_scarf": cat_scarf_kit,
 }
 
 

@@ -258,6 +258,17 @@ func test_pilgrim_wears_a_straw_hat_and_carries_a_belled_staff():
 	assert_false(rig.hold_r, "the free arm keeps the base animation")
 
 
+func test_cat_lady_wears_a_cat_ear_headscarf():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	assert_not_null(GuestProps.attach(rig, "cat_lady", mats), "the cat lady wears a prop")
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	assert_not_null(hat.find_child("Prop_prop_cat_scarf", false, false), "the headscarf is on the crown")
+	assert_false(rig.hold_r or rig.hold_l, "both arms keep the base animation")
+
+
 func test_left_hand_mirrors_the_right_hand_transform():
 	var entry := {"anchor": "hand_r", "offset": [0.1, 0.0, 0.05], "rotation_deg": [10.0, 20.0, 30.0]}
 	var right := GuestProps.prop_transform(entry)
