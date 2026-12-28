@@ -157,27 +157,35 @@ func spawn_next_beast_from_queue(path_id: String = "") -> GuestInstance:
 	return spawn_guest(beast_def, path_id)
 
 
+func arrive_next_from_queue(path_id: String = "") -> GuestInstance:
+	## Pull the next queued guest in now: pop it, spawn it, reposition others and emit
+	## guest_spawned. For skill effects that bring a wave guest early (spawn_next_from_queue).
+	## It is the queued guest Arriving, not a summon, so it is not marked summoned.
+	if guest_queue.is_empty():
+		return null
+	return _arrive(spawn_guest(guest_queue.pop_front(), path_id))
+
+
 func summon_guest(guest_def: GuestDefinition, path_id: String = "", spawn_index: int = -1) -> GuestInstance:
-	## Spawn a guest, reposition others, and emit guest_spawned.
-	## For use by skill effects and debug console.
+	## Summon a guest that is not in the queues (marked summoned), reposition others and
+	## emit guest_spawned. For skill effects, spells and the debug console.
 	## TurnSystem phases should NOT use this — they control animation timing directly.
 	var guest = spawn_guest(guest_def, path_id, spawn_index)
 	if not guest:
 		return null
-	var skip: Array[GuestInstance] = [guest]
-	TileOccupancyManager.queue_all_repositions(skip)
-	EventBus.guest_spawned.emit(guest)
-	return guest
+	guest.summoned = true
+	return _arrive(guest)
 
 
 func summon_guest_with_overrides(guest_def: GuestDefinition, path_id: String, spawn_index: int,
 		needs_override: Dictionary, money_override: int) -> GuestInstance:
-	## Spawn a guest from a definition with overridden needs/money.
-	## Creates instance from definition (preserving skills), then overrides stats.
-	## Handles entity creation, reposition, and guest_spawned event.
+	## Summon a guest (a copy or clone, marked summoned) from a definition with
+	## overridden needs/money. Creates instance from definition (preserving skills), then
+	## overrides stats. Handles entity creation, reposition, and guest_spawned event.
 	var guest = spawn_guest(guest_def, path_id, spawn_index)
 	if not guest:
 		return null
+	guest.summoned = true
 
 	# Override stats on the mutable instance
 	guest.current_needs = needs_override.duplicate()
@@ -188,7 +196,13 @@ func summon_guest_with_overrides(guest_def: GuestDefinition, path_id: String, sp
 	if board_view:
 		board_view.refresh(guest)
 
-	# Reposition + emit (same as summon_guest)
+	return _arrive(guest)
+
+
+func _arrive(guest: GuestInstance) -> GuestInstance:
+	## Reposition the others around a newly spawned guest and emit guest_spawned (its Arrive).
+	if not guest:
+		return null
 	var skip: Array[GuestInstance] = [guest]
 	TileOccupancyManager.queue_all_repositions(skip)
 	EventBus.guest_spawned.emit(guest)

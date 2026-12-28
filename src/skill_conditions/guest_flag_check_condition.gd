@@ -2,8 +2,9 @@
 class_name GuestFlagCheckCondition
 extends SkillCondition
 
-## Checks a boolean flag on the context guest's definition.
-## Supports: is_mythical_beast, is_boss, is_core_guest
+## Checks a boolean flag on the context guest (GuestInstance.has_flag).
+## Supports GuestInstance.FLAGS: is_mythical_beast, is_boss, is_core_guest (from the
+## definition) and is_summoned (instance state: created by a summon, copy or clone effect)
 ##
 ## Condition data:
 ##   type: "guest_flag_check"
@@ -23,13 +24,7 @@ func evaluate(context: TriggerContext, skill: SkillInstance) -> bool:
 	var flag = resolve_string_parameter("flag", skill, "")
 	var invert := bool(condition_data.get("invert", false))
 
-	match flag:
-		"is_mythical_beast":
-			return guest.is_mythical_beast() != invert
-		"is_boss":
-			return guest.is_boss() != invert
-		"is_core_guest":
-			return guest.is_core_guest() != invert
-		_:
-			push_warning("GuestFlagCheckCondition: unknown flag '%s'" % flag)
-			return false
+	if flag not in GuestInstance.FLAGS:
+		push_warning("GuestFlagCheckCondition: unknown flag '%s'" % flag)
+		return false
+	return guest.has_flag(flag) != invert

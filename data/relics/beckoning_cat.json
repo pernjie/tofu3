@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "beckoning_cat",
+  "display_name_key": "RELIC_BECKONING_CAT_NAME",
+  "description_key": "RELIC_BECKONING_CAT_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "hustler",
+  "skills": [
+    { "skill_id": "beckoning_cat_arrive_coins" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["economy"]
+}

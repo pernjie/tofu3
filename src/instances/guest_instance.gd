@@ -5,6 +5,9 @@ extends BaseInstance
 ## Runtime instance of a guest on the board.
 ## Tracks position, remaining needs, money, and service state.
 
+## Boolean flags skills read by name (guest_flag_check -> has_flag). Each is an is_* query.
+const FLAGS: Array[String] = ["is_mythical_beast", "is_boss", "is_core_guest", "is_summoned"]
+
 var current_needs: Dictionary = {}  # { "food": 2, "joy": 1 } (remaining)
 var initial_needs: Dictionary = {}  # Starting needs (for display denominator)
 var current_money: int = 0
@@ -24,6 +27,11 @@ var force_ascend: bool = false
 
 # Beast interaction state
 var interacted_this_turn: bool = false
+
+# Arrival: true when a skill or spell created this guest out of thin air (summon_guest, a copy
+# or clone) instead of it Arriving from the night's queues. BoardSystem's summon_* calls set
+# it; queued guests, including one pulled in early (arrive_next_from_queue), keep false.
+var summoned: bool = false
 
 # Look: which of the guest's forms it shows ("" = its starting form). Only skills change it
 # (set_form, the Spider Lady at Midnight); it never affects play.
@@ -120,6 +128,24 @@ func is_boss() -> bool:
 func is_mythical_beast() -> bool:
 	var guest_def = definition as GuestDefinition
 	return guest_def.is_mythical_beast if guest_def else false
+
+
+func is_summoned() -> bool:
+	return summoned
+
+
+func has_flag(flag: String) -> bool:
+	## The named boolean flag (one of FLAGS); false for unknown names.
+	match flag:
+		"is_mythical_beast":
+			return is_mythical_beast()
+		"is_boss":
+			return is_boss()
+		"is_core_guest":
+			return is_core_guest()
+		"is_summoned":
+			return is_summoned()
+	return false
 
 
 func get_move_direction() -> int:

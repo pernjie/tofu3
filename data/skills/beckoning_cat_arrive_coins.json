@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "beckoning_cat_arrive_coins",
+  "display_name_key": "SKILL_BECKONING_CAT_ARRIVE_COINS_NAME",
+  "description_key": "SKILL_BECKONING_CAT_ARRIVE_COINS_DESC",
+  "description": "Guests Arrive with +{coins} Coin.",
+  "owner_types": ["relic"],
+  "trigger_type": "on_spawn",
+  "global": true,
+  "parameters": {
+    "coins": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+  "conditions": [
+    { "type": "guest_flag_check", "flag": "is_mythical_beast", "invert": true, "target": "guest" },
+    { "type": "guest_flag_check", "flag": "is_summoned", "invert": true, "target": "guest" }
+  ],
+  "effects": [
+    { "type": "give_money", "target": "guest", "amount": "{coins}" }
+  ],
+  "tags": ["economy"]
+}

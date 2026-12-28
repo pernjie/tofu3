@@ -194,7 +194,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `amount_check` | Trigger context's amount vs threshold | `comparison`, `value` |
 | `status_is_debuff` | Whether the status in context is a debuff | `invert` (optional, checks buff if true) |
 | `need_type_check` | Whether context.need_type matches a value | `need_type` |
-| `guest_flag_check` | A flag on the context guest: `is_mythical_beast`, `is_boss`, `is_core_guest`. `invert` passes when the flag is false (Red Envelope: not a Beast) | `flag`, `target`, `invert` |
+| `guest_flag_check` | A flag on the context guest (`GuestInstance.FLAGS`, read through `has_flag`): `is_mythical_beast`, `is_boss`, `is_core_guest` (from the definition), `is_summoned` (instance: created by `BoardSystem.summon_guest` / `summon_guest_with_overrides`, e.g. Lantern copies, Cat Lady's Cat, Monkey King clones; not queued guests, even one pulled in early). `invert` passes when the flag is false (Red Envelope: not a Beast; Beckoning Cat: not a Beast, not summoned) | `flag`, `target`, `invert` |
 
 All conditions support `comparison` operators: `equal`, `less_than`, `greater_than`, `less_or_equal`, `greater_or_equal`.
 
