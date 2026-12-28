@@ -13,6 +13,7 @@ const CritterRig = preload("res://src/street3d/critter_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const GuestProps = preload("res://src/street3d/guest_props.gd")
+const FormPuff = preload("res://src/street3d/form_puff.gd")
 
 ## Facing (yaw about +Y): along a walkway, three-quarter toward the camera; climbing away from
 ## the camera, three-quarter back view; at rest, a gentle turn toward the street.
@@ -22,6 +23,10 @@ const REST_YAW: float = 0.22
 const TRAIL: float = 0.09
 ## Seconds a "happy" expression lasts after a need is fulfilled.
 const HAPPY_TIME: float = 1.3
+## A change of form (the Spider Lady at Midnight): how long it takes and when, inside it, the
+## props swap (hidden by the puff and the spin).
+const FORM_TIME: float = 0.85
+const FORM_SWAP: float = 0.4
 
 var guest: GuestInstance
 var spirit: SpiritRig
@@ -38,6 +43,13 @@ var mood: String = "idle"
 var happy_until: float = -1.0
 ## Extra hem trail from world travel (world units, set while walking).
 var travel: Vector3 = Vector3.ZERO
+## The guest's current form (GuestProps forms; "" for a one-form guest).
+var form: String = ""
+## Extra turn and squash while changing form (form_animation).
+var spin: float = 0.0
+var squash: float = 0.0
+var _mats: EdoMaterials
+var _puff: Node3D
 ## Where the guest's last queued motion ends (motions in one batch chain from here).
 var goal: Vector3 = Vector3.ZERO
 ## Leaving the street (ascend / descend / banish played): no longer pickable.
@@ -69,13 +81,18 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	spirit = rig_script.new(node, {"state": "idle", "phase": phase})
 	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
 	spirit.body_ink = spirit_set["body_ink"]
+	_mats = mats
 	if def and not critter:
-		prop_material = GuestProps.attach(spirit, def.id, mats)
+		# a guest that changed form before it reached the street (a clone) arrives changed
+		form = guest.form if GuestProps.forms(def.id).has(guest.form) else GuestProps.start_form(def.id)
+		prop_material = GuestProps.attach(spirit, def.id, mats, form)
 
 
 func free_node() -> void:
 	if is_instance_valid(node):
 		node.queue_free()
+	if is_instance_valid(_puff):
+		_puff.queue_free()
 
 
 func is_shown() -> bool:
@@ -97,12 +114,62 @@ func update(now: float) -> void:
 	if spirit.state != want:
 		spirit.set_state(want)
 	spirit.stand_pos = pos
-	spirit.yaw = yaw
+	spirit.yaw = yaw + spin
 	var base_r := Basis(Vector3.UP, yaw)
 	spirit.travel_trail = base_r.inverse() * travel
 	spirit.update(now)
-	node.scale = Vector3.ONE * maxf(fade * look_scale, 0.001)
+	var s := maxf(fade * look_scale, 0.001)
+	node.scale = Vector3(s * (1.0 + 0.1 * squash), s * (1.0 - 0.14 * squash), s * (1.0 + 0.1 * squash))
 	node.visible = fade > 0.01
+
+
+## Switches to another of the guest's forms at once (a guest arriving already changed).
+func set_form(value: String) -> void:
+	if value == form or not (guest and guest.definition):
+		return
+	GuestProps.detach(spirit)
+	prop_material = GuestProps.attach(spirit, guest.definition.id, _mats, value)
+	form = value
+
+
+## Changes form with a flourish: the guest squashes and spins inside a puff of mist, the props
+## swap while the puff hides them, and the new form's moving parts (the Spider Lady's legs)
+## unfold out of the puff with a little overshoot.
+func form_animation(host: Node, value: String) -> MethodAnimation:
+	var state := {"swapped": false}
+	var start := func() -> void:
+		if _puff == null:
+			_puff = FormPuff.new()
+			node.get_parent().add_child(_puff)
+	var step := func(k: float) -> void:
+		spin = TAU * (1.0 - pow(1.0 - k, 2.2))
+		squash = sin(PI * smoothstep(0.0, FORM_SWAP * 1.6, k)) * (1.0 - smoothstep(FORM_SWAP, 1.0, k))
+		if not state["swapped"] and k >= FORM_SWAP:
+			state["swapped"] = true
+			set_form(value)
+		if state["swapped"]:
+			var g := clampf((k - FORM_SWAP) / (1.0 - FORM_SWAP), 0.0, 1.0)
+			spirit.prop_grow = _overshoot(g)
+		if _puff:
+			_puff.position = spirit.root_world + Vector3(0.0, -0.3 * look_scale, 0.0)
+			_puff.set_progress(k, look_scale)
+	var finish := func() -> void:
+		if not state["swapped"]:
+			set_form(value)
+		spin = 0.0
+		squash = 0.0
+		spirit.prop_grow = 1.0
+		if _puff:
+			_puff.queue_free()
+			_puff = null
+	return MethodAnimation.create(host, FORM_TIME, step, start, finish)
+
+
+## Ease out with a small overshoot (0 -> 1.08 -> 1).
+static func _overshoot(t: float) -> float:
+	var c := 1.9
+	var u := t - 1.0
+	return 1.0 + (c + 1.0) * u * u * u + c * u * u
 
 
 # ---------------------------------------------------------------- animations

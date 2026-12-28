@@ -25,6 +25,10 @@ var force_ascend: bool = false
 # Beast interaction state
 var interacted_this_turn: bool = false
 
+# Look: which of the guest's forms it shows ("" = its starting form). Only skills change it
+# (set_form, the Spider Lady at Midnight); it never affects play.
+var form: String = ""
+
 
 func _init(def: GuestDefinition = null) -> void:
 	super._init(def)

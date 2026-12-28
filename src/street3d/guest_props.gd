@@ -8,6 +8,11 @@ extends RefCounted
 ## anchors, so they follow every pose for free and any change to the base spirit reaches every
 ## guest. Which props a guest wears lives in assets/models/guest_props.json.
 ##
+## A guest can have more than one form (the Spider Lady's day and Midnight looks): its entry in
+## the table is then an object of form name -> props instead of one list, and StreetGuest swaps
+## them (detach() then attach() with the new form). A prop on the "face" anchor with "eyes": true
+## is a set of eye shells that replaces the guest's open eyes (SpiritRig.use_eyes).
+##
 ## Body colour is never set per guest: it is reserved for game state (StreetModels.guest_look).
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
@@ -18,21 +23,33 @@ const TABLE_PATH: String = "res://assets/models/guest_props.json"
 const MODELS_DIR: String = "res://assets/models/"
 const ANCHORS: Dictionary = {
 	"hat": "Anchor_Hat", "hand_r": "Anchor_Hand_R", "hand_l": "Anchor_Hand_L", "body": "Anchor_Body",
+	"face": "Face",
 }
 const KEYS: Array[String] = [
 	"model", "anchor", "offset", "rotation_deg", "scale", "light",
-	"hold", "hold_l", "hold_blend", "shoulder_turn_deg", "animate",
+	"hold", "hold_l", "hold_blend", "shoulder_turn_deg", "animate", "eyes",
 ]
+## The form a guest with several forms starts in (when its table entry has it).
+const DEFAULT_FORM: String = "day"
+## Meta flag on every prop root GuestProps attaches, so detach() finds them.
+const PROP_META: StringName = &"guest_prop"
 ## Name of the light a glowing prop (a held lantern) gets at its Anchor_Light: one shadowless
 ## StreetLights lantern light, at most one per guest, so it fits the street's light budget.
 const LIGHT_NAME: String = "PropLight"
 const MAX_PROPS: int = 2
 
+
+## Props that count toward MAX_PROPS: a face prop that replaces the eyes is a change of face, not
+## a prop.
+static func counted_props(entries: Array) -> int:
+	return entries.filter(func(e: Dictionary) -> bool: return not e.get("eyes", false)).size()
+
 static var _table: Dictionary = {}
 static var _loaded: bool = false
 
 
-## guest id -> Array of prop entries (Dictionaries), as authored.
+## guest id -> Array of prop entries (Dictionaries), or for a guest with several forms a
+## Dictionary of form name -> Array, as authored.
 static func table() -> Dictionary:
 	if not _loaded:
 		_loaded = true
@@ -43,7 +60,7 @@ static func table() -> Dictionary:
 		var data: Variant = JSON.parse_string(file.get_as_text())
 		if data is Dictionary:
 			for key: String in data:
-				if key.begins_with("_") or not data[key] is Array:
+				if key.begins_with("_") or not (data[key] is Array or data[key] is Dictionary):
 					continue
 				_table[key] = data[key]
 		else:
@@ -51,8 +68,35 @@ static func table() -> Dictionary:
 	return _table
 
 
-static func props_for(guest_id: String) -> Array:
-	return table().get(guest_id, [])
+## The guest's props in one form ("" = its starting form; a one-form guest ignores the name).
+static func props_for(guest_id: String, form: String = "") -> Array:
+	var value: Variant = table().get(guest_id, [])
+	if value is Dictionary:
+		var forms: Dictionary = value
+		if forms.is_empty():
+			return []
+		var name := form if forms.has(form) else start_form(guest_id)
+		return forms.get(name, [])
+	return value
+
+
+## Names of the guest's forms (empty for a one-form guest).
+static func forms(guest_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var value: Variant = table().get(guest_id, [])
+	if value is Dictionary:
+		for key: String in value:
+			out.append(key)
+	return out
+
+
+## The form a guest starts in: DEFAULT_FORM when it has one, else its first form ("" for a
+## one-form guest).
+static func start_form(guest_id: String) -> String:
+	var names := forms(guest_id)
+	if names.is_empty():
+		return ""
+	return DEFAULT_FORM if names.has(DEFAULT_FORM) else names[0]
 
 
 static func model_path(model: String) -> String:
@@ -76,9 +120,9 @@ static func prop_transform(entry: Dictionary) -> Transform3D:
 ## props' shared toon material, or null when the guest wears nothing. The real lantern lights
 ## around the guest light the props (street_lights.gd); a prop that glows itself (a held
 ## lantern) adds a StreetLights light as its child.
-static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> ShaderMaterial:
+static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials, form: String = "") -> ShaderMaterial:
 	var spirit_root := rig.node
-	var entries := props_for(guest_id)
+	var entries := props_for(guest_id, form)
 	if entries.is_empty():
 		return null
 	var material := mats.make_stall(Vector3.ZERO, Vector3.ZERO)
@@ -91,7 +135,12 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 		var prop := (load(path) as PackedScene).instantiate() as Node3D
 		prop.name = "Prop_" + str(entry["model"])
 		prop.transform = prop_transform(entry)
+		prop.set_meta(PROP_META, true)
 		anchor.add_child(prop)
+		if entry.get("eyes", false):
+			# eye shells take the face's own ink material and replace the open eyes
+			rig.use_eyes(prop)
+			continue
 		mats.apply_stall(prop, material)
 		if entry.has("light"):
 			_add_light(prop, entry["light"])
@@ -99,6 +148,16 @@ static func attach(rig: SpiritRig, guest_id: String, mats: EdoMaterials) -> Shad
 			_add_motion(rig, prop, motion)
 		_set_hold(rig, entry)
 	return material
+
+
+## Takes every prop attach() gave the guest off again and returns its rig to the base spirit's
+## arms, shoulders and eyes (before attaching another form).
+static func detach(rig: SpiritRig) -> void:
+	for prop in rig.node.find_children("Prop_*", "Node3D", true, false):
+		if prop.has_meta(PROP_META):
+			prop.get_parent().remove_child(prop)
+			prop.queue_free()
+	rig.reset_props()
 
 
 ## Registers a moving part of the prop with the rig. Each "animate" item: "node" (the part's own
@@ -120,8 +179,9 @@ static func _add_motion(rig: SpiritRig, prop: Node3D, motion: Dictionary) -> voi
 
 
 ## Switches the arms that hold this prop to its carrying pose: the hand it rides, or both arms
-## for a prop on Anchor_Body (held in front, like the Drunkard's gourd; "hold_l" can give the
-## left arm its own pose). Only those arms leave
+## for a prop on Anchor_Body with a "hold" (held in front, like the Drunkard's gourd; "hold_l" can
+## give the left arm its own pose; a body prop without "hold", like a bow, is worn and leaves the
+## arms alone). Only those arms leave
 ## the base animation, and only by "hold_blend"; "shoulder_turn_deg" brings both shoulders
 ## round toward the front so short arms can meet in front. A worn (hat) prop with "hold" sets
 ## both arms' pose without holding anything.
@@ -129,6 +189,8 @@ static func _set_hold(rig: SpiritRig, entry: Dictionary) -> void:
 	var pose := _hold_pose(entry)
 	var blend := clampf(float(entry.get("hold_blend", SpiritRig.HOLD_BLEND)), 0.0, 1.0)
 	var anchor: String = entry["anchor"]
+	if anchor == "body" and not entry.has("hold"):
+		anchor = ""
 	if anchor == "hand_r" or anchor == "body":
 		rig.hold_r = true
 		rig.hold_pose_r = pose

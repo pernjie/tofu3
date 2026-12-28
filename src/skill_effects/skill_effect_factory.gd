@@ -63,6 +63,8 @@ static func create(effect_data: Dictionary) -> SkillEffect:
 			return BlockEntryEffect.new(effect_data)
 		"transform_need":
 			return TransformNeedEffect.new(effect_data)
+		"set_form":
+			return SetFormEffect.new(effect_data)
 		"change_stall_need_type":
 			return ChangeStallNeedTypeEffect.new(effect_data)
 		"scale_stat_by_beast_count":

@@ -233,6 +233,10 @@ func queue_need_fulfilled(guest: GuestInstance, amount: int, need_type: String) 
 		_queue(entity.create_need_fulfilled_animation(amount, need_type))
 
 
+func queue_guest_form_changed(_guest: GuestInstance, _form: String) -> void:
+	pass  # the 2D board has one look per guest
+
+
 func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void:
 	var entity := get_guest_entity(guest)
 	if entity:

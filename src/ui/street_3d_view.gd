@@ -348,7 +348,7 @@ func tile_point(pos: Vector2i) -> Vector3:
 
 ## World position of a guest slot: a row across a walkway tile, inside a service stall's
 ## archway, or at a product stall's counter.
-func guest_slot_world(slot: GuestSlot) -> Vector3:
+func _guest_slot_world(slot: GuestSlot) -> Vector3:
 	if slot.anchor == GuestSlot.Anchor.STALL:
 		return _stall_slot_world(slot)
 	var p := tile_point(slot.tile)
@@ -454,7 +454,7 @@ func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity == null:
 		return
-	var target := guest_slot_world(slot)
+	var target := _guest_slot_world(slot)
 	var path := board.paths[0]
 	entity.set_meta("route_tile", slot.tile)
 	entity.set_meta("in_stall", false)
@@ -483,7 +483,7 @@ func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity == null:
 		return
-	var target := guest_slot_world(slot)
+	var target := _guest_slot_world(slot)
 	var points := PackedVector3Array()
 	if not entity.get_meta("in_stall", false):
 		points = _route_between(entity.get_meta("route_tile", null), slot.tile)
@@ -500,7 +500,7 @@ func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity == null:
 		return
-	var target := guest_slot_world(slot)
+	var target := _guest_slot_world(slot)
 	var points := PackedVector3Array([entity.goal])
 	var visual := get_stall_visual(slot.tile)
 	var service := visual != null and visual.kind == "theatre"
@@ -517,7 +517,7 @@ func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity == null:
 		return
-	var target := guest_slot_world(slot)
+	var target := _guest_slot_world(slot)
 	var in_stall := slot.anchor == GuestSlot.Anchor.STALL
 	var visual := get_stall_visual(slot.tile) if in_stall else null
 	var mood := "peeking" if visual != null and visual.kind == "tofu" else "idle"
@@ -580,6 +580,17 @@ func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: St
 	var entity := get_guest_entity(guest)
 	if entity:
 		_queue_guest_popup(entity, "%s → %s" % [from_type.capitalize(), to_type.capitalize()], INFO_COLOR)
+
+
+func queue_guest_form_changed(guest: GuestInstance, form: String) -> void:
+	var entity := get_guest_entity(guest)
+	if entity == null:
+		return
+	if entity.is_shown():
+		_queue(entity.form_animation(self, form))
+	else:
+		# still arriving (a late Spider Lady or a clone after Midnight): she arrives already changed
+		entity.set_form(form)
 
 
 func queue_service_blocked(guest: GuestInstance) -> void:

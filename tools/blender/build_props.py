@@ -31,7 +31,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from edo_geo import (  # noqa: E402
+    accumulate_normals,
+    boundary_from_inside,
     Geom,
+    orient_all,
     Kit,
     MAT,
     clamp,
@@ -53,6 +56,7 @@ from edo_geo import (  # noqa: E402
     surface,
     v_add,
     v_dot,
+    v_len,
     v_norm,
     v_scale,
     v_sub,
@@ -1694,6 +1698,479 @@ def _scarf_ear(k, side):
     k.add(superellipsoid(0.105, 0.03, 0.044, 0.8, 0.8, 24, 12), m_from_basis(xa, axis, fwd, kc), SCARF,
           mat=MAT["cloth"], ow=0.6)
 
+
+# ---------------------------------------------------------------------------
+# Spider Lady (Jorogumo: a beauty by day, the spider who feeds at night). The lady is her long,
+# sleek black hair, parted in the middle like the ghost women of the old tales, and a wide crimson
+# obi wrapped round her middle and tied in a bow at the back. Both stay in both forms. At Midnight
+# the bow becomes a round spider body behind her and six chubby, gold-banded legs come out from
+# under the sash at her sides (her arms, turned forward, are the front pair), and her eyes turn
+# sly. Built in Anchor_Body space (glb units, origin at the lowest hem point); the hair is moved
+# to Anchor_Hat space (crown top) at the end.
+# ---------------------------------------------------------------------------
+
+SILK = col("#d8394b", 0.06)  # crimson silk: stays red, not maroon, under the night light
+SILK_DEEP = col("#9e2337", 0.03)  # the bow's knot and the shaded undersides
+WEB_GOLD = col("#f6c453", 0.2)
+LEG_SILK = col("#e2475a", 0.1)  # the legs a shade brighter, so they hold their red on the night street
+# body cross-section r(y, th) = a + b cos(th) + c cos(2 th) (th = 0 at the front), measured on
+# spirit_base.glb; above HEAD_CY the head is the HEAD ellipsoid
+_BODY_RING = [(0.3, 0.4307, -0.0069, -0.0048), (0.32, 0.4216, -0.0059, -0.0054), (0.34, 0.4133, -0.0038, -0.0058),
+              (0.36, 0.4059, -0.0031, -0.0055), (0.38, 0.3999, -0.0018, -0.0059), (0.4, 0.3953, -0.0012, -0.0057),
+              (0.42, 0.3919, -0.0006, -0.006), (0.44, 0.3902, -0.0002, -0.0059), (0.46, 0.3894, 0.0, -0.0059),
+              (0.48, 0.3894, 0.0001, -0.0059), (0.5, 0.3901, 0.0, -0.006), (0.52, 0.3919, 0.0, -0.0061),
+              (0.54, 0.3945, 0.0, -0.0063), (0.56, 0.3961, 0.0, -0.0065), (0.58, 0.4002, 0.0, -0.0068),
+              (0.6, 0.4052, 0.0, -0.0072), (0.62, 0.4113, 0.0, -0.0076), (0.64, 0.4144, 0.0, -0.0079),
+              (0.66, 0.42, 0.0, -0.0083), (0.68, 0.4249, 0.0, -0.0088), (0.7, 0.4292, 0.0, -0.0093),
+              (0.72, 0.4311, 0.0, -0.0095), (0.74, 0.4345, 0.0, -0.01), (0.76, 0.4373, 0.0, -0.0104),
+              (0.78, 0.439, 0.0, -0.0107), (0.8, 0.4405, 0.0, -0.0109), (0.82, 0.442, 0.0, -0.0112),
+              (0.84, 0.443, 0.0, -0.0114), (0.86, 0.4435, 0.0, -0.0115), (0.88, 0.4436, 0.0, -0.0115)]
+HEAD_CY = CROWN_Y - HEAD["ry"]  # head centre height in the glb (0.8812)
+
+
+def body_r(y, th):
+    """Body radius at height y in direction th (0 = front, +x side at +pi/2), glb units."""
+    if y >= HEAD_CY:
+        k = math.sqrt(max(1e-6, 1.0 - ((y - HEAD_CY) / HEAD["ry"]) ** 2))
+        return 1.0 / math.sqrt((math.sin(th) / (HEAD["rx"] * k)) ** 2 + (math.cos(th) / (HEAD["rz"] * k)) ** 2)
+    y = clamp(y, _BODY_RING[0][0], _BODY_RING[-1][0])
+    for r0, r1 in zip(_BODY_RING, _BODY_RING[1:]):
+        if y <= r1[0]:
+            t = (y - r0[0]) / (r1[0] - r0[0])
+            a, b, c = (r0[k] + (r1[k] - r0[k]) * t for k in (1, 2, 3))
+            return a + b * math.cos(th) + c * math.cos(2 * th)
+    return _BODY_RING[-1][1]
+
+
+def on_body(th, y, off):
+    """A point `off` out from the body (horizontally) at angle th and height y."""
+    r = body_r(y, th) + off
+    return (math.sin(th) * r, y, math.cos(th) * r)
+
+
+def _wrapped(th0, y0):
+    """Local sheet space (u along the body round from th0, v up, h out) wrapped onto the body."""
+    r0 = body_r(y0, th0)
+
+    def at(u, v, h):
+        return on_body(th0 + u / r0, y0 + v, h)
+    return at
+
+
+def _web_line(k, pts_fn, n, lw, color=WEB_GOLD, mat=MAT["gold"], out_fn=None):
+    """A thin flat strip through the points pts_fn(t), lying on a surface that faces out from the
+    body axis (or along out_fn(p))."""
+    pts = [pts_fn(i / n) for i in range(n + 1)]
+    pts = [p for p in pts if p is not None]
+    if len(pts) < 2:
+        return
+    pos, nrm, idx = [], [], []
+    for i, p in enumerate(pts):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tng = v_norm(v_sub(b, a))
+        out = out_fn(p) if out_fn else v_norm((p[0], 0.0, p[2]))
+        side = v_norm(_cross(out, tng))
+        pos += [v_add(p, v_scale(side, -lw / 2)), v_add(p, v_scale(side, lw / 2))]
+        nrm += [out, out]
+    for i in range(len(pts) - 1):
+        a = 2 * i
+        idx += [a, a + 2, a + 1, a + 1, a + 2, a + 3]
+    orient_all(pos, idx, nrm)
+    k.add(Geom(pos, nrm, idx), m_ident(), color, mat=mat, ow=0.0)
+
+
+# ---- hair -------------------------------------------------------------------------------------
+# The hair is one soft shell over the head, parameterised by the angle round from the front
+# (deg, + toward +x) and m: the angle from the crown down over the head (0 .. pi/2 at HEAD_CY),
+# then on down the body as distance / ry. Where it ends, by angle round from the front:
+HAIR_FACE = 36.0  # the face window's half width: the hair frames the face outside the eyes (29 deg)
+HAIR_BOTTOM = [(0.0, 1.16), (14.0, 1.15), (26.0, 1.11), (HAIR_FACE, 1.055),  # the hairline from the part
+               (HAIR_FACE + 1.5, 0.535), (46.0, 0.5), (55.0, 0.535),  # two long locks either side of her face
+               (64.0, 0.765), (88.0, 0.8), (108.0, 0.755),  # over the shoulders, angled back, clear of the arms
+               (126.0, 0.5), (180.0, 0.47)]  # long down her back
+HAIR_TIPS = 13.5  # the ends down her back fall in soft rounded tips this many degrees apart
+HAIR_PART = 4.5  # half width of the centre part (deg)
+
+
+def _hair_bottom(a):
+    a = abs(a)
+    y = _interp(HAIR_BOTTOM, a)
+    if a > 126.0:  # soft rounded tips along the ends
+        y += 0.03 * (1.0 - abs(math.cos(math.pi * (a - 126.0) / HAIR_TIPS))) * _sstep(126.0, 136.0, a)
+    return y
+
+
+def _m_of_y(y):
+    if y >= HEAD_CY:
+        return math.acos(clamp((y - HEAD_CY) / HEAD["ry"], -1.0, 1.0))
+    return math.pi / 2 + (HEAD_CY - y) / HEAD["ry"]
+
+
+def _hair_base(a_deg, m):
+    """Point on the body and its outward normal at (angle round, m)."""
+    th = math.radians(a_deg)
+    if m <= math.pi / 2:
+        st, ct = math.sin(m), math.cos(m)
+        p = (HEAD["rx"] * st * math.sin(th), HEAD_CY + HEAD["ry"] * ct, HEAD["rz"] * st * math.cos(th))
+        n = v_norm((p[0] / HEAD["rx"] ** 2, (p[1] - HEAD_CY) / HEAD["ry"] ** 2, p[2] / HEAD["rz"] ** 2))
+        return p, n
+    y = HEAD_CY - (m - math.pi / 2) * HEAD["ry"]
+    return on_body(th, y, 0.0), (math.sin(th), 0.0, math.cos(th))
+
+
+def _hair_thick(a_deg, y):
+    a = abs(a_deg)
+    t = 0.026
+    # soft strands: shallow grooves running down from the part, fading out at the crown
+    wave = 0.5 + 0.5 * math.cos(2 * math.pi * (a - HAIR_PART) / 13.0)
+    t *= 1.0 - 0.16 * wave * _sstep(0.0, 0.08, 1.31 - y) * _sstep(HAIR_PART, HAIR_PART * 2.5, a)
+    # the long locks swell a little toward their ends, so they hang with weight
+    t += 0.012 * _sstep(38.0, 42.0, a) * (1.0 - _sstep(52.0, 56.0, a)) * _sstep(0.72, 0.58, y)
+    t += 0.016 * _sstep(40.0, 70.0, a) * _sstep(0.74, 0.86, y) * (1.0 - _sstep(0.98, 1.1, y))  # soft fullness at the sides
+    t += 0.01 * _sstep(100.0, 140.0, a) * (1.0 - _sstep(0.8, 0.9, y))  # the long fall down her back
+    if a < HAIR_PART * 2.2:  # the centre part: a crease running back from the hairline
+        t *= 1.0 - 0.5 * max(0.0, 1.0 - (a / (HAIR_PART * 2.2)) ** 2) * _sstep(0.95, 1.06, y)
+    return t
+
+
+def _hair_edge(a_deg, y):
+    """0 at the hair's edges, 1 a few centimetres in: rounds the hair off to the body there."""
+    yb = _hair_bottom(a_deg)
+    f = clamp((y - yb) / 0.045, 0.0, 1.0)
+    a = abs(a_deg)
+    if a > HAIR_FACE and y < 1.07:  # the inner edge of each long lock beside the face
+        f = min(f, clamp((a - HAIR_FACE) / 6.0, 0.0, 1.0) + clamp((y - 1.06) / 0.03, 0.0, 1.0))
+    if 50.0 < a < 70.0 and y < 0.8:  # the outer edge of each long lock, below the shoulder line
+        f = min(f, clamp((_interp([(50.0, 1.0), (55.0, 0.75), (66.0, 0.0)], a)) * 4.0, 0.0, 1.0)
+                + clamp((y - 0.78) / 0.03, 0.0, 1.0))
+    return math.sqrt(f)
+
+
+def hair_off(a_deg, y):
+    """How far the hair's outer surface stands off the body at (angle round, height); 0 where there
+    is no hair (used by the clearance check too)."""
+    if y < _hair_bottom(a_deg):
+        return 0.0
+    crown = 0.01 * _sstep(1.2, 1.33, y)  # the real crown is a little fuller than the head ellipsoid
+    return 0.003 + crown + _hair_thick(a_deg, y) * _hair_edge(a_deg, y)
+
+
+def hair_point(a_deg, t, lift=0.0, inner=False):
+    m = t * _m_of_y(_hair_bottom(a_deg))
+    p, n = _hair_base(a_deg, m)
+    y = p[1]
+    crown = 0.01 * _sstep(1.2, 1.33, y)
+    e = _hair_edge(a_deg, y) if t < 0.999 else 0.0
+    off = 0.003 + crown + (-0.006 * e if inner else _hair_thick(a_deg, y) * e + lift)
+    return v_add(p, v_scale(n, off))
+
+
+def _hair_cols():
+    """Angles round for the hair's columns: fine at the face window's edges, where the hairline
+    drops to the long locks."""
+    cols = []
+    a = -180.0
+    while a < 180.0:
+        near = min(abs(abs(a) - HAIR_FACE), abs(abs(a) - HAIR_FACE - 1.5))
+        cols.append(a)
+        a += 0.3 if near < 3.0 else (1.0 if abs(a) < 70 else 1.5)
+    cols.append(180.0)
+    return cols
+
+
+def _hair_sheet(k, cols, rows, inner, color, ow):
+    pos, idx = [], []
+    for a in cols:
+        for j in range(rows + 1):
+            t = j / rows
+            pos.append(hair_point(a, 1.0 - (1.0 - t) ** 1.25, inner=inner))
+    nr = rows + 1
+    for i in range(len(cols) - 1):
+        for j in range(rows):
+            a0, b0 = i * nr + j, (i + 1) * nr + j
+            idx += [a0, b0, a0 + 1, a0 + 1, b0, b0 + 1]
+    nrm = accumulate_normals(pos, idx)
+    ref = [v_norm(v_sub(p, (0.0, HEAD_CY - 0.25, 0.0))) for p in pos]
+    if inner:
+        ref = [v_scale(r, -1) for r in ref]
+    nrm = [n if v_dot(n, r) >= 0 else v_scale(n, -1) for n, r in zip(nrm, ref)]
+    orient_all(pos, idx, nrm)
+    k.add(Geom(pos, nrm, idx), m_ident(), color, mat=MAT["cloth"], ow=ow)
+
+
+def _hair_out(p):
+    return v_norm(v_sub(p, (0.0, HEAD_CY - 0.25, 0.0)))
+
+
+def spider_hair_kit():
+    """Long sleek black hair parted in the middle: it frames her face in two long locks to her
+    cheeks, sits short over the shoulders (clear of her arms) and falls long down her back, with
+    crisp shine strokes and one gold comb."""
+    k = Kit()
+    cols = _hair_cols()
+    _hair_sheet(k, cols, 52, False, HAIR, 0.85)
+    _hair_sheet(k, cols, 16, True, HAIR, 0.0)
+    # shine: a broken halo of crisp strokes round the crown, either side of the part
+    for sx in (1.0, -1.0):
+        for a0, a1, y in ((9.0, 34.0, 1.205), (40.0, 72.0, 1.185), (86.0, 120.0, 1.18)):
+            def stroke(t, a0=a0, a1=a1, y=y, sx=sx):
+                a = sx * (a0 + (a1 - a0) * t)
+                yy = y - 0.012 * math.sin(math.pi * t)
+                return hair_point(a, _m_of_y(yy) / _m_of_y(_hair_bottom(a)), lift=0.0015)
+            _web_line(k, stroke, 24, 0.016, HAIR_SHINE, MAT["cloth"], _hair_out)
+    # a long stroke down each lock beside the face
+    for sx in (1.0, -1.0):
+        def lock(t, sx=sx):
+            y = 1.0 - 0.27 * t
+            a = sx * 47.0
+            return hair_point(a, _m_of_y(y) / _m_of_y(_hair_bottom(a)), lift=0.0015)
+        _web_line(k, lock, 20, 0.013, HAIR_SHINE, MAT["cloth"], _hair_out)
+    # the comb: a gold half moon set into the hair above her right temple
+    a, y = 50.0, 1.17
+    p = hair_point(a, _m_of_y(y) / _m_of_y(_hair_bottom(a)))
+    n = _hair_out(p)
+    up = v_norm(v_sub((0.0, 1.0, 0.0), v_scale(n, n[1])))
+    x = v_norm(_cross(up, n))
+    up = v_norm(v_add(up, v_scale(x, 0.35)))  # tilted along the head
+    x = v_norm(_cross(up, n))
+    # the comb is a half spider web in gold: the day's one hint of what she is
+    comb = Kit()
+    rw = 0.105
+    for j in range(5):
+        ang = math.pi * j / 4
+        comb.tube([(0.0, 0.0, 0.004), (rw * math.cos(ang), rw * math.sin(ang), 0.004)], PAL["gold"], rx=0.0065, segs=6,
+                  mat=MAT["gold"], ow=0.3)
+    for rr in (0.4, 0.72, 1.0):
+        arc = []
+        for i in range(25):
+            ang = math.pi * i / 24
+            sag = 1.0 - 0.1 * math.sin(4 * ang) ** 2 if rr < 1.0 else 1.0
+            arc.append((rw * rr * sag * math.cos(ang), rw * rr * sag * math.sin(ang), 0.004))
+        comb.tube(arc, PAL["gold"], rx=0.0085 if rr == 1.0 else 0.006, segs=6, mat=MAT["gold"], ow=0.3)
+    comb.add(superellipsoid(0.012, 0.012, 0.007, 1, 1, 12, 6), m_translate((0.0, 0.0, 0.006)), PAL["gold"], mat=MAT["gold"],
+             ow=0.3)
+    k.merge(comb, m_from_basis(x, up, n, v_add(p, v_scale(n, -0.004))))
+    # hat anchor space: the crown top is the origin
+    out = Kit()
+    out.merge(k, m_translate((0.0, -CROWN_Y, 0.0)))
+    return out
+
+
+# ---- sash -------------------------------------------------------------------------------------
+# The arms rest against the body down to y 0.44 at the sides, so the obi sits just below them,
+# where the cloak barely moves; its lower edge flares out a little so the cloak's sway stays
+# inside it.
+OBI_TOP, OBI_BOT = 0.452, 0.352
+
+
+def _obi_off(v):
+    """The band's profile, v 0 (top edge) .. 1 (bottom edge): rounded at both edges, standing a
+    little further off toward the bottom."""
+    base = 0.012 + 0.018 * v
+    top = math.sqrt(clamp(v / 0.14, 0.0, 1.0))
+    bot = 0.55 + 0.45 * math.sqrt(clamp((1.0 - v) / 0.12, 0.0, 1.0))
+    return 0.003 + (base - 0.003) * top * bot
+
+
+def obi_point(th, v, lift=0.0):
+    y = OBI_TOP - (OBI_TOP - OBI_BOT) * v
+    return on_body(th, y, _obi_off(v) + lift)
+
+
+def _obi_band(k):
+    k.add(surface(lambda u, v: obi_point(2 * math.pi * u, v), 160, 18, hint=(0.0, 0.0, 1.0)), m_ident(), SILK,
+          mat=MAT["cloth"], ow=0.85)
+    # the hidden underside of the flared lower edge, tucked back into the body
+    k.add(surface(lambda u, v: on_body(2 * math.pi * u, OBI_BOT + 0.012 * v, -0.012 + (_obi_off(1.0) + 0.012) * (1 - v)),
+                  160, 3, hint=(0.0, -1.0, 0.0)), m_ident(), SILK_DEEP, mat=MAT["cloth"], ow=0.0)
+    # the obijime: a gold cord round the middle of the band
+    k.tube([obi_point(2 * math.pi * i / 160, 0.5, 0.004) for i in range(160)], WEB_GOLD, rx=0.0065, segs=8, closed=True,
+           mat=MAT["gold"], ow=0.4)
+
+
+# the bow at her back: a fan of two puffed loops round the knot, kept inside her silhouette from
+# the front
+BACK_LOOP_IN, BACK_LOOP_OUT, BACK_LOOP_HALF = 0.045, 0.25, math.radians(38.0)
+
+
+def _back_loop(sx, t, an, lift):
+    at = _wrapped(math.pi, 0.425)
+    rho = BACK_LOOP_IN + (BACK_LOOP_OUT - BACK_LOOP_IN) * t * math.sqrt(max(0.0, 1.0 - 0.55 * an * an))
+    half = BACK_LOOP_HALF * (0.45 + 0.55 * _sstep(0.0, 0.55, t))
+    phi = math.radians(6.0) + an * half
+    tip = math.sqrt(max(0.0, 1.0 - max(0.0, (t - 0.6) / 0.4) ** 2))
+    h = 0.03 + 0.05 * (0.3 + 0.7 * _sstep(0.0, 0.45, t)) * tip * max(0.0, 1.0 - an * an) ** 0.55
+    return at(sx * rho * math.cos(phi), rho * math.sin(phi), h + lift)
+
+
+def _back_bow(k):
+    at = _wrapped(math.pi, 0.425)
+    for sx in (1.0, -1.0):
+        k.add(surface(lambda t, j, sx=sx: _back_loop(sx, 0.01 + 0.99 * t, -1 + 2 * j, 0.0), 40, 28,
+                      hint=(0.0, 0.0, -1.0)), m_ident(), SILK, mat=MAT["cloth"], ow=0.85)
+        k.add(surface(lambda t, j, sx=sx: _back_loop(sx, 0.01 + 0.99 * t, -1 + 2 * j, -0.035 - 0.02 * (1 - (2 * j - 1) ** 2)),
+                      40, 12, hint=(0.0, 0.0, 1.0)), m_ident(), SILK_DEEP, mat=MAT["cloth"], ow=0.0)
+    # two long ends hanging from the knot, standing off the cloak so its sway stays behind them
+    for sx in (1.0, -1.0):
+        def tail(s_, j, sx=sx, lift=1.0):
+            a = -1 + 2 * j
+            s_end = 1.0 - 0.18 * (1.0 - abs(a))
+            ss = s_ * s_end
+            u = sx * (0.018 + 0.05 * ss) + a * (0.03 + 0.012 * ss)
+            v = -0.03 - 0.17 * ss
+            return at(u, v, 0.035 + 0.025 * ss + lift * 0.012 * max(0.0, 1 - a * a) ** 0.5)
+        k.add(surface(tail, 24, 10, hint=(0.0, 0.0, -1.0)), m_ident(), SILK, mat=MAT["cloth"], ow=0.8)
+        k.add(surface(lambda s_, j, sx=sx: tail(s_, j, sx, -0.5), 24, 4, hint=(0.0, 0.0, 1.0)), m_ident(), SILK_DEEP,
+              mat=MAT["cloth"], ow=0.0)
+    # the knot
+    kp = at(0.0, 0.0, 0.045)
+    k.add(superellipsoid(0.05, 0.058, 0.035, 0.62, 0.7, 28, 16), m_translate(kp), SILK_DEEP, mat=MAT["cloth"], ow=0.8)
+
+
+def spider_sash_kit():
+    """Day: the wrapped obi with its bow tied at the back."""
+    k = Kit()
+    _obi_band(k)
+    _back_bow(k)
+    return k
+
+
+# ---- midnight ---------------------------------------------------------------------------------
+# legs: four a side, like a real spider. (root angle from the front toward +x, the direction it
+# reaches, knee height, reach): the front pair reaches forward ahead of her arm, the other three
+# fan back behind it, so her stubby arm sits in the gap
+SPIDER_LEGS = [(54.0, 44.0, 0.585, 1.0), (104.0, 106.0, 0.575, 1.04), (128.0, 134.0, 0.555, 1.0),
+               (152.0, 162.0, 0.53, 0.94)]
+LEG_ROOT_Y = 0.335  # the legs leave the body just under the sash
+LEG_TIP_Y = -0.09  # toes just off the ground, as if she stands on them
+LEG_FEMUR, LEG_TIBIA, LEG_TARSUS = 0.034, 0.027, 0.02  # radii of the three segments
+
+
+def _leg_joints(root_deg, dir_deg, knee_y, reach):
+    """Root (inside the body), exit, knee, ankle, toe: in (angle, radius from the body axis, y)."""
+    y0 = LEG_ROOT_Y
+    rb = body_r(y0, math.radians(root_deg))
+    return [(root_deg, rb - 0.03, y0), (root_deg + (dir_deg - root_deg) * 0.2, rb + 0.065, y0 + 0.012),
+            (dir_deg, rb + 0.15 * reach, knee_y), (dir_deg, rb + 0.3 * reach, 0.24),
+            (dir_deg, rb + 0.37 * reach, LEG_TIP_Y)]
+
+
+def _polar(a_deg, r, y):
+    t = math.radians(a_deg)
+    return (math.sin(t) * r, y, math.cos(t) * r)
+
+
+def _segment(a, b, bow, n=10):
+    """Points from joint a to joint b (angle, radius, y), bowed out by `bow` (fraction of length)
+    away from the body axis and up, so each segment is a soft curve, not a ruler line."""
+    pa, pb = _polar(*a), _polar(*b)
+    mid = v_scale(v_add(pa, pb), 0.5)
+    ln = v_len(v_sub(pb, pa))
+    out = v_norm((mid[0], 0.0, mid[2]))
+    tng = v_norm(v_sub(pb, pa))
+    nrm = v_norm(v_sub(v_add(out, (0.0, 1.0, 0.0)), v_scale(tng, v_dot(v_add(out, (0.0, 1.0, 0.0)), tng))))
+    return [v_add(v_add(pa, v_scale(v_sub(pb, pa), i / n)), v_scale(nrm, bow * ln * math.sin(math.pi * i / n)))
+            for i in range(n + 1)]
+
+
+def spider_leg(root_deg, dir_deg, knee_y, reach):
+    """One leg: a rounded thigh rising to a high knee, a long shin angling down and out, and a
+    short foot dropping to a small round toe, with gold beads at the knee and ankle (the
+    jorogumo's banded legs). Returns the kit and its root (the sway pivot)."""
+    j = _leg_joints(root_deg, dir_deg, knee_y, reach)
+    leg = Kit()
+    thigh = _catmull([_polar(*j[0]), _polar(*j[1])], 4)[:-1] + _segment(j[1], j[2], 0.06, 12)
+    leg.tube(thigh, LEG_SILK, rx=LEG_FEMUR, segs=16, radius_fn=lambda t: 1.0 - 0.12 * t, mat=MAT["cloth"], ow=0.8)
+    leg.tube(_segment(j[2], j[3], 0.05, 14), LEG_SILK, rx=LEG_TIBIA, segs=14, radius_fn=lambda t: 1.0 - 0.18 * t,
+             mat=MAT["cloth"], ow=0.75)
+    leg.tube(_segment(j[3], j[4], -0.04, 10), LEG_SILK, rx=LEG_TARSUS, segs=12, radius_fn=lambda t: 1.0 - 0.45 * t,
+             mat=MAT["cloth"], ow=0.7)
+    knee, ankle, toe = _polar(*j[2]), _polar(*j[3]), _polar(*j[4])
+    leg.add(superellipsoid(0.034, 0.034, 0.034, 1, 1, 16, 10), m_translate(knee), WEB_GOLD, mat=MAT["gold"], ow=0.5)
+    leg.add(superellipsoid(0.025, 0.025, 0.025, 1, 1, 14, 8), m_translate(ankle), WEB_GOLD, mat=MAT["gold"], ow=0.5)
+    leg.add(superellipsoid(0.012, 0.012, 0.012, 1, 1, 12, 8), m_translate(toe), LEG_SILK, mat=MAT["cloth"], ow=0.5)
+    return leg, _polar(*j[0])
+
+
+def _band(k, pts, t, r):
+    """A gold band round the leg at parameter t along it."""
+    i = min(len(pts) - 2, max(1, int(t * (len(pts) - 1))))
+    c = pts[i]
+    tng = v_norm(v_sub(pts[i + 1], pts[i - 1]))
+    x = v_norm(_cross(tng, (0.0, 1.0, 0.0)) if abs(tng[1]) < 0.95 else _cross(tng, (1.0, 0.0, 0.0)))
+    y = _cross(tng, x)
+    ring = [v_add(c, v_add(v_scale(x, r * math.cos(2 * math.pi * j / 24)), v_scale(y, r * math.sin(2 * math.pi * j / 24))))
+            for j in range(24)]
+    k.tube(ring, WEB_GOLD, rx=0.0085, segs=10, closed=True, mat=MAT["gold"], ow=0.5)
+
+
+def _spider_body(k):
+    """Where the bow was: a round spider body behind her, crimson with gold bands like a jorogumo's
+    stripes, tied to the sash by a short knot."""
+    rb = body_r(0.43, math.pi)
+    c = (0.0, 0.45, -(rb + 0.19))
+    tilt = m_rot_x(math.radians(-18.0))  # its far end lifts a little
+    M = m_chain(m_translate(c), tilt)
+    k.add(superellipsoid(0.165, 0.15, 0.235, 1.0, 1.0, 36, 24), M, SILK, mat=MAT["cloth"], ow=0.85)
+    for z in (0.09, -0.02, -0.12):
+        ring = []
+        for j in range(40):
+            a = 2 * math.pi * j / 40
+            # a band round the body at depth z (ellipsoid cross-section there), lying on its surface
+            s = math.sqrt(max(0.0, 1.0 - (z / 0.235) ** 2))
+            ring.append((0.166 * s * math.cos(a), 0.151 * s * math.sin(a), z))
+        k.tube(ring, WEB_GOLD, matrix=M, rx=0.011, segs=10, closed=True, mat=MAT["gold"], ow=0.4)
+    # the knot that ties it to the sash
+    kp = on_body(math.pi, 0.425, 0.04)
+    k.add(superellipsoid(0.05, 0.05, 0.04, 0.7, 0.7, 24, 14), m_translate(kp), SILK_DEEP, mat=MAT["cloth"], ow=0.7)
+
+
+def spider_night_kit():
+    """Midnight: the same sash, the bow become a spider body behind her, and six legs out from
+    under the sash at her sides (four a side), each its own node so it can tap."""
+    k = Kit()
+    _obi_band(k)
+    _spider_body(k)
+    parts = {}
+    for sx, side in ((1.0, "R"), (-1.0, "L")):
+        for n, (root, aim, knee_y, reach) in enumerate(SPIDER_LEGS):
+            leg, pivot = spider_leg(sx * root, sx * aim, knee_y, reach)
+            parts["Sway_Leg_%s%d" % (side, n + 1)] = _part(leg, pivot)
+    return {"kit": k, "parts": parts}
+
+def _sly_inside(side):
+    """Inside the sly eye: the guest's eye with a straight upper lid that slants down toward the
+    nose (u points to +x on both eyes, so the right eye's nose side is -u)."""
+    from build_spirit import EYE
+
+    def inside(u, v):
+        lid = 0.03 + side * 0.24 * u - 1.0 * u * u
+        return (u / EYE["rx"]) ** 2 + (v / EYE["ry"]) ** 2 <= 1.0 and v <= lid
+    return inside
+
+
+def sly_eyes_build(root):
+    """Midnight eyes: Eye_R / Eye_L (and their highlights), built exactly like the base spirit's
+    eyes (same head wrap, pivot and ink) so SpiritRig moves and blinks them the same way, but with a
+    flat lid slanting toward the nose: a cartoon sly look, still the guests' ink face. Their nodes sit
+    where the base eyes sit under Face, so the prop rides Face with no offset."""
+    import build_spirit as bs
+
+    head = bs.HeadSurface()
+    ink = tuple(bs.hex_rgb("#221a38")) + (0.9,)
+    white = (1.0, 1.0, 1.0, 1.0)
+    anchor = -0.32 * bs.EYE["ry"]
+    catch_c = (-0.03, -0.038)
+    for name, side in (("R", 1.0), ("L", -1.0)):
+        bnd = boundary_from_inside(_sly_inside(side), (0.0, -0.04), 0.16, 96)
+        tpl = bs.dome_template(bnd, center=(0.0, -0.04), rings=10, segs=96, height=bs.EYE["h"], rim_lift=bs.EYE["lift"],
+                               skirt=0.014, prof=6)
+        catch = bs.seat(bs.dome_template(bs.ellipse(0.017, 0.019, catch_c[0], catch_c[1]), center=catch_c, rings=5,
+                                         segs=28, height=0.0008, rim_lift=0.0009, skirt=0.003, prof=6), bs.EYE_TOP)
+        f = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"], "anchorV": anchor}
+        eye, frame = bs.face_feature("Eye_" + name, root, head, tpl, f, ink)
+        bs.face_feature("Eye_%s_Highlight" % name, eye, head, catch, f, white, rel=frame)
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -1715,6 +2192,9 @@ PROPS = {
     "sugegasa": sugegasa_kit,
     "pilgrim_staff": pilgrim_staff_kit,
     "cat_scarf": cat_scarf_kit,
+    "spider_hair": spider_hair_kit,
+    "spider_sash": spider_sash_kit,
+    "spider_night": spider_night_kit,
 }
 
 
@@ -1726,8 +2206,31 @@ def out_dir():
     return os.path.dirname(out_path("assets/models/x.glb"))
 
 
+# props built straight into Blender objects under the prop root (face shells that copy the base
+# spirit's own feature nodes)
+NODE_PROPS = {
+    "sly_eyes": sly_eyes_build,
+}
+
+
+def only():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return [a[len("--only="):] for a in argv if a.startswith("--only=")]
+
+
 def main():
+    wanted = only()
+    for name, build_into in NODE_PROPS.items():
+        if wanted and name not in wanted:
+            continue
+        reset_scene()
+        root = empty("Prop_%s" % name.capitalize())
+        build_into(root)
+        export_glb(os.path.join(out_dir(), "prop_%s.glb" % name))
+        print("[edo] prop_%s.glb" % name)
     for name, build in PROPS.items():
+        if wanted and name not in wanted:
+            continue
         reset_scene()
         built = build()
         parts = {}

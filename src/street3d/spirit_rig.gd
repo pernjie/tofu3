@@ -82,7 +82,12 @@ var shoulder_turn: float = 0.0
 ## axis (local Vector3), rate (turns or swings per second), deg (sway amplitude), happy and
 ## moving (rate multipliers) and phase (accumulated, radians).
 var prop_motions: Array[Dictionary] = []
+## How grown the moving parts are (0 = folded away, 1 = full size), for a form change that
+## unfolds them (the Spider Lady's legs); they scale about their own pivots.
+var prop_grow: float = 1.0
 var _last_t: float = -1.0
+## Open eyes replaced by a prop's eye shells (use_eyes): the Spider Lady's sly Midnight eyes.
+var _alt_eyes: bool = false
 
 var body_materials: Array[ShaderMaterial] = []
 var body_ink: ShaderMaterial
@@ -150,10 +155,52 @@ func set_state(value: String) -> void:
 	var expr: Dictionary = EXPRESSIONS[state]
 	var normal: bool = expr["eyes"] == "normal"
 	for side in ["R", "L"]:
-		_features["Eye_" + side].visible = normal
+		_features["Eye_" + side].visible = normal and not _alt_eyes
+		if _alt_eyes:
+			_features["AltEye_" + side].visible = normal
 		_features["HappyEye_" + side].visible = not normal
 	for mouth in MOUTHS:
 		_features[mouth].visible = mouth == expr["mouth"]
+
+
+## Swaps the open eyes for a prop's eye shells (Eye_R / Eye_L and their highlights, built in the
+## base eyes' own frame under Face): they take the base eyes' ink material, gaze and blink, and the
+## happy eyes stay the guest's own.
+func use_eyes(root: Node3D) -> void:
+	for side in ["R", "L"]:
+		var eye := root.find_child("Eye_" + side, true, false) as MeshInstance3D
+		var catch := root.find_child("Eye_%s_Highlight" % side, true, false) as MeshInstance3D
+		if eye == null or catch == null:
+			push_warning("SpiritRig: %s has no Eye_%s / highlight" % [root.name, side])
+			return
+		eye.material_override = (_features["Eye_" + side] as MeshInstance3D).material_override
+		catch.material_override = (_features["Eye_%s_Highlight" % side] as MeshInstance3D).material_override
+		for key: String in ["AltEye_" + side, "AltEye_%s_Highlight" % side]:
+			var feature: MeshInstance3D = eye if key == "AltEye_" + side else catch
+			_features[key] = feature
+			_rest[key] = feature.transform
+	_alt_eyes = true
+	set_state(state)
+
+
+## Back to the base spirit: no held props, base shoulders, own eyes, no moving parts.
+func reset_props() -> void:
+	hold_r = false
+	hold_l = false
+	hold_pose_r = HOLD_POSE
+	hold_pose_l = HOLD_POSE
+	hold_blend_r = HOLD_BLEND
+	hold_blend_l = HOLD_BLEND
+	shoulder_turn = 0.0
+	prop_motions.clear()
+	prop_grow = 1.0
+	if _alt_eyes:
+		for side in ["R", "L"]:
+			for key: String in ["AltEye_" + side, "AltEye_%s_Highlight" % side]:
+				_features.erase(key)
+				_rest.erase(key)
+		_alt_eyes = false
+	set_state(state)
 
 
 ## Body-local point (study units, head centre at origin) -> world.
@@ -279,7 +326,8 @@ func _animate_props(tt: float) -> void:
 		var angle := float(m["phase"])
 		if m["type"] == "sway":
 			angle = deg_to_rad(float(m["deg"])) * sin(angle)
-		(m["node"] as Node3D).basis = (m["rest"] as Basis) * Basis(m["axis"] as Vector3, angle)
+		var basis := (m["rest"] as Basis) * Basis(m["axis"] as Vector3, angle)
+		(m["node"] as Node3D).basis = basis.scaled(Vector3.ONE * maxf(prop_grow, 0.001)) if prop_grow != 1.0 else basis
 
 
 ## Local basis of a hand anchor under an arm whose body-space basis is `arm`: the anchor ends up
@@ -295,8 +343,9 @@ func _apply_face(tt: float, p: Dictionary, lag: Vector2) -> void:
 	var sy := es * (1.0 - 0.82 * close)
 	var sx := es * (1.0 + 0.05 * close)
 	for side in ["R", "L"]:
-		_place("Eye_" + side, lag.x + gaze.x * 0.06, lag.y + gaze.y * 0.045, Vector3(sx, sy, 1.0))
-		_features["Eye_%s_Highlight" % side].visible = close < 0.5
+		var eye: String = ("AltEye_" if _alt_eyes else "Eye_") + side
+		_place(eye, lag.x + gaze.x * 0.06, lag.y + gaze.y * 0.045, Vector3(sx, sy, 1.0))
+		_features[eye + "_Highlight"].visible = close < 0.5
 		_place("HappyEye_" + side, lag.x + gaze.x * 0.03, lag.y + gaze.y * 0.02, Vector3.ONE)
 	var my := lag.x * 1.15 + gaze.x * 0.03
 	var mp := lag.y * 1.2 + gaze.y * 0.02

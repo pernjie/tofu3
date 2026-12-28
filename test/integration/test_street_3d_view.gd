@@ -109,3 +109,34 @@ func test_multi_lane_streets_build_and_frame():
 		var rect := view.get_tile_viewport_rect(pos)
 		assert_true(Rect2(Vector2.ZERO, size).encloses(rect), "%s on screen in a 3-lane street" % pos)
 		assert_eq(view.pick_target(view.get_tile_viewport_position(pos)), pos, "3-lane pick %s" % pos)
+
+
+func test_spider_lady_changes_form_at_midnight_in_the_live_view():
+	# The real path: her Midnight: skill fires on the Midnight event, its set_form effect tells the
+	# live view, and the street plays the change; late arrivals and clones arrive changed.
+	await start_session(true, view)
+	var def := ContentRegistry.get_definition("guests", "spider_lady") as GuestDefinition
+	var spider := BoardSystem.summon_guest(def)
+	await session.settle()
+	var entity := view.get_guest_entity(spider)
+	assert_not_null(entity, "she has a street entity")
+	if entity == null:
+		return
+	assert_eq(entity.form, "day", "she arrives in her day form")
+	assert_not_null(entity.node.find_child("Prop_prop_spider_sash", true, false), "wearing the sash and bow")
+	TurnSystem._midnight_emitted = true
+	EventBus.midnight_reached.emit()
+	await session.settle()
+	assert_eq(spider.form, "midnight", "her Midnight: skill set her form")
+	assert_eq(entity.form, "midnight", "the street changed her look")
+	assert_not_null(entity.node.find_child("Prop_prop_spider_night", true, false), "she has her spider legs")
+	assert_null(entity.node.find_child("Prop_prop_spider_sash", true, false), "the bow is gone")
+	var late := BoardSystem.summon_guest(def)
+	var late_entity := view.get_guest_entity(late)
+	assert_eq(late_entity.form, "midnight", "a Spider Lady arriving after Midnight arrives changed")
+	var clone_result := CloneSelfEffect.new({"type": "clone_self"}).execute(
+			TriggerContext.create("test"), SkillInstance.new(null, spider))
+	await session.settle()
+	var clone: GuestInstance = clone_result.modified_targets[0]
+	assert_eq(view.get_guest_entity(clone).form, "midnight", "her clone arrives changed")
+	TurnSystem._midnight_emitted = false

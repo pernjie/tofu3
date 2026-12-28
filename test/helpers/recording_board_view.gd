@@ -98,6 +98,10 @@ func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: St
 	_record("queue_need_transformed", [guest, from_type, to_type])
 
 
+func queue_guest_form_changed(guest: GuestInstance, form: String) -> void:
+	_record("queue_guest_form_changed", [guest, form])
+
+
 func queue_service_blocked(guest: GuestInstance) -> void:
 	_record("queue_service_blocked", [guest])
 

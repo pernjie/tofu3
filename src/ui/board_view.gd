@@ -103,6 +103,10 @@ signal slot_clicked(pos: Vector2i)
 @abstract func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void
 
 
+## The guest changed form (SetFormEffect): its look changes, nothing else.
+@abstract func queue_guest_form_changed(guest: GuestInstance, form: String) -> void
+
+
 @abstract func queue_service_blocked(guest: GuestInstance) -> void
 
 

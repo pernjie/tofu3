@@ -12,7 +12,8 @@
   },
   "conditions": [],
   "effects": [
-    { "type": "transform_need", "from_need_type": "{from_need_type}", "to_need_type": "{to_need_type}" }
+    { "type": "transform_need", "from_need_type": "{from_need_type}", "to_need_type": "{to_need_type}" },
+    { "type": "set_form", "form": "midnight" }
   ],
   "tags": ["midnight", "transformation"]
 }

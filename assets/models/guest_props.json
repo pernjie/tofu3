@@ -1,5 +1,5 @@
 {
-  "_doc": "Props each guest wears on the shared Basic Spirit Guest (see docs/art-direction.md, Guest props). Keys are guest ids. At most one prop per anchor and two per guest. Anchors: hat (crown top), hand_r, hand_l (stubby hand grips; hand_l mirrors the right-hand transform). A hand prop also puts that arm in SpiritRig's steady carrying pose. offset is in anchor space (spirit_base.glb units), rotation_deg is Godot YXZ euler degrees, scale is uniform. light (optional) hangs an OmniLight3D at the prop's Anchor_Light: color, energy, range. Body colour is never set here: it is reserved for game state (rarity, status, bosses).",
+  "_doc": "Props each guest wears on the shared Basic Spirit Guest (see docs/art-direction.md, Guest props). Keys are guest ids. At most one prop per anchor and two per guest (a face prop that replaces the eyes doesn't count). Anchors: hat (crown top), hand_r, hand_l (stubby hand grips; hand_l mirrors the right-hand transform). A hand prop also puts that arm in SpiritRig's steady carrying pose. offset is in anchor space (spirit_base.glb units), rotation_deg is Godot YXZ euler degrees, scale is uniform. light (optional) hangs an OmniLight3D at the prop's Anchor_Light: color, energy, range. A guest with several forms has an object of form name -> props instead of one list (the Spider Lady: day, midnight); it starts in \"day\". A body prop with no hold is worn and leaves the arms free. A face prop with eyes: true is a set of eye shells that replaces the open eyes. Body colour is never set here: it is reserved for game state (rarity, status, bosses).",
   "dancer": [
     {"model": "prop_maiko_hair", "anchor": "hat",
      "animate": [{"node": "Sway_Strand_1", "type": "sway", "axis": [0.0, 0.0, 1.0], "rate": 0.5, "deg": 7.0, "happy": 1.6, "moving": 1.5},
@@ -51,6 +51,25 @@
     {"model": "prop_rikyu_cap", "anchor": "hat"},
     {"model": "prop_teapot", "anchor": "hand_r", "offset": [0.06, 0.0, 0.05], "rotation_deg": [0.0, -10.0, 0.0], "scale": 1.25, "hold": [0.6, 0.6, 0.0], "hold_blend": 0.85}
   ],
+  "spider_lady": {
+    "day": [
+      {"model": "prop_spider_hair", "anchor": "hat"},
+      {"model": "prop_spider_sash", "anchor": "body", "hold": [-0.15, 0.3, 0.0], "hold_blend": 0.85}
+    ],
+    "midnight": [
+      {"model": "prop_spider_hair", "anchor": "hat"},
+      {"model": "prop_spider_night", "anchor": "body", "hold": [0.25, 0.5, 0.0], "hold_blend": 0.8, "shoulder_turn_deg": 10.0,
+       "animate": [{"node": "Sway_Leg_R1", "type": "sway", "axis": [0.588, 0.0, -0.809], "rate": 0.5, "deg": 4.0, "phase": 0.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_R2", "type": "sway", "axis": [-0.242, 0.0, -0.97], "rate": 0.5, "deg": 4.0, "phase": 95.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_R3", "type": "sway", "axis": [-0.616, 0.0, -0.788], "rate": 0.5, "deg": 4.0, "phase": 190.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_R4", "type": "sway", "axis": [-0.883, 0.0, -0.469], "rate": 0.5, "deg": 4.0, "phase": 285.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_L1", "type": "sway", "axis": [0.588, 0.0, 0.809], "rate": 0.5, "deg": 4.0, "phase": 50.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_L2", "type": "sway", "axis": [-0.242, 0.0, 0.97], "rate": 0.5, "deg": 4.0, "phase": 145.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_L3", "type": "sway", "axis": [-0.616, 0.0, 0.788], "rate": 0.5, "deg": 4.0, "phase": 240.0, "happy": 2.2, "moving": 2.0},
+                 {"node": "Sway_Leg_L4", "type": "sway", "axis": [-0.883, 0.0, 0.469], "rate": 0.5, "deg": 4.0, "phase": 335.0, "happy": 2.2, "moving": 2.0}]},
+      {"model": "prop_sly_eyes", "anchor": "face", "eyes": true}
+    ]
+  },
   "samurai": [
     {"model": "prop_kabuto", "anchor": "hat"},
     {"model": "prop_katana", "anchor": "hand_r", "offset": [0.02, 0.0, 0.02], "rotation_deg": [12.0, 0.0, -28.0]}

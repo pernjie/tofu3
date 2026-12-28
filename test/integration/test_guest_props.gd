@@ -10,6 +10,7 @@ const GuestProps = preload("res://src/street3d/guest_props.gd")
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
+const StreetGuest = preload("res://src/street3d/street_guest.gd")
 
 
 func test_table_entries_follow_the_variant_rules():
@@ -17,19 +18,26 @@ func test_table_entries_follow_the_variant_rules():
 	assert_gt(table.size(), 0, "guest_props.json lists at least one guest")
 	for guest_id: String in table:
 		assert_true(ContentRegistry.guests.has(guest_id), "%s is a guest id" % guest_id)
-		var entries: Array = table[guest_id]
-		assert_lte(entries.size(), GuestProps.MAX_PROPS,
-				"%s wears at most %d props" % [guest_id, GuestProps.MAX_PROPS])
-		var anchors := {}
-		for entry: Dictionary in entries:
-			for key: String in entry:
-				assert_has(GuestProps.KEYS, key, "%s prop key %s is allowed (no body colour)" % [guest_id, key])
-			var anchor: String = entry.get("anchor", "")
-			assert_true(GuestProps.ANCHORS.has(anchor), "%s anchor %s is known" % [guest_id, anchor])
-			assert_false(anchors.has(anchor), "%s has one prop on %s" % [guest_id, anchor])
-			anchors[anchor] = true
-			var path := GuestProps.model_path(str(entry.get("model", "")))
-			assert_true(ResourceLoader.exists(path), "%s prop model %s exists" % [guest_id, path])
+		var forms := GuestProps.forms(guest_id)
+		if forms.is_empty():
+			_check_entries(guest_id, table[guest_id])
+		for form in forms:
+			_check_entries("%s (%s)" % [guest_id, form], GuestProps.props_for(guest_id, form))
+
+
+func _check_entries(guest_id: String, entries: Array) -> void:
+	assert_lte(GuestProps.counted_props(entries), GuestProps.MAX_PROPS,
+			"%s wears at most %d props" % [guest_id, GuestProps.MAX_PROPS])
+	var anchors := {}
+	for entry: Dictionary in entries:
+		for key: String in entry:
+			assert_has(GuestProps.KEYS, key, "%s prop key %s is allowed (no body colour)" % [guest_id, key])
+		var anchor: String = entry.get("anchor", "")
+		assert_true(GuestProps.ANCHORS.has(anchor), "%s anchor %s is known" % [guest_id, anchor])
+		assert_false(anchors.has(anchor), "%s has one prop on %s" % [guest_id, anchor])
+		anchors[anchor] = true
+		var path := GuestProps.model_path(str(entry.get("model", "")))
+		assert_true(ResourceLoader.exists(path), "%s prop model %s exists" % [guest_id, path])
 
 
 func test_samurai_props_ride_the_spirit_anchors():
@@ -279,3 +287,85 @@ func test_left_hand_mirrors_the_right_hand_transform():
 	var expected := mirror * right.basis * mirror
 	for i in 3:
 		assert_almost_eq(left.basis[i], expected[i], Vector3.ONE * 1e-4, "basis column %d mirrors" % i)
+
+
+func test_spider_lady_changes_from_her_sash_and_bow_to_spider_legs_and_back():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	rig.body_ink = ShaderMaterial.new()
+	assert_eq(GuestProps.forms("spider_lady"), ["day", "midnight"] as Array[String], "she has a day and a Midnight form")
+	assert_eq(GuestProps.start_form("spider_lady"), "day", "she starts in her day form")
+	assert_eq(GuestProps.start_form("samurai"), "", "a one-form guest has no form name")
+	var body := spirit.find_child("Anchor_Body", true, false)
+	var hat := spirit.find_child("Anchor_Hat", true, false)
+	var face := spirit.find_child("Face", true, false)
+	assert_not_null(GuestProps.attach(rig, "spider_lady", mats), "by day she wears her hair and sash")
+	assert_not_null(hat.find_child("Prop_prop_spider_hair", false, false), "her long hair sits on her head")
+	assert_not_null(body.find_child("Prop_prop_spider_sash", false, false), "the sash wraps her middle")
+	assert_true(rig.hold_r and rig.hold_l, "her arms lift a little, clear of the sash")
+	assert_eq(rig.shoulder_turn, 0.0, "by day her shoulders stay where they are")
+	GuestProps.detach(rig)
+	await get_tree().process_frame
+	assert_null(body.find_child("Prop_prop_spider_sash", false, false), "detach takes the sash off")
+	assert_not_null(GuestProps.attach(rig, "spider_lady", mats, "midnight"), "at Midnight she wears the legs")
+	assert_not_null(hat.find_child("Prop_prop_spider_hair", false, false), "her hair stays at Midnight")
+	assert_not_null(body.find_child("Prop_prop_spider_night", false, false), "sash, spider body and legs")
+	assert_true(rig.hold_r and rig.hold_l, "her arms come forward as the front pair of legs")
+	assert_gt(rig.shoulder_turn, 0.0, "her shoulders turn toward the front")
+	assert_eq(rig.prop_motions.size(), 8, "each of the eight legs taps on its own")
+	var sly := face.find_child("Prop_prop_sly_eyes", false, false)
+	assert_not_null(sly, "the sly eyes ride the face")
+	rig.update(1.0)
+	var eye_r := face.find_child("Eye_R", false, false) as Node3D
+	assert_false(eye_r.visible, "her own open eyes hide at Midnight")
+	assert_true((sly.find_child("Eye_R", true, false) as Node3D).visible, "the sly eyes show instead")
+	assert_eq((sly.find_child("Eye_R", true, false) as MeshInstance3D).material_override,
+			(eye_r as MeshInstance3D).material_override, "the sly eyes use the face's own ink")
+	rig.set_state("happy")
+	assert_false((sly.find_child("Eye_R", true, false) as Node3D).visible, "when happy she smiles with the usual eyes")
+	assert_true((face.find_child("HappyEye_R", false, false) as Node3D).visible, "happy eyes are her own")
+	rig.set_state("idle")
+	GuestProps.detach(rig)
+	await get_tree().process_frame
+	assert_true(eye_r.visible, "detaching gives her own eyes back")
+	assert_false(rig.hold_r or rig.hold_l, "and her arms their base animation")
+	assert_eq(rig.shoulder_turn, 0.0, "and her shoulders their base place")
+	assert_eq(hat.get_child_count(), 0, "and nothing on her head")
+	assert_eq(rig.prop_motions.size(), 0, "with no moving parts left")
+	rig.update(1.5)
+
+
+func test_street_guest_changes_form_inside_a_puff():
+	var mats := EdoMaterials.new()
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var guest := GuestInstance.new(ContentRegistry.get_definition("guests", "spider_lady") as GuestDefinition)
+	var entity := StreetGuest.new(guest, root, mats, 0.0)
+	assert_eq(entity.form, "day", "a new Spider Lady starts in her day form")
+	var anim := entity.form_animation(root, "midnight")
+	anim.start.call()
+	anim.step.call(0.2)
+	entity.update(0.2)
+	assert_eq(entity.form, "day", "the bow stays until the puff hides the swap")
+	assert_not_null(root.find_child("FormPuff", false, false), "a puff of mist hides the change")
+	anim.step.call(0.5)
+	entity.update(0.5)
+	assert_eq(entity.form, "midnight", "the swap happens inside the puff")
+	assert_lt(entity.spirit.prop_grow, 1.0, "the legs are still unfolding")
+	anim.step.call(1.0)
+	anim.finish.call()
+	entity.update(1.0)
+	assert_eq(entity.spirit.prop_grow, 1.0, "the legs end at full size")
+	assert_eq(entity.spin, 0.0, "the spin ends where it started")
+	await get_tree().process_frame
+	assert_null(root.find_child("FormPuff", false, false), "the puff clears away")
+	entity.set_form("day")
+	assert_eq(entity.form, "day", "set_form switches straight back with no flourish")
+	entity.free_node()
+	var changed := GuestInstance.new(ContentRegistry.get_definition("guests", "spider_lady") as GuestDefinition)
+	changed.form = "midnight"
+	var arrival := StreetGuest.new(changed, root, mats, 0.0)
+	assert_eq(arrival.form, "midnight", "a Spider Lady changed before she reaches the street arrives changed")
+	arrival.free_node()

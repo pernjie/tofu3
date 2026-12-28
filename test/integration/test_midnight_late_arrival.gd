@@ -55,6 +55,24 @@ class TestLateMidnightArrival:
 		assert_eq(spider.get_remaining_need("food"), 8, "No double switch")
 		assert_eq(late.get_remaining_need("food"), 8, "The late one switches on arrival")
 
+	func test_spider_lady_takes_her_midnight_form_once():
+		var recorder = load("res://test/helpers/recording_board_view.gd").new()
+		add_child_autofree(recorder)
+		var before = BoardSystem.board_view
+		BoardSystem.board_view = recorder
+		var spider = _summon("spider_lady")
+		assert_eq(spider.form, "", "Before Midnight she is in her day form")
+		_reach_midnight()
+		assert_eq(spider.form, "midnight", "At Midnight she turns into her spider form")
+		var late = _summon("spider_lady")
+		assert_eq(late.form, "midnight", "A late Spider Lady arrives changed")
+		var calls: Array = recorder.calls_to("queue_guest_form_changed")
+		BoardSystem.board_view = before
+		assert_eq(calls.size(), 2, "The view hears of each change once")
+		assert_eq(calls[0].args, [spider, "midnight"])
+		var ghost = _summon("hungry_traveler")
+		assert_eq(ghost.form, "", "Guests without the skill keep their one form")
+
 	func test_guest_without_midnight_skill_is_unchanged_after_midnight():
 		_reach_midnight()
 		var ghost = _summon("hungry_traveler")
@@ -194,3 +212,4 @@ class TestLateArrivalThroughTurns:
 		for spider in [on_time, late]:
 			assert_eq(int(spider.initial_needs.get("food", 0)), 8, "Switched exactly once")
 			assert_eq(int(spider.initial_needs.get("joy", 0)), 0)
+			assert_eq(spider.form, "midnight", "Both show their spider form after Midnight")
