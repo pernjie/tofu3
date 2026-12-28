@@ -7,7 +7,7 @@
   "card_type": "relic",
   "hero_id": "",
   "skills": [
-    { "skill_id": "vine_basket_bonus_play" },
+    { "skill_id": "vine_basket_draw" },
     { "skill_id": "vine_basket_reset" }
   ],
   "sprite_sheet": "",

@@ -150,6 +150,8 @@ Note: no `global` needed here — `on_turn_start` is already dispatched globally
 ```
 The `global: true` flag lets this relic skill fire when *any* stall restocks, even though the relic is not a participant in the restock event.
 
+**Example — Vine Basket (`vine_basket`; once per turn):** "First Restock each turn: Draw 1 card. Any stall." Two skills: `vine_basket_draw` (global `on_restock`) gates on `state_less_than` (`restocks_this_turn` < 1), then runs `draw_cards` and `increment_state`; `vine_basket_reset` (`on_turn_start`, blank description) sets that state back to 0 with `set_state` + `target_skill_id`. The reset fires before the turn's timer restocks are announced, so a turn-start restock is that turn's first. `draw_cards` goes through `DeckSystem.draw_cards`, the turn-start draw path: it stops at the hand limit (10) and draws nothing from an empty draw pile (the deck never reshuffles). Effects run in order regardless of earlier results, so a fizzled draw still uses up the turn's first Restock.
+
 **Example — Parade Scroll (`parade_scroll`; discover + recurring effect):**
 
 The Parade Scroll is a two-skill relic: on placement, the player discovers (picks) a beast; at the start of every level, the chosen beast is added to the beast queue.

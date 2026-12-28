@@ -401,9 +401,9 @@ Beasts are mythical guests from a beast queue that arrive after midnight and hav
 | Beast | Effect |
 | --- | --- |
 | Akashita | All stalls are restocked; applies wet |
-| Baku | Converts a negative status into a fulfilled need |
+| Baku | Converts a negative status into a fulfilled need, then leaves the guest Lost (1) |
 | Fox demon | Fulfils 2 joy and applies charm |
-| Hanzaki | Banishes a guest with remaining needs less than or equal to its own |
+| Hanzaki | Banishes a guest with remaining needs less than or equal to its own; otherwise (or if the guest can't be Banished) it still spends the Encounter and applies 1 Wet |
 | Qilin | Encountered guest gets +3 money |
 | Tanuki | Fulfils 2 food and applies 5 lost |
 
@@ -878,9 +878,9 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
 | Akashita | Built | data/guests/akashita.json | Restocks all on spawn; wet on encounter |
-| Baku | Built | data/guests/baku.json | Removes 1 debuff and fulfils 1 need; covers both versions |
+| Baku | Built | data/guests/baku.json | Removes 1 debuff, fulfils 1 need, then applies 1 Lost (2026-12-28); covers both versions |
 | Fox demon / fox spirit | Built | data/guests/nine_tailed_fox.json | Matches the shared version (2 joy + bewitched), not Bull’s big fun |
-| Hanzaki | Built | data/guests/hanzaki.json | Design updated to match code |
+| Hanzaki | Built | data/guests/hanzaki.json | Design updated to match code. A failed or blocked Banish spends 1 Encounter and applies 1 Wet (2026-12-28) |
 | Qilin | Built | data/guests/qilin.json | +3 money; gilded burden costs reputation on descend |
 | Tanuki | Built | data/guests/tanuki.json | Design updated to match code |
 | Tengu | Built | data/guests/tengu.json | Design updated to match code |
@@ -922,7 +922,7 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | Relic: leaked units return once | Not started | — | Idea; not built |
 | Relic: midnight comes earlier | Built | data/relics/midnight_bell.json | Midnight at 50% |
 | Relic: gourd | Partial | data/relics/gourd.json | Double restock once per level |
-| Relics: restock buffs | Partial | data/relics/vine_basket.json | +1 play on restock; no instant first restock |
+| Relics: restock buffs | Partial | data/relics/vine_basket.json | Draws 1 card on the first Restock each turn (was +1 play, reworked 2026-12-28); no instant first restock |
 | Relics: add a monster | Partial | data/relics/parade_scroll.json data/relics/parade_offering.json | Chosen beast queued each level; beasts +2 interact |
 | Relic: lucky cat / luck | Partial | data/relics/lucky_frog.json | +1 value on first upgrade; no luck stat |
 | Other relic ideas (about 25) | Not started | — | Shadow merchant, fountain, exile gate, swords… |
@@ -989,12 +989,13 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Smelly | Stall status | -1 value | data/status_effects/ |
 | Moonlit 1–3 | Stall status | +1 to +3 value | data/status_effects/ |
 | Weaver's Shuttle (`weavers_shuttle`) | Relic | +1 card play on turn 1 | data/relics/ |
-| Vine basket | Relic | Restock gives +1 play, once per turn | data/relics/ |
+| Vine basket | Relic | First Restock each turn draws 1 card | data/relics/ |
 | Parade Offering (`parade_offering`) | Relic | Beasts spawn with +2 interact need | data/relics/ |
 | Parade Scroll (`parade_scroll`) | Relic | Pick 1 of 3 beasts; queued each level | data/relics/ |
 | Delivery (`delivery`) | Spell | Restocks a product stall | data/spells/ |
 | Blessing (`blessing`) | Spell | Fulfils 1 random need of a guest | data/spells/ |
-| Bonus plays | Mechanic | Effects can raise plays per turn | grant_bonus_play effect |
+| Bonus plays | Mechanic | Effects can raise plays per turn (Weaver's Shuttle) | grant_bonus_play effect |
+| Card draw | Mechanic | Effects can draw cards (Vine Basket); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |
 | Pre-enhanced offers | Shop | 5% of stalls come with a free enhancement | shop_system.gd |

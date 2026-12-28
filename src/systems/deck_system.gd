@@ -62,8 +62,10 @@ func setup_from_instances(cards: Array[CardInstance]) -> void:
 			% [draw_pile.size() + hand.size(), hand.size()])
 
 
-func draw_cards(count: int = DRAW_PER_TURN) -> void:
-	## Draw cards from draw pile to hand.
+func draw_cards(count: int = DRAW_PER_TURN) -> int:
+	## Draw cards from draw pile to hand. Stops at MAX_HAND_SIZE or when the
+	## draw pile is empty (no reshuffle). Returns how many cards were drawn.
+	var drawn: int = 0
 	for i in count:
 		if hand.size() >= MAX_HAND_SIZE:
 			break
@@ -73,7 +75,9 @@ func draw_cards(count: int = DRAW_PER_TURN) -> void:
 		var card = draw_pile.pop_back()
 		card.location = CardInstance.Location.HAND
 		hand.append(card)
+		drawn += 1
 		EventBus.card_drawn.emit(card)
+	return drawn
 
 
 func can_play_card(card: CardInstance) -> bool:

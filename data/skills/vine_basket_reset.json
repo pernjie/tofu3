@@ -9,7 +9,7 @@
   "parameters": {},
   "conditions": [],
   "effects": [
-    { "type": "set_state", "state_key": "granted_this_turn", "value": 0, "target_skill_id": "vine_basket_bonus_play" }
+    { "type": "set_state", "state_key": "restocks_this_turn", "value": 0, "target_skill_id": "vine_basket_draw" }
   ],
   "tags": ["deck"]
 }

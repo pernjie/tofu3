@@ -476,6 +476,7 @@ func test_doubles_first_restock():
 - `register_relic` creates a standalone `Tile` (not from the board) since relics sit on placement slots, not path tiles
 - Test relic effects by setting up the relic, then triggering the event from another entity
 - Relics can have skill state (e.g. `gourd_double_restock` tracks `restock_count`) — access via `relic.skill_instances[0].get_state(key)`
+- Card-draw relics (Vine Basket's `draw_cards`) need cards in `deck_system.draw_pile` (test_base's DeckSystem starts empty). `deck_system.start_turn()` + `fire("on_turn_start", ...)` mirrors TurnSystem's turn start (draw, then the once-per-turn reset)
 
 ### Status effect granted skills
 
@@ -555,7 +556,9 @@ fire_for("on_need_fulfilled", TriggerContext.create("on_need_fulfilled") \
 ```
 
 ### on_encounter / on_interact
-Two-phase beast interaction. `on_encounter` fires first (beast's skills only — e.g. `encounter_fulfill_need`, `encounter_banish`). If any effect succeeds, `on_interact` fires (both beast and guest skills — e.g. `apply_status_on_interact`, `steal_money`).
+Two-phase beast interaction. `on_encounter` fires first (beast's skills only — e.g. `encounter_fulfill_need`, `encounter_banish`). If any effect succeeds, `on_interact` fires (both beast and guest skills — e.g. `apply_status_on_interact`, `steal_money`). Hanzaki's `encounter_banish` always succeeds on a guest that isn't already leaving (Banish, or the 1 Wet fallback even when Samurai blocks it), so it always spends 1 Encounter.
+
+To check that an Encounter is spent (the beast's `interact` need drops), call `TurnSystem._resolve_beast_interactions(beast)` after `TurnSystem.set_board_system(BoardSystem)` and `TurnSystem.set_trigger_system(TriggerSystem)` (reset both to null in `after_each`); see `TestBeastEncounterSpending` in `test_on_encounter_skills.gd`.
 ```gdscript
 # on_encounter — only the beast's skills fire
 fire_for("on_encounter", TriggerContext.create("on_encounter") \

@@ -45,9 +45,10 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.`
 5. **No flavor** — just mechanics
-6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.`
+6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.` When the limit is "the first event each X", it can lead the line instead: `First Restock each turn: Draw 1 card.` (Vine Basket)
 7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.`
 8. **Internal bookkeeping skills** (state resets, trackers) — leave description blank. They will be excluded from auto-generated card descriptions.
+9. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
 
 ## Reference: All Skill Descriptions
 
@@ -94,8 +95,8 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to nearby guests.` |
 | `encounter_fulfill_need` | `Encounter: Fulfill 1 of target's need. If target has that need.` |
 | `encounter_apply_status` | `Encounter: Apply status to target.` |
-| `encounter_consume_debuff` | `Encounter: Remove 1 debuff from target and fulfill 1 random need. If target has a debuff.` |
-| `encounter_banish` | `Encounter: Banish target. If target has equal or fewer needs.` |
+| `encounter_consume_debuff` | `Encounter: Remove 1 debuff from target, fulfill 1 random need, then apply 1 Lost. If target has a debuff.` |
+| `encounter_banish` | `Encounter: Banish target if it has equal or fewer needs than Encounters left. If not Banished, apply 1 Wet. Always spends 1 Encounter.` |
 | `encounter_give_money` | `Encounter: Give 1 Coin to target.` |
 | `steal_money` | `Encounter: Steal 1 Coin from target. If target has Coins.` |
 | `apply_status_on_interact` | `Encounter: Apply status to target.` |
@@ -123,7 +124,8 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | Skill ID | Description |
 |----------|-------------|
 | `gourd_double_restock` | `Restock: Double restock. Once per Night. Any stall.` |
-| `vine_basket_bonus_play` | `Restock: +1 card play. Once per turn. Any stall.` |
+| `vine_basket_draw` | `First Restock each turn: Draw 1 card. Any stall.` |
+| `weavers_shuttle_bonus_action` | `Turn 1: +1 card play.` |
 | `vine_basket_reset` | _(internal bookkeeping — no description)_ |
 | `lucky_frog_upgrade_bonus` | `Upgrade: Apply Lucky Frog (+1 Serving) to the stall. Once per Night. Any stall.` |
 | `parade_scroll_discover` | `Play: Choose a beast from a selection of 3.` |

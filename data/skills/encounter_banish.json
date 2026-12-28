@@ -3,25 +3,34 @@
   "id": "encounter_banish",
   "display_name_key": "SKILL_ENCOUNTER_BANISH_NAME",
   "description_key": "SKILL_ENCOUNTER_BANISH_DESC",
-  "description": "Encounter: Banish target. If target has equal or fewer needs.",
+  "description": "Encounter: Banish target if it has equal or fewer needs than Encounters left. If not Banished, apply 1 Wet. Always spends 1 Encounter.",
   "icon_path": "",
 
   "owner_types": ["guest"],
   "trigger_type": "on_encounter",
 
-  "conditions": [
-    {
-      "type": "compare_needs",
-      "target": "target",
-      "compare_to": "source",
-      "comparison": "less_or_equal"
-    }
-  ],
+  "conditions": [],
 
   "effects": [
     {
       "type": "banish",
-      "target": "target"
+      "target": "target",
+      "conditions": [
+        {
+          "type": "compare_needs",
+          "target": "target",
+          "compare_to": "source",
+          "comparison": "less_or_equal"
+        }
+      ],
+      "fallback_effects": [
+        {
+          "type": "apply_status",
+          "target": "target",
+          "status_id": "wet",
+          "stacks": 1
+        }
+      ]
     }
   ]
 }

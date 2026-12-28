@@ -75,7 +75,11 @@ class TestTanukiEncounter:
 class TestBakuEncounter:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_removes_debuff_and_fulfills_need():
+	func _encounter(baku: GuestInstance, target: GuestInstance) -> Array[SkillEffectResult]:
+		return fire_for("on_encounter", TriggerContext.create("on_encounter") \
+			.with_guest(target).with_source(baku).with_target(target), [baku])
+
+	func test_removes_debuff_fulfills_need_and_applies_lost():
 		var baku = create_guest("baku")
 		var target = create_guest("hungry_traveler")
 		register_guest(baku, Vector2i(2, 0))
@@ -85,15 +89,48 @@ class TestBakuEncounter:
 		assert_not_null(target.get_status("bewitched"), "Target should have bewitched debuff")
 		var total_needs_before = target.get_total_remaining_needs()
 
-		fire_for("on_encounter", TriggerContext.create("on_encounter") \
-			.with_guest(target).with_source(baku).with_target(target), [baku])
+		_encounter(baku, target)
 
 		# Debuff should be removed
 		assert_null(target.get_status("bewitched"),
 			"Baku should remove bewitched debuff")
 		# A random need should be fulfilled by 1
-		assert_lt(target.get_total_remaining_needs(), total_needs_before,
-			"Baku should fulfill a random need after consuming debuff")
+		assert_eq(target.get_total_remaining_needs(), total_needs_before - 1,
+			"Baku should fulfill 1 random need after consuming debuff")
+		var lost = target.get_status("lost")
+		assert_not_null(lost, "Baku applies Lost after eating the debuff")
+		assert_eq(lost.stacks, 1, "1 Lost")
+
+	func test_does_not_cleanse_its_own_lost():
+		# Lost is the only debuff: Baku removes it first, then applies a fresh 1 Lost.
+		var baku = create_guest("baku")
+		var target = create_guest("hungry_traveler")
+		register_guest(baku, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+		BoardSystem.inflict_status(target, "lost", 3)
+
+		_encounter(baku, target)
+
+		var lost = target.get_status("lost")
+		assert_not_null(lost, "The guest is left with Baku's Lost")
+		assert_eq(lost.stacks, 1, "The old 3 Lost was eaten; Baku's 1 Lost remains")
+
+	func test_removes_only_one_debuff_and_keeps_the_rest():
+		var baku = create_guest("baku")
+		var target = create_guest("hungry_traveler")
+		register_guest(baku, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+		BoardSystem.inflict_status(target, "bewitched", 2)
+		BoardSystem.inflict_status(target, "tingling", 2)
+
+		_encounter(baku, target)
+
+		var remaining := 0
+		for status_id in ["bewitched", "tingling"]:
+			if target.has_status(status_id):
+				remaining += 1
+		assert_eq(remaining, 1, "Exactly 1 existing debuff removed")
+		assert_eq(target.get_status("lost").stacks, 1, "Plus 1 Lost")
 
 	func test_no_effect_without_debuff():
 		var baku = create_guest("baku")
@@ -103,33 +140,57 @@ class TestBakuEncounter:
 		# No debuff on target
 		var total_needs_before = target.get_total_remaining_needs()
 
-		fire_for("on_encounter", TriggerContext.create("on_encounter") \
-			.with_guest(target).with_source(baku).with_target(target), [baku])
+		var results = _encounter(baku, target)
 
 		# has_debuff condition should fail — no effects fire
+		assert_eq(results.size(), 0, "No effects run without a debuff")
 		assert_eq(target.get_total_remaining_needs(), total_needs_before,
 			"Baku should not fulfill needs without debuff on target")
+		assert_false(target.has_status("lost"), "No Lost without a debuff to eat")
 
 
 class TestHanzakiEncounter:
 	extends "res://test/helpers/test_base.gd"
+
+	func _encounter(hanzaki: GuestInstance, target: GuestInstance) -> Array[SkillEffectResult]:
+		return fire_for("on_encounter", TriggerContext.create("on_encounter") \
+			.with_guest(target).with_source(hanzaki).with_target(target), [hanzaki])
+
+	func _succeeded(results: Array[SkillEffectResult]) -> bool:
+		for result in results:
+			if result.success:
+				return true
+		return false
 
 	func test_banishes_weaker_guest():
 		var hanzaki = create_guest("hanzaki")  # needs: interact 3
 		var target = create_guest("playful_child")  # needs: joy 2
 		register_guest(hanzaki, Vector2i(2, 0))
 		register_guest(target, Vector2i(2, 0))
-		# target total needs (2) <= hanzaki total needs (3) → condition passes
+		# target total needs (2) <= hanzaki total needs (3) → Banish
 
-		fire_for("on_encounter", TriggerContext.create("on_encounter") \
-			.with_guest(target).with_source(hanzaki).with_target(target), [hanzaki])
+		var results = _encounter(hanzaki, target)
 
+		assert_true(_succeeded(results), "A Banish counts as an Encounter")
 		assert_true(target.is_banished,
 			"Hanzaki should banish guest with fewer or equal total needs")
 		assert_true(target.is_exiting,
 			"Banished guest should be marked as exiting")
+		assert_false(target.has_status("wet"), "A successful Banish applies no Wet")
 
-	func test_does_not_banish_stronger_guest():
+	func test_banishes_at_exactly_equal_needs():
+		var hanzaki = create_guest("hanzaki")  # interact 3
+		var target = create_guest("hungry_traveler")
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+		target.current_needs = {"food": 3}
+
+		_encounter(hanzaki, target)
+
+		assert_true(target.is_banished, "Needs equal to Encounters left: Banished")
+		assert_false(target.has_status("wet"))
+
+	func test_stronger_guest_gets_wet_instead():
 		var hanzaki = create_guest("hanzaki")  # needs: interact 3
 		var target = create_guest("hungry_traveler")  # needs: food 2
 		register_guest(hanzaki, Vector2i(2, 0))
@@ -137,11 +198,122 @@ class TestHanzakiEncounter:
 		# Increase target needs so they exceed hanzaki's
 		target.current_needs["food"] = 5  # total 5 > hanzaki's 3
 
-		fire_for("on_encounter", TriggerContext.create("on_encounter") \
-			.with_guest(target).with_source(hanzaki).with_target(target), [hanzaki])
+		var results = _encounter(hanzaki, target)
 
 		assert_false(target.is_banished,
 			"Hanzaki should not banish guest with more total needs")
+		assert_false(target.is_exiting)
+		var wet = target.get_status("wet")
+		assert_not_null(wet, "A failed Banish applies Wet")
+		assert_eq(wet.stacks, 1, "1 Wet")
+		assert_true(_succeeded(results), "A failed Banish still counts as an Encounter")
+
+	func test_threshold_shrinks_with_spent_encounters():
+		var hanzaki = create_guest("hanzaki")
+		var target = create_guest("playful_child")  # joy 2
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+		hanzaki.fulfill_need("interact", 2)  # 1 Encounter left
+
+		_encounter(hanzaki, target)
+
+		assert_false(target.is_banished, "2 needs > 1 Encounter left")
+		assert_true(target.has_status("wet"))
+
+	func test_samurai_ignores_wet_but_encounter_still_counts():
+		var hanzaki = create_guest("hanzaki")
+		var samurai = create_guest("samurai")  # F4 J2: 6 > 3
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(samurai, Vector2i(2, 0))
+
+		var results = _encounter(hanzaki, samurai)
+
+		assert_false(samurai.is_banished)
+		assert_false(samurai.has_status("wet"), "Samurai ignores all statuses")
+		assert_true(_succeeded(results), "Hanzaki still spends the Encounter")
+
+	func test_samurai_below_threshold_blocks_banish_and_wet():
+		var hanzaki = create_guest("hanzaki")
+		var samurai = create_guest("samurai")
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(samurai, Vector2i(2, 0))
+		samurai.current_needs = {"food": 1, "joy": 0}  # 1 <= 3, but can't be Banished
+
+		var results = _encounter(hanzaki, samurai)
+
+		assert_false(samurai.is_banished, "Samurai blocks Banish")
+		assert_false(samurai.is_exiting)
+		assert_true(samurai in BoardSystem.active_guests)
+		assert_false(samurai.has_status("wet"), "...and ignores the fallback Wet")
+		assert_true(_succeeded(results), "Hanzaki still spends the Encounter")
+
+	func test_unbanishable_guest_gets_wet():
+		# A guest that blocks Banish but takes statuses (Samurai's Banish
+		# immunity without its status immunity) gets the fallback Wet.
+		var hanzaki = create_guest("hanzaki")
+		var target = create_guest("playful_child")  # joy 2 <= 3
+		var immunity_def = ContentRegistry.get_definition("skills", "samurai_banish_immunity")
+		target.skill_instances.append(SkillInstance.new(immunity_def, target))
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+
+		var results = _encounter(hanzaki, target)
+
+		assert_false(target.is_banished, "Banish blocked")
+		assert_eq(target.get_status("wet").stacks, 1, "Blocked Banish falls back to 1 Wet")
+		assert_true(_succeeded(results))
+
+	func test_exiting_guest_is_left_alone():
+		var hanzaki = create_guest("hanzaki")
+		var target = create_guest("hungry_traveler")
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(target, Vector2i(2, 0))
+		target.current_needs["food"] = 5
+		target.is_exiting = true
+
+		var results = _encounter(hanzaki, target)
+
+		assert_false(_succeeded(results), "Nothing happens to a guest already leaving")
+		assert_false(target.has_status("wet"))
+
+
+class TestBanishEffectFallback:
+	## The banish effect's optional conditions / fallback_effects (used by Hanzaki).
+	## Without them it behaves as before (Pufferfish).
+	extends "res://test/helpers/test_base.gd"
+
+	func _ctx(guest: GuestInstance, source: GuestInstance = null) -> TriggerContext:
+		var ctx := TriggerContext.create("on_encounter").with_guest(guest).with_target(guest)
+		if source:
+			ctx.with_source(source)
+		return ctx
+
+	func test_plain_banish_unchanged():
+		var guest = create_guest("playful_child")
+		register_guest(guest, Vector2i(2, 0))
+		var result = BanishEffect.new({"type": "banish"}).execute(_ctx(guest), null)
+		assert_true(result.success)
+		assert_true(guest.is_banished)
+
+	func test_plain_banish_blocked_fails_without_fallback():
+		var samurai = create_guest("samurai")
+		register_guest(samurai, Vector2i(2, 0))
+		var result = BanishEffect.new({"type": "banish"}).execute(_ctx(samurai), null)
+		assert_false(result.success, "No fallback: a blocked Banish fails as before")
+
+	func test_failed_condition_without_fallback_fails():
+		var hanzaki = create_guest("hanzaki")
+		var guest = create_guest("hungry_traveler")
+		register_guest(hanzaki, Vector2i(2, 0))
+		register_guest(guest, Vector2i(2, 0))
+		guest.current_needs["food"] = 9
+		var result = BanishEffect.new({
+			"type": "banish",
+			"conditions": [{"type": "compare_needs", "target": "target",
+				"compare_to": "source", "comparison": "less_or_equal"}],
+		}).execute(_ctx(guest, hanzaki), null)
+		assert_false(result.success)
+		assert_false(guest.is_banished)
 
 
 class TestKappaEncounter:
@@ -393,3 +565,81 @@ class TestHighHopesDescentPenalty:
 
 		assert_eq(GameManager.reputation, rep_before,
 			"No high_hopes should mean no extra penalty")
+
+
+class TestBeastEncounterSpending:
+	## Through TurnSystem._resolve_beast_interactions: an Encounter is spent
+	## (the beast's interact need drops by 1) only when an on_encounter effect
+	## succeeds. Hanzaki's failed Banish now always succeeds via its Wet fallback.
+	extends "res://test/helpers/test_base.gd"
+
+	func before_each():
+		super.before_each()
+		TurnSystem.set_board_system(BoardSystem)
+		TurnSystem.set_trigger_system(TriggerSystem)
+		TurnSystem.set_board_view(null)
+
+	func after_each():
+		TurnSystem.set_board_system(null)
+		TurnSystem.set_trigger_system(null)
+		super.after_each()
+
+	func _meet(beast_id: String, guest_id: String) -> Dictionary:
+		var beast = create_guest(beast_id)
+		var guest = create_guest(guest_id)
+		register_guest(beast, Vector2i(2, 0))
+		register_guest(guest, Vector2i(2, 0))
+		return {"beast": beast, "guest": guest}
+
+	func test_hanzaki_banish_spends_one_encounter_no_wet():
+		var pair = _meet("hanzaki", "playful_child")
+		var events = TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(events.size(), 1)
+		assert_eq(pair.beast.get_remaining_need("interact"), 2, "1 Encounter spent")
+		assert_true(pair.guest.is_banished)
+		assert_false(pair.guest.has_status("wet"))
+
+	func test_hanzaki_failed_banish_spends_one_encounter_and_wets():
+		var pair = _meet("hanzaki", "hungry_traveler")
+		pair.guest.current_needs["food"] = 5
+		var events = TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(events.size(), 1, "The failed Banish is still an Encounter")
+		assert_eq(pair.beast.get_remaining_need("interact"), 2, "1 Encounter spent")
+		assert_false(pair.guest.is_banished)
+		assert_eq(pair.guest.get_status("wet").stacks, 1, "1 Wet")
+		assert_true(pair.guest.interacted_this_turn)
+
+	func test_hanzaki_vs_samurai_spends_one_encounter():
+		var pair = _meet("hanzaki", "samurai")
+		var events = TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(events.size(), 1)
+		assert_eq(pair.beast.get_remaining_need("interact"), 2,
+			"Hanzaki spends 1 Encounter on the Samurai")
+		assert_false(pair.guest.is_banished)
+		assert_false(pair.guest.has_status("wet"), "Samurai ignores the Wet")
+
+	func test_hanzaki_vs_weakened_samurai_spends_one_encounter():
+		var pair = _meet("hanzaki", "samurai")
+		pair.guest.current_needs = {"food": 1, "joy": 0}
+		TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(pair.beast.get_remaining_need("interact"), 2)
+		assert_false(pair.guest.is_banished, "Samurai can't be Banished")
+		assert_false(pair.guest.has_status("wet"))
+
+	func test_baku_spends_one_encounter_and_leaves_lost():
+		var pair = _meet("baku", "hungry_traveler")
+		BoardSystem.inflict_status(pair.guest, "bewitched", 2)
+		var needs_before: int = pair.guest.get_total_remaining_needs()
+		var events = TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(events.size(), 1)
+		assert_eq(pair.beast.get_remaining_need("interact"), 2, "1 Encounter spent")
+		assert_false(pair.guest.has_status("bewitched"))
+		assert_eq(pair.guest.get_total_remaining_needs(), needs_before - 1)
+		assert_eq(pair.guest.get_status("lost").stacks, 1)
+
+	func test_baku_skips_guest_without_debuff():
+		var pair = _meet("baku", "hungry_traveler")
+		var events = TurnSystem._resolve_beast_interactions(pair.beast)
+		assert_eq(events.size(), 0, "No debuff: no Encounter")
+		assert_eq(pair.beast.get_remaining_need("interact"), 3)
+		assert_false(pair.guest.has_status("lost"))

@@ -73,6 +73,8 @@ static func create(effect_data: Dictionary) -> SkillEffect:
 			return StateBonusStockEffect.new(effect_data)
 		"grant_bonus_play":
 			return GrantBonusPlayEffect.new(effect_data)
+		"draw_cards":
+			return DrawCardsEffect.new(effect_data)
 		"set_state":
 			return SetStateEffect.new(effect_data)
 		"clone_self":

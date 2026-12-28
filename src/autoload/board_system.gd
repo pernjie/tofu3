@@ -732,3 +732,12 @@ func grant_bonus_plays(amount: int) -> void:
 		deck_system.max_plays_per_turn += amount
 	else:
 		push_warning("BoardSystem: deck_system not set")
+
+
+func draw_cards(amount: int) -> int:
+	## Draw cards into the hand. Delegates to DeckSystem.draw_cards (hand limit,
+	## empty draw pile). Returns how many cards were drawn.
+	if deck_system:
+		return deck_system.draw_cards(amount)
+	push_warning("BoardSystem: deck_system not set")
+	return 0

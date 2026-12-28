@@ -362,6 +362,28 @@ def _skill_entries(d: Definition) -> Iterable[tuple[str, dict]]:
                 yield f"{loc}[{i}]", e
 
 
+# Effect keys that hold nested blocks, run by the effect itself (BanishEffect).
+NESTED_EFFECT_KEYS = ("fallback_effects",)
+NESTED_CONDITION_KEYS = ("conditions",)
+
+
+def _blocks(data: dict, key: str) -> Iterable[tuple[str, str, dict]]:
+    """Yield (kind, location, block) for the effect or condition list under key,
+    kind being "effects" or "conditions", recursing into blocks nested in effects
+    (an effect's own conditions and fallback_effects)."""
+    for i, block in enumerate(data.get(key, []) or []):
+        if not isinstance(block, dict):
+            continue
+        loc = f"{key}[{i}]"
+        kind = "conditions" if key in NESTED_CONDITION_KEYS else "effects"
+        yield kind, loc, block
+        if kind != "effects":
+            continue
+        for sub in NESTED_EFFECT_KEYS + NESTED_CONDITION_KEYS:
+            for sub_kind, sub_loc, sub_block in _blocks(block, sub):
+                yield sub_kind, f"{loc}/{sub_loc}", sub_block
+
+
 PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
 DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)\}")
 
@@ -512,17 +534,16 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
                         report.add(WARNING, "references", d.path,
                                    f'{loc}/pool{suffix}: "{item}" is not a mythical beast (is_mythical_beast != true)')
 
-    def scan_blocks(d: Definition, skill: Definition | None, key: str, table: list) -> None:
-        for i, block in enumerate(d.data.get(key, []) or []):
-            if not isinstance(block, dict):
-                continue
+    def scan_blocks(d: Definition, skill: Definition | None, key: str) -> None:
+        for kind, loc, block in _blocks(d.data, key):
+            table = CONDITION_REFS if kind == "conditions" else EFFECT_REFS
             for btype, field, target, resolves in table:
                 if btype is None or block.get("type") == btype:
-                    check_field(d, skill, f"{key}[{i}]", block, field, target, resolves)
+                    check_field(d, skill, loc, block, field, target, resolves)
 
     for d in defs.get("skills", []):
-        scan_blocks(d, d, "effects", EFFECT_REFS)
-        scan_blocks(d, d, "conditions", CONDITION_REFS)
+        scan_blocks(d, d, "effects")
+        scan_blocks(d, d, "conditions")
         # set_state target_skill_id: sibling skill on the same owner (raw value).
         for i, eff in enumerate(d.data.get("effects", []) or []):
             if isinstance(eff, dict) and eff.get("type") == "set_state" and eff.get("target_skill_id"):
@@ -544,7 +565,7 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
                 ref(d, f"parameters/status_effect_id ({origin})", "status_effects", value, "status effect")
 
     for d in defs.get("spells", []):
-        scan_blocks(d, None, "effects", EFFECT_REFS)
+        scan_blocks(d, None, "effects")
 
     return checked, referenced_skills
 
@@ -566,6 +587,14 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
         if not isinstance(value, str) or value not in known[kind]:
             report.add(ERROR, "types", d.path, f'{loc}: unknown {label} "{value}" (not handled in {src})')
 
+    def check_blocks(d: Definition, key: str) -> None:
+        for kind, loc, block in _blocks(d.data, key):
+            if kind == "conditions":
+                check(d, f"{loc}/type", block.get("type", ""), "condition", "condition type",
+                      "SkillConditionFactory")
+            else:
+                check(d, f"{loc}/type", block.get("type", ""), "effect", "effect type", "SkillEffectFactory")
+
     for d in defs.get("skills", []):
         check(d, "trigger_type", d.data.get("trigger_type", "passive"), "trigger", "trigger_type",
               "TriggerSystem/AuraSystem dispatch")
@@ -576,17 +605,10 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
             if token not in params:
                 report.add(ERROR, "types", d.path,
                            f'description: placeholder "{{{token}}}" names no parameter of this skill')
-        for i, e in enumerate(d.data.get("effects", []) or []):
-            if isinstance(e, dict):
-                check(d, f"effects[{i}]/type", e.get("type", ""), "effect", "effect type", "SkillEffectFactory")
-        for i, c in enumerate(d.data.get("conditions", []) or []):
-            if isinstance(c, dict):
-                check(d, f"conditions[{i}]/type", c.get("type", ""), "condition", "condition type",
-                      "SkillConditionFactory")
+        check_blocks(d, "effects")
+        check_blocks(d, "conditions")
     for d in defs.get("spells", []):
-        for i, e in enumerate(d.data.get("effects", []) or []):
-            if isinstance(e, dict):
-                check(d, f"effects[{i}]/type", e.get("type", ""), "effect", "effect type", "SkillEffectFactory")
+        check_blocks(d, "effects")
     for d in defs.get("status_effects", []):
         for i, e in enumerate(d.data.get("on_turn_end_effects", []) or []):
             if isinstance(e, dict):

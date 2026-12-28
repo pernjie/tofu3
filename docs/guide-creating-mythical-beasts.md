@@ -71,7 +71,7 @@ Three generic skills cover the most common beast patterns:
 
 **`steal_money`** — Steals a fraction of the target guest's money and gives it to the beast. Parameters: `fraction` (float, 0.0–1.0).
 
-**`encounter_banish`** — Banishes the target guest if their total remaining needs are less than or equal to the beast's total remaining needs. No parameters. Uses the `compare_needs` condition and `banish` effect.
+**`encounter_banish`** (Hanzaki) — Banishes the target guest if their total remaining needs are less than or equal to the beast's total remaining needs (its Encounters left). Otherwise, or when the guest can't be Banished (Samurai), it applies 1 Wet instead, and the Encounter is spent either way (Samurai ignores the Wet, but the Encounter still counts). No parameters. One `banish` effect carries the `compare_needs` check in its own `conditions` and the Wet in `fallback_effects`, so the fallback also covers a blocked Banish.
 
 Example usage with parameter overrides:
 ```json
@@ -347,7 +347,7 @@ godot -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gtest=res://test/integration/
 | `data/skills/encounter_fulfill_need.json` | Generic encounter skill (fulfills a need on target) |
 | `data/skills/apply_status_on_interact.json` | Generic post-interact skill (applies status on target) |
 | `data/skills/steal_money.json` | Generic post-interact skill (steals money from target to beast) |
-| `data/skills/encounter_banish.json` | Generic encounter skill (banishes weaker guests) |
+| `data/skills/encounter_banish.json` | Hanzaki's encounter skill (banishes weaker guests, else 1 Wet) |
 | `src/definitions/guest_definition.gd` | Parses beast JSON |
 | `src/instances/guest_instance.gd` | Runtime beast state |
 | `src/systems/turn_system.gd` | Phase orchestration, fires `on_encounter` directly, emits `beast_interacted` |

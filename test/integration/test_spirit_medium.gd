@@ -129,9 +129,13 @@ class TestTranceDoubleDebuffRemoval:
 		fire_for("on_encounter", context, [baku])
 
 		# Baku removes 1 debuff, doubled to 2 — both debuffs removed
-		var remaining_debuffs = guest.status_effects.filter(func(s): return s.definition.effect_type == "debuff").size()
-		assert_eq(remaining_debuffs, 0,
+		assert_false(guest.has_status("bewitched"), "Bewitched removed")
+		assert_false(guest.has_status("spooked"),
 			"Baku should remove 2 debuffs (1 * 2.0 = 2) on a guest in Trance")
+		# Then it applies its 1 Lost (a downside, so Trance doesn't double it)
+		var remaining_debuffs = guest.status_effects.filter(func(s): return s.definition.effect_type == "debuff")
+		assert_eq(remaining_debuffs.size(), 1, "Only Baku's Lost is left")
+		assert_eq(guest.get_status("lost").stacks, 1, "Lost is not doubled by Trance")
 
 
 class TestNegativeEffectsNotDoubled:

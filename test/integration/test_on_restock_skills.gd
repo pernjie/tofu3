@@ -247,88 +247,146 @@ class TestUnagiEscalatingRestock:
 			"Unagi skill should not fire for other stalls")
 
 
-class TestVineBasketBonusPlay:
+class TestVineBasketDraw:
+	## Vine Basket: "First Restock each turn: Draw 1 card. Any stall." The draw
+	## goes through DeckSystem.draw_cards, so the hand limit and an empty draw
+	## pile behave as the turn-start draw does.
 	extends "res://test/helpers/test_base.gd"
 
-	func test_grants_bonus_play_on_restock():
-		var vine_basket = create_relic("vine_basket")
+	var vine_basket: RelicInstance
+	var stall_a: StallInstance
+	var stall_b: StallInstance
+
+	func before_each():
+		super.before_each()
+		vine_basket = create_relic("vine_basket")
 		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
-
-		assert_eq(deck_system.max_plays_per_turn, 1,
-			"Should start with 1 play per turn")
-
-		fire("on_restock", TriggerContext.create("on_restock") \
-			.with_stall(stall).with_source(stall))
-
-		assert_eq(deck_system.max_plays_per_turn, 2,
-			"Should grant bonus play after restock")
-
-	func test_caps_at_one_bonus_per_turn():
-		var vine_basket = create_relic("vine_basket")
-		register_relic(vine_basket, Vector2i(1, 1))
-		var stall_a = create_stall("barley_tea")
+		stall_a = create_stall("barley_tea")
 		register_stall(stall_a, Vector2i(2, 1))
-		var stall_b = create_stall("barley_tea")
+		stall_b = create_stall("barley_tea")
 		register_stall(stall_b, Vector2i(3, 1))
+		_fill_draw_pile(3)
 
-		fire("on_restock", TriggerContext.create("on_restock") \
-			.with_stall(stall_a).with_source(stall_a))
-		fire("on_restock", TriggerContext.create("on_restock") \
-			.with_stall(stall_b).with_source(stall_b))
+	func _fill_draw_pile(count: int) -> void:
+		var card_def = ContentRegistry.get_card_definition("barley_tea")
+		for i in count:
+			var card := CardInstance.new(card_def)
+			card.location = CardInstance.Location.DECK
+			deck_system.draw_pile.append(card)
 
-		assert_eq(deck_system.max_plays_per_turn, 2,
-			"Should cap at 2 (base 1 + 1 bonus), not 3")
-
-	func test_resets_each_turn():
-		var vine_basket = create_relic("vine_basket")
-		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
-
-		# First turn: restock grants bonus
+	func _restock(stall: StallInstance) -> void:
 		fire("on_restock", TriggerContext.create("on_restock") \
 			.with_stall(stall).with_source(stall))
-		assert_eq(deck_system.max_plays_per_turn, 2,
-			"Should have bonus play after first restock")
 
-		# Simulate new turn: DeckSystem resets max_plays, then on_turn_start resets skill state
+	func _new_turn() -> void:
+		# Mirrors TurnSystem's turn start: DeckSystem draws and resets plays,
+		# then turn_started fires the on_turn_start reset.
 		deck_system.start_turn()
 		fire("on_turn_start", TriggerContext.create("on_turn_start"))
 
-		var bonus_skill = vine_basket.skill_instances[0]
-		assert_eq(bonus_skill.get_state("granted_this_turn", -1), 0,
-			"granted_this_turn should reset to 0 after on_turn_start")
+	func test_first_restock_draws_one_card():
+		watch_signals(EventBus)
+		_restock(stall_a)
 
-		# Second turn: restock grants bonus again
-		fire("on_restock", TriggerContext.create("on_restock") \
-			.with_stall(stall).with_source(stall))
-		assert_eq(deck_system.max_plays_per_turn, 2,
-			"Should grant bonus play again on new turn")
+		assert_eq(deck_system.get_hand_size(), 1, "First Restock draws 1 card")
+		assert_eq(deck_system.get_draw_pile_size(), 2, "The card comes off the draw pile")
+		assert_eq(deck_system.hand[0].location, CardInstance.Location.HAND)
+		assert_signal_emit_count(EventBus, "card_drawn", 1,
+			"Drawn through the normal path (card_drawn updates the hand UI)")
 
-	func test_no_bonus_without_restock():
-		var vine_basket = create_relic("vine_basket")
-		register_relic(vine_basket, Vector2i(1, 1))
+	func test_no_bonus_play_any_more():
+		_restock(stall_a)
+		assert_eq(deck_system.max_plays_per_turn, 1, "Vine Basket no longer grants a card play")
 
-		assert_eq(deck_system.max_plays_per_turn, 1,
-			"Should remain at 1 play when no restock occurs")
+	func test_second_restock_same_turn_does_not_draw():
+		_restock(stall_a)
+		_restock(stall_b)
+		_restock(stall_a)
 
-	func test_skill_state_tracks_grant():
-		var vine_basket = create_relic("vine_basket")
-		register_relic(vine_basket, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
+		assert_eq(deck_system.get_hand_size(), 1, "Only the first Restock of the turn draws")
+		assert_eq(vine_basket.skill_instances[0].get_state("restocks_this_turn", -1), 1,
+			"The once-per-turn gate stays closed until the next turn")
 
-		var bonus_skill = vine_basket.skill_instances[0]
-		assert_eq(bonus_skill.get_state("granted_this_turn", -1), 0,
-			"granted_this_turn should start at 0")
+	func test_resets_on_the_next_turn():
+		_restock(stall_a)
+		assert_eq(deck_system.get_hand_size(), 1)
 
-		fire("on_restock", TriggerContext.create("on_restock") \
-			.with_stall(stall).with_source(stall))
+		_new_turn()
+		assert_eq(deck_system.get_hand_size(), 2, "The turn-start draw")
+		assert_eq(vine_basket.skill_instances[0].get_state("restocks_this_turn", -1), 0,
+			"on_turn_start resets the once-per-turn counter")
 
-		assert_eq(bonus_skill.get_state("granted_this_turn", -1), 1,
-			"granted_this_turn should be 1 after restock")
+		_restock(stall_b)
+		assert_eq(deck_system.get_hand_size(), 3, "The next turn's first Restock draws again")
+		_restock(stall_b)
+		assert_eq(deck_system.get_hand_size(), 3, "...and only that one")
+
+	func test_no_draw_without_restock():
+		_new_turn()
+		assert_eq(deck_system.get_hand_size(), 1, "Only the turn-start draw")
+
+	func test_empty_draw_pile_draws_nothing():
+		deck_system.draw_pile.clear()
+		_restock(stall_a)
+
+		assert_eq(deck_system.get_hand_size(), 0, "Nothing to draw: no reshuffle, no error")
+		_fill_draw_pile(1)
+		_restock(stall_b)
+		assert_eq(deck_system.get_hand_size(), 0,
+			"The fizzled draw still used up this turn's first Restock")
+
+	func test_full_hand_draws_nothing():
+		_fill_draw_pile(DeckSystem.MAX_HAND_SIZE)
+		deck_system.draw_cards(DeckSystem.MAX_HAND_SIZE)
+		var pile_before := deck_system.get_draw_pile_size()
+
+		_restock(stall_a)
+
+		assert_eq(deck_system.get_hand_size(), DeckSystem.MAX_HAND_SIZE, "Hand stays at the limit")
+		assert_eq(deck_system.get_draw_pile_size(), pile_before, "The card stays in the draw pile")
+
+	func test_timer_restock_at_turn_start_draws_after_the_reset():
+		# TurnSystem's turn start: DeckSystem.start_turn, turn_started (the reset),
+		# then stall_restocked for timer restocks, so that restock is this turn's first.
+		_restock(stall_a)
+		_new_turn()
+		var hand_before := deck_system.get_hand_size()
+		BoardSystem.restock_and_notify(stall_b)
+		assert_eq(deck_system.get_hand_size(), hand_before + 1)
+
+
+class TestDrawCardsEffect:
+	extends "res://test/helpers/test_base.gd"
+
+	func _fill_draw_pile(count: int) -> void:
+		var card_def = ContentRegistry.get_card_definition("barley_tea")
+		for i in count:
+			var card := CardInstance.new(card_def)
+			card.location = CardInstance.Location.DECK
+			deck_system.draw_pile.append(card)
+
+	func test_draws_the_amount():
+		_fill_draw_pile(3)
+		var result := DrawCardsEffect.new({"type": "draw_cards", "amount": 2}) \
+			.execute(TriggerContext.create("on_restock"), null)
+		assert_true(result.success)
+		assert_eq(deck_system.get_hand_size(), 2)
+		assert_eq(result.values_changed["hand_size"], {"old": 0, "new": 2})
+
+	func test_stops_at_an_empty_draw_pile():
+		_fill_draw_pile(1)
+		var result := DrawCardsEffect.new({"type": "draw_cards", "amount": 3}) \
+			.execute(TriggerContext.create("on_restock"), null)
+		assert_true(result.success, "Drew what it could")
+		assert_eq(deck_system.get_hand_size(), 1)
+
+	func test_fails_when_nothing_drawn():
+		var result := DrawCardsEffect.new({"type": "draw_cards", "amount": 1}) \
+			.execute(TriggerContext.create("on_restock"), null)
+		assert_false(result.success, "Empty draw pile: nothing drawn")
+
+	func test_factory_registers_draw_cards():
+		assert_true(SkillEffectFactory.create({"type": "draw_cards"}) is DrawCardsEffect)
 
 
 class TestGourdFiresRestockSkills:
@@ -386,6 +444,8 @@ class TestGourdFiresRestockSkills:
 		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 		var amount = stall.get_restock_amount()
+		for i in 3:
+			deck_system.draw_pile.append(CardInstance.new(ContentRegistry.get_card_definition("barley_tea")))
 
 		_timer_restock(stall)
 
@@ -393,8 +453,8 @@ class TestGourdFiresRestockSkills:
 			"Gourd adds exactly one bonus restock, not one per nested trigger")
 		assert_eq(gourd.skill_instances[0].get_state("restock_count", -1), 1,
 			"Gourd is spent after one bonus")
-		assert_eq(deck_system.max_plays_per_turn, 2,
-			"Vine Basket still grants only its once-per-turn play")
+		assert_eq(deck_system.get_hand_size(), 1,
+			"Vine Basket still draws only its once-per-turn card")
 
 		# A later restock the same night is not doubled again
 		stall.current_stock = 0
