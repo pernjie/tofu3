@@ -113,17 +113,6 @@ func get_cost_to_guest() -> int:
 	return maxi(get_stat("cost_to_guest", base_cost), 0)
 
 
-func get_fee_for_guest(guest: GuestInstance) -> int:
-	## The Fee this guest pays here: the stall's Fee times the guest's fee_multiplier stat
-	## (the Merchant's Arrive: skill doubles it). Free stays Free. Every entry check and
-	## every Coin charge for a Fee goes through this, so a stall that charges per round or
-	## per piece pays the multiplied Fee each time.
-	if guest == null:
-		return get_cost_to_guest()
-	var multiplier := float(guest.get_stat("fee_multiplier", 1.0))
-	return maxi(roundi(get_cost_to_guest() * multiplier), 0)
-
-
 func get_value() -> int:
 	## Get how much need this stall fulfills.
 	var tier_data = get_current_tier_data()
@@ -214,8 +203,8 @@ func can_serve_guest(guest: GuestInstance) -> bool:
 	elif guest.get_remaining_need(need_type) <= 0:
 		return false
 
-	# Check if guest can afford it (their Fee, after the guest's fee_multiplier)
-	if guest.get_effective_money() < get_fee_for_guest(guest):
+	# Check if guest can afford it
+	if guest.get_effective_money() < get_cost_to_guest():
 		return false
 
 	# For product stalls, check stock

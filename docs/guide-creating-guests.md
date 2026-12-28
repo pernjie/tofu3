@@ -185,7 +185,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `always` | Always passes | — |
 | `need_threshold` | Guest's remaining need vs threshold | `target`, `need_type`, `comparison`, `value` |
 | `stall_stock_check` | Stall's current stock vs threshold | `comparison`, `value` |
-| `stall_stat_check` | A live stall stat vs threshold: `value` (Serving), `cost_to_guest` (Fee), `capacity`, `service_duration`, `restock_amount`, `restock_duration`. Modifiers count (auras, statuses, Midnight, enhancements). The Taster uses it | `stat`, `comparison`, `value`, `invert` |
+| `stall_stat_check` | A live stall stat vs threshold: `value` (Serving), `cost_to_guest` (Fee), `capacity`, `service_duration`, `restock_amount`, `restock_duration`. Modifiers count (auras, statuses, Midnight, enhancements). The Taster (Serving) and the Noble (Fee) use it with `block_entry` | `stat`, `comparison`, `value`, `invert` |
 | `has_status` | Whether target has a status effect | `target`, `status_id` |
 | `state_greater_than` | Skill state counter > threshold | `state_key`, `value` |
 | `state_less_than` | Skill state counter < threshold | `state_key`, `value` |
@@ -230,7 +230,6 @@ Apply these with `modify_stat` (usually `on_spawn`, like the Elder's `slow_servi
 |------|---------|--------|
 | `movement_speed` | `GuestInstance.get_movement_speed` | Tiles moved per turn |
 | `service_duration_multiplier` | `BoardSystem.reset_guest_service`, Crowd stalls | Service duration multiplier (Elder ×2) |
-| `fee_multiplier` | `StallInstance.get_fee_for_guest` | Multiplies every Fee the guest pays, for the entry check and the Coins charged (Merchant ×2). Free stays Free. Any new stall that charges a Fee (per round, per piece) must use `get_fee_for_guest` |
 | `money` | `GuestInstance.get_effective_money` | Coins available |
 
 ## Creating New Building Blocks

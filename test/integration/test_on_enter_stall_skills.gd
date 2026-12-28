@@ -136,6 +136,106 @@ class TestBlockEntry:
 			"Guest should enter stall after wet expires")
 
 
+class TestNobleRefusesFree:
+	extends "res://test/helpers/test_base.gd"
+
+	## The Noble's on_pre_enter_stall skill blocks entry when the stall's live Fee
+	## (get_cost_to_guest, every modifier counted) is Free at the moment he tries to enter.
+
+	func after_each():
+		TurnSystem._midnight_emitted = false
+		super.after_each()
+
+	func _blocked(guest: GuestInstance, stall: StallInstance) -> bool:
+		var context = TriggerContext.create("on_pre_enter_stall") \
+			.with_guest(guest).with_stall(stall).with_source(guest) \
+			.with_target(guest).with_entry_result()
+		fire_for("on_pre_enter_stall", context, [guest, stall])
+		return context.entry_result.get("blocked", false)
+
+	func _noble(x: int = 2) -> GuestInstance:
+		var noble = create_guest("noble")
+		register_guest(noble, Vector2i(x, 0))
+		return noble
+
+	func _economical(stall: StallInstance) -> StallInstance:
+		var economical: EnhancementDefinition = ContentRegistry.get_definition("enhancements", "economical")
+		stall.enhancements = [economical]
+		stall.apply_enhancements([economical])
+		return stall
+
+	func test_enters_stalls_with_a_fee():
+		var noble = _noble()
+		for id in ["red_bean", "spicy_skewers", "teahouse", "footbath", "smelly_tofu", "candied_fruit"]:
+			var stall = create_stall(id)
+			assert_gte(stall.get_cost_to_guest(), 1, "%s has a Fee" % id)
+			assert_false(_blocked(noble, stall), "the Noble enters %s" % id)
+
+	func test_blocked_from_free_stalls():
+		var noble = _noble()
+		for id in ["barley_tea", "stone_stacking", "pickles", "paper_boats", "moon_terrace", "paper_offerings"]:
+			var stall = create_stall(id)
+			assert_eq(stall.get_cost_to_guest(), 0, "%s is Free" % id)
+			assert_true(_blocked(noble, stall), "the Noble won't enter %s" % id)
+
+	func test_economical_locks_him_out_of_a_fee_1_stall():
+		var noble = _noble()
+		var skewers = _economical(create_stall("spicy_skewers"))
+		assert_eq(skewers.get_cost_to_guest(), 0, "Economical: Fee 1 - 1 = Free")
+		assert_true(_blocked(noble, skewers), "a Free Spicy Skewers turns him away")
+		var tofu = _economical(create_stall("smelly_tofu"))
+		assert_eq(tofu.get_cost_to_guest(), 1, "Economical: Fee 2 - 1 = 1")
+		assert_false(_blocked(noble, tofu), "Fee 1 is still a Fee")
+
+	func test_checked_live_against_fee_modifiers():
+		var noble = _noble()
+		var red_bean = create_stall("red_bean")
+		var discount := StatModifier.new("cost_to_guest", StatModifier.Operation.ADD, -1, null)
+		red_bean.modifier_stack.add_modifier(discount)
+		assert_eq(red_bean.get_cost_to_guest(), 0)
+		assert_true(_blocked(noble, red_bean), "Fee 1 dropped to Free: blocked")
+		red_bean.modifier_stack.remove_modifier(discount)
+		assert_false(_blocked(noble, red_bean), "back to Fee 1: the Noble enters again")
+
+	func test_mooncakes_lock_him_out_at_midnight():
+		var noble = _noble(1)
+		var mooncakes = BoardSystem.deploy_stall(ContentRegistry.get_definition("stalls", "mooncakes"), Vector2i(1, 1))
+		assert_false(_blocked(noble, mooncakes), "Fee 1 before Midnight")
+		TurnSystem._midnight_emitted = true
+		EventBus.midnight_reached.emit()
+		assert_eq(mooncakes.get_cost_to_guest(), 0, "Midnight makes Mooncakes Free")
+		assert_true(_blocked(noble, mooncakes), "Free after Midnight")
+
+	func test_pays_the_printed_fee():
+		# No Fee change: he can enter whatever his Coins cover, like any guest.
+		var noble = _noble()
+		var footbath = create_stall("footbath")  # Joy, Fee 2
+		assert_eq(noble.get_effective_money(), 10, "the Noble Arrives with 10 Coins")
+		noble.current_money = 2
+		assert_true(footbath.can_serve_guest(noble), "2 Coins pay the printed Fee 2")
+		noble.current_money = 1
+		assert_false(footbath.can_serve_guest(noble), "1 Coin does not")
+
+	func test_other_guests_are_unaffected():
+		var pilgrim = create_guest("pilgrim")
+		register_guest(pilgrim, Vector2i(2, 0))
+		assert_false(_blocked(pilgrim, create_stall("barley_tea")), "a Pilgrim still enters Free stalls")
+
+	func test_lantern_bearer_copies_keep_the_refusal():
+		# A Lantern Bearer copy of a queued Noble arrives with 1 Need, 1 Coin and his skill.
+		var bearer = create_guest("lantern_bearer")
+		register_guest(bearer, Vector2i(1, 0))
+		BoardSystem.guest_queue.append(ContentRegistry.get_definition("guests", "noble"))
+		fire_for("on_spawn", TriggerContext.create("on_spawn") \
+			.with_guest(bearer).with_source(bearer), [bearer])
+		var copies: Array = BoardSystem.active_guests.filter(func(g): return g.definition.id == "noble")
+		assert_eq(copies.size(), 2, "two Noble copies arrive")
+		for copy in copies:
+			assert_eq(copy.get_effective_money(), 1, "each copy has 1 Coin")
+			assert_true(_blocked(copy, create_stall("barley_tea")), "and still refuses Free stalls")
+			assert_false(_blocked(copy, create_stall("red_bean")), "a Fee-1 stall is his only way in")
+
+
 class TestTasterServingOneOnly:
 	extends "res://test/helpers/test_base.gd"
 

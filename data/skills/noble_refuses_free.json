@@ -1,0 +1,28 @@
+{
+  "$schema": "./_schema.json",
+  "id": "noble_refuses_free",
+  "display_name_key": "SKILL_NOBLE_REFUSES_FREE_NAME",
+  "description_key": "SKILL_NOBLE_REFUSES_FREE_DESC",
+  "description": "Never enters Free stalls.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "on_pre_enter_stall",
+
+  "parameters": {},
+
+  "conditions": [
+    {
+      "type": "stall_stat_check",
+      "stat": "cost_to_guest",
+      "comparison": "less_than",
+      "value": 1
+    }
+  ],
+
+  "effects": [
+    { "type": "block_entry" }
+  ],
+
+  "tags": ["entry_block"]
+}

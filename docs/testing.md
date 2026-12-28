@@ -144,7 +144,7 @@ Exit code `0` means every run was clean: no engine/script errors, no invariant v
 - `random_legal` plays a uniformly random legal card (ending the turn 20% of the time), takes random shop actions (buy, enhance, reroll, remove, stop) and makes random choices.
 
 **Report** (JSON): `ok`, `seeds`, `seed_min`/`seed_max`, `determinism_checked`, `elapsed_sec`, and per policy:
-`runs`, `victories`, `defeats`, `run_errors`, `win_rate`, `levels` (per level: `played`, `won`, `win_rate`, `avg_turns`), `avg_levels_won`, `avg_turns`, `avg_cards_played`, `avg_final_tokens`, `avg_final_reputation`, `errors`, `warnings`, `invariant_violations`, `hangs`, `nondeterministic_seeds`, `failed_seeds` (with the first issues), and `per_seed` (`seed`, `outcome`, `levels_won`, `turns`, `level_turns`, `final_tokens`, `final_reputation`, `cards_played`, `choices`, `shop_actions`, `errors`, `invariant_violations`, `hash`, `deterministic`).
+`runs`, `victories`, `defeats`, `run_errors`, `win_rate`, `levels` (per level: `played`, `won`, `win_rate`, `avg_turns`, and `groups`: `played`, `won`, `win_rate` per planned guest group id, for per-group balance checks; not part of the run hash), `avg_levels_won`, `avg_turns`, `avg_cards_played`, `avg_final_tokens`, `avg_final_reputation`, `errors`, `warnings`, `invariant_violations`, `hangs`, `nondeterministic_seeds`, `failed_seeds` (with the first issues), and `per_seed` (`seed`, `outcome`, `levels_won`, `turns`, `level_turns`, `final_tokens`, `final_reputation`, `cards_played`, `choices`, `shop_actions`, `errors`, `invariant_violations`, `hash`, `deterministic`).
 
 **Run hash**: SHA-256 over a trace with one line per event:
 - a state snapshot at every PLAYER_ACTION: turn, tokens and reputation; every guest's instance id, path index, money, needs and statuses; stalls with tier, stock and occupants; relics with persistent state; the hand with card instance ids; draw pile size; queues
@@ -274,7 +274,7 @@ test/
     test_run_progression.gd         # Run flow rules + seeded multi-level runs / run hashes
     test_turn_invariants.gd         # Layer 2 full-turn/level invariants
     test_on_spawn_skills.gd         # on_spawn triggers
-    test_merchant_and_taster.gd     # Full turns: Merchant double Fees, Taster Serving-1 entry
+    test_noble_and_taster.gd        # Full turns: Noble skips Free stalls, Taster Serving-1 entry
     test_on_serve_skills.gd         # on_serve, on_pre_serve triggers
     test_on_ascend_skills.gd        # on_ascend triggers
     test_on_enter_stall_skills.gd   # on_enter_stall triggers

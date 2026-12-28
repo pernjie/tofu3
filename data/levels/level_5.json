@@ -18,9 +18,9 @@
       "guests": ["lantern_bearer", "lantern_bearer", "cat_lady", "cat_lady", "cat_lady", "peddler"]
     },
     {
-      "id": "merchant_guild",
+      "id": "noble_retinue",
       "weight": 2,
-      "guests": ["merchant", "merchant", "merchant", "drunkard", "drunkard", "peddler"]
+      "guests": ["noble", "noble", "noble", "drunkard", "drunkard", "peddler"]
     }
   ],
   "boss_guests": ["tengu", "monkey_king"],

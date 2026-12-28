@@ -67,9 +67,17 @@ class TestShippedCardText:
 		assert_eq(_guest("akashita").get_description(),
 			"Arrive: Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.")
 
-	func test_merchant_and_taster_text():
-		assert_eq(_guest("merchant").get_description(), "Arrive: Pays Fees x2.")
+	func test_noble_and_taster_text():
+		assert_eq(_guest("noble").get_description(), "Never enters Free stalls.")
 		assert_eq(_guest("taster").get_description(), "Enters only stalls with Serving 1.")
+
+	func test_noble_card_renders_its_text():
+		# The guest card (interlude preview, card preview overlay) shows the skill line.
+		var card = load("res://src/ui/components/card_display.tscn").instantiate()
+		add_child_autofree(card)
+		card.setup_unit(_guest("noble"))
+		assert_eq(card.get_node("Panel/VBox/NameLabel").text, "Noble")
+		assert_eq(card.get_node("Panel/VBox/DescriptionLabel").text, "Never enters Free stalls.")
 
 	func test_beast_text_matches_their_parameters():
 		# Guard against the numbers in the text drifting from the skill entries

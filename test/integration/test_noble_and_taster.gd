@@ -1,16 +1,15 @@
-# test/integration/test_merchant_and_taster.gd
+# test/integration/test_noble_and_taster.gd
 extends "res://test/helpers/turn_test_base.gd"
 
-## Full turns through the real TurnSystem for the Merchant (pays double Fees) and the
-## Taster (enters only Serving-1 stalls). Trigger-level cases live in
-## test_on_spawn_skills.gd (TestMerchantDoubleFee) and test_on_enter_stall_skills.gd
-## (TestTasterServingOneOnly).
+## Full turns through the real TurnSystem for the Noble (never enters Free stalls) and
+## the Taster (enters only Serving-1 stalls). Trigger-level cases live in
+## test_on_enter_stall_skills.gd (TestNobleRefusesFree, TestTasterServingOneOnly).
 
 
-class TestMerchantTurns:
+class TestNobleTurns:
 	extends "res://test/helpers/turn_test_base.gd"
 
-	var served: Array = []  # [{stall, money_after}] for every serve
+	var served: Array = []  # [{guest, stall, money_after}] for every serve
 
 	func before_each():
 		super.before_each()
@@ -25,33 +24,36 @@ class TestMerchantTurns:
 		served.append({"guest": guest.definition.id, "stall": stall.definition.id,
 			"money_after": guest.current_money})
 
-	func test_pays_double_on_entry_and_on_service_completion():
-		setup_custom_queue(["merchant"])
+	func test_skips_free_stalls_and_pays_printed_fees():
+		setup_custom_queue(["noble"])
 		await place_stall("red_bean", slot_behind_path(1))  # Stocked, Food 1, Fee 1: charged on entry
+		await place_stall("barley_tea", slot_behind_path(2))  # Stocked, Food 1, Free
 		await place_stall("footbath", slot_behind_path(3))  # Service, Joy 2, Fee 2: charged on completion
-		await place_stall("barley_tea", slot_behind_path(5))  # Stocked, Food 1, Free
+		await place_stall("stone_stacking", slot_behind_path(4))  # Service, Joy 2, Free
+		await place_stall("spicy_skewers", slot_behind_path(5))  # Stocked, Food 2, Fee 1
 		await run_level()
 
 		var stalls: Array = served.map(func(s): return s.stall)
-		assert_eq(stalls, ["red_bean", "footbath", "barley_tea"], "the Merchant visits all three")
-		assert_eq(served[0].money_after, 10, "Red Bean: Fee 1 x2 = 2 (12 -> 10)")
-		assert_eq(served[1].money_after, 6, "Footbath: Fee 2 x2 = 4 (10 -> 6)")
-		assert_eq(served[2].money_after, 6, "Barley Tea: Free x2 is still Free")
+		assert_eq(stalls, ["red_bean", "footbath", "spicy_skewers"], "the Noble walks past both Free stalls")
+		assert_eq(served[0].money_after, 9, "Red Bean: the printed Fee 1 (10 -> 9)")
+		assert_eq(served[1].money_after, 7, "Footbath: the printed Fee 2 (9 -> 7)")
+		assert_eq(served[2].money_after, 6, "Spicy Skewers: the printed Fee 1 (7 -> 6)")
+		assert_eq(GameManager.reputation, 9, "J1 left wanting: drifts back, -1 Reputation")
 		assert_no_violations()
 
-	func test_walks_past_a_fee_he_cannot_double():
-		setup_custom_queue(["merchant"])
-		await place_stall("footbath", slot_behind_path(1))  # Fee 2 -> 4
-		await place_stall("stone_stacking", slot_behind_path(3))  # Free Joy 2
-		var drain := func(_turn: int) -> void:
-			for guest in BoardSystem.active_guests:
-				if guest.definition.id == "merchant" and guest.current_money > 3:
-					guest.current_money = 3  # enough for the printed Fee 2, not the doubled 4
-		await run_level(drain)
+	func test_economical_makes_a_fee_1_stall_free_and_turns_him_away():
+		setup_custom_queue(["noble"])
+		var cheap := await place_stall("spicy_skewers", slot_behind_path(1))
+		var economical: EnhancementDefinition = ContentRegistry.get_definition("enhancements", "economical")
+		cheap.enhancements = [economical]
+		cheap.apply_enhancements([economical])
+		assert_eq(cheap.get_cost_to_guest(), 0, "Economical drops Fee 1 to Free")
+		await place_stall("spicy_skewers", slot_behind_path(3))  # plain: Fee 1, Serving 2
+		await run_level()
 
 		var stalls: Array = served.map(func(s): return s.stall)
-		assert_eq(stalls, ["stone_stacking"], "skips the Footbath, enters the Free stall")
-		assert_eq(served[0].money_after, 3, "Free costs him nothing")
+		assert_eq(stalls, ["spicy_skewers"], "only the plain Spicy Skewers serves him")
+		assert_eq(served[0].money_after, 9, "pays the printed Fee 1 there")
 		assert_no_violations()
 
 

@@ -150,8 +150,8 @@ func _shop(bot, result: Dictionary) -> void:
 func _play_level(bot, choices: BotChoiceProvider, run_result: Dictionary) -> Dictionary:
 	var run: GameManager.RunState = GameManager.current_run
 	var level := {
-		"level_id": run.get_current_level_id(), "result": "", "turns": 0, "cards_played": 0,
-		"violations": [], "hung": false, "tokens_end": 0, "reputation_end": 0,
+		"level_id": run.get_current_level_id(), "group_id": _planned_group_id(run), "result": "",
+		"turns": 0, "cards_played": 0, "violations": [], "hung": false, "tokens_end": 0, "reputation_end": 0,
 	}
 	var session := GameSession.new()
 	session.name = "SimSession"
@@ -227,6 +227,17 @@ func _play_level(bot, choices: BotChoiceProvider, run_result: Dictionary) -> Dic
 	_host.remove_child(session)
 	session.free()
 	return level
+
+
+static func _planned_group_id(run: GameManager.RunState) -> String:
+	## Id of the guest group RunProgression planned for the current level ("" if none).
+	## Reporting only: it is not part of the run hash.
+	var plan := RunProgression.get_level_plan(run)
+	var level_def: LevelDefinition = ContentRegistry.get_definition("levels", plan.get("level_id", ""))
+	var index: int = plan.get("group_index", -1)
+	if level_def == null or index < 0 or index >= level_def.guest_groups.size():
+		return ""
+	return level_def.guest_groups[index].get("id", "group_%d" % index)
 
 
 # =============================================================================

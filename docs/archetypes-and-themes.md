@@ -135,7 +135,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Coins | **Lion Dance** (Joy: Serve: +2 Coins to guests within 1 step) | v3 | adapt | v3 proposal (v2 sweep). Also Spectacle. **Slice 1** |
 | Coins | **Fortune Slips** (Joy: Serve: the guest draws an omikuji. 50/75/100% chance of **Good Fortune** (+2 Coins and +1 Serving); otherwise **Bad Fortune** (apply 2 Bewitched)) | v1 | adapt | v1 Lantern Wishing (a Monk Frog stall). Renamed because lantern names are reserved. **Reworked (Pern Jie 2026-12-27):** it was a chance-of-Coins stall ("50/75/100% chance the guest finds +1/2/3 Coins"), too close to Lion Dance's Coin pump. Now it is a true *omikuji* fortune draw on every serve: Lion Dance is the AoE Coin pump, Fortune Slips is a per-guest good-or-bad omen. At T3 (100%) Bad Fortune never fires, so the Merge buys out the risk. Base Fee and Serving not set. Framed as a fortune draw, never betting (see the Hustler's Avoid column). Not in Slice 1 |
 | Coins | ~~**Lucky Mallet**~~ (relic: guests within 1 slot gain +1 Coin each turn) | v1 | **cut** | v1 Magic Mallet (*uchide no kozuchi*), which covered a large radius. **Cut (Pern Jie 2026-12-27):** it did the same job as Beckoning Cat, a relic that pumps Coins (Principle 6, no duplicate job). Kept here for the record |
-| Coins | **Merchant** (guest: many Coins, pays double Fees) | v1 | adapt | v1 Noble (12 Coins). An enemy-pool guest that Coin-scaling stalls love. **Slice 1. Built 2026-12-28** (`merchant`: T3 · Rare · F3 J3 · 12 Coins; [catalog row](content-catalog.md#spirit-guests-15-core--summoned-cat)) |
+| Coins | **Noble** (guest: many Coins, refuses Free stalls) | v1 | adapt | v1 Noble (12 Coins). An enemy-pool guest that Coin-scaling stalls love. **Slice 1. Built 2026-12-28** (`noble`: T3 · Rare · F3 J3 · 10 Coins; never enters Free stalls; [catalog row](content-catalog.md#spirit-guests-15-core--summoned-cat)). **Swapped 2026-12-28 (Pern Jie):** the Noble replaces the Merchant (pays double Fees, 12 Coins), which was built and retired the same day. The Merchant name now belongs to a different, unbuilt idea (2 Stock per visit) in [Future guest ideas](#future-guest-ideas-unbuilt) |
 | Scaling | **Portraits** (Joy: Serving = 50/100/150% of the guest's Coins, capped) | v1 | adapt | v1 Art Gallery. The cap (e.g. 5) is a v3 proposal. **Slice 1** |
 | Scaling | **Palm Reading** (Joy: Serving 3; Fee = half the guest's Coins) | v1 | port | Fortune telling, so it reads as Hustler, not betting |
 | Scaling | **Hotpot** (Food Service: when a service ends, the guest automatically starts a new one while it still has Coins for the Fee and Food left) | v1 | adapt | v1 Buffet Room ("guests continue eating if possible"). **Decided (Pern Jie 2026-12-27):** sequential re-service, each round its own separate duration (not one combined duration). Its trap is clogging: a rich, hungry guest holds the slot for many rounds. **Slice 1** |
@@ -173,7 +173,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 **Pern Jie (2026-12-27): "lock the rest for the first slice".** The first vertical slice is a **Hustler-first, 5-Night Act 1** (one lane, 6 slots; Nights 1-4 plus the Night 5 boss) that ends at **Boss 1: Tengu** (`tengu`, locked). Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md).
 - **New cards:** Beckoning Cat (relic), Lion Dance (Joy stall), Hotpot, Sushi and Oden (Food stalls), Portraits (Joy stall), Fireworks (periodic AoE relic), Roasted Chestnuts (Neutral stall). **Oden's stats are locked** (2026-12-27, see its row); the rest are mechanics with stats still to set.
 - **Live-data tweaks locked alongside the slice (2026-12-27):** the Vine Basket rework and the Hanzaki and Baku downsides change shipped cards. They are tracked in the [Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27).
-- **Guests:** the shipped core guests, plus the Merchant and the **Taster** (`taster`, the Serving-1-only guest).
+- **Guests:** the shipped core guests, plus the **Noble** (`noble`, refuses Free stalls; replaced the Merchant on 2026-12-28, Pern Jie) and the **Taster** (`taster`, the Serving-1-only guest).
 - **Between-Night Hub (minimal Slice 1 twist):** Interest and Hold, on top of the shared shop core.
 - **Not in Slice 1** (stay in the backlog): Fortune Slips, Palm Reading, the Staff cards, Treasure Ship, the other shop perks, Feng Shui and the rest of the festival games.
 
@@ -318,6 +318,49 @@ Keep it **one snappy screen**, not a multi-room town menu.
 - **Redesign the roof-stacking proportions** so tiers stack more gracefully instead of shrinking from large to small too quickly, and so a tall Pagoda doesn't block the lanes behind it (e.g. slimmer stacked eaves). Find a way that keeps the stacking visible.
 - This is a design note, not card text.
 
+### Future guest ideas (unbuilt)
+
+**Unbuilt, not decided.** A catalogue of guest ideas for future slices, so they aren't lost. Nothing here is in `data/` or scheduled; each still needs a design pass against the [Core Design Principles](#core-design-principles) and the tone rules ("spirits are guests to be honoured", `docs/design-doc.md`). Mechanics are quoted from their source; where the source states no puzzle, the cell says so.
+
+**Proposed for later slices**
+
+| Idea | Mechanic | Puzzle / notes |
+|---|---|---|
+| **Merchant** | Consumes 2 Stock per visit | Supersedes the design doc's Cowherder ("consumes 2 each time") and the Glutton idea, because it fits any Stocked stall, not only Food (Paper Offerings is Stocked and serves any need). Not the Merchant guest built and replaced on 2026-12-28 (that one paid double Fees; see the [Noble](#hustler-1-starter-night-market-tycoon) row). No puzzle written yet |
+| **Tax Collector** | Gains 1 Coin every turn (design doc tier 2) | No puzzle stated in the design doc |
+| **Beggar** | 0 Coins ("has no money", design doc tier 2) | **Tone review flag:** the design doc's Content to review asks whether a Beggar fits "guests are honoured". No puzzle stated. The summoned Cat already plays the 0-Coin role (non-core) |
+
+**From `docs/design-doc.md` (guests: tier 2)**
+
+| Idea | Mechanic (as written) | Puzzle / notes |
+|---|---|---|
+| Cowherder (variant: Pet dog) | Consumes 2 each time | Superseded by the Merchant idea above |
+| Hopper (variant: Stargazer) | On Midnight, needs are doubled | No puzzle stated |
+| Mushroom (variant: Medium: wandering ghost) | Spawns a smaller spirit at every stall visited | No puzzle stated |
+| Ascetic | Needs are halved at every stall visit | Also in the [Monk backlog](#monk-3-the-way-of-emptiness) (Reduce: an enemy-pool guest Monk reducers love) |
+| Scholar (variant listed as "Merchant") | Needs fill faster at upgraded stalls | No puzzle stated. The design doc's "Merchant" variant is unrelated to the Merchant idea above |
+| Sumo | Takes up 2 capacity | No puzzle stated. Name overlaps the shipped Sumo Ring stall |
+| Geisha (variant: Musician) | While present, the store is slower | Partly covered: the Elder doubles service time (design doc build status: Partial) |
+| Summoner (variant: Herald) | Guests arrive faster | Partly covered: the Lantern Bearer (Partial) |
+
+**From `docs/design-doc.md` (guests: tier 3 and up)**
+
+| Idea | Mechanic (as written) | Puzzle / notes |
+|---|---|---|
+| Judge Yanluo | Shuts down the first stall that serves 1 value or less | **Tone:** keep him dignified, a visiting official rather than a joke (design doc Content to review) |
+| Imperial emissaries (朝使) | Seek increasingly higher-value stalls | No puzzle stated. Compare the backlog boss Imperial Envoy ([Neutral backlog](#neutral-and-shared-backlog): Fee 3+ access) |
+| Heavenly maiden | Resets all surrounding needs | No puzzle stated |
+| No-Face | Adds 1 hunger every turn | No puzzle stated. **Name:** "No-Face" is a well-known film character; needs an original name before it is built |
+| Ancestor | Needs fulfilled for nearby units go to this unit instead | **Tone:** ancestor spirits are honoured visitors (design doc) |
+| Exorcist | Visited stall is cursed for 2 turns (tune) | The Closed status exists for it to use (design doc build status) |
+| Plaguebearer | Stall's stock is poisoned and has 0 value until the next restock | No puzzle stated |
+
+**From `docs/design-doc.md` (sprites and one-liners)**
+
+- **Sprites** (no puzzles stated): Critic (evolves into Village elder; reduces capacity if 1 or less), Gourmand (food; refining taste), Inspector (Asura; inspects a need), Oni (after a visit, removes an enhancement), Snake (Naga; poisons stock), Iwana bōzu (joy; makes surroundings wet), Pandaman (no ability), Leech (steals 1 need from each unit in the queue), Keukegen (+1 need to the next unit). **Names:** the design doc's "Toriko / chef" evolution and "Pandaman" name existing manga characters; rename them before building
+- **One-liners** (no mechanics beyond the line): a guest that Banishes itself to become a smaller Kuro; a guest that destroys itself if not fulfilled after a while; spawn babies on fulfil (partly covered by the Monkey King's clones); Corrupted monk ("every X turns, reset 1"); Claustrophobia (if there are stalls on both sides, gain a need); werewolf, partygoers, followers, cultists (names only)
+- **Already in the [Neutral backlog](#neutral-and-shared-backlog):** Photographer, Martial Artist, Patron (v1 guests not in the design doc)
+
 ### Draft pool mapping (DRAFT, not wired)
 
 This is a starting draft for when `hero_id` gets used. It maps existing cards to **Neutral**, **Hustler**, **Tamer** or **Monk** by what the mechanic does today. Moving a card means setting its `hero_id` (and optionally its folder).
@@ -403,7 +446,7 @@ Pern Jie asked for a column in the main tables listing each confirmed item's puz
 Details are in each hero's backlog.
 
 - **Hustler:**
-  - **Coins:** Beckoning Cat (v1), Red Envelopes (v3), Lion Dance (v3), Fortune Slips (v1; reworked 2026-12-27 into a Good / Bad Fortune draw), Merchant (v1). Lucky Mallet (v1) was cut (2026-12-27) as a duplicate of Beckoning Cat
+  - **Coins:** Beckoning Cat (v1), Red Envelopes (v3), Lion Dance (v3), Fortune Slips (v1; reworked 2026-12-27 into a Good / Bad Fortune draw), Noble (v1; built 2026-12-28, replacing the Merchant). Lucky Mallet (v1) was cut (2026-12-27) as a duplicate of Beckoning Cat
   - **Coin-scaling stalls:** Portraits, Palm Reading, Hotpot, Banquet, Sushi, Oden, Private Show (all v1)
   - **Festival games:** Ring Toss (v1 Slot Machine), Prawn Fishing (v1), Toys (v1), Fireworks (v1; now a periodic AoE relic), Conch (v1), Tour Group (v1; category TBD), Street Opera (v1)
   - **Feng Shui:** Compass (v3), Lucky Mirror (v1), Dumplings (v1). Rearrange (v1) was cut (2026-12-27)
@@ -475,7 +518,7 @@ Details are in each hero's backlog.
 - v1 slows (Slowed, Lulled, Bombed, Rubik's Cube, Windchimes): speed tweaks read as noise in a turn game. Wet and Lost own routing.
 - v2 Wet as slower service, pulsing Smelly, one-shot Tingling, flat Testy, Rowdy eviction: v3's versions are sharper (v2 sweep).
 - v2 Fulfill Need's double randomness (random guest *and* random need): pick the guest; Kappa Favor keeps the pact.
-- Event Nights (v1 Guest, Event and Boss days, and the design doc's one-line "Special events, which are fun"; the v1 event ideas were a choice between Nights of a free reroll or a discount, moving stalls, a beast, New Year, a Merchant, a photographer): **discarded for now** (Pern Jie 2026-12-27), alongside the Duplicate event below. Parts live on elsewhere: the New Year choice is a Tamer Rondel mechanic, the Merchant a Hustler guest, the Photographer a Neutral guest.
+- Event Nights (v1 Guest, Event and Boss days, and the design doc's one-line "Special events, which are fun"; the v1 event ideas were a choice between Nights of a free reroll or a discount, moving stalls, a beast, New Year, a Merchant, a photographer): **discarded for now** (Pern Jie 2026-12-27), alongside the Duplicate event below. Parts live on elsewhere: the New Year choice is a Tamer Rondel mechanic, the Merchant an unbuilt guest idea ([Future guest ideas](#future-guest-ideas-unbuilt); the Merchant guest built on 2026-12-28 was replaced by the Noble), the Photographer a Neutral guest.
 - v1 Duplicate event (double or halve your Jade; copy or remove a stall): an all-or-nothing gamble.
 - v1 Dojo duel (2 guests enter; the one with fewer remaining needs is Banished): rescued in the review, then **cut as a duplicate** (2026-12-27). The shipped Sumo Ring (`sumo_ring`) has the same rule and stays the canonical Banish duel stall.
 - v1 Reminiscing (Mushroom World: walk backwards): Lost covers it.
@@ -854,7 +897,7 @@ These came from the earlier sweep and are now overruled:
 | 15 | Fireworks period and area | Every N turns; range in slots of its lane | Relics don't tier, so pick one fixed period and range. Not tied to Midnight (Decided). Watch the Monkey King (every hit clones) and Tengu (one hit flips its Joy) |
 | 16 | Roasted Chestnuts trigger and need type | Keep "next Joy fulfillment" / make it fire per serve | **Closed (Pern Jie 2026-12-27): stays on Joy.** "Combos with Sushi" was a misspeak; it combos with Fireworks in Slice 1, and with Toys and Prawn Fishing later. Its own stall type and stats are set when Slice 1 builds it |
 | 17 | Oden extras | Extra Fee only / extra Fee buys extra Serving | **Decided (Pern Jie 2026-12-27): extras are a pure Coin drain, and the base Serving drops to 2/3/4.** Oden is Common · Stocked · Food · Fee 1 (never Free) · Serving 2/3/4 · Stock 3 · Restock 3 · Serve: the guest spends up to 1/2/3 extra Coins if they can pay it. Smelly Tofu keeps the 3/4/5 raw-Serving crown, so Oden no longer beats it at a lane end |
-| 18 | Does the Merchant's double Fee also double Oden's extras? | A: no, only the Fee doubles / B: the extras double too | **Proposed, not confirmed (awaiting Pern Jie):** **A**. The Merchant's `fee_multiplier` is read only by `StallInstance.get_fee_for_guest`, which every Fee check and Fee charge uses (so Hotpot rounds and Sushi pieces, each a Fee payment, double too). Oden's extras are a Serve effect that spends Coins, not a Fee, so they stay up to 1/2/3: he pays Fee 2 plus extras, up to 3/4/5 by tier (others 2/3/4). Why: "pays double Fees" keeps meaning exactly the Fee (glossary), the card text needs no exception, and Oden already drains him without stacking a second doubling. B would make Oden T3 cost him up to 8 of his 12 Coins |
+| 18 | ~~Does the Merchant's double Fee also double Oden's extras?~~ | A: no, only the Fee doubles / B: the extras double too | **Retired (2026-12-28): no longer applicable.** The Merchant guest was replaced by the Noble (Pern Jie), who never enters Free stalls and pays the normal Fee, so no guest multiplies Fees and Oden's extras need no rule for one. The proposal (A) was never confirmed. Kept here for the record |
 
 ---
 
@@ -873,4 +916,5 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-27: recorded the [Puzzle-column decisions](#puzzle-column-decisions-2026-12-27). Added Core Design Principle 5 (let players fall into traps and learn) and the Fireworks exception to Principle 3. Cut Rearrange (removed from the Hustler table and Keep / Port; added to Rejected mechanics). Fireworks is now a periodic AoE relic, not tied to Midnight. Hotpot re-serves in separate sequential rounds. Oden has a high base Serving at a low base Fee. Tengu is locked as Boss 1. Added the [Slice 1 lock](#slice-1-lock-decided) (tracked in [docs/slice-1-plan.md](slice-1-plan.md)), Slice 1 tags on its backlog rows, the Serving-1-only guest naming note ("Picky Guest" rejected; Gourmet / Scholar proposed), and calls 14-17. Docs only.
 - 2026-12-27: call 14 **Decided: Taster** (`taster`; Pern Jie) for the Serving-1-only guest; Gourmet, Scholar and Ascetic were ruled out because they already name other design-doc concepts. Updated the Slice 1 lock, the Puzzle-column decisions and the Thematic Synergy Pair. Docs only.
 - 2026-12-27: recorded the [Rubric and card decisions](#rubric-and-card-decisions-2026-12-27-follow-up) (Pern Jie). Added Core Design Principle 6 (Rarity & Puzzle Rubric: Shines, Skip / Trap, No duplicate job; don't force traps) and reworded Principle 5 to match. **Cut** Lucky Mallet (duplicated Beckoning Cat; struck through in the Hustler table, noted in Keep / Port and Rejected mechanics). **Oden stats locked** (Fee 1, Serving 2/3/4, Stock 3, Restock 3, extras drain up to 1/2/3 Coins); call 17 decided. Roasted Chestnuts stays on Joy (Fireworks now; Toys, Prawn Fishing later); call 16 closed. **Fortune Slips** reworked into a Good / Bad Fortune omikuji draw. Added **Yakitori** (Smoky stall aura) as a Tamer backlog proposal for Blacksmith; call 8 updated. **Vine Basket** rework locked (draw 1 card on the first Restock each turn), pending implementation. Parade Scroll vs Beast Call overlap resolved (verified against `data/relics/parade_scroll.json` and its skills). **Beast downsides** locked for Hanzaki (Wet on a failed Banish) and Baku (1 Lost); Kappa kept; call 7 decided. Motif rows updated (Strong flavours, Water, Trickster; Market opening now says Weaver's Shuttle, not the stale Loom). Shipped data is unchanged; the live-data tweaks are tracked in [docs/slice-1-plan.md](slice-1-plan.md#live-data-tweaks-locked-2026-12-27). Docs only.
-- 2026-12-28: the **Merchant** (`merchant`) and the **Taster** (`taster`) are built (stats in the [catalog](content-catalog.md#spirit-guests-15-core--summoned-cat), progress in [slice-1-plan.md](slice-1-plan.md)). Added call 18 (Merchant vs Oden extras), **proposed, not confirmed**: only the Fee doubles.
+- 2026-12-28: the **Taster** (`taster`) and a **Merchant** guest (pays Fees x2, 12 Coins) were built (stats in the [catalog](content-catalog.md#spirit-guests-15-core--summoned-cat), progress in [slice-1-plan.md](slice-1-plan.md)). Call 18 (Merchant vs Oden extras) was opened as a proposal: only the Fee doubles.
+- 2026-12-28: **the Merchant guest was replaced by the Noble** (Pern Jie): `noble`, T3 · Rare · F3 J3 · 10 Coins, never enters Free stalls. Hustler table row, Keep / Port and the Slice 1 lock updated. Call 18 **retired** (no guest multiplies Fees any more). Added the [Future guest ideas](#future-guest-ideas-unbuilt) catalogue (unbuilt, not decided): the Merchant idea (2 Stock per visit), Tax Collector, Beggar and the design doc's other unbuilt guests.

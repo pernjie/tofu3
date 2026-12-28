@@ -159,7 +159,7 @@ func run_all(host: Node) -> Dictionary:
 
 static func aggregate(runs: Array[Dictionary], nondeterministic: Array[int]) -> Dictionary:
 	var n := runs.size()
-	var levels: Dictionary = {}  # level_id -> {played, won, turns}
+	var levels: Dictionary = {}  # level_id -> {played, won, turns, groups: {group_id -> {played, won}}}
 	var totals := {
 		"victories": 0, "defeats": 0, "run_errors": 0, "turns": 0, "levels_won": 0, "cards_played": 0,
 		"final_tokens": 0, "final_reputation": 0, "errors": 0, "warnings": 0, "invariant_violations": 0,
@@ -181,12 +181,17 @@ static func aggregate(runs: Array[Dictionary], nondeterministic: Array[int]) -> 
 		var level_turns: Array[int] = []
 		for level in r.levels:
 			if not levels.has(level.level_id):
-				levels[level.level_id] = {"played": 0, "won": 0, "turns": 0}
+				levels[level.level_id] = {"played": 0, "won": 0, "turns": 0, "groups": {}}
+			var group_id: String = level.get("group_id", "")
+			if not levels[level.level_id].groups.has(group_id):
+				levels[level.level_id].groups[group_id] = {"played": 0, "won": 0}
 			levels[level.level_id].played += 1
+			levels[level.level_id].groups[group_id].played += 1
 			levels[level.level_id].turns += level.turns
 			level_turns.append(level.turns)
 			if level.result == "won":
 				levels[level.level_id].won += 1
+				levels[level.level_id].groups[group_id].won += 1
 		var entry := {
 			"seed": r.seed, "outcome": r.outcome, "levels_won": r.levels_won, "turns": r.turns,
 			"level_turns": level_turns, "final_tokens": r.final_tokens, "final_reputation": r.final_reputation,
@@ -211,9 +216,15 @@ static func aggregate(runs: Array[Dictionary], nondeterministic: Array[int]) -> 
 	level_ids.sort()
 	for level_id in level_ids:
 		var l: Dictionary = levels[level_id]
+		var group_stats: Dictionary = {}
+		var group_ids: Array = l.groups.keys()
+		group_ids.sort()
+		for group_id in group_ids:
+			var g: Dictionary = l.groups[group_id]
+			group_stats[group_id] = {"played": g.played, "won": g.won, "win_rate": _ratio(g.won, g.played)}
 		level_stats[level_id] = {
 			"played": l.played, "won": l.won, "win_rate": _ratio(l.won, l.played),
-			"avg_turns": _ratio(l.turns, l.played),
+			"avg_turns": _ratio(l.turns, l.played), "groups": group_stats,
 		}
 	var ok: bool = failed.is_empty() and nondeterministic.is_empty()
 	return {
