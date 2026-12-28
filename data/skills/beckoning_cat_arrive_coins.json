@@ -3,7 +3,7 @@
   "id": "beckoning_cat_arrive_coins",
   "display_name_key": "SKILL_BECKONING_CAT_ARRIVE_COINS_NAME",
   "description_key": "SKILL_BECKONING_CAT_ARRIVE_COINS_DESC",
-  "description": "Guests Arrive with +{coins} Coin.",
+  "description": "Guests Arrive with +{coins} Coin. Not summons.",
   "owner_types": ["relic"],
   "trigger_type": "on_spawn",
   "global": true,

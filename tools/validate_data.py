@@ -398,7 +398,8 @@ def _blocks(data: dict, key: str) -> Iterable[tuple[str, str, dict]]:
 
 
 PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
-DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)\}")
+# "{param}" or the plural form "{param|singular|plural}" (SkillDefinition.format_description)
+DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)(?:\|[^{}|]*\|[^{}|]*)?\}")
 
 # (effect/condition type or None for any, field, target content type, resolves "{param}")
 EFFECT_REFS = [

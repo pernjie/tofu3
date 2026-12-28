@@ -30,6 +30,22 @@ class TestFormatDescription:
 		var skill := _skill({"description": "Aura ({range}): {nope}", "parameters": {}})
 		assert_eq(skill.format_description(), "Aura ({range}): {nope}")
 
+	func test_plural_tokens_agree_with_the_value():
+		var skill := _skill({
+			"description": "+{coins} {coins|Coin|Coins} within {range} {range|tile|tiles}",
+			"parameters": {"coins": {"default": 1}, "range": {"default": 1}},
+		})
+		assert_eq(skill.format_description(), "+1 Coin within 1 tile")
+		assert_eq(skill.format_description({"coins": 2.0}), "+2 Coins within 1 tile", "JSON floats")
+		assert_eq(skill.format_description({"coins": 0, "range": 3}), "+0 Coins within 3 tiles")
+
+	func test_plural_tokens_repeat_and_unknown_ones_stay():
+		var skill := _skill({
+			"description": "{n|a|b} {n|c|d} {other|x|y} {n|bad}",
+			"parameters": {"n": {"default": 2}},
+		})
+		assert_eq(skill.format_description(), "b d {other|x|y} {n|bad}")
+
 
 class TestShippedCardText:
 	extends "res://test/helpers/test_base.gd"

@@ -41,12 +41,13 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 ## Conventions
 
 1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Tingling" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
+   - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `{coins} extra Coin` (Oden), `+{coins} Coin` (Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
 2. **Capitalize** status effect and need type names: `Tingling`, `Food`, `Joy`
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
-4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.`
+4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.` Who is left out reads the same way: `Beasts only.` (Parade Offering), `Not summons.` (Beckoning Cat)
 5. **No flavor** — just mechanics
 6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.` When the limit is "the first event each X", it can lead the line instead: `First Restock each turn: Draw 1 card.` (Vine Basket)
-7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.` When the event happens to someone else, the trigger can name them instead: `Guest Ascends:` (Red Envelope). A passive-sounding sentence can carry the trigger word when it reads better than a label: `Guests Arrive with +{coins} Coin.` (Beckoning Cat, `on_spawn`)
+7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.` When the event happens to someone else, the trigger can name them instead: `Guest Ascends:` (Red Envelope). A passive-sounding sentence can carry the trigger word when it reads better than a label: `Guests Arrive with +{coins} Coin. Not summons.` (Beckoning Cat, `on_spawn`)
 8. **Internal bookkeeping skills** (state resets, trackers) — leave description blank. They will be excluded from auto-generated card descriptions.
 9. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
 
@@ -67,6 +68,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `mochi_bonus_value` | `Serve: +1 Serving per after-Midnight restock this run.` |
 | `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
 | `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
+| `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
@@ -135,4 +137,4 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
 | `parade_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |
 | `red_envelope_spread_coins` | `Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).` |
-| `beckoning_cat_arrive_coins` | `Guests Arrive with +{coins} Coin.` |
+| `beckoning_cat_arrive_coins` | `Guests Arrive with +{coins} Coin. Not summons.` |

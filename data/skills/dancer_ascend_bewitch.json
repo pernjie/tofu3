@@ -15,7 +15,8 @@
 	  "target": "adjacent_guests",
 	  "status_id": "bewitched",
 	  "stacks": 8,
-	  "range": 1
+	  "range": 1,
+	  "include_beasts": true
 	}
   ],
   "tags": ["aoe", "charm", "debuff"]

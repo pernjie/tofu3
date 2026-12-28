@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "festival_drum",
+  "display_name_key": "STALL_FESTIVAL_DRUM_NAME",
+  "description_key": "STALL_FESTIVAL_DRUM_DESC",
+  "rarity": "rare",
+
+  "card_type": "stall",
+  "hero_id": "hustler",
+
+  "operation_model": "service",
+  "need_type": "joy",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 0,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "festival_drum_area_coins", "parameters": { "coins": 1 } }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 0,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "festival_drum_area_coins", "parameters": { "coins": 2 } }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 0,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "festival_drum_area_coins", "parameters": { "coins": 3 } }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

@@ -77,12 +77,18 @@ func get_aura_tiles_for(source: BaseInstance) -> Dictionary:
 		if source_pos == Vector2i(-1, -1):
 			continue
 		var skill: SkillInstance = record.skill
-		var aura_range: int = skill.get_parameter("range")
-		if aura_range == null:
-			aura_range = 1
+		var aura_range := get_aura_range(skill)
 		for pos in _positions_in_range(source_pos, aura_range):
 			tiles[pos] = true
 	return tiles
+
+
+static func get_aura_range(skill: SkillInstance) -> int:
+	## An aura's reach in steps: its "range" parameter (default 1). Every aura reads
+	## its range here, so a street-wide range bonus ("auras reach 1 slot further")
+	## belongs here (and in SkillEffect.resolve_area_range for area effects).
+	var aura_range = skill.get_parameter("range")
+	return int(aura_range) if aura_range != null else 1
 
 
 func has_aura(source: BaseInstance) -> bool:
@@ -149,9 +155,7 @@ func _recalculate_aura(record: Dictionary) -> void:
 		_remove_all_aura_statuses(record)
 		return
 
-	var aura_range: int = skill.get_parameter("range")
-	if aura_range == null:
-		aura_range = 1
+	var aura_range := get_aura_range(skill)
 	var target_type: String = skill.get_parameter("target_type")
 	if target_type == null:
 		target_type = "stall"
@@ -220,9 +224,7 @@ func _recalculate_auras_near(pos: Vector2i) -> void:
 			if source_pos == Vector2i(-1, -1):
 				continue
 			var skill: SkillInstance = record.skill
-			var aura_range: int = skill.get_parameter("range")
-			if aura_range == null:
-				aura_range = 1
+			var aura_range := get_aura_range(skill)
 			# Recalc if this aura could possibly reach the changed position
 			if board_system.board and board_system.board.is_in_range(source_pos, pos, aura_range):
 				_recalculate_aura(record)
@@ -255,9 +257,7 @@ func _rebuild_tile_cache() -> void:
 			if source_pos == Vector2i(-1, -1):
 				continue
 			var skill: SkillInstance = record.skill
-			var aura_range: int = skill.get_parameter("range")
-			if aura_range == null:
-				aura_range = 1
+			var aura_range := get_aura_range(skill)
 			for pos in _positions_in_range(source_pos, aura_range):
 				new_tiles[pos] = true
 

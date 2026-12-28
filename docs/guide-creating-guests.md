@@ -206,8 +206,9 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 |------|-------------|----------|
 | `grant_tokens` | Awards tokens to the player | `amount` |
 | `modify_stat` | Applies a stat modifier to an entity | `target`, `stat`, `operation`, `value` |
-| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` with `range` for area | `target`, `need_type`, `amount`, `range` |
-| `apply_status` | Applies a status effect (via `BoardSystem.inflict_status`). Use `"target": "adjacent_guests"` with `range` for area | `target`, `status_id`, `stacks`, `range` |
+| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `need_type`, `amount`, `range` |
+| `apply_status` | Applies a status effect (via `BoardSystem.inflict_status`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `status_id`, `stacks`, `range` |
+| `give_money` | Gives Coins to a guest (scaled by an Encounter's `benefit_multiplier`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `amount`, `range` |
 | `increment_state` | Increments a skill state counter | `state_key`, `amount` |
 | `chance_block_service` | Chance to block a service event | `chance` |
 | `restock_stall` | Restocks the context stall (via `BoardSystem.restock_and_notify`) | — |
@@ -227,6 +228,8 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `block_status` | Blocks a status effect from being applied (sets status_result.blocked) | — |
 | `block_banish` | Blocks a guest from being banished (sets banish_result.blocked) | — |
 | `block_entry` | Blocks a guest from entering a stall (sets entry_result.blocked and appends the skill to entry_result.blocked_by; use with `on_pre_enter_stall`) | — |
+
+**Area effects (`"target": "adjacent_guests"`, shared by `fulfill_need`, `apply_status` and `give_money`; `SkillEffect.resolve_area_guests`).** `range` (int or `"{param}"`, default 1) counts steps within one lane and is read only through `SkillEffect.resolve_area_range`, the one place a range bonus would apply. A stall's or relic's area is centred on the walkway tile in front of its slot (guests in front of it and of its left/right neighbours at range 1); a guest's own skill is centred on its tile, and guests on that tile are skipped ("nearby guests"). `exclude_guest` (default true) skips the context guest (a Serve's served guest), `include_beasts` (default false) lets Beasts in (Cat and Dancer set it), and guests leaving this sweep (`is_exiting`) are never hit. Summoned guests count
 
 ### Guest stats read by systems
 

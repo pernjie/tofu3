@@ -15,7 +15,8 @@
 	  "target": "adjacent_guests",
 	  "need_type": "joy",
 	  "amount": 1,
-	  "range": 1
+	  "range": 1,
+	  "include_beasts": true
 	}
   ],
   "tags": ["aoe", "joy"]

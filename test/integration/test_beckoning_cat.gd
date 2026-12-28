@@ -1,7 +1,7 @@
 # test/integration/test_beckoning_cat.gd
 extends "res://test/helpers/test_base.gd"
 
-## Beckoning Cat (Hustler Rare relic): "Guests Arrive with +1 Coin." One global on_spawn
+## Beckoning Cat (Hustler Rare relic): "Guests Arrive with +1 Coin. Not summons." One global on_spawn
 ## skill (beckoning_cat_arrive_coins) on generic blocks, no engine code naming the relic:
 ##   - trigger: on_spawn ("Arrive:"), fired by TriggerSystem on EventBus.guest_spawned
 ##     for every guest that enters the street, global so the relic sees all of them
@@ -20,7 +20,7 @@ extends "res://test/helpers/test_base.gd"
 
 const RELIC_ID: String = "beckoning_cat"
 const SKILL_ID: String = "beckoning_cat_arrive_coins"
-const TEXT: String = "Guests Arrive with +1 Coin."
+const TEXT: String = "Guests Arrive with +1 Coin. Not summons."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 

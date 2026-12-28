@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "festival_drum_area_coins",
+  "display_name_key": "SKILL_FESTIVAL_DRUM_AREA_COINS_NAME",
+  "description_key": "SKILL_FESTIVAL_DRUM_AREA_COINS_DESC",
+  "description": "Serve: Other guests within {range} {range|tile|tiles} gain +{coins} {coins|Coin|Coins}.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_serve",
+
+  "parameters": {
+    "coins": { "type": "int", "default": 1, "min": 1, "max": 10 },
+    "range": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+
+  "conditions": [],
+
+  "effects": [
+    {
+      "type": "give_money",
+      "target": "adjacent_guests",
+      "amount": "{coins}",
+      "range": "{range}",
+      "exclude_guest": true,
+      "include_beasts": false
+    }
+  ],
+
+  "tags": ["aoe", "economy"]
+}

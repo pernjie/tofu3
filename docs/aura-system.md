@@ -42,7 +42,7 @@ Aura skills use `trigger_type: "aura"` and are configured entirely through param
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `range` | int | 1 | Steps from the source within its lane (never another lane) |
+| `range` | int | 1 | Steps from the source within its lane (never another lane). Read only through `AuraSystem.get_aura_range(skill)`, the one place an aura range bonus would apply (area effects have the same hook in `SkillEffect.resolve_area_range`) |
 | `target_type` | String | `"stall"` | `"stall"`, `"guest"`, or `"all"` |
 | `status_effect_id` | String | *(required)* | Status effect to apply to targets |
 | `exclude_self` | bool | `true` | Whether the source is excluded from its own aura |

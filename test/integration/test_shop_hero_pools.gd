@@ -5,7 +5,7 @@ extends "res://test/helpers/test_base.gd"
 ## (hero_id "") and its own, never another hero's. Also pins the Slice 1 tags
 ## (docs/archetypes-and-themes.md, draft pool mapping) and checks each pool can fill a shop.
 
-const HUSTLER_CARDS: Array[String] = ["oden", "unagi", "beckoning_cat", "red_envelope", "vine_basket"]
+const HUSTLER_CARDS: Array[String] = ["festival_drum", "oden", "unagi", "beckoning_cat", "red_envelope", "vine_basket"]
 const TAMER_CARDS: Array[String] = [
 	"pickles", "parade_deck", "spirit_medium", "parade_offering", "parade_scroll", "beast_call",
 ]

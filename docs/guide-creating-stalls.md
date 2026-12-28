@@ -278,6 +278,26 @@ This fires after any guest is served at the stall that owns this skill. The stal
 
 This fires when any guest enters the stall. The context provides both the guest and the stall, so `"target": "guest"` refers to the entering guest.
 
+**Example — an area effect around the stall (Festival Drum, `festival_drum_area_coins`):**
+```json
+{
+  "id": "festival_drum_area_coins",
+  "description": "Serve: Other guests within {range} {range|tile|tiles} gain +{coins} {coins|Coin|Coins}.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_serve",
+  "parameters": {
+    "coins": { "type": "int", "default": 1, "min": 1, "max": 10 },
+    "range": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+  "effects": [
+    { "type": "give_money", "target": "adjacent_guests", "amount": "{coins}", "range": "{range}",
+      "exclude_guest": true, "include_beasts": false }
+  ]
+}
+```
+
+`"target": "adjacent_guests"` is the shared area target (`SkillEffect.resolve_area_guests`, also used by `fulfill_need` and `apply_status`). A stall's area is centred on the walkway tile in front of its slot, and `range` counts steps within that lane only (range 1: the guests in front of it and in front of its left/right neighbours, including guests inside those stalls). The range is read only in `SkillEffect.resolve_area_range`, so a future range bonus needs no per-card code. `exclude_guest` skips the served guest; Beasts are skipped unless `include_beasts`; summoned guests count. The tiers set `coins` (1/2/3) and leave `range` to the skill default. See [guide-creating-guests.md](guide-creating-guests.md#reference-effects) for the full option list.
+
 ### Scaling Skills with Tiers
 
 Tiers don't just scale raw stats like `value` and `restock_amount` — they can also scale skill behavior through parameter overrides.

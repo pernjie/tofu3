@@ -9,8 +9,9 @@ extends SkillEffect
 ##   target: "self", "target", "guest", "adjacent_guests"
 ##   need_type: string (food, joy, or "random" to pick a random unfulfilled need)
 ##   amount: int, "{parameter_name}", or "remaining" (fulfills all remaining of that need)
-##   range: int (walkway steps within the owner's lane, only for "adjacent_guests",
-##          default 1: the tiles left/right of the owner; never another lane)
+##   range, exclude_guest, include_beasts: area options for "adjacent_guests"
+##          (see SkillEffect "Area targeting": centred on the owning stall's walkway
+##          tile, or on the context guest's tile, which is skipped)
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -20,9 +21,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 
 	var use_remaining = _is_remaining_amount(skill)
 	var amount = 0 if use_remaining else resolve_int_parameter("amount", skill, 1)
-	var target_mode = get_target_string()
 
-	if target_mode == "adjacent_guests":
+	if is_area_target():
 		return _execute_area(context, skill, need_type, amount, use_remaining)
 	return _execute_single(context, skill, need_type, amount, use_remaining)
 
@@ -76,31 +76,17 @@ func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: S
 
 func _execute_area(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int,
 		use_remaining: bool) -> SkillEffectResult:
-	var range_val = resolve_int_parameter("range", skill, 1)
-
-	var owner_guest = context.guest
-	if not owner_guest or not owner_guest.current_tile:
-		return SkillEffectResult.failed("No guest with position in context")
-
-	var center_pos = owner_guest.current_tile.position
-
 	if not BoardSystem.board:
 		return SkillEffectResult.failed("No board available")
 
 	var result = SkillEffectResult.succeeded()
-
-	for tile in BoardSystem.board.get_tiles_in_range(center_pos, range_val):
-		if tile.position == center_pos:
-			continue  # Other guests, not the owner's own tile
-
-		var guests_on_tile = BoardSystem.get_guests_at(tile.position)
-		for guest in guests_on_tile:
-			var final_amount = guest.get_remaining_need(need_type) if use_remaining else amount
-			if final_amount <= 0:
-				continue
-			var source = skill.owner if skill else null
-			var fulfilled = BoardSystem.fulfill_and_notify(guest, need_type, final_amount, source)
-			if fulfilled > 0:
-				result.add_modified_target(guest)
+	var source = skill.owner if skill else null
+	for guest in resolve_area_guests(context, skill):
+		var final_amount = guest.get_remaining_need(need_type) if use_remaining else amount
+		if final_amount <= 0:
+			continue
+		var fulfilled = BoardSystem.fulfill_and_notify(guest, need_type, final_amount, source)
+		if fulfilled > 0:
+			result.add_modified_target(guest)
 
 	return result

@@ -9,8 +9,9 @@ extends SkillEffect
 ##   target: "self", "target", "guest", "stall", "adjacent_guests"
 ##   status_id: string (ID of the status effect definition)
 ##   stacks: int or "{parameter_name}" (optional, default 1)
-##   range: int (walkway steps within the owner's lane, only for "adjacent_guests",
-##          default 1: the tiles left/right of the owner; never another lane)
+##   range, exclude_guest, include_beasts: area options for "adjacent_guests"
+##          (see SkillEffect "Area targeting": centred on the owning stall's walkway
+##          tile, or on the context guest's tile, which is skipped)
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -19,9 +20,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		return SkillEffectResult.failed("No status_id specified")
 
 	var stacks = resolve_int_parameter("stacks", skill, 1)
-	var target_mode = get_target_string()
 
-	if target_mode == "adjacent_guests":
+	if is_area_target():
 		return _execute_area(context, skill, status_id, stacks)
 	return _execute_single(context, skill, status_id, stacks)
 
@@ -41,27 +41,13 @@ func _execute_single(context: TriggerContext, skill: SkillInstance, status_id: S
 
 
 func _execute_area(context: TriggerContext, skill: SkillInstance, status_id: String, stacks: int) -> SkillEffectResult:
-	var range_val = resolve_int_parameter("range", skill, 1)
-
-	var owner_guest = context.guest
-	if not owner_guest or not owner_guest.current_tile:
-		return SkillEffectResult.failed("No guest with position in context")
-
-	var center_pos = owner_guest.current_tile.position
-
 	if not BoardSystem.board:
 		return SkillEffectResult.failed("No board available")
 
 	var result = SkillEffectResult.succeeded()
-
-	for tile in BoardSystem.board.get_tiles_in_range(center_pos, range_val):
-		if tile.position == center_pos:
-			continue  # Other guests, not the owner's own tile
-
-		var guests_on_tile = BoardSystem.get_guests_at(tile.position)
-		for guest in guests_on_tile:
-			if _apply_status_to(guest, status_id, stacks):
-				result.add_modified_target(guest)
+	for guest in resolve_area_guests(context, skill):
+		if _apply_status_to(guest, status_id, stacks):
+			result.add_modified_target(guest)
 
 	return result
 

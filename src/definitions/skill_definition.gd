@@ -22,8 +22,10 @@ func get_parameter_default(param_name: String) -> Variant:
 func format_description(parameter_overrides: Dictionary = {}) -> String:
 	## Card text with every "{param}" token filled in: the skill entry's
 	## parameter overrides first (a stall tier's, guest's or relic's
-	## "parameters"), then this skill's parameter defaults. Tokens that name no
-	## parameter are left as written.
+	## "parameters"), then this skill's parameter defaults. A plural token
+	## "{param|singular|plural}" becomes the word that agrees with the value
+	## ("+{coins} {coins|Coin|Coins}" -> "+1 Coin", "+2 Coins"). Tokens that name
+	## no parameter are left as written.
 	var text := description
 	if text.find("{") < 0:
 		return text
@@ -32,13 +34,32 @@ func format_description(parameter_overrides: Dictionary = {}) -> String:
 		if param_name not in names:
 			names.append(param_name)
 	for param_name in names:
-		var token := "{%s}" % param_name
-		if text.find(token) < 0:
-			continue
 		var value: Variant = parameter_overrides.get(param_name, get_parameter_default(param_name))
 		if value == null:
 			continue
-		text = text.replace(token, _format_value(value))
+		text = _replace_plural_tokens(text, param_name, value)
+		var token := "{%s}" % param_name
+		if text.find(token) >= 0:
+			text = text.replace(token, _format_value(value))
+	return text
+
+
+static func _replace_plural_tokens(text: String, param_name: String, value: Variant) -> String:
+	## Fill every "{param_name|singular|plural}" token: singular when value is 1.
+	var prefix := "{%s|" % param_name
+	var start := text.find(prefix)
+	while start >= 0:
+		var end := text.find("}", start)
+		if end < 0:
+			break
+		var forms := text.substr(start + prefix.length(), end - start - prefix.length()).split("|")
+		if forms.size() != 2:
+			start = text.find(prefix, end)
+			continue
+		var is_one: bool = (value is int or value is float) and is_equal_approx(float(value), 1.0)
+		var word: String = forms[0] if is_one else forms[1]
+		text = text.substr(0, start) + word + text.substr(end + 1)
+		start = text.find(prefix, start + word.length())
 	return text
 
 
