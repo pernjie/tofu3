@@ -213,6 +213,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `reset_service_durations` | Resets service timers for the other guests in the context stall (the stall just entered; excludes the trigger guest) | — |
 | `summon_guest` | Spawns a guest at the skill owner's current tile/path position (via `BoardSystem.summon_guest`) | `guest_id` |
 | `modify_fulfillment` | Modifies fulfillment multiplier/bonus via service_result or fulfillment_result | `multiplier`, `bonus` |
+| `pay_coins_instead_of_stock` | `on_pre_serve`, Stocked stalls only: records an offer in `service_result.coins_instead_of_stock`; `TurnSystem._complete_service` settles it after the Fee: if the guest still has `amount` Coins they pay them and no Stock is used, otherwise Stock is used as normal. A blocked serve charges nothing. Several offers keep the dearest (Oden) | `amount` |
 | `bonus_restock` | Grants bonus stock to a stall | `amount` |
 | `steal_money` | Steals a fraction of guest's money | `target`, `fraction` |
 | `remove_status` | Removes status effects by type or ID | `target`, `status_type`, `status_id`, `count` |

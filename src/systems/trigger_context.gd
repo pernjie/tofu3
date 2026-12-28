@@ -94,11 +94,15 @@ func with_extra(key: String, value: Variant) -> TriggerContext:
 
 
 func with_service_result() -> TriggerContext:
-	## Initialize default service result for on_serve triggers.
+	## Initialize default service result for on_pre_serve triggers.
+	## coins_instead_of_stock: extra Coins the guest pays, if able after the Fee,
+	## so a Stocked stall keeps its Stock (pay_coins_instead_of_stock; settled in
+	## TurnSystem._complete_service). 0 = no offer.
 	service_result = {
 		"blocked": false,
 		"fulfillment_multiplier": 1.0,
 		"fulfillment_bonus": 0,
+		"coins_instead_of_stock": 0,
 	}
 	return self
 

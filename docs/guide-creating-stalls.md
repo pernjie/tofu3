@@ -343,6 +343,7 @@ The `on_pre_serve` trigger is the interception point for modifying or blocking s
 - `service_result["blocked"] = true` — prevents the service entirely
 - `service_result["fulfillment_multiplier"]` — scales the amount of need fulfilled
 - `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled
+- `service_result["coins_instead_of_stock"]` — an offer: the guest pays this many extra Coins instead of Stock, if able (`pay_coins_instead_of_stock`, Oden). Nothing is charged in `on_pre_serve`: `TurnSystem._complete_service` settles it after the Fee, so the check reads the Coins left after the live Fee, and a blocked serve (which never reaches `_complete_service`) charges nothing and keeps its Stock. If the guest pays, no Stock is used: no depletion, no Restock timer, no `Restock:` triggers. Only the Stocked serve path reads it; on Service and Crowd stalls the effect fails and the guest pays just the Fee. Bewitched is not a block (it zeroes fulfillment), so a Bewitched serve still settles the offer like the Fee
 
 This is how effects like `chance_block_service` work. A stall could own a pre-serve skill that, say, doubles fulfillment for the first service each turn.
 

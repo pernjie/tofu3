@@ -569,10 +569,11 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	# Charge the guest
 	guest.spend_money(cost)
 
-	# Product stalls consume stock
+	# Product stalls consume stock, unless the guest pays Coins instead
 	var stall_depleted = false
 	if stall.get_operation_model() == "product":
-		stall_depleted = stall.use_stock()
+		if not _pay_coins_instead_of_stock(guest, service_result):
+			stall_depleted = stall.use_stock()
 
 	return {
 		"guest": guest,
@@ -581,6 +582,16 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 		"fulfilled": fulfilled,
 		"stall_depleted": stall_depleted
 	}
+
+
+func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionary) -> bool:
+	## Settle a pay_coins_instead_of_stock offer (service_result["coins_instead_of_stock"])
+	## on a Stocked serve, after the Fee is charged: if the guest can still pay the extra
+	## Coins they pay them and the stall keeps its Stock. Returns true if Stock is waived.
+	var coins: int = service_result.get("coins_instead_of_stock", 0)
+	if coins <= 0:
+		return false
+	return guest.spend_money(coins)
 
 
 func _handle_guest_ascension(guest: GuestInstance) -> void:

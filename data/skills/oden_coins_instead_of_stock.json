@@ -1,0 +1,22 @@
+{
+  "$schema": "./_schema.json",
+  "id": "oden_coins_instead_of_stock",
+  "display_name_key": "SKILL_ODEN_COINS_INSTEAD_OF_STOCK_NAME",
+  "description_key": "SKILL_ODEN_COINS_INSTEAD_OF_STOCK_DESC",
+  "description": "Serve: Guest pays {coins} extra Coin instead of Stock, if able.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+  "global": false,
+  "parameters": {
+    "coins": {
+      "type": "int",
+      "default": 1,
+      "min": 1
+    }
+  },
+  "conditions": [],
+  "effects": [
+    { "type": "pay_coins_instead_of_stock", "amount": "{coins}" }
+  ],
+  "tags": ["economy"]
+}

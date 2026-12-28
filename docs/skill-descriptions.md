@@ -66,6 +66,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `pufferfish_banish_on_deplete` | `Serve: Banish guest. If stock is empty.` |
 | `mochi_bonus_value` | `Serve: +1 Serving per after-Midnight restock this run.` |
 | `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
+| `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |

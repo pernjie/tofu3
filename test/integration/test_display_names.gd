@@ -20,6 +20,7 @@ const RENAMED: Array = [
 	["stalls", "mochi", "Mochi"],
 	["stalls", "pufferfish", "Pufferfish"],
 	["stalls", "unagi", "Unagi"],
+	["stalls", "oden", "Oden"],
 	["stalls", "barley_tea", "Barley Tea"],
 	["stalls", "candied_fruit", "Candied Fruit"],
 	["stalls", "sumo_ring", "Sumo Ring"],
