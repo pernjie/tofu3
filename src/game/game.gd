@@ -9,8 +9,8 @@ extends Node
 ##
 ## The board is the 3D terraced street (Street3DView, any BoardView works);
 ## the hand is the Tall Hanafuda CardHandDisplay and the floating Edo Top HUD
-## (Reputation, Jade, the Night N stamp, Arriving and Midnight) sits above the
-## street with no backing strip. Cards play two ways:
+## (Reputation, Jade, the Night N stamp, Arriving and Midnight, and top-right the
+## act's Boss preview pill) sits above the street with no backing strip. Cards play two ways:
 ## drag a card onto a highlighted slot / tile (untargeted spells: release
 ## anywhere above the hand), or click a card, then click its target.
 
@@ -80,6 +80,7 @@ func _connect_signals() -> void:
 	board_view.slot_clicked.connect(_on_slot_clicked)
 	hand_display.end_turn_pressed.connect(_on_end_turn_pressed)
 	top_hud.arriving_pressed.connect(_toggle_guest_queue_overlay)
+	top_hud.boss_pressed.connect(_on_boss_badge_pressed)
 	hand_display.card_clicked.connect(_on_card_clicked)
 	hand_display.card_drag_started.connect(_on_card_drag_started)
 	hand_display.card_drag_moved.connect(_on_card_drag_moved)
@@ -90,7 +91,7 @@ func _start_game() -> void:
 	# Run should already be initialized by LevelFlowManager
 	if not GameManager.current_run:
 		push_warning("No current run — starting fallback run (game launched directly?)")
-		RunProgression.start_run("tamer", "standard_run")
+		RunProgression.start_run(RunProgression.get_default_hero_id(), "standard_run")
 
 	session = GameSession.new()
 	session.name = "GameSession"
@@ -101,7 +102,9 @@ func _start_game() -> void:
 		return
 
 	board_view.fit_to_viewport()
-	top_hud.set_night(RunProgression.get_night_number(GameManager.current_run))
+	var run: GameManager.RunState = GameManager.current_run
+	top_hud.set_night(RunProgression.get_night_number(run))
+	top_hud.set_boss(RunProgression.get_act_boss(run), RunProgression.get_act_boss_night(run))
 	_update_hud()
 
 	# Start first turn
@@ -471,6 +474,13 @@ func _on_unit_preview_requested(guest_def: GuestDefinition) -> void:
 	var overlay = CardPreviewOverlayScene.instantiate()
 	$HandLayer.add_child(overlay)
 	overlay.setup_unit(guest_def)
+
+
+func _on_boss_badge_pressed() -> void:
+	## Click / tap on the Boss pill: the boss's full guest card.
+	var boss := top_hud.get_boss_badge().get_boss()
+	if boss:
+		_on_unit_preview_requested(boss)
 
 
 func _toggle_guest_queue_overlay() -> void:

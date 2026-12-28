@@ -8,7 +8,7 @@
   "sprite_sheet": "res://assets/sprites/stalls/spirit_hall.png",
 
   "card_type": "stall",
-  "hero_id": "",
+  "hero_id": "tamer",
 
   "operation_model": "service",
   "need_type": "joy",

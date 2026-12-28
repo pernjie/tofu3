@@ -105,6 +105,112 @@ class TestRunFlowRules:
 			"relic skills unregistered")
 
 
+class TestActBossRoll:
+	extends "res://test/helpers/test_base.gd"
+
+	## Each act's boss is rolled once at run start (RUN stream), previewed from Night 1, and
+	## the boss Night brings exactly that boss.
+
+	const BOSSES: Array[String] = ["tengu", "monkey_king"]
+
+	func after_each():
+		GameManager.current_run = null
+		super.after_each()
+
+	func _boss_for(run_seed: int, hero_id: String = "hustler") -> String:
+		RunProgression.start_run(hero_id, "standard_run", run_seed)
+		return GameManager.current_run.act_bosses.get(1, "")
+
+	func _advance_to_boss_night() -> void:
+		for i in 4:
+			assert_eq(RunProgression.complete_level(true), RunProgression.Outcome.NEXT_LEVEL)
+		assert_true(GameManager.current_run.is_boss_level, "Night 5 is the act's boss Night")
+
+	func test_boss_is_rolled_at_run_start_from_level_5s_bosses():
+		var boss := _boss_for(31)
+		assert_has(BOSSES, boss, "Act 1's boss comes from level_5's boss_guests")
+		var run: GameManager.RunState = GameManager.current_run
+		assert_eq(run.level_plan.level_id, "level_1")
+		assert_eq(run.level_plan.boss_id, "", "Night 1 itself has no boss")
+		assert_eq(RunProgression.get_act_boss(run).id, boss, "previewable from Night 1")
+		assert_eq(RunProgression.get_act_boss_night(run), 5)
+
+	func test_same_seed_same_boss_and_both_bosses_occur():
+		var seen := {}
+		for run_seed in range(1, 41):
+			var boss := _boss_for(run_seed)
+			assert_eq(_boss_for(run_seed), boss, "seed %d rolls the same boss again" % run_seed)
+			assert_eq(_boss_for(run_seed, "tamer"), boss, "the hero doesn't change seed %d's boss" % run_seed)
+			seen[boss] = true
+		assert_eq(seen.size(), 2, "both Tengu and the Monkey King are rolled across seeds")
+
+	func test_boss_roll_does_not_shift_the_nights_guest_groups():
+		# The RUN stream is separate from LEVEL: rerolling the bosses leaves Night 1's plan alone.
+		RunProgression.start_run("hustler", "standard_run", 9)
+		var plan: Dictionary = GameManager.current_run.level_plan.duplicate()
+		var level_state: int = GameRng.stream(GameRng.LEVEL).state
+		RunProgression.roll_act_bosses(GameManager.current_run)
+		assert_eq(GameRng.stream(GameRng.LEVEL).state, level_state, "the roll draws nothing from LEVEL")
+		RunProgression.prepare_level(GameManager.current_run)
+		assert_ne(GameRng.stream(GameRng.LEVEL).state, level_state)
+		RunProgression.start_run("hustler", "standard_run", 9)
+		assert_eq(GameManager.current_run.level_plan, plan)
+
+	func test_boss_night_plans_and_spawns_first_the_prerolled_boss():
+		for run_seed: int in [3, 4, 5, 6, 7, 8]:
+			var boss := _boss_for(run_seed)
+			_advance_to_boss_night()
+			var run: GameManager.RunState = GameManager.current_run
+			assert_eq(run.level_plan.level_id, "level_5")
+			assert_eq(run.level_plan.boss_id, boss, "seed %d: Night 5 plans the pre-rolled boss" % run_seed)
+			assert_eq(RunProgression.get_guest_preview(run).back().id, boss, "the interlude previews it")
+			var queue := RunProgression.build_guest_queue(run)
+			assert_eq(queue[0].id, boss, "seed %d: the pre-rolled boss spawns first" % run_seed)
+			assert_eq(queue.filter(func(d: GuestDefinition) -> bool: return d.is_boss).size(), 1, "one boss")
+
+	func test_shop_and_level_rng_never_change_the_boss():
+		var boss := _boss_for(12)
+		for i in 50:
+			GameRng.randf(GameRng.LEVEL)
+			GameRng.randf(GameRng.SHOP)
+		_advance_to_boss_night()
+		assert_eq(GameManager.current_run.level_plan.boss_id, boss)
+
+	func test_boss_night_without_a_preroll_still_picks_a_boss():
+		# A run state built by hand (tests, custom tools) has no roll: Night 5 picks fresh.
+		_boss_for(3)
+		_advance_to_boss_night()
+		var run: GameManager.RunState = GameManager.current_run
+		run.act_bosses.clear()
+		var plan := RunProgression.prepare_level(run)
+		assert_has(BOSSES, plan.boss_id)
+		assert_null(RunProgression.get_act_boss(run), "nothing to preview")
+		assert_eq(RunProgression.get_act_boss_night(run), 5, "the boss Night is still known")
+
+	func test_no_run_previews_no_boss():
+		assert_null(RunProgression.get_act_boss(null))
+		assert_eq(RunProgression.get_act_boss_night(null), 0)
+
+
+class TestBossNightSession:
+	extends "res://test/helpers/session_test_base.gd"
+
+	## A real GameSession on Night 5 spawns the boss rolled at run start.
+
+	func test_night_5_spawns_the_prerolled_boss():
+		RunProgression.start_run("hustler", "standard_run", 21)
+		var boss: String = GameManager.current_run.act_bosses[1]
+		for i in 4:
+			RunProgression.complete_level(true)
+		var spawned: Array[String] = []
+		var on_spawn := func(guest: GuestInstance) -> void: spawned.append(guest.definition.id)
+		EventBus.guest_spawned.connect(on_spawn)
+		await start_session()
+		EventBus.guest_spawned.disconnect(on_spawn)
+		assert_gt(spawned.size(), 0, "a guest spawned before the first player action")
+		assert_eq(spawned[0], boss, "the first guest of Night 5 is the pre-rolled boss")
+
+
 class TestHeadlessRuns:
 	extends "res://test/helpers/test_base.gd"
 

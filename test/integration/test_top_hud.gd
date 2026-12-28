@@ -334,3 +334,65 @@ class TestMidnightFollowsTheRealMidnight:
 		assert_eq(_shown_before_midnight, [2, 1, -1] as Array[int], "never a 0: the Midnight arrival hides it")
 		assert_true(_hud.get_night_stamp().is_midnight())
 		assert_false(_hud.is_countdown_shown())
+
+
+# =============================================================================
+# Boss preview pill
+# =============================================================================
+
+const BossBadge = preload("res://src/ui/hanafuda/hanafuda_boss_badge.gd")
+
+
+func _boss(id: String) -> GuestDefinition:
+	return ContentRegistry.get_definition("guests", id)
+
+
+func test_boss_pill_is_hidden_until_a_boss_is_set():
+	var hud := _hud(6, _progress(6))
+	assert_false(hud.get_boss_badge().visible, "no boss, no pill")
+	hud.set_boss(_boss("tengu"), 5)
+	assert_true(hud.get_boss_badge().visible)
+	assert_eq(hud.get_boss_badge().get_boss_name(), "Tengu")
+	assert_eq(hud.get_boss_badge().get_kicker(), "NIGHT 5 BOSS")
+	hud.set_boss(null, 0)
+	assert_false(hud.get_boss_badge().visible)
+
+
+func test_boss_pill_sits_top_right_clear_of_the_centre_row():
+	var hud := _hud(6, _progress(6))
+	hud.set_boss(_boss("monkey_king"), 5)
+	var pill := hud.get_boss_badge().get_rect()
+	assert_gt(hud.size.x, 0.0, "the HUD spans the viewport")
+	assert_almost_eq(pill.end.x, hud.size.x - TopHud.RIGHT_MARGIN, 1.0, "right-aligned")
+	assert_lt(pill.end.y, TopHud.SAFE_HEIGHT, "inside the HUD band")
+	var row := hud.get_night_stamp().get_rect().merge(hud.get_arriving_control().get_rect())
+	assert_false(pill.intersects(row), "never over [Night N] [Arriving]")
+
+
+func test_boss_tooltip_shows_needs_and_ability():
+	var rows := BossBadge.tooltip_rows(_boss("tengu"), 5)
+	assert_eq(rows[0], ["Tengu · Night 5 Boss", "Joy 10 · 8 Coins"])
+	assert_eq(rows[1], ["Ability", "Joy fulfilled: Remaining Joy becomes Food."])
+	assert_eq(rows[2], ["Ability", "Food fulfilled: Remaining Food becomes Joy."])
+	assert_eq(rows.back()[0], "Draft for it")
+	assert_true(rows.back()[1].contains("Night 5"))
+	var monkey := BossBadge.tooltip_rows(_boss("monkey_king"), 5)
+	assert_eq(monkey[0], ["Monkey King · Night 5 Boss", "Food 3 · Joy 3 · 8 Coins"])
+	assert_true(monkey[1][1].begins_with("Need fulfilled: Clone self"))
+	assert_true(BossBadge.tooltip_rows(null, 5).is_empty())
+
+
+func test_hovering_the_boss_pill_shows_its_tooltip_and_clicking_emits_pressed():
+	var hud := _hud(6, _progress(6))
+	hud.set_boss(_boss("tengu"), 5)
+	var pill := hud.get_boss_badge()
+	pill.hover_changed.emit(true)
+	assert_eq(hud.get_tooltip_rows(), BossBadge.tooltip_rows(_boss("tengu"), 5))
+	pill.hover_changed.emit(false)
+	assert_true(hud.get_tooltip_rows().is_empty())
+	watch_signals(hud)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pill._gui_input(click)
+	assert_signal_emitted(hud, "boss_pressed")

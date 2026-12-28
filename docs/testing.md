@@ -164,7 +164,7 @@ If two runs of a seed hash differently, rerun with `--trace-dir` and diff the tw
 
 ## Rendered UI smoke test (`tools/verify_ui.sh`, Layer 4)
 
-`tools/verify_ui.sh` boots the real game with the Forward+ renderer (not `--headless`) under `xvfb-run` with Mesa's software Vulkan (lavapipe: `apt install mesa-vulkan-drivers`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 2 minutes (the 3D street under llvmpipe; the defeat run is about half of it), plus about 2s for `godot --import`.
+`tools/verify_ui.sh` boots the real game with the Forward+ renderer (not `--headless`) under `xvfb-run` with Mesa's software Vulkan (lavapipe: `apt install mesa-vulkan-drivers`, no GPU needed), drives the actual scenes with real input and saves numbered PNG screenshots. It is **not** part of `tools/verify.sh`, which stays fast and headless. A run takes about 5.5 minutes (the 3D street under llvmpipe; the defeat run is about 150s of it, roughly 4–7s per skipped-animation End Turn), plus about 2s for `godot --import`.
 
 ```bash
 bash tools/verify_ui.sh                        # -> artifacts/ui_screenshots/ (gitignored)
@@ -177,28 +177,28 @@ bash tools/verify_ui.sh --out=/tmp/shots --seed=3
 | `--out=DIR` | `VERIFY_UI_OUT` | `artifacts/ui_screenshots` | Screenshot dir. The runner writes `manifest.json` and a `.gdignore` there (inside the project) and deletes its own old `NN_*.png` / `FAILED_*.png` files |
 | `--seed=N` | `VERIFY_UI_SEED` | `3` | Run seed. It must draw `beast_call` within ~8 turns |
 | `--repeat` | `VERIFY_UI_REPEAT=1` | off | Second run into the log dir; fails if any PNG differs |
-| | `VERIFY_UI_TIMEOUT` | `300` | Overall timeout per run in seconds (the runner exits 1; `timeout` kills it 60s later as a backstop) |
+| | `VERIFY_UI_TIMEOUT` | `600` | Overall timeout per run in seconds (the runner exits 1; `timeout` kills it 60s later as a backstop). A clean run takes about 330s under llvmpipe, so 600 leaves margin |
 | | `VERIFY_UI_LOG_DIR` | new `mktemp -d` | Logs: `import.log`, `ui_smoke_first.log`, `ui_smoke_repeat.log` |
 | | `GODOT` | `/usr/local/bin/godot`, else `godot` | Godot binary |
 
 **Prerequisites**: `xvfb-run` (`apt install xvfb`) and Mesa (`libgl1-mesa-dri`). Without `xvfb-run` it uses an existing `$DISPLAY`.
 
-**Scenario** (`tools/ui_smoke/ui_smoke.gd`). Every click and key goes through `Viewport.push_input`, so it hits `_input`, the GUI and `_gui_input` like a real mouse or keyboard event. The run seed comes from `LevelFlowManager.default_run_seed`, so the Start button itself starts the seeded run.
+**Scenario** (`tools/ui_smoke/ui_smoke.gd`). Every click and key goes through `Viewport.push_input`, so it hits `_input`, the GUI and `_gui_input` like a real mouse or keyboard event. The run seed comes from `LevelFlowManager.default_run_seed`, so Hero Select's Begin button itself starts the seeded run.
 
 | # | Screenshot | How it gets there |
 |---|------------|-------------------|
 | 01 | `start_screen` | `change_scene_to_file(start_screen.tscn)` |
-| — | hero selection | **Not in the game yet**: Start begins a `tamer` run. Reported under `screens_missing` in the manifest |
-| 02–05 | `interlude_shop_day1`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Click Start, View Deck/Close, View Guests/Close, then click the first affordable shop slot |
-| 06–08 | `game_initial_board`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; checks the End gong is in its calm plays-left state and the Top HUD shows the live Reputation, Jade, Arriving and Night numbers (hovers the Reputation charm for its tooltip); hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
-| 09–10 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed. After placing, checks the End gong is lit (no plays left) |
-| 11 | `game_after_end_turn` | Click the End gong |
-| 12–13 | `game_drag_to_place`, `game_after_drag_place` | Drag a stall card onto an empty slot (button held; checks the drag target under the card), capture, release |
-| 14–15 | `game_spirits_walking`, `game_spirits_served` | Click-place a product stall when one is playable, then End Turn until `EventBus.guest_served` fires (capturing the street mid-turn once) |
-| 16–17 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
-| 18 | `game_guest_queue_overlay` | Tab opens it; clicking the Top HUD's Arriving badge closes it |
-| 19–21 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
-| 22 | `game_over_screen` | Click Start again (same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out. Then click Return |
+| 02–03 | `hero_select_default`, `hero_select_tamer` | Click Start; checks Hero Select lists the heroes in data order (`hustler`, `tamer`) with the first selected, then clicks the Tamer (checks the details panel follows). Begin starts a seeded `tamer` run (the beast choice step needs its starting `beast_call`) |
+| 04–08 | `interlude_shop_day1`, `interlude_boss_tooltip`, `interlude_deck_view`, `interlude_guest_preview`, `interlude_after_purchase` | Hover the Boss preview pill (checks it shows the act's pre-rolled boss and its tooltip names it; captured without parking the mouse), View Deck/Close, View Guests/Close, then click the first affordable shop slot |
+| 09–12 | `game_initial_board`, `game_boss_tooltip`, `game_card_hover_tooltip`, `game_tier_preview_overlay` | Click Continue; checks the End gong is in its calm plays-left state and the Top HUD shows the live Reputation, Jade, Arriving and Night numbers (hovers the Reputation charm and Night stamp for their tooltips, then the Boss pill: same boss check as the shop); hover a stall card (checks the keyword stack starts with Product Stall / Service Stall; captured without parking the mouse); right-click it, Esc |
+| 13–14 | `game_placement_mode`, `game_after_stall_played` | Click a stall card, then a valid slot. Before placing, it clicks a hand card that overlaps a valid slot (if any) and checks nothing is placed. After placing, checks the End gong is lit (no plays left) |
+| 15 | `game_after_end_turn` | Click the End gong |
+| 16–17 | `game_drag_to_place`, `game_after_drag_place` | Drag a stall card onto an empty slot (button held; checks the drag target under the card), capture, release |
+| 18–19 | `game_spirits_walking`, `game_spirits_served` | Click-place a product stall when one is playable, then End Turn until `EventBus.guest_served` fires (capturing the street mid-turn once) |
+| 20–21 | `game_beast_choice_overlay`, `game_after_beast_summoned` | Click `beast_call`, then a path tile; the real `UiChoiceProvider` overlay appears; click the first beast |
+| 22 | `game_guest_queue_overlay` | Tab opens it; clicking the Top HUD's Arriving badge closes it |
+| 23–25 | `game_debug_console`, `interlude_shop_day2`, `victory_screen` | Backtick, type `win`, Enter: the debug console's win command on every level, with a real Continue on each interlude, until Victory. Then click Return |
+| 26 | `game_over_screen` | Click Start again, check Hero Select's default, Begin with it (a `hustler` run, same seed), press `\` (skip animations), then click End Turn / Continue without playing cards until reputation runs out (Night 2, about 24 End Turns). Then click Return |
 
 **Fails when**: a step times out (30s per screen/transition, `--step-timeout=` on the runner), a click target is missing, hidden or disabled, a screenshot fails to save or read back, a screenshot is blank (luma stddev < 2 or < 16 colours over a sampled grid), any visible Label/Button shows a raw localization key (`SOME_KEY`), the in-process `Logger` (`tools/sim/error_counter.gd`) records an engine/script error, or the wrapper finds an `ERROR:` / `SCRIPT ERROR:` line in the log. On failure the runner saves `FAILED_<step>.png` and logs the control under the mouse.
 
@@ -210,7 +210,7 @@ Run the runner directly (needs a display):
 
 ```bash
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method forward_plus \
-    -s tools/ui_smoke/run_ui_smoke.gd -- --out=/tmp/shots --seed=3 --timeout=300 --step-timeout=30
+    -s tools/ui_smoke/run_ui_smoke.gd -- --out=/tmp/shots --seed=3 --timeout=600 --step-timeout=30
 ```
 
 ## Running Tests

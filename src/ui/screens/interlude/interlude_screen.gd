@@ -2,8 +2,13 @@ extends Control
 
 ## Interlude screen between levels.
 ## Features the shop as main content, with guest and deck view as overlays.
+## The header shows the act's Boss preview pill (set_boss_preview): hover for the boss's
+## needs and ability, click for its full guest card.
 
 signal continue_pressed
+
+const BossBadge = preload("res://src/ui/hanafuda/hanafuda_boss_badge.gd")
+const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
 
 var _card_display_scene: PackedScene = preload("res://src/ui/components/card_display.tscn")
 var _tier_preview_scene: PackedScene = preload("res://src/ui/overlays/tier_preview_overlay.tscn")
@@ -13,6 +18,11 @@ var deck: Array[CardInstance] = []
 var next_level_id: String = ""
 var guest_preview: Array = []
 var _shop_system: ShopSystem
+## The Boss preview pill in the header, and its hover tooltip.
+var boss_badge: BossBadge
+var _boss_tooltip: TooltipStack
+var _boss_def: GuestDefinition = null
+var _boss_night: int = 0
 
 @onready var title_label: Label = $MainContainer/HeaderContainer/TitleLabel
 @onready var token_label: Label = $MainContainer/HeaderContainer/TokenLabel
@@ -64,6 +74,7 @@ func _ready() -> void:
 	EventBus.card_preview_requested.connect(_on_card_preview_requested)
 	EventBus.unit_preview_requested.connect(_on_unit_preview_requested)
 	_update_token_display()
+	_setup_boss_badge()
 
 	if next_level_id != "":
 		_update_title()
@@ -85,6 +96,48 @@ func setup(level_id: String, guests: Array, player_deck: Array[CardInstance] = [
 		_update_title()
 		_update_token_display()
 		_setup_shop_panel()
+
+
+func set_boss_preview(boss: GuestDefinition, night: int) -> void:
+	## The act's upcoming boss (rolled at run start) and the Night it comes; null hides the pill.
+	_boss_def = boss
+	_boss_night = night
+	if boss_badge:
+		boss_badge.set_boss(boss, night)
+
+
+func _setup_boss_badge() -> void:
+	boss_badge = BossBadge.new()
+	boss_badge.name = "BossBadge"
+	boss_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_label.get_parent().add_child(boss_badge)
+	boss_badge.set_boss(_boss_def, _boss_night)
+	boss_badge.hover_changed.connect(_on_boss_hover)
+	boss_badge.pressed.connect(_on_boss_pressed)
+	_boss_tooltip = TooltipStack.new()
+	_boss_tooltip.name = "BossTooltip"
+	_boss_tooltip.visible = false
+	add_child(_boss_tooltip)
+
+
+## Rows of the Boss tooltip on screen (empty when hidden).
+func get_boss_tooltip_rows() -> Array:
+	return _boss_tooltip.rows() if _boss_tooltip and _boss_tooltip.visible else []
+
+
+func _on_boss_hover(hovered: bool) -> void:
+	var rows := boss_badge.get_tooltip_rows() if hovered else []
+	_boss_tooltip.visible = not rows.is_empty()
+	if rows.is_empty():
+		return
+	_boss_tooltip.set_rows(rows)
+	var rect := Rect2(boss_badge.get_global_rect().position - get_global_rect().position, boss_badge.size)
+	_boss_tooltip.place_below(rect, Rect2(Vector2.ZERO, get_viewport_rect().size))
+
+
+func _on_boss_pressed() -> void:
+	if _boss_def:
+		_on_unit_preview_requested(_boss_def)
 
 
 func _update_title() -> void:

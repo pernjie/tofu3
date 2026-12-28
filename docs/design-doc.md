@@ -848,7 +848,7 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 | Shop: combine or merge cards | Not started | src/autoload/board_system.gd | Merging only on the board |
 | Shop: adjacent item free; stock-market rondel | Not started | — | — |
 | Breeder (auto restock) | Not started | data/skills/restock_on_deplete.json | Skill exists; no stall uses it |
-| Small restock, big value | Partial | data/stalls/tamer/rare/unagi.json | Restock 1, value 3, grows per restock |
+| Small restock, big value | Partial | data/stalls/hustler/rare/unagi.json | Restock 1, value 3, grows per restock |
 | Tentacles; first item after restock doubled; eat entire stock | Not started | — | — |
 | Monster circus, cucumber rolls | Not started | — | Pickle stand summons a Kappa (related?) |
 | Rest pods (delay until midnight) | Built | data/stalls/tamer/common/teahouse.json | Design updated to match code |

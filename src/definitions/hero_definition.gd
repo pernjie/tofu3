@@ -3,6 +3,8 @@ class_name HeroDefinition extends BaseDefinition
 var portrait_path: String
 var starting_stats: Dictionary  # reputation, tokens
 var opening_hand_size: int = 4
+## Position on Hero Select (lowest first; the first hero is the default pick).
+var select_order: int = 0
 var starting_deck: Array[Dictionary]  # [{ card_id, count }]
 var exclusive_cards: Array[String]
 var passive_skills: Array[Dictionary]  # [{ skill_id, parameters }]
@@ -17,6 +19,7 @@ static func from_dict(data: Dictionary) -> HeroDefinition:
 	def.portrait_path = data.get("portrait_path", "")
 	def.starting_stats = data.get("starting_stats", {})
 	def.opening_hand_size = data.get("opening_hand_size", 4)
+	def.select_order = int(data.get("select_order", 0))
 
 	var deck_arr: Array[Dictionary] = []
 	for entry in data.get("starting_deck", []):

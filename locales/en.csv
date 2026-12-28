@@ -54,3 +54,24 @@ STATUS_SPOOKED_DESC,"Joy fulfillment -1. Spends 1 stack each time it lowers Joy.
 STATUS_TINGLING_DESC,"Food fulfillment -1. Spends 1 stack each time it lowers Food."
 STATUS_WELL_RESTED_DESC,Fulfillment x2.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."
+GUEST_TENGU_DESC,Joy fulfilled: Remaining Joy becomes Food.\nFood fulfilled: Remaining Food becomes Joy.
+GUEST_MONKEY_KING_DESC,"Need fulfilled: Clone self, with its current needs and Coins. If needs remain."
+HERO_HUSTLER_NAME,Hustler
+HERO_HUSTLER_DESC,"The Night-Market Tycoon. Plays the base loop straight, with extra Jade for the Shop."
+HERO_TAMER_NAME,Tamer
+HERO_TAMER_DESC,"The Pact-Maker of the Night Parade. Calls Mythical Beasts, whose boons come with downsides."
+UI_HERO_SELECT_TITLE,Choose a Hero
+UI_HERO_SELECT_BACK,Back
+UI_HERO_SELECT_BEGIN,Begin Run
+UI_HERO_STATS,Reputation {reputation} · Jade {jade} · Opening hand {hand}
+UI_HERO_DECK_TITLE,Starting deck ({count} cards)
+UI_HERO_DECK_ENTRY,{name} ×{count}
+UI_HERO_SHOP_CARDS,Shop cards only this hero finds: {cards}
+UI_BOSS_BADGE_KICKER,Night {night} Boss
+UI_BOSS_TOOLTIP_HEADER,{name} · Night {night} Boss
+UI_BOSS_ABILITY,Ability
+UI_BOSS_PLAN_HEADER,Draft for it
+UI_BOSS_PLAN_LINE,Arrives first on Night {night}. Click for its full card.
+UI_NEED_FOOD,Food
+UI_NEED_JOY,Joy
+UI_COINS,{count} Coins

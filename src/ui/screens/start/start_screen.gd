@@ -1,6 +1,6 @@
 extends Control
 
-## Start screen shown when the game launches.
+## Start screen shown when the game launches. Start opens Hero Select.
 
 @onready var start_button: Button = $VBoxContainer/StartButton
 @onready var quit_button: Button = $VBoxContainer/QuitButton
@@ -13,7 +13,7 @@ func _ready() -> void:
 
 
 func _on_start_pressed() -> void:
-	LevelFlowManager.start_new_run()
+	LevelFlowManager.show_hero_select()
 
 
 func _on_quit_pressed() -> void:

@@ -6,7 +6,8 @@ extends Control
 ##               number only, after a small reserve for a future Hero portrait medallion
 ##   top-centre  one row on the charms' midline: the "Night N" stamp, the clickable Arriving
 ##               badge and, only when it adds information, the crescent Midnight countdown
-##   top-right   open sky
+##   top-right   the Boss preview pill: the act's boss (rolled at run start) from Night 1, so the
+##               player can draft around it; hover for its needs and ability, click for its card
 ##
 ## Midnight in the centre row:
 ##   Dusk, countdown == Arriving   [Night N] [spirit N]            (the same number twice is noise)
@@ -19,10 +20,13 @@ extends Control
 ## hover; only the pieces take the mouse, the rest lets clicks through.
 
 signal arriving_pressed
+## The Boss pill was clicked / tapped (game.gd opens the boss's full guest card).
+signal boss_pressed
 
 const Charm = preload("res://src/ui/hanafuda/hanafuda_hud_charm.gd")
 const NightStamp = preload("res://src/ui/hanafuda/hanafuda_night_stamp.gd")
 const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
+const BossBadge = preload("res://src/ui/hanafuda/hanafuda_boss_badge.gd")
 
 ## Height of the top band the street camera keeps clear of stalls (720 px reference): the
 ## charms' tags and shadows (TOP_MARGIN + 42 px) plus a little air.
@@ -31,6 +35,8 @@ const SAFE_HEIGHT: float = 56.0
 const HERO_RESERVE: float = 72.0
 const TOP_MARGIN: float = 10.0
 const CHARM_GAP: float = 10.0
+## Right margin of the Boss pill.
+const RIGHT_MARGIN: float = 16.0
 ## Tag height of the centre row's badges (the corner charms are 38).
 const BADGE_HEIGHT: float = 30.0
 const CLUSTER_GAP: float = 8.0
@@ -42,6 +48,7 @@ var _jade: Charm
 var _stamp: NightStamp
 var _arriving: Charm
 var _countdown: Charm
+var _boss: BossBadge
 var _tooltip: TooltipStack
 var _progress: NightProgress = NightProgress.new()
 ## False until the first night progress arrives (the default snapshot would read as Midnight).
@@ -75,8 +82,15 @@ func _ready() -> void:
 	for piece: Control in [_stamp, _arriving, _countdown]:
 		piece.minimum_size_changed.connect(_layout_cluster)
 	resized.connect(_layout_cluster)
+	_boss = BossBadge.new()
+	_add_piece(_boss, "BossBadge")
+	_boss.visible = false
+	_boss.pressed.connect(func() -> void: boss_pressed.emit())
+	_boss.minimum_size_changed.connect(_layout_boss)
+	resized.connect(_layout_boss)
 	set_process(false)
 	_layout_cluster()
+	_layout_boss()
 	_tooltip = TooltipStack.new()
 	_tooltip.name = "Tooltip"
 	_tooltip.visible = false
@@ -111,6 +125,13 @@ func set_arriving(count: int) -> void:
 
 func set_night(number: int) -> void:
 	_stamp.night = number
+	_refresh_tooltip()
+
+
+## The act's upcoming boss and its Night (null hides the pill).
+func set_boss(boss: GuestDefinition, night: int) -> void:
+	_boss.set_boss(boss, night)
+	_layout_boss()
 	_refresh_tooltip()
 
 
@@ -169,6 +190,11 @@ func is_countdown_shown() -> bool:
 	return _countdown_shown
 
 
+## The Boss preview pill (hidden until set_boss() gives it a boss).
+func get_boss_badge() -> BossBadge:
+	return _boss
+
+
 ## Rows of the tooltip stack on screen ([[header, line], ...]; empty when hidden).
 func get_tooltip_rows() -> Array:
 	return _tooltip.rows() if _tooltip.visible else []
@@ -196,6 +222,16 @@ func _layout_charms() -> void:
 		return
 	_reputation.position = Vector2(HERO_RESERVE, TOP_MARGIN)
 	_jade.position = Vector2(HERO_RESERVE + _reputation.size.x + CHARM_GAP, TOP_MARGIN)
+
+
+## Boss pill: top-right, on the corner charms' midline, on whole pixels.
+func _layout_boss() -> void:
+	if _boss == null or _reputation == null:
+		return
+	var mid_y := TOP_MARGIN + 2.0 + _reputation.plaque_height * 0.5
+	_boss.position = Vector2(roundf(size.x - RIGHT_MARGIN - _boss.size.x), roundf(mid_y - _boss.size.y * 0.5))
+	if _hovered == _boss:
+		_refresh_tooltip()
 
 
 ## Decide the countdown's place in the row and the stamp's Dusk / Midnight look.
@@ -292,6 +328,8 @@ func _rows_for(piece: Control) -> Array:
 		]
 	if piece == _countdown or piece == _stamp:
 		return _night_rows()
+	if piece == _boss:
+		return _boss.get_tooltip_rows()
 	return []
 
 

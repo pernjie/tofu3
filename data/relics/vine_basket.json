@@ -5,7 +5,7 @@
   "description_key": "RELIC_VINE_BASKET_DESC",
   "rarity": "rare",
   "card_type": "relic",
-  "hero_id": "",
+  "hero_id": "hustler",
   "skills": [
     { "skill_id": "vine_basket_draw" },
     { "skill_id": "vine_basket_reset" }

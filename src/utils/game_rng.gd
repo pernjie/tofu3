@@ -21,11 +21,12 @@ extends RefCounted
 ##   var roll := GameRng.randf(GameRng.EFFECTS)
 ##   var key = GameRng.pick_weighted(GameRng.LEVEL, {"a": 3, "b": 1})
 
-const LEVEL: String = "level"  ## Guest group / boss selection, spawn order
+const RUN: String = "run"  ## Run-start rolls: each act's boss (RunProgression.roll_act_bosses)
+const LEVEL: String = "level"  ## Guest group selection, spawn order (a boss only if no act boss was pre-rolled)
 const DECK: String = "deck"  ## Draw pile shuffles
 const SHOP: String = "shop"  ## Offerings, price offsets, pre-enhancement rolls
 const EFFECTS: String = "effects"  ## Skill/spell effects: chance rolls, random targets/needs, discover options
-const DOMAINS: Array[String] = [LEVEL, DECK, SHOP, EFFECTS]
+const DOMAINS: Array[String] = [RUN, LEVEL, DECK, SHOP, EFFECTS]
 
 static var _run_seed: int = 0
 static var _seeded: bool = false

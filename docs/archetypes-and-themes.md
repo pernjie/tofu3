@@ -8,7 +8,7 @@ A living design reference for hero pools, archetypes, motif families, naming and
 
 What each entity *does* (stats, skills, puzzles, dominance audit) lives in [docs/content-catalog.md](content-catalog.md). Player-facing words follow [docs/glossary.md](glossary.md). Content in the design doc's planned sections (`docs/design-doc.md`, "Content pools", "Backlog", "Lore and naming reference") is **placeholder inspiration**. Its names aren't meant to be used as-is.
 
-**Slice 1 (locked, 2026-12-27):** the first vertical slice is a Hustler-first, 5-Night Act 1 that ends at **Boss 1: Tengu**. Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md); the locked card list is in [Slice 1 lock](#slice-1-lock-decided).
+**Slice 1 (locked, 2026-12-27):** the first vertical slice is a Hustler-first, 5-Night Act 1 that ends at the **Act 1 boss: Tengu or the Monkey King**, rolled at run start and previewed from Night 1 (scope changed 2026-12-28 from "Boss 1: Tengu"). Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md); the locked card list is in [Slice 1 lock](#slice-1-lock-decided).
 
 **Contents**
 1. [Core Design Principles](#core-design-principles)
@@ -80,14 +80,14 @@ The newer Monk pillars follow the same rules:
 
 | Fact | Evidence |
 |---|---|
-| Every card is neutral: 24 stalls, 7 relics, 3 spells and 2 enhancements have `hero_id: ""`. Beast Call has no `hero_id` key, which defaults to `""` | `data/**`; `card_definition.gd:40` |
-| The shop **does** filter by hero: it keeps a card if `def.hero_id == hero_id or def.hero_id == ""` (enhancements too). The wiring exists; the data doesn't use it | `shop_system.gd:193-216` (filter at `:203`) |
-| `data/stalls/tamer/` is only a folder. ContentRegistry loads subfolders recursively and ignores the folder name | `content_registry.gd:80-97` |
-| `exclusive_cards` and `passive_skills` are parsed but **never read**. Both heroes have them empty | `hero_definition.gd:7-8,26-31`; `data/heroes/*.json` |
-| There is no hero select. Start always begins a Tamer (`tamer`) run. Hustler is reachable only via the simulator (`--hero=hustler`) | `level_flow_manager.gd:39`, `game.gd:93`, `tools/ui_smoke/ui_smoke.gd:135`, `tools/sim/sim_cli.gd:9` |
+| **Hero pools are wired (2026-12-28).** Tagged: Hustler Unagi, Vine Basket; Tamer Pickles, Parade Deck, Spirit Medium, Parade Offering, Parade Scroll, Beast Call. Every other card (and both enhancements) is neutral `hero_id: ""` (see [draft pool mapping](#draft-pool-mapping-draft-not-wired) for why only these) | `data/**`; counts in [catalog Heroes](content-catalog.md#heroes-2-in-data) |
+| The shop keeps a card if `ShopSystem.is_in_hero_pool(card.hero_id, hero)`: neutral, or the run's own hero (enhancements too). `tools/validate_data.py` checks every `hero_id` names a hero (or is `""`), that starting decks hold no other hero's cards, and each hero's pool health | `shop_system.gd` (`is_in_hero_pool`, `_build_pool`); `validate_data.py` (`check_hero_pools`) |
+| The stall folders are only filing. ContentRegistry loads subfolders recursively and ignores the folder name; `hero_id` decides the pool (Unagi moved to `data/stalls/hustler/rare/`; neutral stalls still sit in `data/stalls/tamer/`) | `content_registry.gd:80-97` |
+| `exclusive_cards` and `passive_skills` are parsed but **never read**. Both heroes have them empty. The shop uses `hero_id`; `validate_data.py` requires any listed exclusive card to carry the hero's `hero_id` | `hero_definition.gd`; `data/heroes/*.json` |
+| **Hero Select (2026-12-28):** Start → Hero Select lists every hero by `select_order` (Hustler 1, selected by default; Tamer 2). A run started without a hero defaults to the first (`RunProgression.get_default_hero_id`). The simulator still defaults to `--hero=tamer` | `src/ui/screens/hero_select/`, `level_flow_manager.gd`, `run_progression.gd`, `tools/sim/sim_cli.gd` |
 | Monk has no hero file | `data/heroes/` holds only `tamer.json`, `hustler.json` |
 
-**Gap against the locked order:** the code still treats the Tamer as the default hero, and the Hustler (the intended starter) has only the shared starter cards. Hustler needs its starter kit and a hero select before it can be hero #1.
+**Gap against the locked order:** closed for the slice's entry point: the Hustler is hero #1 on Hero Select and the default. Its own pool is still only Unagi and Vine Basket until the Slice 1 cards land.
 
 ### Starting decks (verified, `data/heroes/`)
 
@@ -170,7 +170,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 
 ### Slice 1 lock (Decided)
 
-**Pern Jie (2026-12-27): "lock the rest for the first slice".** The first vertical slice is a **Hustler-first, 5-Night Act 1** (one lane, 6 slots; Nights 1-4 plus the Night 5 boss) that ends at **Boss 1: Tengu** (`tengu`, locked). Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md).
+**Pern Jie (2026-12-27): "lock the rest for the first slice".** The first vertical slice is a **Hustler-first, 5-Night Act 1** (one lane, 6 slots; Nights 1-4 plus the Night 5 boss) that ends at **Boss 1: Tengu** (`tengu`, locked; **changed 2026-12-28:** Night 5 rolls Tengu or the Monkey King at run start, and a Boss preview shows the rolled boss from Night 1). Progress is tracked in [docs/slice-1-plan.md](slice-1-plan.md).
 - **New cards:** Beckoning Cat (relic), Lion Dance (Joy stall), Hotpot, Sushi and Oden (Food stalls), Portraits (Joy stall), Fireworks (periodic AoE relic), Roasted Chestnuts (Neutral stall). **Oden's stats are locked** (2026-12-27, see its row); the rest are mechanics with stats still to set.
 - **Live-data tweaks locked alongside the slice (2026-12-27):** the Vine Basket rework and the Hanzaki and Baku downsides change shipped cards. **Implemented 2026-12-28** ([Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27)).
 - **Guests:** the shipped core guests, plus the **Noble** (`noble`, refuses Free stalls; replaced the Merchant on 2026-12-28, Pern Jie) and the **Taster** (`taster`, the Serving-1-only guest).
@@ -362,6 +362,8 @@ Keep it **one snappy screen**, not a multi-room town menu.
 - **Already in the [Neutral backlog](#neutral-and-shared-backlog):** Photographer, Martial Artist, Patron (v1 guests not in the design doc)
 
 ### Draft pool mapping (DRAFT, not wired)
+
+**Partly wired (2026-12-28).** The heading keeps its old name so links stay stable. Tagged now: the **Hustler** row (Unagi, Vine Basket) and the **Tamer** cards that need beasts to work (Pickles, Parade Deck, Spirit Medium, Parade Offering, Parade Scroll, Beast Call). Everything else in the Tamer and Monk rows stays neutral for now: the full Tamer column would leave the Hustler shop 5 stalls with no common Food (see "Tamer holds 17 of 22" below), and there is no Monk hero to own the Monk row. Move the rest when the Slice 1 Hustler cards land; `tools/validate_data.py` ("Hero shop pools") flags a pool that gets too thin. Paper Offerings stays neutral because Sumo Ring and Pufferfish (neutral) also feed its Banish restock.
 
 This is a starting draft for when `hero_id` gets used. It maps existing cards to **Neutral**, **Hustler**, **Tamer** or **Monk** by what the mechanic does today. Moving a card means setting its `hero_id` (and optionally its folder).
 
@@ -883,7 +885,7 @@ These came from the earlier sweep and are now overruled:
 | 1 | Moon Shrine: stall or relic | Keep stall / move to relic | **Keep stall**, fix text, maybe grow its body by tier. **Rename applied 2026-12-27:** Moon Terrace |
 | 2 | Qilin downside | A reframe as High Hopes / B change the downside / C swap the beast | **Resolved 2026-12-27: A.** High Hopes applied; the `curse` tag is removed, and the Qilin's card names High Hopes and its Reputation penalty |
 | 3 | Exact renames: Loom, Beast Shrine, Whispering Altar, Spirit Hall (+ Attuned) | See Proposed table | **Resolved 2026-12-27:** Weaver's Shuttle, Parade Deck, Paper Offerings, Spirit Medium + Trance (applied with the rest of the Agreed and Proposed tables) |
-| 4 | Hero pool wiring | Set `hero_id` now / wait | **Wait** until Hustler and Monk have 6+ cards each, then wire using the draft mapping. Also add a hero select |
+| 4 | Hero pool wiring | Set `hero_id` now / wait | **Partly wired 2026-12-28 (Slice 1):** Hustler cards and the Tamer's beast-engine cards are tagged and Hero Select exists; the rest of the draft waits until Hustler (and Monk) have 6+ cards each, gated by `validate_data.py`'s pool check |
 | 5 | Basic guest names and props | See basic-guest table | **Names resolved 2026-12-27:** Hungry Traveler, Playful Child (the Food/Joy starter pair), Pilgrim, Elder, Drunkard, Peddler. Props still open, except the Drunkard's gourd |
 | 6 | Zen Garden (`zen_garden`) pool | Tamer (debuff payoff) / Monk (calm for the troubled) | Monk (renamed Zen Garden 2026-12-27; the pool waits on call 4) |
 | 7 | Beasts missing boon+downside: Kappa (no boon), Baku and Hanzaki (no downside) | See catalog "Weak or missing puzzles" | **Decided (Pern Jie 2026-12-27):** Hanzaki: if a guest's remaining needs exceed its Banish threshold, it still spends 1 Encounter and applies 1 Wet. Baku: also applies 1 Lost. Kappa: kept as-is (no boon; purely Pickles' downside, in no beast pool; still off Wet). Hanzaki and Baku implemented 2026-12-28 ([Slice 1 plan checklist](slice-1-plan.md#live-data-tweaks-locked-2026-12-27)) |
@@ -919,3 +921,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-28: the **Taster** (`taster`) and a **Merchant** guest (pays Fees x2, 12 Coins) were built (stats in the [catalog](content-catalog.md#spirit-guests-15-core--summoned-cat), progress in [slice-1-plan.md](slice-1-plan.md)). Call 18 (Merchant vs Oden extras) was opened as a proposal: only the Fee doubles.
 - 2026-12-28: **the Merchant guest was replaced by the Noble** (Pern Jie): `noble`, T3 · Rare · F3 J3 · 10 Coins, never enters Free stalls. Hustler table row, Keep / Port and the Slice 1 lock updated. Call 18 **retired** (no guest multiplies Fees any more). Added the [Future guest ideas](#future-guest-ideas-unbuilt) catalogue (unbuilt, not decided): the Merchant idea (2 Stock per visit), Tax Collector, Beggar and the design doc's other unbuilt guests.
 - 2026-12-28: the three live-data tweaks shipped: Vine Basket draws 1 card on the first Restock each turn (no more +1 card play), Hanzaki's failed or blocked Banish spends 1 Encounter and applies 1 Wet, Baku also applies 1 Lost. "Pending implementation" / "not in data" notes updated.
+- 2026-12-28: **Slice 1 bucket 2.** Hero Select from Start (heroes ordered by the new `select_order`; Hustler first and default). Act 1's boss is rolled at run start (Tengu or the Monkey King) and previewed from Night 1; the slice's Night 5 scope changed from "pin Tengu". Hero pools partly wired from the [draft mapping](#draft-pool-mapping-draft-not-wired): Hustler Unagi, Vine Basket; Tamer Pickles, Parade Deck, Spirit Medium, Parade Offering, Parade Scroll, Beast Call; the rest stays neutral so the Hustler shop isn't starved. Implementation status and open call 4 updated.

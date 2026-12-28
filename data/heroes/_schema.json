@@ -26,6 +26,12 @@
       "minimum": 0,
       "default": 4
     },
+    "select_order": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Position on Hero Select, lowest first (ties sort by id). The first hero is selected by default and is the default for runs started without a hero"
+    },
     "starting_deck": {
       "type": "array",
       "items": {

@@ -3,6 +3,9 @@ extends RefCounted
 
 ## Ephemeral shop logic for a single interlude visit.
 ## Created by interlude screen, garbage collected when it closes.
+##
+## Hero pools: a hero's shop offers the neutral cards and enhancements (hero_id "") plus
+## its own (hero_id == the run's hero), never another hero's (is_in_hero_pool()).
 
 const RARITY_WEIGHTS: Dictionary = {
 	"common": 60,
@@ -196,22 +199,43 @@ func _build_pool(hero_id: String) -> void:
 	_enhancement_defs = []
 	for type in ["stalls", "spells", "relics"]:
 		for def in ContentRegistry.get_all_of_type(type):
-			if not def.shopable:
+			var card_def := def as CardDefinition
+			if not card_def.shopable or not is_in_hero_pool(card_def.hero_id, hero_id):
 				continue
-			if def.hero_id == hero_id or def.hero_id == "":
-				var card_def := def as CardDefinition
-				match card_def.card_type:
-					"stall": _stall_pool.append(card_def)
-					"spell": _spell_pool.append(card_def)
-					"relic": _relic_pool.append(card_def)
+			match card_def.card_type:
+				"stall": _stall_pool.append(card_def)
+				"spell": _spell_pool.append(card_def)
+				"relic": _relic_pool.append(card_def)
 
 	for def in ContentRegistry.get_all_of_type("enhancements"):
 		var enh_def := def as EnhancementDefinition
-		if enh_def.hero_id != hero_id and enh_def.hero_id != "":
+		if not is_in_hero_pool(enh_def.hero_id, hero_id):
 			continue
 		_enhancement_defs.append(enh_def)
 		if enh_def.shopable:
 			_shopable_enhancements.append(enh_def)
+
+
+static func is_in_hero_pool(content_hero_id: String, hero_id: String) -> bool:
+	## Whether a card or enhancement tagged content_hero_id can appear in hero_id's shop:
+	## neutral ("") content is shared, hero content only in its own hero's shop.
+	return content_hero_id.is_empty() or content_hero_id == hero_id
+
+
+static func get_hero_cards(hero_id: String) -> Array[CardDefinition]:
+	## The shopable cards only hero_id's shop offers (tagged hero_id), sorted by type then id.
+	var cards: Array[CardDefinition] = []
+	if hero_id.is_empty():
+		return cards
+	for type in ["stalls", "relics", "spells"]:
+		var of_type: Array[CardDefinition] = []
+		for def in ContentRegistry.get_all_of_type(type):
+			var card_def := def as CardDefinition
+			if card_def.shopable and card_def.hero_id == hero_id:
+				of_type.append(card_def)
+		of_type.sort_custom(func(a: CardDefinition, b: CardDefinition) -> bool: return a.id < b.id)
+		cards.append_array(of_type)
+	return cards
 
 
 func _generate_offerings() -> void:

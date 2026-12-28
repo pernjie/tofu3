@@ -11,14 +11,14 @@ extends SceneTree
 ##                        default res://artifacts/ui_screenshots)
 ##   --seed=N             run seed (default 3; it must draw beast_call early)
 ##   --step-timeout=SEC   max wait for any single screen/transition (default 30)
-##   --timeout=SEC        overall timeout; exits 1 when hit (default 300)
+##   --timeout=SEC        overall timeout; exits 1 when hit (default 600)
 ##
 ## Exit code: 0 clean, 1 any failure/engine error/timeout, 2 bad arguments.
 ## Like tools/sim/run_sim.gd, this file waits for the first frame (so
 ## autoloads exist) and then loads the scenario at run time.
 
 const SCENARIO_PATH: String = "res://tools/ui_smoke/ui_smoke.gd"
-const DEFAULT_OVERALL_TIMEOUT: float = 300.0
+const DEFAULT_OVERALL_TIMEOUT: float = 600.0
 
 var _started: bool = false
 

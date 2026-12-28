@@ -3,9 +3,9 @@ extends RefCounted
 
 ## Run-progression rules, independent of scenes and UI.
 ##
-## Owns everything that happens between levels: seeding and starting a run,
-## choosing each level's guest group and boss, building the spawn queue and
-## the act's board,
+## Owns everything that happens between levels: the heroes on offer, seeding
+## and starting a run, rolling each act's boss up front, choosing each level's
+## guest group, building the spawn queue and the act's board,
 ## level-win token rewards, card resets and level advancement. LevelFlowManager
 ## calls these and then switches scenes; headless drivers (tests, tools/sim)
 ## call them directly, so a whole run can execute without a scene tree swap.
@@ -39,13 +39,64 @@ static func start_run(hero_id: String, run_id: String = "standard_run", run_seed
 	if run == null:
 		return false
 	run.run_seed = actual_seed
+	roll_act_bosses(run)
 	prepare_level(run)
 	return true
+
+
+static func get_selectable_heroes() -> Array[HeroDefinition]:
+	## Every hero in data/heroes/, in Hero Select order: select_order, then id.
+	var heroes: Array[HeroDefinition] = []
+	for def in ContentRegistry.get_all_of_type("heroes"):
+		heroes.append(def as HeroDefinition)
+	heroes.sort_custom(func(a: HeroDefinition, b: HeroDefinition) -> bool:
+		if a.select_order != b.select_order:
+			return a.select_order < b.select_order
+		return a.id < b.id)
+	return heroes
+
+
+static func get_default_hero_id() -> String:
+	## The hero Hero Select starts on and runs default to: the first in select order.
+	var heroes := get_selectable_heroes()
+	return heroes[0].id if not heroes.is_empty() else ""
+
+
+static func roll_act_bosses(run: GameManager.RunState) -> void:
+	## Roll every act's boss once, at run start, so the UI can preview it from the act's
+	## first Night and the player can draft around it. Uses the RUN stream, not LEVEL, so
+	## the roll never shifts any Night's guest-group pick or spawn order (more acts or
+	## bosses later leave Night 1 unchanged for a seed).
+	run.act_bosses = {}
+	var run_def := run.run_definition
+	for act in range(1, run_def.get_total_acts() + 1):
+		var level_def := _level_def(run_def.get_level_id(act, 0, true))
+		if level_def and not level_def.boss_guests.is_empty():
+			run.act_bosses[act] = GameRng.pick_random(GameRng.RUN, level_def.boss_guests)
+
+
+static func get_act_boss(run: GameManager.RunState, act: int = 0) -> GuestDefinition:
+	## The pre-rolled boss of `act` (default: the run's current act); null if it has none.
+	if run == null:
+		return null
+	var boss_id: String = run.act_bosses.get(act if act > 0 else run.current_act, "")
+	if boss_id.is_empty():
+		return null
+	return ContentRegistry.get_definition("guests", boss_id) as GuestDefinition
+
+
+static func get_act_boss_night(run: GameManager.RunState, act: int = 0) -> int:
+	## The "Night N" of `act`'s boss level (default: the current act); 0 if it has none.
+	if run == null:
+		return 0
+	var level_def := _level_def(run.run_definition.get_level_id(act if act > 0 else run.current_act, 0, true))
+	return level_def.level_number if level_def else 0
 
 
 static func prepare_level(run: GameManager.RunState) -> Dictionary:
 	## Choose the guest group (weighted) and boss for the run's current level.
 	## Stored on run.level_plan so the interlude preview and the level agree.
+	## The act's boss Night brings the boss rolled at run start (roll_act_bosses).
 	var level_id := run.get_current_level_id()
 	var plan := {"level_id": level_id, "group_index": -1, "boss_id": ""}
 	var level_def: LevelDefinition = ContentRegistry.get_definition("levels", level_id)
@@ -56,7 +107,7 @@ static func prepare_level(run: GameManager.RunState) -> Dictionary:
 				weights[i] = level_def.guest_groups[i].get("weight", 1)
 			plan["group_index"] = int(GameRng.pick_weighted(GameRng.LEVEL, weights))
 		if not level_def.boss_guests.is_empty():
-			plan["boss_id"] = GameRng.pick_random(GameRng.LEVEL, level_def.boss_guests)
+			plan["boss_id"] = _pick_boss(run, level_def)
 	else:
 		push_error("RunProgression: level not found: " + level_id)
 	run.level_plan = plan
@@ -141,6 +192,21 @@ static func complete_level(won: bool) -> Outcome:
 
 static func outcome_name(outcome: Outcome) -> String:
 	return Outcome.keys()[outcome].to_lower()
+
+
+static func _pick_boss(run: GameManager.RunState, level_def: LevelDefinition) -> String:
+	## The act's pre-rolled boss on its boss Night. Any other level with boss_guests (a test
+	## or custom level), or a run with no roll for the act, picks fresh from the LEVEL stream.
+	if run.is_boss_level and run.act_bosses.has(run.current_act):
+		return run.act_bosses[run.current_act]
+	return GameRng.pick_random(GameRng.LEVEL, level_def.boss_guests)
+
+
+static func _level_def(level_id: String) -> LevelDefinition:
+	## The level definition, or null (no warning) for an empty id.
+	if level_id.is_empty():
+		return null
+	return ContentRegistry.get_definition("levels", level_id) as LevelDefinition
 
 
 static func _resolve_group(plan: Dictionary) -> Array:

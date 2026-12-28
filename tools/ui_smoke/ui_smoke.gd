@@ -6,23 +6,23 @@ extends RefCounted
 ## Walks the real scene flow with real input (mouse clicks on the actual
 ## buttons/cards/tiles, key presses) and screenshots each key screen:
 ##
-##   Start screen -> Start -> Interlude shop (deck view, guest preview, buy a card)
-##   -> Continue -> Game board (Top HUD values + charm tooltip, hover a card: keyword
+##   Start screen -> Start -> Hero Select (Hustler listed first and selected; pick the Tamer,
+##   whose starting Beast Call the beast choice step needs) -> Begin -> Interlude shop (Boss
+##   preview pill + tooltip, deck view, guest preview, buy a card)
+##   -> Continue -> Game board (Top HUD values + charm and Boss pill tooltips, hover a card: keyword
 ##   tooltip stack, tier preview, click-to-place a stall (End gong lights up), end
 ##   turn, drag-to-place a stall, spirits walking and being served, beast_call choice
 ##   overlay, guest queue overlay (Tab opens, the Arriving badge closes), debug console)
 ##   -> console "win" each level -> Interlude day 2 ... -> Victory screen
-##   -> Return -> Start (new run, same seed) -> Interlude -> Game
-##   -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
-##
-## There is no hero selection screen in the game yet (Start begins an
-## tamer run), so that screen is reported as not present.
+##   -> Return -> Start -> Hero Select -> Begin with the default hero (a Hustler run, same seed)
+##   -> Interlude -> Game -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
 
 const ErrorCounter = preload("res://tools/sim/error_counter.gd")
 const UiRobot = preload("res://tools/ui_smoke/ui_robot.gd")
 const Gong = preload("res://src/ui/hanafuda/hanafuda_gong.gd")
 
 const START_SCENE: String = "res://src/ui/screens/start/start_screen.tscn"
+const HERO_SELECT_SCENE: String = "res://src/ui/screens/hero_select/hero_select_screen.tscn"
 const INTERLUDE_SCENE: String = "res://src/ui/screens/interlude/interlude_screen.tscn"
 const GAME_SCENE: String = "res://scenes/game.tscn"
 const VICTORY_SCENE: String = "res://src/ui/screens/victory/victory_screen.tscn"
@@ -33,6 +33,10 @@ const TIER_PREVIEW_SCRIPT: String = "res://src/ui/overlays/tier_preview_overlay.
 const DEFAULT_OUT_DIR: String = "res://artifacts/ui_screenshots"
 const DEFAULT_SEED: int = 3
 const DEFAULT_STEP_TIMEOUT: float = 30.0
+## Hero Select: the expected list order and default, and the hero picked for the first run
+## (the Tamer starts with beast_call, which the beast choice step plays).
+const HERO_ORDER: Array[String] = ["hustler", "tamer"]
+const FIRST_RUN_HERO: String = "tamer"
 ## Turns to wait for beast_call to be drawn before giving up (seed-dependent).
 const MAX_TURNS_FOR_BEAST_CALL: int = 8
 ## End Turn presses allowed before the defeat run is considered hung.
@@ -130,25 +134,72 @@ func _step_start_screen() -> void:
 
 
 func _step_hero_selection() -> void:
-	# No hero selection screen exists: StartButton calls
-	# LevelFlowManager.start_new_run() with the default hero (tamer).
-	screens_missing.append("Hero selection (not implemented in the game; Start begins a tamer run)")
-	robot.log_step("hero selection screen not present; skipping")
+	## Start -> Hero Select: heroes in data order with the first selected, click the Tamer
+	## (its details update), then Begin starts a Tamer run.
+	var hero_select := await _open_hero_select("Start button")
+	if hero_select == null:
+		return
+	if not await robot.screenshot("hero_select_default"):
+		return
+	var tamer: Button = hero_select.hero_buttons.get(FIRST_RUN_HERO)
+	if not await robot.click_control(tamer, "%s hero button" % FIRST_RUN_HERO):
+		return
+	if hero_select.selected_hero_id != FIRST_RUN_HERO or hero_select.name_label.text != tamer.text:
+		robot.fail("clicking %s selected '%s' (details: %s)" % [
+			FIRST_RUN_HERO, hero_select.selected_hero_id, hero_select.name_label.text])
+		return
+	if not await robot.screenshot("hero_select_tamer"):
+		return
+	screens_covered.append("Hero selection")
+	await _begin_run(hero_select, FIRST_RUN_HERO)
+
+
+func _open_hero_select(start_label: String) -> Node:
+	## Click Start and check Hero Select lists HERO_ORDER with the first hero selected.
+	var start := robot.tree.current_scene
+	if not await robot.click_control(start.start_button, start_label):
+		return null
+	var hero_select := await robot.wait_for_scene(HERO_SELECT_SCENE, "hero select after Start")
+	if hero_select == null:
+		return null
+	var listed: Array[String] = []
+	listed.assign(hero_select.hero_buttons.keys())
+	if listed != HERO_ORDER or hero_select.selected_hero_id != HERO_ORDER[0]:
+		robot.fail("Hero Select lists %s with '%s' selected, expected %s with '%s'" % [
+			listed, hero_select.selected_hero_id, HERO_ORDER, HERO_ORDER[0]])
+		return null
+	return hero_select
+
+
+func _begin_run(hero_select: Node, hero_id: String) -> void:
+	## Press Begin and wait for the first interlude of a hero_id run with the smoke seed.
+	if not await robot.click_control(hero_select.begin_button, "Begin button"):
+		return
+	if await robot.wait_for_scene(INTERLUDE_SCENE, "interlude after Begin") == null:
+		return
+	var run: GameManager.RunState = GameManager.current_run
+	if run == null or run.run_seed != run_seed or run.hero.id != hero_id:
+		robot.fail("expected a %s run with seed %d, got %s" % [
+			hero_id, run_seed, "none" if run == null else "%s / %d" % [run.hero.id, run.run_seed]])
 
 
 func _step_interlude() -> void:
-	var start := robot.tree.current_scene
-	if not await robot.click_control(start.start_button, "Start button"):
-		return
-	var interlude := await robot.wait_for_scene(INTERLUDE_SCENE, "interlude after Start")
-	if interlude == null:
-		return
-	if GameManager.current_run == null or GameManager.current_run.run_seed != run_seed:
-		robot.fail("run was not started with seed %d" % run_seed)
+	var interlude := robot.tree.current_scene
+	if interlude == null or interlude.scene_file_path != INTERLUDE_SCENE:
+		robot.fail("expected the interlude after Hero Select")
 		return
 	if not await robot.screenshot("interlude_shop_day1"):
 		return
 	screens_covered.append("Interlude shop")
+
+	# Boss preview pill: the act's pre-rolled boss from Night 1, with its hover tooltip.
+	if not await _check_boss_pill(interlude.boss_badge, func() -> Array: return interlude.get_boss_tooltip_rows(),
+			"interlude"):
+		return
+	if not await robot.screenshot("interlude_boss_tooltip", false):
+		return
+	screens_covered.append("Boss preview (shop)")
+	robot.park_mouse()
 
 	# Deck view popup
 	if not await robot.click_control(interlude.view_deck_button, "View Deck button"):
@@ -303,8 +354,29 @@ func _check_top_hud(game: Node) -> bool:
 	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
 			and hud.get_tooltip_rows()[0][0].begins_with("Night "), "Night stamp tooltip"):
 		return false
+	if not await _check_boss_pill(hud.get_boss_badge(), func() -> Array: return hud.get_tooltip_rows(), "Top HUD"):
+		return false
+	if not await robot.screenshot("game_boss_tooltip", false):
+		return false
+	screens_covered.append("Boss preview (HUD)")
 	robot.park_mouse()
 	return await robot.wait_until(func() -> bool: return hud.get_tooltip_rows().is_empty(), "HUD tooltip to hide")
+
+
+func _check_boss_pill(pill: Control, tooltip_rows: Callable, where: String) -> bool:
+	## The pill shows the run's pre-rolled act boss; hovering it shows that boss's tooltip.
+	var boss := RunProgression.get_act_boss(GameManager.current_run)
+	if boss == null:
+		robot.fail("the run has no pre-rolled act boss")
+		return false
+	if pill == null or not pill.is_visible_in_tree() or pill.get_boss() != boss:
+		robot.fail("%s Boss pill does not show %s" % [where, boss.id])
+		return false
+	robot.move_mouse(pill.get_global_rect().get_center())
+	return await robot.wait_until(func() -> bool:
+		var rows: Array = tooltip_rows.call()
+		return not rows.is_empty() and (rows[0][0] as String).begins_with(boss.get_display_name()),
+		"%s Boss pill tooltip" % where)
 
 
 func _check_hand_blocks_board_clicks(game: Node, selected: CardInstance) -> bool:
@@ -546,12 +618,14 @@ func _step_victory() -> void:
 
 
 func _step_defeat_run() -> void:
-	## New run (same seed), then never play a card: press End Turn on every
-	## board and Continue on every interlude until reputation runs out.
-	var start := robot.tree.current_scene
-	if not await robot.click_control(start.start_button, "Start button (second run)"):
+	## New run (same seed) with the default hero straight from Start (a Hustler run), then
+	## never play a card: press End Turn on every board and Continue on every interlude until
+	## reputation runs out.
+	var hero_select := await _open_hero_select("Start button (second run)")
+	if hero_select == null:
 		return
-	if await robot.wait_for_scene(INTERLUDE_SCENE, "interlude (second run)") == null:
+	await _begin_run(hero_select, HERO_ORDER[0])
+	if not robot.ok():
 		return
 	var skip_toggled := false
 	for i in MAX_TURNS_TO_DEFEAT:

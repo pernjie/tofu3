@@ -5,7 +5,7 @@
   "description_key": "RELIC_PARADE_SCROLL_DESC",
   "rarity": "rare",
   "card_type": "relic",
-  "hero_id": "",
+  "hero_id": "tamer",
   "skills": [
     { "skill_id": "parade_scroll_discover" },
     { "skill_id": "parade_scroll_summon" }

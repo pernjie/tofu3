@@ -18,6 +18,10 @@ Checks (mirroring how src/ actually loads and resolves content):
               the factories / dispatch code, not hard-coded here). Charge
               ("trigger") statuses have a consume_status_stacks skill, and every
               consume_status_stacks effect knows which status it spends.
+  pools       Every hero's shop pool (neutral cards plus its own hero_id cards,
+              mirroring ShopSystem) can fill a shop: enough stalls, Food and Joy
+              coverage, no empty stall rarity, spells and relics to offer. A
+              NOTE per hero lists the exact pool counts by type and rarity.
 
 Severity:
   ERROR    Genuinely broken: will fail or silently do nothing at runtime.
@@ -77,8 +81,14 @@ MEDIA_EXTENSIONS = {
 PRESENTATION_KEYS = {"visual", "particle_effect", "sprite_sheet", "icon_path", "portrait_path",
                      "sound", "sfx", "music", "audio"}
 
+# Mirrors src/systems/shop_system.gd: stalls offered per shop, and the rarities a stall roll
+# can land on (legendary has no cards: its 2% roll falls back to epic).
+SHOP_STALL_OFFERINGS = 3
+SHOP_STALL_RARITIES = ["common", "rare", "epic"]
+CARD_TYPE_OF = {"stalls": "stall", "spells": "spell", "relics": "relic"}
+
 ERROR, WARNING, NOTE = "ERROR", "WARNING", "NOTE"
-CATEGORY_ORDER = ["json", "schema", "ids", "assets", "references", "types", "coverage"]
+CATEGORY_ORDER = ["json", "schema", "ids", "assets", "references", "types", "pools", "coverage"]
 CATEGORY_TITLES = {
     "json": "JSON parsing",
     "schema": "Schema validation",
@@ -86,6 +96,7 @@ CATEGORY_TITLES = {
     "assets": "Asset paths",
     "references": "Cross-references",
     "types": "Effect / condition / trigger types",
+    "pools": "Hero shop pools",
     "coverage": "Coverage",
 }
 
@@ -448,10 +459,33 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
             if cid not in card_ids:
                 report.add(ERROR, "references", d.path, f'exclusive_cards[{i}]: unknown card id "{cid}"')
 
-    # --- hero_id on cards / enhancements ---
+    # --- hero_id on cards / enhancements: "" (neutral) or a hero in data/heroes/ ---
     for t in CARD_TYPES + ["enhancements"]:
         for d in defs.get(t, []):
-            ref(d, "hero_id", "heroes", d.data.get("hero_id", ""), "hero")
+            hero = d.data.get("hero_id", "")
+            if not isinstance(hero, str):
+                checked += 1
+                report.add(ERROR, "references", d.path, f'hero_id: must be a string ("" = neutral), got {hero!r}')
+                continue
+            ref(d, "hero_id", "heroes", hero, "hero")
+
+    # --- A hero's starting deck and exclusive cards never belong to another hero ---
+    for d in defs.get("heroes", []):
+        entries = [(f"starting_deck[{i}]", e.get("card_id", "")) for i, e in
+                   enumerate(d.data.get("starting_deck", []) or []) if isinstance(e, dict)]
+        entries += [(f"exclusive_cards[{i}]", cid) for i, cid in enumerate(d.data.get("exclusive_cards", []) or [])]
+        for loc, cid in entries:
+            card = next((index[t][cid] for t in CARD_TYPES if cid in index[t]), None)
+            if card is None:
+                continue  # reported above
+            owner = card.data.get("hero_id", "")
+            checked += 1
+            if loc.startswith("exclusive") and owner != d.id:
+                report.add(ERROR, "references", d.path,
+                           f'{loc}: "{cid}" has hero_id "{owner}"; an exclusive card needs hero_id "{d.id}"')
+            elif owner not in ("", d.id):
+                report.add(ERROR, "references", d.path,
+                           f'{loc}: "{cid}" is a {owner} card (hero_id "{owner}")')
 
     # --- Levels: guest groups, bosses ---
     for d in defs.get("levels", []):
@@ -673,6 +707,66 @@ def check_charge_statuses(report: Report, index: dict[str, dict[str, Definition]
     return checked
 
 
+def hero_pool(index: dict[str, dict[str, Definition]], hero_id: str) -> dict[str, list[Definition]]:
+    """The shopable cards and enhancements hero_id's shop draws from, by card type
+    (ShopSystem._build_pool / ShopSystem.is_in_hero_pool: neutral "" plus hero_id's own)."""
+    pool: dict[str, list[Definition]] = {"stall": [], "spell": [], "relic": [], "enhancement": []}
+    for t in CARD_TYPES + ["enhancements"]:
+        for _cid, d in sorted(index[t].items()):
+            if d.data.get("shopable", True) is False or d.data.get("hero_id", "") not in ("", hero_id):
+                continue
+            pool[CARD_TYPE_OF.get(t, "enhancement")].append(d)
+    return pool
+
+
+def check_hero_pools(report: Report, index: dict[str, dict[str, Definition]]) -> int:
+    """Every hero's shop can fill its slots: SHOP_STALL_OFFERINGS distinct stalls, at least one
+    Food and one Joy stall (ShopSystem._ensure_need_coverage swaps one in), every stall rarity
+    stocked (an empty one silently re-rolls into the next lower rarity), and spells / relics for
+    the extra slot. Adds a NOTE per hero with the exact pool counts."""
+    checked = 0
+
+    def serves(d: Definition, need: str) -> bool:
+        return d.data.get("need_type") in (need, "any")
+
+    for hero_id, hd in sorted(index["heroes"].items()):
+        pool = hero_pool(index, hero_id)
+        stalls = pool["stall"]
+        checked += 1
+        if len(stalls) < SHOP_STALL_OFFERINGS:
+            report.add(ERROR, "pools", hd.path, f"shop pool has {len(stalls)} stall(s); every shop offers "
+                       f"{SHOP_STALL_OFFERINGS}, so slots would stay empty")
+        for need in ("food", "joy"):
+            if not any(serves(d, need) for d in stalls):
+                report.add(ERROR, "pools", hd.path, f"shop pool has no {need} stall; shops can't offer both needs")
+            elif not any(serves(d, need) and d.data.get("rarity") == "common" for d in stalls):
+                report.add(WARNING, "pools", hd.path,
+                           f"shop pool has no common {need} stall; {need} comes only from rare or rarer rolls")
+        for rarity in SHOP_STALL_RARITIES:
+            if not any(d.data.get("rarity") == rarity for d in stalls):
+                report.add(WARNING, "pools", hd.path,
+                           f"shop pool has no {rarity} stall; {rarity} rolls fall back to a lower rarity")
+        for kind in ("spell", "relic"):
+            if not pool[kind]:
+                report.add(WARNING, "pools", hd.path, f"shop pool has no {kind}s for the extra slot")
+
+        def by_rarity(defs: list[Definition]) -> str:
+            counts: dict[str, int] = defaultdict(int)
+            for d in defs:
+                counts[d.data.get("rarity", "common")] += 1
+            return ", ".join(f"{r} {counts[r]}" for r in ["common", "rare", "epic", "legendary"] if counts[r])
+
+        own = sum(1 for defs in pool.values() for d in defs if d.data.get("hero_id", "") == hero_id)
+        common = [d for d in stalls if d.data.get("rarity") == "common"]
+        report.add(NOTE, "pools", hd.path,
+                   f"{hero_id} shop pool ({own} hero cards): stalls {len(stalls)} ({by_rarity(stalls)}; common Food "
+                   f"{sum(serves(d, 'food') for d in common)}, common Joy {sum(serves(d, 'joy') for d in common)}), "
+                   f"relics {len(pool['relic'])} ({by_rarity(pool['relic'])}), "
+                   f"spells {len(pool['spell'])} ({by_rarity(pool['spell'])}), "
+                   f"enhancements {len(pool['enhancement'])} ({by_rarity(pool['enhancement'])})")
+    return checked
+
+
 def check_unreferenced(report: Report, index: dict[str, dict[str, Definition]], referenced_skills: set[str]) -> None:
     for sid, d in sorted(index["skills"].items()):
         if sid not in referenced_skills:
@@ -741,6 +835,7 @@ def main() -> int:
     stats["references"], referenced_skills = check_references(report, defs, index)
     stats["types"] = check_types(report, defs, known)
     stats["types"] += check_charge_statuses(report, index)
+    stats["references"] += check_hero_pools(report, index)
     check_unreferenced(report, index, referenced_skills)
 
     print_report(report, defs, stats, show_notes=not args.no_notes, use_color=use_color)

@@ -1,6 +1,6 @@
 extends Node
 
-## Scene flow for a run: start screen -> interlude (shop) -> game -> ... -> end screen.
+## Scene flow for a run: start screen -> hero select -> interlude (shop) -> game -> ... -> end screen.
 ##
 ## Run-progression rules (seeding, guest-group selection, win rewards, level
 ## advancement) live in RunProgression so they can run headlessly; this
@@ -11,6 +11,8 @@ var _interlude_screen_scene: PackedScene = preload("res://src/ui/screens/interlu
 var _game_over_screen_scene: PackedScene = preload("res://src/ui/screens/game_over/game_over_screen.tscn")
 var _victory_screen_scene: PackedScene = preload("res://src/ui/screens/victory/victory_screen.tscn")
 var _game_scene_path: String = "res://scenes/game.tscn"
+var _start_scene_path: String = "res://src/ui/screens/start/start_screen.tscn"
+var _hero_select_scene_path: String = "res://src/ui/screens/hero_select/hero_select_screen.tscn"
 
 const RESET_HOLD_DURATION: float = 1.0
 var _reset_hold_time: float = 0.0
@@ -32,13 +34,25 @@ func _process(delta: float) -> void:
 
 
 func _restart_run() -> void:
-	var hero_id: String = GameManager.current_run.hero.id if GameManager.current_run else "tamer"
+	var hero_id: String = GameManager.current_run.hero.id if GameManager.current_run else ""
 	start_new_run(hero_id)
 
 
-func start_new_run(hero_id: String = "tamer", run_id: String = "standard_run", run_seed: Variant = null) -> void:
+func show_start_screen() -> void:
+	get_tree().change_scene_to_file(_start_scene_path)
+
+
+func show_hero_select() -> void:
+	## Start -> Hero Select; its Begin button calls start_new_run() with the chosen hero.
+	get_tree().change_scene_to_file(_hero_select_scene_path)
+
+
+func start_new_run(hero_id: String = "", run_id: String = "standard_run", run_seed: Variant = null) -> void:
 	## Initialize a new run and show the interlude for the first level.
+	## hero_id: "" for the default hero (the first on Hero Select, RunProgression.get_default_hero_id()).
 	## run_seed: int for a reproducible run, null for default_run_seed (random if unset).
+	if hero_id.is_empty():
+		hero_id = RunProgression.get_default_hero_id()
 	if run_seed == null:
 		run_seed = default_run_seed
 	if not RunProgression.start_run(hero_id, run_id, run_seed):
@@ -66,6 +80,7 @@ func _show_interlude() -> void:
 	var run: GameManager.RunState = GameManager.current_run
 	var interlude = _interlude_screen_scene.instantiate()
 	interlude.setup(run.get_current_level_id(), RunProgression.get_guest_preview(run), run.deck, run.hero.id)
+	interlude.set_boss_preview(RunProgression.get_act_boss(run), RunProgression.get_act_boss_night(run))
 	interlude.continue_pressed.connect(_on_interlude_continue)
 	get_tree().root.add_child(interlude)
 

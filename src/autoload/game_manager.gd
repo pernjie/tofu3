@@ -32,6 +32,9 @@ class RunState:
 	## Guest group / boss chosen for the upcoming level (RunProgression.prepare_level):
 	## { "level_id": String, "group_index": int, "boss_id": String }
 	var level_plan: Dictionary = {}
+	## Each act's boss, rolled once at run start (RunProgression.roll_act_bosses) so the
+	## UI can preview it from Night 1: { act number (int): boss guest id (String) }.
+	var act_bosses: Dictionary = {}
 	var run_seed: int = 0
 
 	func _init(run_def: RunDefinition, hero_def: HeroDefinition) -> void:

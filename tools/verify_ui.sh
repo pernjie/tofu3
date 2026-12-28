@@ -21,7 +21,7 @@
 #   --out=DIR        VERIFY_UI_OUT       screenshot dir (default: artifacts/ui_screenshots)
 #   --seed=N         VERIFY_UI_SEED      run seed (default: 3; must draw beast_call by turn ~8)
 #   --repeat         VERIFY_UI_REPEAT=1  run twice and require identical screenshots
-#                    VERIFY_UI_TIMEOUT   overall timeout per run, seconds (default: 300)
+#                    VERIFY_UI_TIMEOUT   overall timeout per run, seconds (default: 600)
 #                    VERIFY_UI_LOG_DIR   where logs go (default: fresh mktemp dir)
 #                    GODOT               godot binary (default: /usr/local/bin/godot, else godot)
 #
@@ -38,7 +38,7 @@ fi
 OUT_DIR="${VERIFY_UI_OUT:-artifacts/ui_screenshots}"
 SEED="${VERIFY_UI_SEED:-3}"
 REPEAT="${VERIFY_UI_REPEAT:-0}"
-UI_TIMEOUT="${VERIFY_UI_TIMEOUT:-300}"
+UI_TIMEOUT="${VERIFY_UI_TIMEOUT:-600}"
 LOG_DIR="${VERIFY_UI_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/tofu3-verify-ui.XXXXXX")}"
 
 for arg in "$@"; do

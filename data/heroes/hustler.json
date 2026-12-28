@@ -13,6 +13,8 @@
 
   "opening_hand_size": 3,
 
+  "select_order": 1,
+
   "starting_deck": [
     { "card_id": "barley_tea", "count": 3 },
     { "card_id": "stone_stacking", "count": 3 }

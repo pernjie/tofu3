@@ -8,15 +8,15 @@ Legend: `[x]` in the repo today (verified against `data/` on 2026-12-27) · `[ ]
 
 ## Scope
 
-- [ ] **Hustler-first, 5-Night Act 1 vertical slice, ending at Boss 1: Tengu**
+- [ ] **Hustler-first, 5-Night Act 1 vertical slice, ending at the Act 1 boss: Tengu or the Monkey King, rolled at run start and previewed from Night 1**
   - [x] Act 1 is 5 Nights: `data/runs/standard_run.json` Act 1 = `level_1`-`level_4` plus the boss Night `level_5`, on 1 open lane of 6 slots
-  - [ ] Hustler is reachable from Start. Today Start always begins a Tamer run (`level_flow_manager.gd:39`); the Hustler runs only in the simulator (`--hero=hustler`). Needs a hero select, or a Hustler default for the slice
-  - [ ] Night 5 always brings Tengu (see [Boss 1](#guests))
-  - [ ] Decide whether the new cards get `hero_id: "hustler"`. Today every card is `hero_id: ""` (neutral), and the shop's hero filter (`shop_system.gd:203`) is unused
+  - [x] Hustler is reachable from Start. **Done 2026-12-28:** Start → **Hero Select** (`src/ui/screens/hero_select/`) lists every hero in `data/heroes/` by its `select_order` (Hustler 1, selected by default; Tamer 2), with name, description, Reputation / Jade / opening hand, starting deck and the shop cards only that hero finds; Begin starts the run. Runs started without a hero (hold-R with no run, the game scene launched directly) default to the first hero, the Hustler
+  - [x] Night 5 brings **Tengu or the Monkey King**, rolled at run start, with a Boss preview from Night 1 (see [Act 1 boss](#guests)). Scope changed 2026-12-28 from "always Tengu": both bosses stay, and the preview lets the player draft for the rolled one
+  - [x] Decide whether the new cards get `hero_id: "hustler"`. **Decided and wired 2026-12-28:** yes (Roasted Chestnuts stays neutral). The shop's hero filter is live: hero cards are tagged now (see [Shipped core cards](#shipped-core-cards-in-the-repo))
 
 ## Shipped core cards (in the repo)
 
-Every card in `data/` is neutral (`hero_id: ""`; Beast Call has no key, which defaults to neutral), so all of them are open to the Hustler today. Stats and puzzles: [content-catalog.md](content-catalog.md).
+**Hero pools (wired 2026-12-28).** The shop offers a hero the neutral cards (`hero_id: ""`) plus its own. Tagged now, from the [draft pool mapping](archetypes-and-themes.md#draft-pool-mapping-draft-not-wired): **Hustler** Unagi, Vine Basket; **Tamer** the beast-engine cards that do nothing (or harm) without beasts: Pickles, Parade Deck, Spirit Medium, Parade Offering, Parade Scroll, Beast Call. Every other card stays neutral **for now**: wiring the whole draft would leave the Hustler shop 5 stalls with no common Food (the draft's own note says to wait for 6+ cards per hero). The rest of the draft's Tamer column moves when the bucket 4 Hustler cards land. Pool counts and health: [catalog Heroes](content-catalog.md#heroes-2-in-data); `tools/validate_data.py` gates them ("Hero shop pools"). Stats and puzzles: [content-catalog.md](content-catalog.md).
 
 **Hustler starting deck** (`data/heroes/hustler.json`: 10 Reputation, 10 Jade, opening hand 3)
 - [x] Barley Tea ×3 (`barley_tea`, starter, unshopable)
@@ -31,12 +31,12 @@ Every card in `data/` is neutral (`hero_id: ""`; Beast Call has no key, which de
 - [x] Gourd, Weaver's Shuttle, Lucky Frog (common); Parade Offering, Parade Scroll, Midnight Bell, Vine Basket (rare)
 
 **Spells (4)**
-- [x] Beast Call (rare; Tamer starting deck), Roof Raising, Delivery, Blessing (common)
+- [x] Beast Call (rare; Tamer starting deck; Tamer-only in the shop), Roof Raising, Delivery, Blessing (common)
 
 **Enhancements (2)**
 - [x] Economical, Healthy
 
-*Slice note:* most shipped shop stalls are drafted for the Tamer pool ([draft pool mapping](archetypes-and-themes.md#draft-pool-mapping-draft-not-wired)). In a Hustler slice deck with no beast source, Parade Deck, Spirit Medium and Pickles' Kappas work against you (see their Puzzle cells).
+*Slice note:* most shipped shop stalls are drafted for the Tamer pool ([draft pool mapping](archetypes-and-themes.md#draft-pool-mapping-draft-not-wired)). In a Hustler slice deck with no beast source, Parade Deck, Spirit Medium and Pickles' Kappas work against you (see their Puzzle cells), so since 2026-12-28 they are Tamer-only and the Hustler shop no longer offers them.
 
 ## New Slice 1 cards (to build)
 
@@ -105,10 +105,14 @@ Pern Jie locked these changes to **shipped** cards on 2026-12-27. **All three ar
   - **Caveat (larger sample, seeds 1-8000):** `noble_caravan` is **33.7%** (400/1188), **above** the other Night 3 groups' 28.2-30.8% (`ninja_raid` 29.7%, `peddler` 29.4%, `rowdy_night` 30.8%, `samurai_raid` 28.2%). `noble_retinue` is 6.8% (5/74), inside Night 5's 3.6-8.6%. With ~300 runs per group, seeds 1-2000 can't separate gaps this small (about ±2.6 points), so Night 3 may be slightly easy with the Noble. Tried and **not applied** (each is inside on 1-8000 but below the range on 1-2000): a Peddler for Hungry Traveler (30.3% / 27.3%), for a Pilgrim (29.6% / 26.3%) or for Playful Child (28.3% / 25.7%), or a 7th guest, Playful Child (29.7% / 24.7%). If the larger sample is the one to trust, the Peddler-for-Hungry-Traveler swap is the closest fit, and it also adds the Noble / poor-guest tension. **Pern Jie's call**
   - **Coins don't move the numbers:** 8, 9 and 10 Coins give identical results on all 8000 seeds (he never runs short; access is his constraint), so he keeps 10
 
-**Boss 1: Tengu** (`tengu`)
-- [x] Implemented in data: T5 legendary boss, J10, 8 Coins. **Joy fulfilled:** remaining Joy becomes Food; **Food fulfilled:** remaining Food becomes Joy (`data/guests/tengu.json`)
-- [ ] **Wire it as the slice's Boss 1.** Today `level_5.json` lists `boss_guests: ["tengu", "monkey_king"]`, and `RunProgression.prepare_level` picks one at random from the LEVEL stream (`run_progression.gd:58-59`); the boss arrives first. "Wire" means Night 5 of the slice always brings Tengu (drop the Monkey King from the slice's Night 5, or give the slice its own run/level), reachable from a Hustler run, then balance-checked against Hustler decks (below)
-- Puzzle: **Beat by** a lane that alternates Joy and Food with big single servings. **Punishes** two same-need stalls in a row, and small hits (Fireworks, Sushi pieces) that flip it at the wrong moment
+**Act 1 boss: Tengu or the Monkey King, rolled at run start** (`level_5.json` keeps `boss_guests: ["tengu", "monkey_king"]`)
+- [x] **Tengu** (`tengu`) in data: T5 legendary boss, J10, 8 Coins. **Joy fulfilled:** remaining Joy becomes Food; **Food fulfilled:** remaining Food becomes Joy (`data/guests/tengu.json`)
+  - Puzzle: **Beat by** a lane that alternates Joy and Food with big single servings. **Punishes** two same-need stalls in a row, and small hits (Fireworks, Sushi pieces) that flip it at the wrong moment
+- [x] **Monkey King** (`monkey_king`) in data: T5 legendary boss, F3 J3, 8 Coins. **Need fulfilled, needs remain:** clones itself
+  - Puzzle: **Beat by** few, big fulfillments or a Banish. **Punishes** every small hit while needs remain (Fireworks, Sushi pieces, Blessing)
+- [x] **Rolled at run start, Slay the Spire-style boss preview (2026-12-28; scope changed from "pin Tengu").** `RunProgression.start_run` → `roll_act_bosses` picks every act's boss once from the run's seeded **RUN** stream (a new `GameRng` domain, so the roll never shifts any Night's guest group or spawn order) into `RunState.act_bosses` (`{act: boss id}`; scales to more acts). `prepare_level` on the act's boss Night uses that boss (it still arrives first); a level with `boss_guests` but no pre-rolled boss (tests, custom levels) picks fresh from LEVEL as before. Same seed → same boss, whatever the hero
+- [x] **Boss preview from Night 1:** a Boss pill (`src/ui/hanafuda/hanafuda_boss_badge.gd`: "NIGHT 5 BOSS" over the boss's name) sits top-right in the gameplay Top HUD and in the Between-Night shop header. Hover: its needs and Coins, one row per ability line and a drafting hint; click / tap: the boss's full guest card. The bosses' ability text is now `GUEST_TENGU_DESC` / `GUEST_MONKEY_KING_DESC` in `locales/en.csv` (the generic skill text didn't name the needs)
+- [ ] Balance-check both bosses against Hustler decks once the bucket 4 cards land (below)
 
 ## Between-Night Hub (minimal Slice 1 twist)
 
@@ -123,9 +127,9 @@ The shared core (shop, deck, Next Night) plus the Hustler's two Market perks ([B
 - [ ] **Archetype coverage:** a Hustler deck can win the slice with each of a Coin-pump build (Beckoning Cat, Lion Dance → Portraits), a Coin-drain build (Oden, Hotpot, Sushi) and a multi-hit build (Sushi, Fireworks, Roasted Chestnuts). Roasted Chestnuts triggers on Joy, so it pairs with Fireworks there, not Sushi
 - [ ] **Trap puzzles are real and learnable:** playtests hit each new card's trap (or its Skip reason, per the [Rarity & Puzzle Rubric](archetypes-and-themes.md#core-design-principles)) at least once, and the card's text and preview make the cause readable (a clogged Hotpot, Sushi stock wasted on a 1-Food guest, Oden placed before Portraits, Fireworks cloning the Monkey King)
 - [ ] **No new strict dominance:** audit Oden against Spicy Skewers (Smelly Tofu settled by call 17), the Coin pumps against each other, and Fireworks against Lion Dance ([audit](content-catalog.md#overlap--strict-dominance-audit))
-- [ ] **Tengu fight balance:** with Hustler decks, sims show a fair win rate on Night 5 (`run_sim.gd --hero=hustler`), and Tengu's alternation is beatable on one 6-slot lane without beasts
+- [ ] **Night 5 boss balance:** with Hustler decks, sims show a fair Night 5 win rate against both rolled bosses (`run_sim.gd --hero=hustler`): Tengu's alternation and the Monkey King's clones are each beatable on one 6-slot lane without beasts. The sim report doesn't split Night 5 by boss yet
 - [ ] **Every new card has:** JSON, skills, `locales/en.csv` rows, a catalog row with its Puzzle cell, and tests
-- [ ] **Tests pass:** `bash tools/verify.sh` (import, GUT, data validation, gdlint, sim smoke + determinism) and `bash tools/verify_ui.sh` for the Hustler run from Start
+- [ ] **Tests pass:** `bash tools/verify.sh` (import, GUT, data validation, gdlint, sim smoke + determinism) and `bash tools/verify_ui.sh` for the Hustler run from Start. Since 2026-12-28 the UI smoke goes Start → Hero Select; its first run picks the Tamer (it plays Beast Call), its second run begins with the default Hustler
 
 ## Changelog
 
