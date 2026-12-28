@@ -460,8 +460,12 @@ func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
 	entity.set_meta("in_stall", false)
 	var def := guest.definition as GuestDefinition
 	if def and StreetModels.ENTRIES.has(def.id):
-		# a boss arrives on the spot in its own entry (the Tengu's whirlwind)
-		_queue(entity.entry_animation(self, target))
+		if _has_twin(entity, def.id):
+			# a copy of a boss already on the street (the Monkey King's clone) pops out of its puff
+			_queue(entity.clone_animation(self, target))
+		else:
+			# a boss arrives on the spot in its own entry (the Tengu's whirlwind, the Monkey King's cloud)
+			_queue(entity.entry_animation(self, target, StreetModels.ENTRIES[def.id]))
 	elif slot.tile == path.get_spawn_tile().position and guest.get_move_direction() >= 0:
 		# rise out of the river mist at the dock and float up the steps under the archway
 		var e := layout.entry_origin()
@@ -481,6 +485,15 @@ func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
 		_queue(entity.walk_animation(self, points, 0.8, "idle", INF, true))
 	else:
 		_queue(entity.appear_animation(self, target))
+
+
+## Whether another guest of this kind is already on the street (so a newcomer is its clone).
+func _has_twin(entity: StreetGuest, guest_id: String) -> bool:
+	for other: StreetGuest in _guests.values():
+		if other != entity and not other.leaving and other.guest.definition \
+				and other.guest.definition.id == guest_id:
+			return true
+	return false
 
 
 func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:

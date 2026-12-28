@@ -180,6 +180,9 @@ def build_arm(mirror):
 # glare), heavy brushed brows above them, and the same mouths.
 # ---------------------------------------------------------------------------
 GLARE = {"top": 0.052, "slope": 0.42}
+## The legends' ink face sits a hair further off the head than a guest's, so a boss's own face
+## patch (the Monkey King's) can lie on the head under it.
+FACE_LIFT = 0.008
 BROW = {"lift": 0.17, "len": 0.105, "slope": 0.36, "arch": 0.022, "width": 0.034}
 CATCH_AT = (-0.03, 0.006)
 
@@ -235,6 +238,8 @@ def main():
     tpl = bs.build_templates()
     tpl["catch"] = bs.seat(bs.dome_template(bs.ellipse(0.0185, 0.021, *CATCH_AT), center=CATCH_AT, rings=5, segs=28,
                                             height=0.0008, rim_lift=0.0009, skirt=0.003, prof=6), bs.EYE_TOP)
+    for t in tpl.values():
+        bs.seat(t, FACE_LIFT)
     face = empty("Face", glb((0.0, 0.0, 0.0)), root)
     ink = tuple(hex_rgb("#221a38")) + (0.9,)
     white = (1.0, 1.0, 1.0, 1.0)
@@ -242,12 +247,12 @@ def main():
     anchor = -0.32 * bs.EYE["ry"]
     for name, side in (("R", 1.0), ("L", -1.0)):
         f = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"], "anchorV": anchor}
-        eye, frame = bs.face_feature("Eye_" + name, face, head, glare_eye(side), f, ink)
+        eye, frame = bs.face_feature("Eye_" + name, face, head, bs.seat(glare_eye(side), FACE_LIFT), f, ink)
         bs.face_feature("Eye_%s_Highlight" % name, eye, head, tpl["catch"], f, white, rel=frame)
         hf = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"] + 0.02, "rot": -side * 0.1}
         bs.face_feature("HappyEye_" + name, face, head, tpl["happyEye"], hf, ink)
         bf = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"]}
-        bs.face_feature("Brow_" + name, face, head, brow(side), bf, ink)
+        bs.face_feature("Brow_" + name, face, head, bs.seat(brow(side), FACE_LIFT), bf, ink)
     mp = bs.FACE["mouthPitch"]
     bs.face_feature("Mouth_Smile", face, head, tpl["smile"], {"yaw": 0.0, "pitch": mp, "sx": 1.2, "sy": 1.1}, ink)
     bs.face_feature("Mouth_O", face, head, tpl["mouthO"], {"yaw": 0.0, "pitch": mp - 0.012}, ink)

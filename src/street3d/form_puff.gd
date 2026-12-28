@@ -3,7 +3,8 @@ extends Node3D
 ## ring of round billboard clouds that swells out from the body, then thins away. set_progress()
 ## drives it from 0 (nothing) to 1 (gone), so it follows the form animation's own clock and skip.
 ## The "feathers" style (the Tengu turning into its crow form and back) is a burst of black
-## feathers in a dark puff: they fly out, then tumble down and fade.
+## feathers in a dark puff: they fly out, then tumble down and fade. The "hairs" style is the
+## Monkey King's clone trick: a few plucked golden hairs blown into a puff that becomes a copy.
 
 const PUFFS: int = 12
 ## Ring radius and cloud size at the start and end (world units, before the guest's scale).
@@ -16,6 +17,10 @@ const DUSK_MIST: Color = Color(0.58, 0.53, 0.74)
 const FEATHERS: int = 18
 const FEATHER_COLOR: Color = Color(0.34, 0.33, 0.5)
 const FEATHER_SIZE: Vector2 = Vector2(0.12, 0.34)
+## The clone puff: a warm golden mist and thin golden hairs.
+const GOLD_MIST: Color = Color(1.0, 0.86, 0.55)
+const HAIR_COLOR: Color = Color(1.0, 0.78, 0.36)
+const HAIR_SIZE: Vector2 = Vector2(0.035, 0.32)
 
 static var _texture: GradientTexture2D
 static var _feather_tex: ImageTexture
@@ -25,14 +30,19 @@ var _materials: Array[StandardMaterial3D] = []
 var _feathers: Array[MeshInstance3D] = []
 var _feather_materials: Array[StandardMaterial3D] = []
 var _mist: Color = MIST
+var _feather_color: Color = FEATHER_COLOR
 
 
-## style: "mist" (the default) or "feathers".
+## style: "mist" (the default), "feathers" or "hairs".
 func _init(style: String = "mist") -> void:
 	name = "FormPuff"
 	if style == "feathers":
 		_mist = DUSK_MIST
-		_add_feathers()
+		_add_feathers(FEATHER_SIZE)
+	elif style == "hairs":
+		_mist = GOLD_MIST
+		_feather_color = HAIR_COLOR
+		_add_feathers(HAIR_SIZE)
 	for i in PUFFS:
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
@@ -41,7 +51,7 @@ func _init(style: String = "mist") -> void:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.billboard_keep_scale = true
-		mat.albedo_texture = _cloud_texture()
+		mat.albedo_texture = cloud_texture()
 		mat.albedo_color = MIST
 		mat.no_depth_test = false
 		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -72,16 +82,16 @@ func set_progress(k: float, scale_k: float = 1.0) -> void:
 	_place_feathers(k, scale_k)
 
 
-func _add_feathers() -> void:
+func _add_feathers(size: Vector2) -> void:
 	for i in FEATHERS:
 		var quad := QuadMesh.new()
-		quad.size = FEATHER_SIZE
+		quad.size = size
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.albedo_texture = feather_texture()
-		mat.albedo_color = FEATHER_COLOR
+		mat.albedo_color = _feather_color
 		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		var feather := MeshInstance3D.new()
 		feather.mesh = quad
@@ -104,7 +114,7 @@ func _place_feathers(k: float, scale_k: float) -> void:
 		f.rotation = Vector3(0.3 * sin(fi), 0.0, fi * 1.7 + k * (3.0 + fi * 0.3) * (1.0 if i % 2 == 0 else -1.0))
 		f.scale = Vector3.ONE * scale_k * (0.8 + 0.3 * sin(fi * 3.3))
 		var alpha := smoothstep(0.02, 0.12, k) * (1.0 - smoothstep(0.62, 1.0, k))
-		_feather_materials[i].albedo_color = Color(FEATHER_COLOR, alpha * 0.95)
+		_feather_materials[i].albedo_color = Color(_feather_color, alpha * 0.95)
 
 
 ## A feather: a pointed vane, crisp at the edge, dark with a paler quill and a faint pale rim
@@ -129,7 +139,7 @@ static func feather_texture() -> ImageTexture:
 	return _feather_tex
 
 
-static func _cloud_texture() -> GradientTexture2D:
+static func cloud_texture() -> GradientTexture2D:
 	if _texture:
 		return _texture
 	var g := Gradient.new()

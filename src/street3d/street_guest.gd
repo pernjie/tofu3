@@ -15,6 +15,7 @@ const StreetModels = preload("res://src/street3d/street_models.gd")
 const GuestProps = preload("res://src/street3d/guest_props.gd")
 const FormPuff = preload("res://src/street3d/form_puff.gd")
 const Whirlwind = preload("res://src/street3d/whirlwind.gd")
+const SomersaultCloud = preload("res://src/street3d/somersault_cloud.gd")
 
 ## Facing (yaw about +Y): along a walkway, three-quarter toward the camera; climbing away from
 ## the camera, three-quarter back view; at rest, a gentle turn toward the street.
@@ -48,6 +49,8 @@ var travel: Vector3 = Vector3.ZERO
 var form: String = ""
 ## Extra turn and squash while changing form (form_animation).
 var spin: float = 0.0
+## Somersault (radians about the body's side axis, round its middle): the Monkey King's flip.
+var flip: float = 0.0
 var squash: float = 0.0
 var _mats: EdoMaterials
 ## The body and arm materials (EdoMaterials.make_spirit), recoloured when a boss changes form.
@@ -131,6 +134,10 @@ func update(now: float) -> void:
 	var base_r := Basis(Vector3.UP, yaw)
 	spirit.travel_trail = base_r.inverse() * travel
 	spirit.update(now)
+	if flip != 0.0:
+		var mid := Vector3(0.0, spirit.head_y * 0.55, 0.0)
+		node.transform = (node.transform * Transform3D(Basis.IDENTITY, mid) * Transform3D(Basis(Vector3.RIGHT, flip))
+				* Transform3D(Basis.IDENTITY, -mid))
 	var s := maxf(fade * look_scale, 0.001)
 	node.scale = Vector3(s * (1.0 + 0.1 * squash), s * (1.0 - 0.14 * squash), s * (1.0 + 0.1 * squash))
 	node.visible = fade > 0.01
@@ -242,36 +249,84 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 const ENTRY_TIME: float = 2.0
 
 
-## A boss's entry where it will stand (StreetModels.ENTRIES): a whirlwind spins up on the spot,
-## the Tengu spins down out of the air inside it, slowing, lands with a little squash, and the
-## wind flares out and blows away.
-func entry_animation(host: Node, at: Vector3) -> MethodAnimation:
+## A boss's entry where it will stand (StreetModels.ENTRIES). "whirlwind": a whirlwind spins up
+## on the spot, the Tengu spins down out of the air inside it, slowing, lands with a little squash,
+## and the wind flares out and blows away. "cloud": a golden cloud swirls in to the spot, the
+## Monkey King drops out of the sky in one somersault, lands on it with a squash, and the cloud
+## melts away.
+func entry_animation(host: Node, at: Vector3, style: String = "whirlwind") -> MethodAnimation:
 	goal = at
 	var start := func() -> void:
 		pos = at
 		fade = 0.0
 		mood = "idle"
 		if _whirlwind == null:
-			_whirlwind = Whirlwind.new()
+			_whirlwind = SomersaultCloud.new() if style == "cloud" else Whirlwind.new()
 			node.get_parent().add_child(_whirlwind)
 		_whirlwind.position = at
 	var step := func(k: float) -> void:
-		var fall := smoothstep(0.18, 0.78, k)
-		pos = at + Vector3(0.0, 1.3 * look_scale * (1.0 - fall) * (1.0 - fall), 0.0)
-		fade = smoothstep(0.16, 0.42, k)
-		spin = TAU * 3.0 * (1.0 - pow(1.0 - smoothstep(0.16, 0.82, k), 2.0))
-		squash = 0.7 * sin(PI * smoothstep(0.74, 0.96, k))
+		if style == "cloud":
+			# he somersaults at the top of a little hop, and starts to drop as the flip comes round,
+			# so the last of the turn and the fall overlap; he falls like a thrown ball, quicker
+			# toward the cloud, upright as he lands
+			var rise := clampf((k - 0.18) / 0.24, 0.0, 1.0)
+			var t := clampf((k - 0.42) / 0.3, 0.0, 1.0)
+			var top := 1.7 - 0.14 * (1.0 - rise) * (1.0 - rise)
+			pos = at + Vector3(0.0, look_scale * top * (1.0 - t * t), 0.0)
+			fade = smoothstep(0.16, 0.28, k)
+			flip = -TAU * smoothstep(0.18, 0.56, k)
+			squash = 0.8 * sin(PI * smoothstep(0.7, 0.92, k))
+		else:
+			var fall := smoothstep(0.18, 0.78, k)
+			pos = at + Vector3(0.0, 1.3 * look_scale * (1.0 - fall) * (1.0 - fall), 0.0)
+			fade = smoothstep(0.16, 0.42, k)
+			spin = TAU * 3.0 * (1.0 - pow(1.0 - smoothstep(0.16, 0.82, k), 2.0))
+			squash = 0.7 * sin(PI * smoothstep(0.74, 0.96, k))
 		if _whirlwind:
 			_whirlwind.set_progress(k, look_scale)
 	var finish := func() -> void:
 		pos = at
 		fade = 1.0
 		spin = 0.0
+		flip = 0.0
 		squash = 0.0
 		if _whirlwind:
 			_whirlwind.queue_free()
 			_whirlwind = null
 	return MethodAnimation.create(host, ENTRY_TIME, step, start, finish)
+
+
+## How long a clone takes to pop in (it holds the turn only that long).
+const CLONE_TIME: float = 0.7
+
+
+## The Monkey King's clone pops in where it stands out of a puff of golden hairs (in the story he
+## blows on a few plucked hairs and they become copies of him), with one quick flip.
+func clone_animation(host: Node, at: Vector3) -> MethodAnimation:
+	goal = at
+	var start := func() -> void:
+		pos = at
+		fade = 0.0
+		if _puff == null:
+			_puff = FormPuff.new("hairs")
+			node.get_parent().add_child(_puff)
+	var step := func(k: float) -> void:
+		fade = smoothstep(0.15, 0.55, k)
+		flip = -TAU * smoothstep(0.12, 0.75, k)
+		pos = at + Vector3(0.0, 0.35 * look_scale * sin(PI * smoothstep(0.1, 0.8, k)), 0.0)
+		squash = 0.6 * sin(PI * smoothstep(0.75, 1.0, k))
+		if _puff:
+			_puff.position = at + Vector3(0.0, 0.6 * look_scale, 0.0)
+			_puff.set_progress(k, look_scale)
+	var finish := func() -> void:
+		pos = at
+		fade = 1.0
+		flip = 0.0
+		squash = 0.0
+		if _puff:
+			_puff.queue_free()
+			_puff = null
+	return MethodAnimation.create(host, CLONE_TIME, step, start, finish)
 
 
 ## Pop in where the guest stands (summoned mid-street).

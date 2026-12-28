@@ -482,6 +482,65 @@ func test_tengu_spins_down_out_of_a_whirlwind_where_it_stands():
 	entity.free_node()
 
 
+func test_monkey_king_wears_his_face_crown_armour_and_staff():
+	var mats := EdoMaterials.new()
+	var spirit := StreetModels.BOSS.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var rig := SpiritRig.new(spirit, {"state": "idle"})
+	rig.body_ink = ShaderMaterial.new()
+	assert_not_null(GuestProps.attach(rig, "monkey_king", mats), "the Monkey King is dressed")
+	assert_not_null(spirit.find_child("Face", true, false).find_child("Prop_prop_mk_face", false, false),
+			"a peach monkey face under his ink face")
+	assert_not_null(spirit.find_child("Anchor_Hat", true, false).find_child("Prop_prop_mk_crown", false, false),
+			"the gold circlet, ears and plumes")
+	assert_not_null(spirit.find_child("Anchor_Body", true, false).find_child("Prop_prop_mk_armor", false, false),
+			"armour, a tiger-skin kilt and a tail")
+	assert_not_null(spirit.find_child("Anchor_Hand_R", true, false).find_child("Prop_prop_mk_staff", false, false),
+			"his red staff")
+	assert_eq(rig.prop_motions.size(), 3, "both plumes bob and the tail sways")
+	var look := StreetModels.guest_look(ContentRegistry.get_definition("guests", "monkey_king") as GuestDefinition)
+	assert_gt((look["colors"][1] as Color).r, (look["colors"][1] as Color).b, "in gold")
+	GuestProps.detach(rig)
+	await get_tree().process_frame
+
+
+func test_monkey_king_somersaults_in_on_his_cloud_and_clones_pop_from_golden_hairs():
+	var mats := EdoMaterials.new()
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var def := ContentRegistry.get_definition("guests", "monkey_king") as GuestDefinition
+	assert_eq(StreetModels.ENTRIES.get("monkey_king"), "cloud", "he arrives on his cloud")
+	var king := StreetGuest.new(GuestInstance.new(def), root, mats, 0.0)
+	var at := Vector3(0.0, 0.0, 1.0)
+	var anim := king.entry_animation(root, at, "cloud")
+	anim.start.call()
+	anim.step.call(0.2)
+	assert_not_null(root.find_child("SomersaultCloud", false, false), "a golden cloud gathers on the spot")
+	anim.step.call(0.5)
+	king.update(0.5)
+	assert_ne(king.flip, 0.0, "he somersaults down")
+	assert_gt(king.pos.y, at.y, "out of the sky")
+	anim.step.call(1.0)
+	anim.finish.call()
+	king.update(1.0)
+	assert_eq(king.pos, at, "and lands where he stands")
+	assert_eq(king.flip, 0.0, "upright")
+	await get_tree().process_frame
+	assert_null(root.find_child("SomersaultCloud", false, false), "the cloud melts away")
+	var clone := StreetGuest.new(GuestInstance.new(def), root, mats, 0.0)
+	var pop := clone.clone_animation(root, at + Vector3.RIGHT)
+	assert_lt(pop.duration, StreetGuest.ENTRY_TIME, "a clone pops in quicker than the entry")
+	pop.start.call()
+	pop.step.call(0.4)
+	assert_not_null(root.find_child("FormPuff", false, false), "out of a puff of golden hairs")
+	pop.step.call(1.0)
+	pop.finish.call()
+	assert_eq(clone.fade, 1.0, "a full copy of him")
+	assert_eq(clone.flip, 0.0, "landed upright")
+	king.free_node()
+	clone.free_node()
+
+
 func test_street_guest_changes_form_inside_a_puff():
 	var mats := EdoMaterials.new()
 	var root := Node3D.new()

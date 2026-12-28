@@ -2646,6 +2646,173 @@ def crow_eyes_build(root):
         hf = {"yaw": side * bs.FACE["eyeYaw"], "pitch": bs.FACE["eyePitch"] + 0.02, "rot": -side * 0.1}
         bs.face_feature("HappyEye_" + name, root, head, happy, hf, gold)
 
+
+# ---------------------------------------------------------------------------
+# Monkey King (boss): Son Goku of Journey to the West, the stone monkey who made himself the Great
+# Sage Equal to Heaven, as a golden armoured legend on the boss body (gold is his body colour,
+# StreetModels.BOSS_COLORS): a peach heart-shaped monkey face with round ears, a gold circlet with
+# two long pheasant plumes, red-and-gold armour over a tiger-skin kilt with a curling tail, and his
+# red staff with gold ends. An original design drawn from the novel.
+# ---------------------------------------------------------------------------
+
+MK_PEACH = col("#f2c6a0", 0.08)
+MK_PEACH_DEEP = col("#f4a874", 0.2)
+MK_FUR = col("#a8693d", 0.02)
+MK_FUR_LIGHT = col("#e6aa62", 0.04)
+MK_CHEEK = col("#f2c585", 0.08)
+MK_CROWN = col("#a8693d", 0.02)
+MK_GOLD = col("#f0be48", 0.12)
+MK_RED = col("#b8302c", 0.03)
+MK_RED_HI = col("#d4473a", 0.05)
+MK_TIGER = col("#ec962f", 0.06)
+MK_STRIPE = col("#3a2418", 0.0)
+MK_PLUME = col("#8a4a26", 0.04)
+MK_PLUME_LIGHT = col("#f0dcb0", 0.1)
+
+
+def mk_face_build(root):
+    """Face: the monkey's bare face, a big peach heart filling most of the front of the head, from
+    above the brows round both eyes and down past the mouth to a soft point at the chin, its edge
+    in soft scallops where the fur begins, lying on the head under the legends' ink face
+    (build_boss lifts the ink a hair off the head for it)."""
+    import build_spirit as bs
+    head = bs.HeadSurface()
+    peach = tuple(bs.hex_rgb("#f8b47c")) + (0.3,)
+
+    def inside(u, v):
+        for cx in (-0.24, 0.24):
+            if (u - cx) ** 2 + ((v - 0.02) / 1.05) ** 2 <= 0.3 ** 2:
+                return True
+        return -0.42 <= v <= 0.02 and abs(u) <= 0.54 * ((v + 0.42) / 0.44) ** 0.6
+    base = boundary_from_inside(inside, (0.0, -0.12), 0.7, 240)
+
+    def bnd(phi):  # the bare face's edge in soft scallops, where the fur begins
+        u, v = base(phi)
+        du, dv = u, v + 0.12
+        k = 1.0 + 0.045 * abs(math.sin(9 * phi)) ** 0.6
+        return (du * k, -0.12 + dv * k)
+    tpl = bs.seat(bs.dome_template(bnd, center=(0.0, -0.12), rings=14, segs=200, height=0.0012, rim_lift=0.0008,
+                                   skirt=0.01, prof=6), 0.003)
+    bs.face_feature("Face_Patch", root, head, tpl, {"yaw": 0.0, "pitch": 0.0}, peach)
+
+
+
+def _head_point(theta, phi, out=0.0):
+    """Point on the head (crown-origin glb frame, Anchor_Hat), theta from the crown, phi round
+    from the front; pushed `out` along the normal. Returns (point, normal)."""
+    rx, ry, rz = HEAD["rx"], HEAD["ry"], HEAD["rz"]
+    d = (math.sin(theta) * math.sin(phi), math.cos(theta), math.sin(theta) * math.cos(phi))
+    p = (rx * d[0], -ry + ry * d[1], rz * d[2])
+    n = v_norm((d[0] / rx, d[1] / ry, d[2] / rz))
+    return v_add(p, v_scale(n, out)), n
+
+
+def mk_crown_kit():
+    """Hat: the gold circlet (the binding band of the story) round his brow, a gold jewel at its
+    front, round monkey ears with peach insides on either side of his head, and two long pheasant
+    plumes sweeping up and back from the circlet, banded brown and cream (each its own node, so
+    they bob)."""
+    k = Kit()
+    ring = [_head_point(math.radians(68 + 4 * math.cos(2 * math.pi * i / 72)), 2 * math.pi * i / 72, 0.008)[0]
+            for i in range(72)]
+    k.tube(ring, MK_GOLD, rx=0.016, ry=0.026, segs=10, closed=True, mat=MAT["gold"], ow=0.7)
+    p, n = _head_point(math.radians(72), 0.0, 0.024)
+    k.add(superellipsoid(0.04, 0.045, 0.02, 1, 1, 18, 10), m_from_basis((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), n, p),
+          MK_GOLD, mat=MAT["gold"], ow=0.7)
+    k.add(superellipsoid(0.018, 0.02, 0.016, 1, 1, 14, 8), m_from_basis((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), n,
+                                                                         v_add(p, v_scale(n, 0.018))), MK_RED_HI, ow=0.5)
+    for side in (1.0, -1.0):  # ears
+        p, n = _head_point(math.radians(92), side * math.radians(88), -0.03)
+        out = v_norm(v_add((side, 0.0, 0.0), (0.0, 0.05, 0.55)))  # big round ears standing out, facing forward
+        up = (0.0, 1.0, 0.0)
+        x = v_norm(_cross(up, out))
+        c = v_add(p, (side * 0.09, 0.0, -0.02))
+        k.tube([p, c], MK_FUR, rx=0.05, segs=12, ow=0.0)
+        k.add(superellipsoid(0.13, 0.15, 0.04, 1, 1, 28, 14), m_from_basis(x, up, out, c), MK_FUR, ow=0.85)
+        k.add(superellipsoid(0.095, 0.11, 0.016, 1, 1, 24, 12), m_from_basis(x, up, out, v_add(c, v_scale(out, 0.03))),
+              MK_PEACH_DEEP, ow=0.0)
+    # a small crest of soft fur tufts on top, between the plumes, so the round head reads as a
+    # furry monkey's, not a smooth helmet
+    for i, (ph, lean, ln) in enumerate(((-0.45, -0.5, 0.17), (0.0, 0.0, 0.24), (0.45, 0.5, 0.17))):
+        p, n = _head_point(math.radians(30), ph, -0.04)
+        d = v_norm(v_add(n, (lean * 0.45, 0.25, -0.45)))
+        pts = [p, v_add(p, v_scale(d, ln * 0.55)), v_add(p, v_add(v_scale(d, ln), (lean * 0.06, -0.03, -0.06)))]
+        k.tube(pts, MK_CROWN, rx=0.075, ry=0.055, segs=16, radius_fn=lambda t: max(0.04, 1.0 - t) ** 0.75, ow=0.8)
+    parts = {}
+    for side, name in ((1.0, "R"), (-1.0, "L")):
+        root, n = _head_point(math.radians(64), side * 0.5, 0.02)
+        pts = _catmull([root, v_add(root, (side * 0.1, 0.3, -0.1)), v_add(root, (side * 0.3, 0.56, -0.34)),
+                        v_add(root, (side * 0.56, 0.62, -0.66)), v_add(root, (side * 0.76, 0.42, -0.94))], 10)
+
+        def band(q, root=root):
+            return MK_PLUME_LIGHT if math.sin(v_len(v_sub(q, root)) * 26.0) > 0.7 else MK_PLUME
+        pk = Kit()
+        pk.tube(pts, MK_PLUME, rx=0.05, ry=0.026, segs=12, radius_fn=lambda t: (1.0 - 0.85 * t) * min(1.0, 0.5 + t * 6),
+                color_fn=band, ow=0.75)
+        parts["Sway_Plume_" + name] = _part(pk, root)
+    return {"kit": k, "parts": parts}
+
+
+def mk_armor_kit():
+    """Body: red-lacquered armour over his chest with a gold rim, a gold collar and two round gold
+    mirror plates, a gold belt, a tiger-skin kilt (the tiger he skinned on his journey) below it,
+    and a long tail curling up behind (its own node, so it sways)."""
+    k = Kit()
+
+    def plate(u, v, off=0.035):
+        th = (u - 0.5) * 1.7
+        q = 0.66 + 0.44 * v
+        return _body_frame(th, q, off)[0]
+    k.add(surface(plate, 40, 24, hint=(0.0, 0.0, 1.0), thick=0.014), m_ident(), MK_RED,
+          color_fn=lambda q: MK_RED_HI if q[1] > _body_frame(0.0, 0.8, 0.0)[0][1] else MK_RED, ow=0.85)
+    for path in ((lambda t: ((t - 0.5) * 1.7, 0.66)), (lambda t: ((t - 0.5) * 1.7, 1.1)),
+                 (lambda t: (-0.85, 0.66 + 0.44 * t)), (lambda t: (0.85, 0.66 + 0.44 * t))):
+        k.add(_band(path, 0.045, 0.03, 0.04, n=40), m_ident(), MK_GOLD, mat=MAT["gold"], ow=0.6)
+    for side in (-1.0, 1.0):
+        p, n = _body_frame(side * 0.34, 0.84, 0.055)
+        x = v_norm(_cross((0.0, 1.0, 0.0), n))
+        k.add(lathe_smooth([(0.0, 0.012), (0.07, 0.008), (0.085, 0.0), (0.085, -0.006), (0.0, -0.006)], 28),
+              m_from_basis(x, n, v_norm(_cross(x, n)), p), MK_GOLD, mat=MAT["gold"], ow=0.7)
+    k.add(_band(lambda t: (2 * math.pi * t, 0.62), 0.09, 0.035, 0.0, n=72, closed=True), m_ident(), MK_GOLD,
+          mat=MAT["gold"], ow=0.7)
+    k.add(_band(lambda t: (2 * math.pi * t, 1.15), 0.1, 0.035, 0.01, n=96, closed=True), m_ident(), MK_GOLD,
+          mat=MAT["gold"], ow=0.7)
+
+    def kilt(u, v):
+        th = 2 * math.pi * u
+        q = 1.2 + 0.26 * v
+        p, n = _body_frame(th, q, 0.03 + 0.05 * v)
+        hem = 0.035 * v * (0.5 + 0.5 * math.cos(th * 7))  # a ragged, pointed hem
+        return v_add(p, (0.0, -hem, 0.0))
+
+    def stripes(q):
+        th = math.atan2(q[0], q[2])
+        return MK_STRIPE if math.sin(th * 9.0 + q[1] * 14.0) > 0.62 else MK_TIGER
+    k.add(surface(kilt, 120, 12, hint=None, thick=0.012), m_ident(), MK_TIGER, color_fn=stripes, ow=0.8)
+    # tail: out from the small of the back, down and out, then up into a curl
+    root, n = _body_frame(math.pi, 1.22, 0.02)
+    c = [root, v_add(root, (0.1, -0.08, -0.2)), v_add(root, (0.34, -0.02, -0.34)), v_add(root, (0.52, 0.3, -0.36)),
+         v_add(root, (0.54, 0.7, -0.3)), v_add(root, (0.42, 0.9, -0.26)), v_add(root, (0.3, 0.82, -0.24)),
+         v_add(root, (0.33, 0.7, -0.24))]
+    tk = Kit()
+    tk.tube(_catmull(c, 8), MK_FUR, rx=0.05, segs=12, radius_fn=lambda t: 1.0 - 0.5 * t, ow=0.85)
+    return {"kit": k, "parts": {"Sway_Tail": _part(tk, root)}}
+
+
+def mk_staff_kit():
+    """Right paw: his red staff with gold ends (the Ruyi Jingu Bang, which grows and shrinks at his
+    word), held near its middle: lacquer red, with long gold caps ringed with bands at each end.
+    Origin = the grip."""
+    k = Kit()
+    lo, hi = -0.8, 0.95
+    k.tube([(0.0, lo + 0.12, 0.0), (0.0, hi - 0.12, 0.0)], MK_RED, rx=0.03, segs=16, ow=0.8)
+    for a, b in ((lo, lo + 0.16), (hi - 0.16, hi)):
+        k.tube([(0.0, a, 0.0), (0.0, b, 0.0)], MK_GOLD, rx=0.036, segs=16, mat=MAT["gold"], ow=0.8)
+        for y in (a + 0.02, b - 0.02, (a + b) * 0.5):
+            k.add(lathe_smooth([(0.0, -0.008), (0.042, -0.008), (0.042, 0.008), (0.0, 0.008)], 18),
+                  m_translate((0.0, y, 0.0)), MK_GOLD, mat=MAT["gold"], ow=0.0)
+    return k
+
 PROPS = {
     "kabuto": kabuto_kit,
     "katana": katana_kit,
@@ -2676,6 +2843,9 @@ PROPS = {
     "crow_head": crow_head_kit,
     "crow_cuff_r": crow_cuff_r_kit,
     "crow_cuff_l": crow_cuff_l_kit,
+    "mk_crown": mk_crown_kit,
+    "mk_armor": mk_armor_kit,
+    "mk_staff": mk_staff_kit,
     "spider_hair": spider_hair_kit,
     "spider_sash": spider_sash_kit,
     "spider_night": spider_night_kit,
@@ -2695,6 +2865,7 @@ def out_dir():
 NODE_PROPS = {
     "sly_eyes": sly_eyes_build,
     "crow_eyes": crow_eyes_build,
+    "mk_face": mk_face_build,
 }
 
 
