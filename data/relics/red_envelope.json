@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "red_envelope",
+  "display_name_key": "RELIC_RED_ENVELOPE_NAME",
+  "description_key": "RELIC_RED_ENVELOPE_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "hustler",
+  "skills": [
+    { "skill_id": "red_envelope_spread_coins" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["economy"]
+}

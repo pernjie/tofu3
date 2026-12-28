@@ -194,6 +194,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `amount_check` | Trigger context's amount vs threshold | `comparison`, `value` |
 | `status_is_debuff` | Whether the status in context is a debuff | `invert` (optional, checks buff if true) |
 | `need_type_check` | Whether context.need_type matches a value | `need_type` |
+| `guest_flag_check` | A flag on the context guest: `is_mythical_beast`, `is_boss`, `is_core_guest`. `invert` passes when the flag is false (Red Envelope: not a Beast) | `flag`, `target`, `invert` |
 
 All conditions support `comparison` operators: `equal`, `less_than`, `greater_than`, `less_or_equal`, `greater_or_equal`.
 
@@ -216,6 +217,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `pay_coins_instead_of_stock` | `on_pre_serve`, Stocked stalls only: records an offer in `service_result.coins_instead_of_stock`; `TurnSystem._complete_service` settles it after the Fee: if the guest still has `amount` Coins they pay them and no Stock is used, otherwise Stock is used as normal. A blocked serve charges nothing. Several offers keep the dearest (Oden) | `amount` |
 | `bonus_restock` | Grants bonus stock to a stall | `amount` |
 | `steal_money` | Steals a fraction of guest's money | `target`, `fraction` |
+| `spread_money` | Spreads the target guest's Coins to the other guests still on the street (`BoardSystem.get_present_guests()`, minus Beasts unless `include_beasts`), `amount_per_step` at a time, re-picking before each step: `order: "poorest_first"` (fewest Coins at that moment), `tiebreak: "furthest_along"` (highest `path_index`, then arrival order). A transfer: the Coins leave the target. Fails, moving nothing, on 0 Coins or no recipients (Red Envelope, on a global `on_ascend`) | `target`, `amount_per_step`, `order`, `tiebreak`, `include_beasts` |
 | `remove_status` | Removes status effects by type or ID | `target`, `status_type`, `status_id`, `count` |
 | `consume_status_stacks` | Spends stacks of a charge (`stack_type: "trigger"`) status, after the current trigger call resolves; removes it at 0. Default status: the one that granted the skill. Put it last in a status's granted skill (Wet, Lost, Bewitched, Spooked, Tingling). `unless_blocked_by_other` (on_pre_enter_stall) keeps the stacks if another skill also blocked the entry. See [status-effect-system.md](status-effect-system.md#trigger-consumed-charges-stack_type-trigger) | `amount`, `status_id`, `target`, `unless_blocked_by_other` |
 | `banish` | Forces a guest off the board (no reputation penalty). Optional `conditions` gate the attempt; optional `fallback_effects` run instead when it doesn't happen (a condition failed or an `on_pre_banish` skill blocked it), and then the effect counts as succeeded even if the fallback was blocked (Hanzaki: 1 Wet) | `target`, `conditions`, `fallback_effects` |

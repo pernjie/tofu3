@@ -83,6 +83,15 @@ func resolve_string_parameter(key: String, skill: SkillInstance, default: String
 	return str(resolved)
 
 
+func resolve_bool_parameter(key: String, skill: SkillInstance, default: bool = false) -> bool:
+	## Convenience method to resolve a boolean parameter.
+	var raw_value = effect_data.get(key, default)
+	var resolved = resolve_parameter(raw_value, skill)
+	if resolved is bool:
+		return resolved
+	return default
+
+
 func resolve_array_parameter(key: String, skill: SkillInstance, default: Array = []) -> Array:
 	## Convenience method to resolve an array parameter.
 	var raw_value = effect_data.get(key, default)

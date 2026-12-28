@@ -729,6 +729,17 @@ func get_all_stalls() -> Array[StallInstance]:
 	return result
 
 
+func get_present_guests() -> Array[GuestInstance]:
+	## Guests still on the street, in arrival order: active guests that are not
+	## exiting. Excludes guests ascending, banished or leaving the route this sweep
+	## (all set is_exiting before they are removed from active_guests).
+	var result: Array[GuestInstance] = []
+	for guest in active_guests:
+		if not guest.is_exiting:
+			result.append(guest)
+	return result
+
+
 func get_guests_needing(need_type: String) -> Array[GuestInstance]:
 	## Get all guests that have the given need unfulfilled.
 	var result: Array[GuestInstance] = []

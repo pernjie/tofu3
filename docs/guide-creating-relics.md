@@ -6,7 +6,7 @@ Relics are permanent structures players place on the board. Unlike stalls, relic
 
 **Data flow:** `data/relics/<id>.json` -> `ContentRegistry` loads it -> `RelicDefinition` (immutable) -> `RelicInstance` (mutable runtime state)
 
-Relics are played as cards. The `RelicDefinition` extends `CardDefinition`, so every relic JSON also defines a card. Price is determined by `rarity` (common=30, rare=50, epic=80, legendary=120) via `CardDefinition.get_price()`. When played, a `RelicInstance` is created on the board at the chosen position and the card is permanently removed from the deck.
+Relics are played as cards. The `RelicDefinition` extends `CardDefinition`, so every relic JSON also defines a card. Base Price is determined by `rarity` (common=3, rare=4, epic=6, legendary=8 Jade; `BaseDefinition.RARITY_PRICES`) via `CardDefinition.get_price()`, and the shop shifts it by −2…+1 (`ShopSystem.PRICE_OFFSETS`). When played, a `RelicInstance` is created on the board at the chosen position and the card is permanently removed from the deck.
 
 You never touch GDScript to add a basic relic. New relics are pure data — a JSON file for the relic and optionally new skill JSON files. You only write code when the relic needs behavior that can't be expressed with existing skill building blocks.
 
@@ -152,6 +152,8 @@ The `global: true` flag lets this relic skill fire when *any* stall restocks, ev
 
 **Example — Vine Basket (`vine_basket`; once per turn):** "First Restock each turn: Draw 1 card. Any stall." Two skills: `vine_basket_draw` (global `on_restock`) gates on `state_less_than` (`restocks_this_turn` < 1), then runs `draw_cards` and `increment_state`; `vine_basket_reset` (`on_turn_start`, blank description) sets that state back to 0 with `set_state` + `target_skill_id`. The reset fires before the turn's timer restocks are announced, so a turn-start restock is that turn's first. `draw_cards` goes through `DeckSystem.draw_cards`, the turn-start draw path: it stops at the hand limit (10) and draws nothing from an empty draw pile (the deck never reshuffles). Effects run in order regardless of earlier results, so a fizzled draw still uses up the turn's first Restock.
 
+**Example — Red Envelope (`red_envelope`; global observer of another entity's exit):** "Guest Ascends: Spread their remaining Coins to other guests, 1 at a time (poorest first)." One skill, `red_envelope_spread_coins`: `on_ascend` is entity-scoped (TurnSystem fires it for the ascending guest only), so the relic needs `"global": true`. A `guest_flag_check` condition (`is_mythical_beast`, `invert: true`) keeps Beasts out. The generic `spread_money` effect (`target: "guest"`, `amount_per_step: "{coins_per_step}"`, `order: "poorest_first"`, `tiebreak: "furthest_along"`) moves the Coins one at a time to the poorest guest still on the street (`BoardSystem.get_present_guests()`). Timing: `on_ascend` runs after the Ascend animation, while the guest is still in `active_guests` with `is_exiting` set, so its Coins are readable and other exiting guests (same sweep, banished, leaving) are excluded by the same flag. It is a transfer, so two Red Envelopes never double the Coins.
+
 **Example — Parade Scroll (`parade_scroll`; discover + recurring effect):**
 
 The Parade Scroll is a two-skill relic: on placement, the player discovers (picks) a beast; at the start of every level, the chosen beast is added to the beast queue.
@@ -291,7 +293,7 @@ When adding a new relic:
 
 - [ ] Created `data/relics/<id>.json` with valid schema
 - [ ] `card_type` is `"relic"`
-- [ ] `rarity` appropriate — price is derived from rarity (common=30, rare=50, epic=80, legendary=120) and the player permanently loses a stall slot
+- [ ] `rarity` appropriate — base Price is derived from rarity (common=3, rare=4, epic=6, legendary=8 Jade) and the player permanently loses a stall slot
 - [ ] Skill IDs referenced in `skills` array exist in `data/skills/`
 - [ ] Skill JSONs have `"relic"` in their `owner_types`
 - [ ] If new skill JSON was created: trigger type and effects are valid

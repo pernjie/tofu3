@@ -46,7 +46,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.`
 5. **No flavor** — just mechanics
 6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.` When the limit is "the first event each X", it can lead the line instead: `First Restock each turn: Draw 1 card.` (Vine Basket)
-7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.`
+7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.` When the event happens to someone else, the trigger can name them instead: `Guest Ascends:` (Red Envelope)
 8. **Internal bookkeeping skills** (state resets, trackers) — leave description blank. They will be excluded from auto-generated card descriptions.
 9. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
 
@@ -134,3 +134,4 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `parade_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
 | `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
 | `parade_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |
+| `red_envelope_spread_coins` | `Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).` |

@@ -1,0 +1,27 @@
+{
+  "$schema": "./_schema.json",
+  "id": "red_envelope_spread_coins",
+  "display_name_key": "SKILL_RED_ENVELOPE_SPREAD_COINS_NAME",
+  "description_key": "SKILL_RED_ENVELOPE_SPREAD_COINS_DESC",
+  "description": "Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).",
+  "owner_types": ["relic"],
+  "trigger_type": "on_ascend",
+  "global": true,
+  "parameters": {
+    "coins_per_step": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+  "conditions": [
+    { "type": "guest_flag_check", "flag": "is_mythical_beast", "invert": true, "target": "guest" }
+  ],
+  "effects": [
+    {
+      "type": "spread_money",
+      "target": "guest",
+      "amount_per_step": "{coins_per_step}",
+      "order": "poorest_first",
+      "tiebreak": "furthest_along",
+      "include_beasts": false
+    }
+  ],
+  "tags": ["economy"]
+}

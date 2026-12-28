@@ -37,6 +37,7 @@ const RENAMED: Array = [
 	["relics", "weavers_shuttle", "Weaver's Shuttle"],
 	["relics", "parade_offering", "Parade Offering"],
 	["relics", "midnight_bell", "Midnight Bell"],
+	["relics", "red_envelope", "Red Envelope"],
 	["spells", "roof_raising", "Roof Raising"],
 	["spells", "delivery", "Delivery"],
 	["spells", "blessing", "Blessing"],
