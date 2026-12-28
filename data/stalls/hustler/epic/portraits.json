@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "portraits",
+  "display_name_key": "STALL_PORTRAITS_NAME",
+  "description_key": "STALL_PORTRAITS_DESC",
+  "rarity": "epic",
+
+  "card_type": "stall",
+  "hero_id": "hustler",
+
+  "operation_model": "service",
+  "need_type": "joy",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 1,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "portraits_coin_scaling", "parameters": { "coins_per_bonus": 3 } }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 1,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "portraits_coin_scaling", "parameters": { "coins_per_bonus": 2 } }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 1,
+      "value": 1,
+      "service_duration": 2,
+      "capacity": 1,
+      "skills": [
+        { "skill_id": "portraits_coin_scaling", "parameters": { "coins_per_bonus": 1 } }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

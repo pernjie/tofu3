@@ -36,12 +36,12 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_cast` | `Cast:` |
 | `aura` | `Aura ({range}):` |
 
-Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present.
+Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves reads as `Serve:` (Zen Garden, Mochi, Portraits).
 
 ## Conventions
 
 1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Tingling" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
-   - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `{coins} extra Coin` (Oden), `+{coins} Coin` (Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
+   - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum); `per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}` reads "per 3 remaining Coins" at T1 and "per 1 remaining Coin" at T3 (Portraits). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `{coins} extra Coin` (Oden), `+{coins} Coin` (Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
 2. **Capitalize** status effect and need type names: `Tingling`, `Food`, `Joy`
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.` Who is left out reads the same way: `Beasts only.` (Parade Offering), `Not summons.` (Beckoning Cat)
@@ -69,6 +69,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
 | `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
 | `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
+| `portraits_coin_scaling` | `Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |

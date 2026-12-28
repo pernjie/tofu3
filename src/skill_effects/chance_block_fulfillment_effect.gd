@@ -3,7 +3,9 @@ class_name ChanceBlockFulfillmentEffect
 extends SkillEffect
 
 ## Rolls a random chance to block fulfillment while allowing service to proceed.
-## Sets service_result.fulfillment_multiplier = 0.0 on the TriggerContext.
+## Sets service_result.fulfillment_multiplier = 0.0 on the TriggerContext, which
+## TurnSystem applies to the stall's Serving plus every on_pre_serve fulfillment_bonus,
+## so the serve fulfills nothing, bonuses included (Zen Garden, Mochi, Portraits).
 ## Unlike chance_block_service, the guest still pays and the stall still serves.
 ##
 ## Effect data:

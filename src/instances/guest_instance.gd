@@ -97,11 +97,25 @@ func get_total_remaining_needs() -> int:
 
 func spend_money(amount: int) -> bool:
 	## Spend money. Returns true if had enough.
-	var effective_money = get_effective_money()
-	if effective_money >= amount:
+	if can_afford(amount):
 		current_money -= amount
 		return true
 	return false
+
+
+func can_afford(amount: int) -> bool:
+	## Whether spend_money(amount) would succeed.
+	return get_effective_money() >= amount
+
+
+func get_money_after_spending(amount: int) -> int:
+	## The Coins this guest would have after spend_money(amount), without spending:
+	## the same affordability check and the same deduction from current_money, read
+	## back through the money stat. If they can't afford it, spend_money charges
+	## nothing, so this is just their Coins now.
+	if not can_afford(amount):
+		return get_effective_money()
+	return get_stat("money", current_money - amount)
 
 
 func get_effective_money() -> int:

@@ -1,0 +1,29 @@
+{
+  "$schema": "./_schema.json",
+  "id": "portraits_coin_scaling",
+  "display_name_key": "SKILL_PORTRAITS_COIN_SCALING_NAME",
+  "description_key": "SKILL_PORTRAITS_COIN_SCALING_DESC",
+  "description": "Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+
+  "parameters": {
+    "coins_per_bonus": { "type": "int", "default": 3, "min": 1, "max": 10 },
+    "bonus": { "type": "int", "default": 1, "min": 1, "max": 10 }
+  },
+
+  "conditions": [],
+
+  "effects": [
+    {
+      "type": "scale_fulfillment_by_guest_coins",
+      "coins_per_bonus": "{coins_per_bonus}",
+      "bonus": "{bonus}",
+      "after_fee": true
+    }
+  ],
+
+  "tags": ["joy", "scaling", "economy"]
+}

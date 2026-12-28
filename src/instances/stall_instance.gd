@@ -204,7 +204,7 @@ func can_serve_guest(guest: GuestInstance) -> bool:
 		return false
 
 	# Check if guest can afford it
-	if guest.get_effective_money() < get_cost_to_guest():
+	if not guest.can_afford(get_cost_to_guest()):
 		return false
 
 	# For product stalls, check stock

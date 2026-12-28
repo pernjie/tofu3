@@ -286,7 +286,7 @@ ChanceBlockFulfillmentEffect (GDScript)
 1. Some skill applies Bewitched to a guest (Nine-Tailed Fox's Encounter, the Dancer's Ascend, a Red Bean pull)
 2. `StatusEffectSystem.apply_status()` creates the instance and grants `bewitched_block_fulfillment`
 3. A stall serves the guest (a Stocked stall on entry, a Service / Crowd stall when the service completes); TurnSystem fires `on_pre_serve`
-4. `ChanceBlockFulfillmentEffect` rolls 25%: on a hit the serve fulfills nothing
+4. `ChanceBlockFulfillmentEffect` rolls 25%: on a hit the serve fulfills nothing. `TurnSystem._apply_fulfillment_modifiers` applies the multiplier to the stall's Serving plus every `on_pre_serve` `fulfillment_bonus` (Zen Garden, Mochi, Portraits), so the bonuses are zeroed too (fixed 2026-12-29; they used to be added after the multiplier). The guest still pays the Fee
 5. After the trigger resolves, `consume_status_stacks` spends 1 stack, hit or miss
 6. At 0 stacks: Bewitched removed, `bewitched_block_fulfillment` unregistered
 

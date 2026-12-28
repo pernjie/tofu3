@@ -298,6 +298,26 @@ This fires when any guest enters the stall. The context provides both the guest 
 
 `"target": "adjacent_guests"` is the shared area target (`SkillEffect.resolve_area_guests`, also used by `fulfill_need` and `apply_status`). A stall's area is centred on the walkway tile in front of its slot, and `range` counts steps within that lane only (range 1: the guests in front of it and in front of its left/right neighbours, including guests inside those stalls). The range is read only in `SkillEffect.resolve_area_range`, so a future range bonus needs no per-card code. `exclude_guest` skips the served guest; Beasts are skipped unless `include_beasts`; summoned guests count. The tiers set `coins` (1/2/3) and leave `range` to the skill default. See [guide-creating-guests.md](guide-creating-guests.md#reference-effects) for the full option list.
 
+**Example — Serving that scales with the guest's Coins (Portraits, `portraits_coin_scaling`):**
+```json
+{
+  "id": "portraits_coin_scaling",
+  "description": "Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+  "parameters": {
+    "coins_per_bonus": { "type": "int", "default": 3, "min": 1, "max": 10 },
+    "bonus": { "type": "int", "default": 1, "min": 1, "max": 10 }
+  },
+  "effects": [
+    { "type": "scale_fulfillment_by_guest_coins", "coins_per_bonus": "{coins_per_bonus}",
+      "bonus": "{bonus}", "after_fee": true }
+  ]
+}
+```
+
+It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry; `TurnSystem` charges `stall.get_cost_to_guest()` right after fulfilling), so "remaining Coins" are read as `guest.get_money_after_spending(live Fee)`: the Coins `spend_money` will leave, with the Fee subtracted exactly once. The bonus goes into `service_result.fulfillment_bonus`, so static Serving buffs (Moonlit, Lucky Frog) add on top and the serve's multiplier (Bewitched's 0) scales the total. The tiers set `coins_per_bonus` (3/2/1) and leave `bonus` to the skill default.
+
 ### Scaling Skills with Tiers
 
 Tiers don't just scale raw stats like `value` and `restock_amount` — they can also scale skill behavior through parameter overrides.
@@ -361,8 +381,8 @@ Scaling dimension: **skill power**. Base stats stay flat — the stall serves th
 The `on_pre_serve` trigger is the interception point for modifying or blocking service. The `TriggerContext.service_result` dict is mutable — effects can set:
 
 - `service_result["blocked"] = true` — prevents the service entirely
-- `service_result["fulfillment_multiplier"]` — scales the amount of need fulfilled
-- `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled
+- `service_result["fulfillment_multiplier"]` — scales the serve's whole Serving: `(stall Serving + fulfillment_bonus) * multiplier` (`TurnSystem._apply_fulfillment_modifiers`), so Bewitched's 0 fulfills nothing, bonuses included
+- `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled (`modify_fulfillment`, `apply_persistent_bonus`, and `scale_fulfillment_by_guest_coins`, which adds +`bonus` per `coins_per_bonus` of the guest's Coins left after the live Fee: Portraits)
 - `service_result["coins_instead_of_stock"]` — an offer: the guest pays this many extra Coins instead of Stock, if able (`pay_coins_instead_of_stock`, Oden). Nothing is charged in `on_pre_serve`: `TurnSystem._complete_service` settles it after the Fee, so the check reads the Coins left after the live Fee, and a blocked serve (which never reaches `_complete_service`) charges nothing and keeps its Stock. If the guest pays, no Stock is used: no depletion, no Restock timer, no `Restock:` triggers. Only the Stocked serve path reads it; on Service and Crowd stalls the effect fails and the guest pays just the Fee. Bewitched is not a block (it zeroes fulfillment), so a Bewitched serve still settles the offer like the Fee
 
 This is how effects like `chance_block_service` work. A stall could own a pre-serve skill that, say, doubles fulfillment for the first service each turn.

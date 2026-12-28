@@ -71,6 +71,8 @@ static func create(effect_data: Dictionary) -> SkillEffect:
 			return ChangeStallNeedTypeEffect.new(effect_data)
 		"scale_stat_by_beast_count":
 			return ScaleStatByBeastCountEffect.new(effect_data)
+		"scale_fulfillment_by_guest_coins":
+			return ScaleFulfillmentByGuestCoinsEffect.new(effect_data)
 		"average_adjacent_stall_values":
 			return AverageAdjacentStallValuesEffect.new(effect_data)
 		"state_bonus_stock":

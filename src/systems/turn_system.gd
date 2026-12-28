@@ -102,8 +102,11 @@ func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionar
 
 
 func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary) -> int:
-	## Apply fulfillment_multiplier and fulfillment_bonus from service_result to a base value.
-	return int(base_value * service_result.get("fulfillment_multiplier", 1.0)) + service_result.get("fulfillment_bonus", 0)
+	## This serve's Serving: the stall's Serving plus every on_pre_serve fulfillment_bonus,
+	## times the serve's fulfillment_multiplier. The multiplier scales the bonuses too, so
+	## a serve that fulfills nothing (Bewitched: multiplier 0) gets no bonus either.
+	var total: int = base_value + service_result.get("fulfillment_bonus", 0)
+	return int(total * service_result.get("fulfillment_multiplier", 1.0))
 
 
 func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
