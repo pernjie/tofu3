@@ -43,6 +43,9 @@ const BOSS_COLORS: Dictionary = {
 	},
 	"monkey_king": [Color(1.0, 0.9, 0.62), Color(0.97, 0.72, 0.36), Color(0.7, 0.44, 0.22)],
 }
+## How a boss arrives on the street, in place of the guests' rise from the river mist: the Tengu
+## spins down out of a whirlwind on the spot where it will stand (StreetGuest.entry_animation).
+const ENTRIES: Dictionary = {"tengu": "whirlwind"}
 ## How a guest's change of form looks (FormPuff styles): the Tengu turns between its red and crow
 ## forms in a burst of black feathers; everyone else in the lavender puff.
 const FORM_PUFFS: Dictionary = {"tengu": "feathers"}

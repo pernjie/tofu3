@@ -458,7 +458,11 @@ func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
 	var path := board.paths[0]
 	entity.set_meta("route_tile", slot.tile)
 	entity.set_meta("in_stall", false)
-	if slot.tile == path.get_spawn_tile().position and guest.get_move_direction() >= 0:
+	var def := guest.definition as GuestDefinition
+	if def and StreetModels.ENTRIES.has(def.id):
+		# a boss arrives on the spot in its own entry (the Tengu's whirlwind)
+		_queue(entity.entry_animation(self, target))
+	elif slot.tile == path.get_spawn_tile().position and guest.get_move_direction() >= 0:
 		# rise out of the river mist at the dock and float up the steps under the archway
 		var e := layout.entry_origin()
 		var points := PackedVector3Array([

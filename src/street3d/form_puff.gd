@@ -80,7 +80,7 @@ func _add_feathers() -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.albedo_texture = _feather_texture()
+		mat.albedo_texture = feather_texture()
 		mat.albedo_color = FEATHER_COLOR
 		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		var feather := MeshInstance3D.new()
@@ -109,7 +109,7 @@ func _place_feathers(k: float, scale_k: float) -> void:
 
 ## A feather: a pointed vane, crisp at the edge, dark with a paler quill and a faint pale rim
 ## (albedo_color tints it).
-static func _feather_texture() -> ImageTexture:
+static func feather_texture() -> ImageTexture:
 	if _feather_tex:
 		return _feather_tex
 	var w := 32

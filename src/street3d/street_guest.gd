@@ -14,6 +14,7 @@ const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const GuestProps = preload("res://src/street3d/guest_props.gd")
 const FormPuff = preload("res://src/street3d/form_puff.gd")
+const Whirlwind = preload("res://src/street3d/whirlwind.gd")
 
 ## Facing (yaw about +Y): along a walkway, three-quarter toward the camera; climbing away from
 ## the camera, three-quarter back view; at rest, a gentle turn toward the street.
@@ -52,6 +53,7 @@ var _mats: EdoMaterials
 ## The body and arm materials (EdoMaterials.make_spirit), recoloured when a boss changes form.
 var _body_set: Dictionary = {}
 var _puff: Node3D
+var _whirlwind: Node3D
 ## Where the guest's last queued motion ends (motions in one batch chain from here).
 var goal: Vector3 = Vector3.ZERO
 ## Leaving the street (ascend / descend / banish played): no longer pickable.
@@ -102,6 +104,8 @@ func free_node() -> void:
 		node.queue_free()
 	if is_instance_valid(_puff):
 		_puff.queue_free()
+	if is_instance_valid(_whirlwind):
+		_whirlwind.queue_free()
 
 
 func is_shown() -> bool:
@@ -232,6 +236,42 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 		yaw = end_yaw if end_yaw != INF else REST_YAW * (signf(sin(yaw)) if absf(sin(yaw)) > 1e-3 else 1.0)
 		fade = 0.0 if fade_out else 1.0
 	return MethodAnimation.create(host, duration, step, start, finish)
+
+
+## How long a boss's entry takes (it holds the turn only that long; skip and speed apply).
+const ENTRY_TIME: float = 2.0
+
+
+## A boss's entry where it will stand (StreetModels.ENTRIES): a whirlwind spins up on the spot,
+## the Tengu spins down out of the air inside it, slowing, lands with a little squash, and the
+## wind flares out and blows away.
+func entry_animation(host: Node, at: Vector3) -> MethodAnimation:
+	goal = at
+	var start := func() -> void:
+		pos = at
+		fade = 0.0
+		mood = "idle"
+		if _whirlwind == null:
+			_whirlwind = Whirlwind.new()
+			node.get_parent().add_child(_whirlwind)
+		_whirlwind.position = at
+	var step := func(k: float) -> void:
+		var fall := smoothstep(0.18, 0.78, k)
+		pos = at + Vector3(0.0, 1.3 * look_scale * (1.0 - fall) * (1.0 - fall), 0.0)
+		fade = smoothstep(0.16, 0.42, k)
+		spin = TAU * 3.0 * (1.0 - pow(1.0 - smoothstep(0.16, 0.82, k), 2.0))
+		squash = 0.7 * sin(PI * smoothstep(0.74, 0.96, k))
+		if _whirlwind:
+			_whirlwind.set_progress(k, look_scale)
+	var finish := func() -> void:
+		pos = at
+		fade = 1.0
+		spin = 0.0
+		squash = 0.0
+		if _whirlwind:
+			_whirlwind.queue_free()
+			_whirlwind = null
+	return MethodAnimation.create(host, ENTRY_TIME, step, start, finish)
 
 
 ## Pop in where the guest stands (summoned mid-street).

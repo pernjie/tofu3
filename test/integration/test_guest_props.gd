@@ -451,6 +451,37 @@ func test_tengu_turns_into_the_indigo_crow_in_a_burst_of_feathers():
 	entity.free_node()
 
 
+func test_tengu_spins_down_out_of_a_whirlwind_where_it_stands():
+	var mats := EdoMaterials.new()
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var def := ContentRegistry.get_definition("guests", "tengu") as GuestDefinition
+	assert_eq(StreetModels.ENTRIES.get("tengu"), "whirlwind", "the Tengu has its own entry")
+	assert_false(StreetModels.ENTRIES.has("samurai"), "guests rise from the river as before")
+	var entity := StreetGuest.new(GuestInstance.new(def), root, mats, 0.0)
+	var at := Vector3(1.0, 0.0, 2.0)
+	var anim := entity.entry_animation(root, at)
+	assert_eq(anim.duration, StreetGuest.ENTRY_TIME, "about two seconds, so play waits only that long")
+	anim.start.call()
+	anim.step.call(0.1)
+	entity.update(0.1)
+	var wind := root.find_child("Whirlwind", false, false)
+	assert_not_null(wind, "a whirlwind spins up on the spot")
+	assert_almost_eq(entity.fade, 0.0, 0.01, "before the Tengu shows")
+	anim.step.call(0.5)
+	entity.update(0.5)
+	assert_gt(entity.pos.y, at.y, "it spins down out of the air")
+	assert_gt(entity.fade, 0.9, "in full view")
+	anim.step.call(1.0)
+	anim.finish.call()
+	entity.update(1.0)
+	assert_eq(entity.pos, at, "and lands where it stands")
+	assert_eq(entity.spin, 0.0, "facing as before")
+	await get_tree().process_frame
+	assert_null(root.find_child("Whirlwind", false, false), "the wind blows away")
+	entity.free_node()
+
+
 func test_street_guest_changes_form_inside_a_puff():
 	var mats := EdoMaterials.new()
 	var root := Node3D.new()
