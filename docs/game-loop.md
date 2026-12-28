@@ -14,7 +14,7 @@ Each turn executes phases in this order:
 4. **STALL_ENTRY** — Guests enter adjacent stalls, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
 5. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
 6. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
-7. **TURN_END** — Fire `on_turn_end` skills, tick status effects (stack decay, expiration), update skill states
+7. **TURN_END** — Fire `on_turn_end` skills, tick status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states
 
 After the player action completes, the turn ends and the next turn begins automatically.
 
@@ -340,6 +340,8 @@ turn_ended signal fires
 ```
 
 The tick method queues visuals directly through its own `board_view` reference (`queue_status_removed` / `queue_status_stacks_changed`), bypassing BoardSystem entirely. StatusEffectSystem tracks entities internally (added/removed as status effects are applied/removed), so it never needs to scan BoardSystem. This eliminates any circular dependency and matches TurnSystem's internal visual queueing pattern.
+
+**Fresh-application grace:** a freshly applied time status skips its first end-of-turn tick (`StatusEffectInstance.skip_next_decay`, set only when `apply_status()` creates the instance). The skipped tick just clears the flag and queues no visual; from the next TURN_END on, it decays normally. Re-applying to a status the entity already has only adds stacks and does not re-arm the skip. So a status applied during turn T (any phase, including PLAYER_ACTION) is live for all of turn T+1: N stacks are gone after turn T+N's end. See [status-effect-system.md](status-effect-system.md#fresh-application-grace).
 
 Tick-based stack decay does NOT emit `status_stack_changed` — it's visual-only feedback. Only explicit application via `inflict_status()` emits stack change events. Tick-based expiration (stacks reaching 0) DOES emit `status_removed`, since skills should react to effect expiration regardless of cause.
 

@@ -4,6 +4,12 @@ extends Node
 
 ## Manages status effect lifecycle: apply, tick, remove.
 ## Processes on_turn_end_effects (stack decay) and handles cleanup.
+##
+## Fresh-application grace: a time status newly applied to an entity that doesn't
+## have it skips its first TURN_END tick (StatusEffectInstance.skip_next_decay),
+## so a status applied mid-turn lasts through the next turn. Stacks added to an
+## existing status don't re-arm it. apply_status is the only place instances are
+## created: clones and summons start with no statuses, and there is no save/load.
 
 var trigger_system = null  # Set externally
 var board_view: BoardView = null  # Set externally (for tick visuals); null when headless
@@ -46,16 +52,17 @@ func apply_status(target: BaseInstance, status_id: String, stacks: int = 1) -> S
 		push_warning("StatusEffectSystem: %s not applicable to %s" % [status_id, entity_type])
 		return null
 
-	# Check for existing
+	# Check for existing: more stacks, no new grace (skip_next_decay untouched)
 	var existing = target.get_status(status_id)
 	if existing:
 		existing.add_stacks(stacks)
 		return existing
 
-	# Create new
+	# Create new (a fresh application: time statuses skip their first decay tick)
 	var instance = StatusEffectInstance.new(status_def, target)
 	if stacks > 1:
 		instance.stacks = mini(stacks, status_def.max_stacks)
+	instance.skip_next_decay = status_def.stack_type == "time"
 	instance.apply_modifiers()
 	instance.grant_skills(trigger_system)
 	target.add_status_effect(instance)
@@ -143,6 +150,12 @@ func _tick_all_status_effects() -> void:
 func _tick_effect(effect: StatusEffectInstance) -> bool:
 	## Process one tick of a status effect. Returns true if it should be removed.
 	if effect.definition.stack_type != "time":
+		return false
+
+	# Fresh-application grace: the first TURN_END after a new application only
+	# clears the flag, so the status is live for the whole next turn.
+	if effect.skip_next_decay:
+		effect.skip_next_decay = false
 		return false
 
 	# Process on_turn_end_effects

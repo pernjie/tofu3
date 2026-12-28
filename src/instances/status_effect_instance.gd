@@ -9,6 +9,11 @@ var definition: StatusEffectDefinition
 var target: BaseInstance  # Entity this effect is applied to
 var stacks: int = 1
 var source_aura = null  # Reference to aura that created this (if any)
+## Fresh-application grace for time statuses: set by StatusEffectSystem.apply_status
+## when it creates this instance (the entity had no such status), so the first
+## TURN_END tick skips the decay and clears it. Adding stacks to an existing
+## instance never sets it again, so re-applying every turn can't freeze decay.
+var skip_next_decay: bool = false
 
 var _applied_modifiers: Array[StatModifier] = []
 var _granted_skill_instances: Array = []  # SkillInstances created by granted_skills

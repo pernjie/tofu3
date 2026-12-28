@@ -68,15 +68,29 @@ Guest has Bewitched (2 stacks)
   -> stat modifiers recalculated for 5 stacks
 ```
 
+Adding stacks to an existing status never re-arms its fresh-application grace (below).
+
 ### Turn Ticking
 
 `StatusEffectSystem` listens to `EventBus.turn_ended`. Each turn:
 
 1. Collects all entities with active status effects
 2. For each effect with `stack_type == "time"`:
-   - Processes `on_turn_end_effects` (e.g., `remove_stacks`)
+   - If it was freshly applied since the last tick (`skip_next_decay`), clears the flag and skips it (see below)
+   - Otherwise processes `on_turn_end_effects` (e.g., `remove_stacks`)
    - If stacks reach 0, marks for removal
 3. Removes expired effects in a second pass (safe iteration)
+
+#### Fresh-application grace
+
+**A freshly applied time status skips its first end-of-turn tick.** Most statuses land mid-turn (serves in SERVICE_RESOLUTION, Encounters in BEAST_MOVEMENT / BEAST_INTERACTION, entry effects, arrivals), so without this a 1-stack Wet or Lost would expire at the end of the same turn and never matter.
+
+- `StatusEffectSystem.apply_status()` sets `StatusEffectInstance.skip_next_decay` when it **creates** a time-status instance (the entity had no such status). The next TURN_END only clears the flag; from then on the status loses its stacks every TURN_END as usual.
+- **Re-applying to an existing status does not re-arm the skip.** It only adds stacks, so re-applying every turn can't freeze decay. Stacks added before the first tick share the one grace.
+- A status that expires (or is removed, e.g. by Baku or Footbath) and is applied again is a new instance, so it gets the skip again.
+- Passive statuses never decay, so they are never armed.
+- Timeline for N stacks applied on turn T: N after turn T's end, N-1 after T+1, ..., gone after turn T+N. So 1 Wet from an Encounter on turn T blocks stall entry for all of turn T+1 and is gone after T+1's end.
+- `apply_status()` is the only place instances are created. Clones (Monkey King) and summons (Lantern Bearer copies, Red Bean pulls, the Cat) start with no statuses; a status a summon arrives with (Red Bean's Bewitched) is a fresh application. There is no save/load of statuses. The debug console's `apply_status` goes through `inflict_status` (fresh or stacking, same rule) and its guest dump shows "skips next decay".
 
 ### Removal
 
@@ -206,7 +220,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 
 | Type | Behavior |
 |------|----------|
-| `time` | Stacks decrease by `on_turn_end_effects` each turn. Removed at 0. |
+| `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. |
 | `trigger` | Stacks consumed by specific events (not yet implemented). |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)). |
 
@@ -234,7 +248,7 @@ ChanceBlockServiceEffect (GDScript)
 3. Guest enters a stall, TurnSystem calls `_check_service_blocked()`
 4. `on_pre_serve` fires, `ChanceBlockServiceEffect` rolls 25%
 5. If blocked: guest wastes the visit. If not: normal service.
-6. Each turn end: stacks decrement by 1
+6. Each turn end after the first (a fresh application skips one tick): stacks decrement by 1
 7. At 0 stacks: Bewitched removed, `bewitched_block_service` skill unregistered
 
 ## Example: Tingling
@@ -261,7 +275,7 @@ ModifyFulfillmentEffect (GDScript)
 3. Guest visits another food stall, `fulfill_guest_need()` fires `on_pre_fulfill`
 4. `need_type_check` condition passes (need_type == "food"), `modify_fulfillment` applies -1 bonus
 5. Guest receives 1 less food fulfillment from the service
-6. Each turn end: stacks decrement by 1
+6. Each turn end after the first (a fresh application skips one tick): stacks decrement by 1
 7. At 0 stacks: Tingling removed, `tingling_reduce_food` skill unregistered
 
 **Key difference from Bewitched:** Bewitched uses `on_pre_serve` (stall-service-specific interception). Tingling uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.
