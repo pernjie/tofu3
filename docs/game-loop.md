@@ -269,6 +269,7 @@ Phase 1: Tick timers, resolve completions, queue fulfillment animations
 
 Phase 2: Emit service events (guest still in stall)
   - guest_need_fulfilled + guest_served per completed guest (on_serve triggers fire here)
+  - a multi-hit serve (service_result.hits > 1, Sushi) lands its follow-up hits between them: each hit fulfills and emits its own guest_need_fulfilled, then guest_served fires once (TurnSystem._emit_serve_events; STALL_ENTRY emits Stocked serves the same way)
   - on_bulk_serve fires once per completed bulk_service group (stall skills only)
   - Reset bulk_phase to IDLE for completed bulk stalls
 

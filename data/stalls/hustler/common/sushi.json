@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "sushi",
+  "display_name_key": "STALL_SUSHI_NAME",
+  "description_key": "STALL_SUSHI_DESC",
+  "rarity": "common",
+
+  "card_type": "stall",
+  "hero_id": "hustler",
+
+  "operation_model": "product",
+  "need_type": "food",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 2,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 3,
+      "skills": [
+        { "skill_id": "sushi_course", "parameters": { "pieces": 3 } }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 2,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 3,
+      "skills": [
+        { "skill_id": "sushi_course", "parameters": { "pieces": 4 } }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 2,
+      "value": 1,
+      "restock_amount": 2,
+      "restock_duration": 3,
+      "skills": [
+        { "skill_id": "sushi_course", "parameters": { "pieces": 5 } }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

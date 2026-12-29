@@ -1,0 +1,28 @@
+{
+  "$schema": "./_schema.json",
+  "id": "sushi_course",
+  "display_name_key": "SKILL_SUSHI_COURSE_NAME",
+  "description_key": "SKILL_SUSHI_COURSE_DESC",
+  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Serving each.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+
+  "parameters": {
+    "pieces": {
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 10
+    }
+  },
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "multi_hit_serve", "hits": "{pieces}" }
+  ],
+
+  "tags": ["food", "multi_hit"]
+}

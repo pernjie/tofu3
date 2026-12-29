@@ -334,6 +334,28 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 
 `repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
 
+**Example — a multi-hit serve (Sushi, `sushi_course`):**
+```json
+{
+  "id": "sushi_course",
+  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Serving each.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+  "parameters": {
+    "pieces": { "type": "int", "default": 3, "min": 1, "max": 10 }
+  },
+  "effects": [
+    { "type": "multi_hit_serve", "hits": "{pieces}" }
+  ]
+}
+```
+
+The tiers set `pieces` (3/4/5); the stall's Serving stays 1, so its live Serving (what the Taster reads) is the Serving of one hit. `multi_hit_serve` only records the hit count in `service_result.hits` (default 1; several offers keep the largest), so it works on any operation model and any later `on_pre_serve` skill may still block the serve. `TurnSystem` lands the hits:
+- **Once per visit:** `on_pre_serve` (Closed blocks the whole course; Bewitched's multiplier and every Serving bonus are decided once and apply to every hit), the live Fee, the Stock use (Stocked; Depleted fires after the course), the need type (`resolve_need_type_for_guest`, so an Any stall picks one need for the whole course), and `Serve:` (`on_serve`), which fires after the last hit.
+- **Per hit:** a separate `BoardSystem.fulfill_guest_need` of the serve's Serving (`on_pre_fulfill`: Well Rested doubles each hit, Tingling and Spooked lower each hit and spend a stack while the need remains) and, if the hit fulfilled anything, its own `guest_need_fulfilled` (`Need fulfilled:` triggers: the Monkey King clones, Tengu flips, the Tea Master Ascends) **before the next hit**.
+- **Timing:** the first hit resolves with the Fee (STALL_ENTRY's service pass for Stocked stalls, SERVICE_RESOLUTION Phase 1 for Service and Crowd stalls); the follow-up hits resolve as that serve's events are emitted (`TurnSystem._emit_serve_events` → `_serve_follow_up_hits`), each right after the previous hit's `Need fulfilled:` triggers. A single-hit serve emits exactly what it always did.
+- **Forced:** a hit on a full need fulfills nothing (`GuestInstance.fulfill_need`; needs are not clamped, so a doubled hit can overshoot to −1) and the course goes on while the guest has other needs. It stops early only when the guest can't take another hit (`TurnSystem._can_take_next_hit`): Banished, Ascending (all needs met or `force_ascend`), exiting, off the street or out of this stall.
+
 ### Scaling Skills with Tiers
 
 Tiers don't just scale raw stats like `value` and `restock_amount` — they can also scale skill behavior through parameter overrides.
@@ -399,6 +421,7 @@ The `on_pre_serve` trigger is the interception point for modifying or blocking s
 - `service_result["blocked"] = true` — prevents the service entirely
 - `service_result["fulfillment_multiplier"]` — scales the serve's whole Serving: `(stall Serving + fulfillment_bonus) * multiplier` (`TurnSystem._apply_fulfillment_modifiers`), so Bewitched's 0 fulfills nothing, bonuses included
 - `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled (`modify_fulfillment`, `apply_persistent_bonus`, and `scale_fulfillment_by_guest_coins`, which adds +`bonus` per `coins_per_bonus` of the guest's Coins left after the live Fee: Portraits)
+- `service_result["hits"]` — how many times the serve's Serving lands, each hit a separate fulfillment with its own Need fulfilled (`multi_hit_serve`, Sushi; default 1). Settled in `TurnSystem._serve_follow_up_hits`; the Fee, the Stock and Serve: stay once per visit; see the Sushi example above
 - `service_result["repeat_service"]` — an offer: the guest starts another round at this Service stall after the serve, if the stall can still serve them (`repeat_service`, Hotpot). Settled in `TurnSystem._execute_service_resolution` (Phase 3), after the round fulfilled the need, charged the live Fee and fired its triggers; see the Hotpot example above
 - `service_result["coins_instead_of_stock"]` — an offer: the guest pays this many extra Coins instead of Stock, if able (`pay_coins_instead_of_stock`, Oden). Nothing is charged in `on_pre_serve`: `TurnSystem._complete_service` settles it after the Fee, so the check reads the Coins left after the live Fee, and a blocked serve (which never reaches `_complete_service`) charges nothing and keeps its Stock. If the guest pays, no Stock is used: no depletion, no Restock timer, no `Restock:` triggers. Only the Stocked serve path reads it; on Service and Crowd stalls the effect fails and the guest pays just the Fee. Bewitched is not a block (it zeroes fulfillment), so a Bewitched serve still settles the offer like the Fee
 

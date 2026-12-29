@@ -101,12 +101,15 @@ func with_service_result() -> TriggerContext:
 	## repeat_service: the guest starts another round at this Service stall after the
 	## serve, if the stall can still serve them (repeat_service; settled in
 	## TurnSystem._execute_service_resolution). false = leave as usual.
+	## hits: how many times the serve's Serving lands, each hit a separate fulfillment
+	## (multi_hit_serve; settled in TurnSystem._serve_follow_up_hits). 1 = a single hit.
 	service_result = {
 		"blocked": false,
 		"fulfillment_multiplier": 1.0,
 		"fulfillment_bonus": 0,
 		"coins_instead_of_stock": 0,
 		"repeat_service": false,
+		"hits": 1,
 	}
 	return self
 

@@ -109,6 +109,8 @@ static func create(effect_data: Dictionary) -> SkillEffect:
 			return PayCoinsInsteadOfStockEffect.new(effect_data)
 		"repeat_service":
 			return RepeatServiceEffect.new(effect_data)
+		"multi_hit_serve":
+			return MultiHitServeEffect.new(effect_data)
 		"spread_money":
 			return SpreadMoneyEffect.new(effect_data)
 		_:

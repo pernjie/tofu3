@@ -156,10 +156,11 @@ func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dic
 
 
 func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## Fire on_pre_serve, fulfill need, charge cost, queue animations.
-	## Returns service event data dict (includes "blocked" key, and "repeat_service": the
+	## Fire on_pre_serve, fulfill need (the course's first hit), charge cost, queue animations.
+	## Returns service event data dict (includes "blocked" key, "repeat_service": the
 	## serve's offer of another round, settled in Phase 3 of _execute_service_resolution;
-	## a blocked serve never offers one).
+	## a blocked serve never offers one, and "hits" / "hit_value" for the follow-up hits,
+	## settled by _emit_serve_events).
 	var service_result = _resolve_pre_serve(guest, stall)
 
 	var need_type = stall.resolve_need_type_for_guest(guest)
@@ -186,7 +187,58 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 		"need_type": need_type,
 		"fulfilled": fulfilled,
 		"repeat_service": service_result.get("repeat_service", false),
+		"hits": service_result.get("hits", 1),
+		"hit_value": final_value,
 	}
+
+
+func _emit_serve_events(event: Dictionary) -> void:
+	## Emit one settled (not blocked) serve's events, in order: the first hit's Need
+	## fulfilled, the follow-up hits of a multi-hit course (_serve_follow_up_hits, each with
+	## its own Need fulfilled), then Served once and, on a Stocked serve that used the last
+	## Stock, Depleted once. Shared by Stocked serves (STALL_ENTRY) and Service / Crowd
+	## serves (SERVICE_RESOLUTION Phase 2), while the guest is still in the stall.
+	if event.fulfilled > 0:
+		EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
+	_serve_follow_up_hits(event)
+	EventBus.guest_served.emit(event.guest, event.stall)
+	if event.get("stall_depleted", false):
+		EventBus.stall_depleted.emit(event.stall)
+
+
+func _serve_follow_up_hits(event: Dictionary) -> void:
+	## Land hits 2..N of a multi-hit serve (service_result.hits, multi_hit_serve: Sushi).
+	## The first hit resolved with the Fee and the Stock use; each follow-up hit is a separate
+	## fulfillment of the serve's Serving (event.hit_value: the stall's Serving plus its
+	## on_pre_serve bonuses, times the serve's multiplier, decided once) for the need type
+	## resolved once for the visit, through board_system.fulfill_guest_need (on_pre_fulfill:
+	## Well Rested, Tingling), and emits its own Need fulfilled right away, so its
+	## on_need_fulfilled triggers (Monkey King, Tengu, Tea Master) land before the next hit.
+	## The Fee, Stock and Serve: triggers are not repeated. The course is forced: a hit on a
+	## full need fulfills nothing and emits nothing. It stops once the guest can't take
+	## another hit (_can_take_next_hit).
+	var guest: GuestInstance = event.guest
+	var stall: StallInstance = event.stall
+	for _hit in range(1, event.get("hits", 1)):
+		if not _can_take_next_hit(guest, stall):
+			return
+		var fulfilled = board_system.fulfill_guest_need(guest, event.need_type, event.hit_value, stall)
+		if fulfilled > 0:
+			EventBus.guest_need_fulfilled.emit(guest, event.need_type, fulfilled, stall)
+
+
+func _can_take_next_hit(guest: GuestInstance, stall: StallInstance) -> bool:
+	## Whether a guest mid-course can take the next hit of a multi-hit serve: still on the
+	## street, not Banished, not Ascending (all needs met, or force_ascend: the Tea Master),
+	## not exiting, and still in this stall. A full Food need alone does not stop the
+	## course while other needs remain (the course is forced).
+	if guest not in board_system.active_guests:
+		return false
+	if guest.is_banished or guest.force_ascend or guest.is_exiting:
+		return false
+	if guest.are_all_needs_fulfilled():
+		return false
+	return guest.is_in_stall and guest.current_stall == stall
 
 
 func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
@@ -508,16 +560,15 @@ func _execute_service_resolution() -> void:
 		if is_service and not completed_guests.is_empty() and op_model == "bulk_service":
 			bulk_serve_events.append({"stall": stall, "guests": completed_guests})
 
-	# Phase 2: Emit service events (guest still in stall for on_serve triggers)
+	# Phase 2: Emit service events (guest still in stall for on_serve triggers; a multi-hit
+	# course lands its follow-up hits here, before Served)
 	for event in service_events:
 		if event.has("type") and event.type == "tick":
 			EventBus.service_tick.emit(event.guest, event.stall, event.remaining)
 		elif event.get("blocked", false):
 			pass  # Blocked service — no events emitted
 		else:
-			if event.fulfilled > 0:
-				EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
-			EventBus.guest_served.emit(event.guest, event.stall)
+			_emit_serve_events(event)
 
 	# Phase 2b: Fire on_bulk_serve for completed bulk_service stalls
 	for bulk_event in bulk_serve_events:
@@ -598,7 +649,9 @@ func _execute_service_resolution() -> void:
 
 func _complete_service(guest: GuestInstance, stall: StallInstance, service_result: Dictionary = {}) -> Dictionary:
 	## Complete service for a guest at a stall (used by product stalls for immediate service).
-	## Returns service data: {need_type, fulfilled, guest, stall, stall_depleted}
+	## Fulfills the course's first hit, charges the Fee once and uses Stock once per visit.
+	## Returns service data: {need_type, fulfilled, guest, stall, stall_depleted, hits,
+	## hit_value}; the follow-up hits land in _emit_serve_events.
 	## Does NOT emit events — caller controls timing.
 	var need_type = stall.resolve_need_type_for_guest(guest)
 	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
@@ -621,7 +674,9 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 		"stall": stall,
 		"need_type": need_type,
 		"fulfilled": fulfilled,
-		"stall_depleted": stall_depleted
+		"stall_depleted": stall_depleted,
+		"hits": service_result.get("hits", 1),
+		"hit_value": final_value,
 	}
 
 
@@ -1099,15 +1154,12 @@ func _execute_stall_entry() -> void:
 	# Play service animations
 	await AnimationCoordinator.play_batch()
 
-	# Emit service events after animations complete
+	# Emit service events after animations complete (a multi-hit course lands its
+	# follow-up hits here; their animations play in the flush below)
 	for event in service_events:
 		if event.get("blocked", false):
 			continue
-		if event.fulfilled > 0:
-			EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
-		EventBus.guest_served.emit(event.guest, event.stall)
-		if event.get("stall_depleted", false):
-			EventBus.stall_depleted.emit(event.stall)
+		_emit_serve_events(event)
 
 	# Flush & sweep: play skill-effect animations, ascend newly-satisfied guests
 	await flush_and_sweep()

@@ -36,7 +36,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_cast` | `Cast:` |
 | `aura` | `Aura ({range}):` |
 
-Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot).
+Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Serving each."; Pern Jie 2026-12-29).
 
 ## Conventions
 
@@ -71,6 +71,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
 | `portraits_coin_scaling` | `Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
 | `hotpot_another_round` | `Serve: If the guest still needs Food and can pay the Fee, they start another round.` |
+| `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Serving each.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
