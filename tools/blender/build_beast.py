@@ -2,10 +2,11 @@
 
 A beast is a glowing paper-lantern animal (docs/art-direction.md, "Midnight parade beasts"),
 not a guest or a spirit, so it has its own body, built here, and its own shaders
-(assets/shaders/beast_paper.gdshader, beast_outline.gdshader, beast_walk.gdshaderinc).
+(assets/shaders/beast_paper.gdshader, beast_walk.gdshaderinc), outlined in the guests' ink
+(edo_outline.gdshader in its beast mode).
 
 The whole animal is ONE smooth surface: a signed distance field of ellipsoids, round-cone legs and
-a tail tube along a curve, joined with smooth-min fillets, meshed by marching tetrahedra (as
+tail tubes along curves, joined with smooth-min fillets, meshed by marching tetrahedra (as
 build_critter.py does) with its vertices pulled onto the exact surface. Head, legs and tail grow out
 of the body, so no join can look stuck on from any angle. Features that need crisp edges (eyes,
 catchlights, nose) are small shells seated on the surface.
@@ -16,13 +17,16 @@ Channels (read by the beast shaders):
   UV.x       which part moves the vertex, * 8: 1 front right, 2 front left, 3 back right,
              4 back left leg, 5 tail, 6 head (0 the body)
   UV.y       how much it moves with that part (0..1, blended across the join so the fillet bends
-             smoothly; along the tail it grows from the root, so the tail bends and its base stays
+             smoothly; along a tail it grows from the root, so the tail bends and its base stays
              in the body)
+  UV2.x      which tail of a fan (0..1 across it), so the tails ripple one after another instead of
+             swinging as one; 0 for a beast with a single tail
 
 Model units: Y up, +Z forward (the beast faces +Z), feet on y = 0; glb = model units * SCALE.
 The head is turned toward +X (the camera side as it walks side-on); StreetGuest mirrors the beast
 when it walks the other way. The rig pivots go out as glTF extras on BeastBase:
   leg_fr, leg_fl, leg_br, leg_bl, tail_root, neck  (glb units, Godot axes)
+and how its tail moves: tail_sway (side to side) and tail_lift (up and down), in radians.
 
 Run: blender --background --factory-startup --python tools/blender/build_beast.py [-- --only=tanuki]
 """
@@ -87,27 +91,38 @@ class Beast:
     HEAD_TURN = 0.45
     HEAD_PIVOT = np.array([0.0, 0.8, 0.3])
     TAIL_N = 40
+    # how far the tail swings side to side and lifts with the stride (radians)
+    TAIL_SWAY = 0.34
+    TAIL_LIFT = 0.1
 
     def __init__(self):
         self.hr_m = _ry(self.HEAD_TURN)
         tt = np.linspace(0, 1, self.TAIL_N + 1)
         self.tail_t = tt
-        self.tail_p = np.array([bez(self.TAIL_C, t) for t in tt])
-        self.tail_r = self.tail_radius(tt)
+        self.tails = [(np.array([bez(c, t) for t in tt]), self.tail_radius(tt, k))
+                      for k, c in enumerate(self.tail_curves())]
+
+    def tail_curves(self):
+        """Control points of each tail (one list per tail; most beasts have one)."""
+        return [self.TAIL_C]
 
     # a head-space point placed on the turned head
     def hr(self, q):
         return (self.hr_m @ (np.asarray(q, float) - self.HEAD_PIVOT)) + self.HEAD_PIVOT
 
     def tail(self, p):
+        """Distance to the nearest tail, the 0..1 spot along it, and which tail it is."""
         best = np.full(len(p), 1e9)
         bt = np.zeros(len(p))
-        for i in range(self.TAIL_N):
-            d, h = cone(p, self.tail_p[i], self.tail_p[i + 1], self.tail_r[i], self.tail_r[i + 1])
-            m = d < best
-            best = np.where(m, d, best)
-            bt = np.where(m, self.tail_t[i] + (self.tail_t[i + 1] - self.tail_t[i]) * h, bt)
-        return best, bt
+        bk = np.zeros(len(p), dtype=int)
+        for k, (tp, tr) in enumerate(self.tails):
+            for i in range(self.TAIL_N):
+                d, h = cone(p, tp[i], tp[i + 1], tr[i], tr[i + 1])
+                m = d < best
+                best = np.where(m, d, best)
+                bt = np.where(m, self.tail_t[i] + (self.tail_t[i + 1] - self.tail_t[i]) * h, bt)
+                bk = np.where(m, k, bk)
+        return best, bt, bk
 
     def head_sdf(self, p):
         return self.head_local((p - self.HEAD_PIVOT) @ self.hr_m + self.HEAD_PIVOT)
@@ -148,11 +163,13 @@ class Tanuki(Beast):
               "leg_bl": (-0.18, 0.42, -0.24), "tail_root": (0.0, 0.6, -0.36), "neck": (0.0, 0.72, 0.26)}
     BOUNDS = ((-0.48, -0.02, -0.85), (0.48, 1.42, 0.9))
     EYE = {"yaw": 0.5, "pitch": -0.02, "size": (0.072, 0.084, 0.014)}
+    NOSE_AT = SNOUT[0]
+    NOSE_SIZE = (0.05, 0.035, 0.028)
 
     BROWN, CREAM, DARK, LEGC = hexc("#c27b3e"), hexc("#fbecd0"), hexc("#3b2618"), hexc("#5a3a24")
     MASK, BLUSH = hexc("#7a4a2a"), hexc("#f4a1a0")
 
-    def tail_radius(self, t):
+    def tail_radius(self, t, _k=0):
         return 0.11 + 0.11 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) ** 0.7 - 0.03 * t
 
     def head_local(self, p):
@@ -195,12 +212,135 @@ class Tanuki(Beast):
             side = 1 if q[0] > head_x else -1
             bq = P - (q + self.hr_m @ np.array([0.03 * side, -0.085, 0.02]))
             mix(self.BLUSH, (0.05 - np.linalg.norm(bq * [1, 1.5, 1], axis=1)) * 45)
-        dist, tt = self.tail(P)
+        dist, tt, _ = self.tail(P)
         mix(self.DARK, (tt - 0.8) * 25 * (dist < 0.03))                                    # tail tip
         return col
 
 
-SPECIES = {"tanuki": Tanuki}
+class NineTailedFox(Beast):
+    """The kitsune, white like Inari's shrine foxes: a small white fox with a round head, big ears
+    with vermilion insides, a short snout and round cheeks, a vermilion bib, and nine bushy tails
+    fanned out behind it. Each tail is a full fox brush (narrow at the root, swelling thick,
+    tapering to a gold foxfire tip that curls up). The tails spread in depth as well as up and
+    back, so each one shows its own ink line; the fan rises over the back instead of trailing, and
+    the tails ripple one after another (UV2)."""
+
+    name = "nine_tailed_fox"
+    HEAD_PIVOT = np.array([0.0, 0.84, 0.32])
+    TAIL_SWAY = 0.1
+    TAIL_LIFT = 0.13
+    BODY = (A([0, 0.5, -0.05]), A([0.25, 0.24, 0.32]))
+    CHEST = (A([0, 0.57, 0.15]), A([0.22, 0.24, 0.2]))
+    HEAD = (A([0, 0.9, 0.38]), A([0.3, 0.27, 0.27]))
+    # a short, cute snout (a round cone, base in the head)
+    SNOUT_CONE = ((0, 0.83, 0.48), (0, 0.79, 0.66), 0.13, 0.05)
+    SNOUT = (A([0, 0.79, 0.64]), A([0.05, 0.05, 0.05]))
+    # soft round cheeks
+    CHEEK = [(A([0.18 * s, 0.79, 0.46]), A([0.13, 0.1, 0.11])) for s in (1, -1)]
+    # big triangular ears: a broad base to a fine tip, leaning out
+    EAR = [((0.15 * s, 1.05, 0.33), (0.27 * s, 1.33, 0.3), 0.11, 0.022) for s in (1, -1)]
+    LEG = [((0.13, 0.42, 0.18), (0.13, 0.08, 0.21), 0.09, 0.068), ((-0.13, 0.42, 0.18), (-0.13, 0.08, 0.21), 0.09, 0.068),
+           ((0.14, 0.42, -0.25), (0.14, 0.08, -0.25), 0.105, 0.07), ((-0.14, 0.42, -0.25), (-0.14, 0.08, -0.25), 0.105, 0.07)]
+    FOOT = [(A([0.13, 0.048, 0.25]), A([0.075, 0.048, 0.09])), (A([-0.13, 0.048, 0.25]), A([0.075, 0.048, 0.09])),
+            (A([0.14, 0.048, -0.21]), A([0.078, 0.048, 0.09])), (A([-0.14, 0.048, -0.21]), A([0.078, 0.048, 0.09]))]
+    LIMB_BLEND = (0.07, 0.07, 0.08, 0.08, 0.09)
+    TAIL_ROOT = A([0.0, 0.58, -0.3])
+    TAIL_COUNT = 9
+    # the fan, in radians from straight up toward the back: from up over the back to sloping back
+    TAIL_FAN = (-0.6, 1.35)
+    TAIL_LEN = 0.86
+    # how far the fan spreads toward and away from the camera at the tips (each tail at its own
+    # depth, so its ink line shows against the tails behind it)
+    TAIL_DEPTH = 0.3
+    PIVOTS = {"leg_fr": (0.13, 0.44, 0.18), "leg_fl": (-0.13, 0.44, 0.18), "leg_br": (0.14, 0.44, -0.25),
+              "leg_bl": (-0.14, 0.44, -0.25), "tail_root": (0.0, 0.58, -0.3), "neck": (0.0, 0.74, 0.22)}
+    BOUNDS = ((-0.6, -0.02, -1.1), (0.6, 1.62, 0.85))
+    EYE = {"yaw": 0.44, "pitch": -0.06, "size": (0.086, 0.092, 0.015), "tilt": 0.1}
+    NOSE_AT = A([0, 0.79, 0.62])
+    NOSE_SIZE = (0.045, 0.032, 0.028)
+
+    WHITE, CREAM, RED, GOLD = hexc("#fbf3e6"), hexc("#f3e2c6"), hexc("#e0442a"), hexc("#ffc552")
+    PINK, PAW = hexc("#f4a1a0"), hexc("#eadccb")
+
+    def tail_curves(self):
+        out = []
+        r = self.TAIL_ROOT
+        n = self.TAIL_COUNT
+        for k in range(n):
+            f = k / (n - 1)
+            a = self.TAIL_FAN[0] + (self.TAIL_FAN[1] - self.TAIL_FAN[0]) * f
+            d = A([0, math.cos(a), -math.sin(a)])
+            # the tip curls back toward straight up, so each tail sweeps out and lifts like a flame
+            ac = a * 0.7 - 0.15
+            dc = A([0, math.cos(ac), -math.sin(ac)])
+            # depth: alternate tails stand nearer and farther (the outer ones most), so each tail's
+            # outline shows against the tails behind it
+            x = (1 if k % 2 else -1) * self.TAIL_DEPTH * (0.45 + 0.55 * abs(2 * f - 1))
+            # the middle tails are the longest, like a spread fan
+            L = self.TAIL_LEN * (0.78 + 0.22 * math.sin(math.pi * f))
+            # all nine leave the rump together, rising up and back, then spread apart
+            p1 = r + A([0, 0.22, -0.2]) * L / self.TAIL_LEN + A([x * 0.2, 0, 0])
+            p2 = r + d * L * 0.78 + A([x * 0.85, 0, 0])
+            p3 = r + d * L * 0.86 + dc * L * 0.2 + A([x, 0, 0])
+            out.append([r, p1, p2, p3])
+        return out
+
+    def tail_radius(self, t, _k=0):
+        # a fox brush: narrow where it leaves the body, swelling thick, then tapering to a point
+        t = np.clip(t, 0, 1)
+        return (0.03 + 0.11 * np.sin(np.pi * t ** 0.7) ** 0.55) * (1.0 - 0.55 * t ** 6)
+
+    def head_local(self, p):
+        d = ell(p, *self.HEAD)
+        d = smin(d, cone(p, *self.SNOUT_CONE)[0], 0.07)
+        for c in self.CHEEK:
+            d = smin(d, ell(p, *c), 0.05)
+        for e in self.EAR:
+            d = smin(d, cone(p, *e)[0], 0.05)
+        return d
+
+    def trunk(self, p):
+        return smin(ell(p, *self.BODY), ell(p, *self.CHEST), 0.12)
+
+    def core(self, p):
+        return smin(self.trunk(p), self.head_sdf(p), 0.1)
+
+    def paint(self, P, eyes):
+        col = np.tile(self.WHITE, (len(P), 1))
+
+        def mix(c, k):
+            k = np.clip(k, 0, 1)[:, None]
+            col[:] = col * (1 - k) + c * k
+
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        hr = self.hr
+        mix(self.CREAM, (0.4 - y) * 12 * (np.abs(x) < 0.17) * (z > -0.3) * (z < 0.3))       # warm belly
+        mix(self.PAW, (0.15 - y) * 18)                                                     # soft paws
+        # a vermilion bib, like the ones tied on Inari's shrine foxes
+        # (a collar under the chin with a point hanging down the chest, crisp edged)
+        bib = (np.clip((0.7 - y) * 40, 0, 1) * np.clip((y - (0.34 + 0.85 * np.abs(x))) * 40, 0, 1)
+               * np.clip((z - 0.02 - (0.7 - y) * 0.45) * 25, 0, 1) * np.clip((0.46 - z) * 25, 0, 1))
+        mix(self.RED, bib)
+        for (base, tip, _rb, _rt) in self.EAR:                                             # vermilion inner ears
+            b0, t = hr(base), hr(tip)
+            ax = t - b0
+            h = np.clip(((P - b0) @ ax) / (ax @ ax), 0, 1)
+            near = np.linalg.norm(P - (b0 + h[:, None] * ax), axis=1)
+            front = (P - b0) @ (self.hr_m @ A([0, 0, 1])) > 0.0
+            mix(self.RED, (0.085 - near) * 40 * front * (h > 0.12))
+        head_x = hr(self.HEAD[0])[0]
+        for (q0, _n) in eyes:                                                              # blush
+            side = 1 if q0[0] > head_x else -1
+            bq = P - (q0 + self.hr_m @ A([0.03 * side, -0.095, 0.03]))
+            mix(self.PINK, (0.05 - np.linalg.norm(bq * [1, 1.5, 1], axis=1)) * 45)
+        dist, tt, tk = self.tail(P)
+        on_tail = dist < 0.03
+        mix(self.CREAM, on_tail * (tk % 2) * 0.5)                                          # alternate tails a shade warmer
+        mix(self.GOLD, (tt - 0.7) * 5 * on_tail)                                           # gold foxfire tips
+        return col
+
+
+SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox}
 
 
 # ---------------------------------------------------------------------------------- meshing
@@ -299,7 +439,8 @@ def surf(fn, origin, d):
 
 
 def rig_channels(beast, P):
-    """UV per vertex: part id / 8 and its weight (see the module docstring)."""
+    """UV and UV2 per vertex: part id / 8 and its weight, and which tail of a fan (see the module
+    docstring)."""
     dc = beast.core(P)
     ld = np.stack(beast.limbs(P), 1)
     which = ld.argmin(1)
@@ -310,9 +451,11 @@ def rig_channels(beast, P):
     ws = np.where(head, wh, w)
     # the tail bends along its length: its root stays in the body and the swing grows toward the
     # tip, so no gap opens at the base
-    _, tt = beast.tail(P)
+    _, tt, tk = beast.tail(P)
     ws = np.where(ids == 5, ws * np.clip((tt - 0.05) / 0.45, 0, 1) ** 1.5, ws)
-    return np.stack([ids / 8.0, ws], 1)
+    n = len(beast.tails)
+    wave = np.where(ids == 5, tk / max(n - 1, 1), 0.0)
+    return np.stack([ids / 8.0, ws], 1), np.stack([wave, np.zeros(len(P))], 1)
 
 
 # ---------------------------------------------------------------------------------- blender
@@ -321,7 +464,7 @@ def to_b(v):
     return (v[0], -v[2], v[1])
 
 
-def make_mesh(name, pos, tris, cols, alpha, uv, nrm=None, parent=None):
+def make_mesh(name, pos, tris, cols, alpha, uv, nrm=None, parent=None, uv2=None):
     import bpy
 
     me = bpy.data.meshes.new(name)
@@ -338,6 +481,11 @@ def make_mesh(name, pos, tris, cols, alpha, uv, nrm=None, parent=None):
     uvb = np.asarray(uv, float).copy()
     uvb[:, 1] = 1.0 - uvb[:, 1]  # glTF stores 1 - v
     lay.data.foreach_set("uv", uvb[li].astype(np.float32).ravel())
+    # always a second layer (zero on shells), so every part of the joined mesh carries UV2
+    uv2b = np.zeros((len(pos), 2)) if uv2 is None else np.asarray(uv2, float).copy()
+    uv2b[:, 1] = 1.0 - uv2b[:, 1]
+    lay2 = me.uv_layers.new(name="UV2")
+    lay2.data.foreach_set("uv", uv2b[li].astype(np.float32).ravel())
     if nrm is not None:
         me.normals_split_custom_set_from_vertices([to_b(n) for n in nrm])
     ob = bpy.data.objects.new(name, me)
@@ -346,12 +494,14 @@ def make_mesh(name, pos, tris, cols, alpha, uv, nrm=None, parent=None):
     return ob
 
 
-def shell(name, c, n, s, col, parent, alpha=0.5):
-    """A small ellipsoid shell seated on the surface (eyes, catchlights, nose); rides with the head."""
+def shell(name, c, n, s, col, parent, alpha=0.5, tilt=0.0):
+    """A small ellipsoid shell seated on the surface (eyes, catchlights, nose); rides with the head.
+    tilt turns it about its normal (an almond eye slanting up toward the ear)."""
     n = np.asarray(n, float) / np.linalg.norm(n)
     u = np.cross((0, 1, 0), n)
     u /= np.linalg.norm(u)
     v = np.cross(n, u)
+    u, v = math.cos(tilt) * u + math.sin(tilt) * v, -math.sin(tilt) * u + math.cos(tilt) * v
     verts, seg, ring = [], 24, 12
     for i in range(ring + 1):
         th = math.pi * i / ring
@@ -391,19 +541,23 @@ def build(species):
     for key, p in beast.PIVOTS.items():
         root[key] = [float(x) * SCALE for x in p]
     root["species"] = species
-    body = make_mesh("Body", P, T, beast.paint(P, eyes), 1.0, rig_channels(beast, P), N, root)
+    root["tail_sway"] = float(beast.TAIL_SWAY)
+    root["tail_lift"] = float(beast.TAIL_LIFT)
+    uv, uv2 = rig_channels(beast, P)
+    body = make_mesh("Body", P, T, beast.paint(P, eyes), 1.0, uv, N, root, uv2)
 
     ink = hexc("#221a38")
     parts = [body]
-    for (q, n) in eyes:  # big glossy ink eyes with two catchlights, like the guests'
+    for side, (q, n) in zip((1, -1), eyes):  # big glossy ink eyes with two catchlights, like the guests'
         u = np.cross((0, 1, 0), n)
         u /= np.linalg.norm(u)
         v = np.cross(n, u)
-        parts.append(shell("Eye", q + n * 0.004, n, beast.EYE["size"], ink, root))
+        tilt = beast.EYE.get("tilt", 0.0) * side
+        parts.append(shell("Eye", q + n * 0.004, n, beast.EYE["size"], ink, root, tilt=tilt))
         parts.append(shell("Glint", q + n * 0.016 + v * 0.03 + u * 0.02, n, (0.023, 0.026, 0.005), np.ones(3), root))
         parts.append(shell("Glint2", q + n * 0.016 - v * 0.032 - u * 0.015, n, (0.011, 0.011, 0.004), np.ones(3), root))
-    nq, nn = surf(fn, beast.hr(beast.SNOUT[0] + np.array([0, 0.03, 0.5])), beast.hr_m @ np.array([0, -0.03, -1.0]))
-    parts.append(shell("Nose", nq + nn * 0.01, nn, (0.05, 0.035, 0.028), ink, root))
+    nq, nn = surf(fn, beast.hr(beast.NOSE_AT + np.array([0, 0.03, 0.5])), beast.hr_m @ np.array([0, -0.03, -1.0]))
+    parts.append(shell("Nose", nq + nn * 0.01, nn, beast.NOSE_SIZE, ink, root))
 
     # one mesh: the face shells join the body (they ride with the head through UV)
     for o in bpy.context.scene.objects:
@@ -424,6 +578,10 @@ def build(species):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     only = [a.split("=", 1)[1] for a in argv if a.startswith("--only=")]
+    global GRID_H
+    for a in argv:
+        if a.startswith("--grid="):  # a coarser mesh for quick drafts
+            GRID_H = float(a.split("=", 1)[1])
     for species in only or SPECIES:
         build(species)
 

@@ -9,6 +9,7 @@ extends RefCounted
 ##   spirit Body / Arm  edo_toon (spirit mode) + edo_outline (spirit body / arm ink)
 ##   critter Part_*     (ears, tail, paws) as the spirit arms
 ##   spirit face shells edo_toon (flat ink mode), no outline (as the study)
+##   parade beasts      beast_paper (BeastRig) + edo_outline (beast ink, make_beast_ink)
 
 const TOON_SHADER: Shader = preload("res://assets/shaders/edo_toon.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/edo_outline.gdshader")
@@ -22,6 +23,9 @@ const SPIRIT_INK_DARK_DUSK: Vector3 = Vector3(0.1176, 0.0863, 0.2039)  # #1e1634
 const SPIRIT_INK_DARK_MIDNIGHT: Vector3 = Vector3(0.102, 0.0784, 0.1882)  # #1a1430
 const SPIRIT_INK_LIGHT_DUSK: Vector3 = Vector3(0.3216, 0.2902, 0.5098)  # #524a82
 const SPIRIT_INK_LIGHT_MIDNIGHT: Vector3 = Vector3(0.3529, 0.3216, 0.5647)  # #5a5290
+## A parade beast's ink cap (world units): the guests' (0.03 x their rig scale 0.66), so the
+## beasts' line weight matches the guests' at every distance.
+const BEAST_OUTLINE_MAX: float = 0.0198
 
 ## Stall light rig shared by the look-dev scenes ([dusk, midnight] pairs; everything else
 ## lives in the shaders as *_dusk / *_midnight uniform pairs blended by midnight_blend).
@@ -66,6 +70,16 @@ func make_stall(pip_on: Vector3, pip_off: Vector3) -> ShaderMaterial:
 			"emissive_hdr": EMISSIVE_HDR})
 	mat.next_pass = stall_ink
 	return mat
+
+
+## The ink outline of one Midnight parade beast (next_pass of its paper material, BeastRig):
+## the guests' spirit ink, bent by the beast's walk, at a guest's line weight.
+func make_beast_ink() -> ShaderMaterial:
+	return _material(OUTLINE_SHADER, {
+		"outline_mode": 3, "outline_px": 2.8, "outline_max": BEAST_OUTLINE_MAX,
+		"ink_dark_dusk": SPIRIT_INK_DARK_DUSK, "ink_dark_midnight": SPIRIT_INK_DARK_MIDNIGHT,
+		"ink_light_dusk": SPIRIT_INK_LIGHT_DUSK, "ink_light_midnight": SPIRIT_INK_LIGHT_MIDNIGHT,
+	})
 
 
 ## Returns {body, body_ink, arm, arm_ink, face} for one spirit guest.

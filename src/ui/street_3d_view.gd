@@ -54,9 +54,10 @@ const PEEK_DX: float = 1.3
 const PEEK_Z: float = 1.74
 const PEEK_YAW: float = 0.9
 ## Room a walker takes across a crowded walkway tile (world units): a guest, and a parade beast on
-## its own body (longer, walking side-on), so a beast sharing a tile never overlaps the guests.
+## its own body a share of its nose-to-tail length (it walks side-on, and its ends taper), so a
+## beast sharing a tile never overlaps the guests.
 const SLOT_GUEST_W: float = 0.8
-const SLOT_BEAST_W: float = 1.25
+const SLOT_BEAST_FILL: float = 0.93
 const SLOT_GAP: float = 0.08
 const SLOT_ROW_W: float = 3.4
 ## Feedback popups: duration a queued popup holds its batch.
@@ -383,9 +384,9 @@ func _wide_row_x(slot: GuestSlot) -> float:
 	for g in BoardSystem.active_guests:
 		if g.is_exiting or g.is_in_stall or g.current_tile == null or g.current_tile.position != slot.tile:
 			continue
-		var beast := StreetModels.beast_scene(g.definition.id if g.definition else "") != null
-		any_beast = any_beast or beast
-		widths.append(SLOT_BEAST_W if beast else SLOT_GUEST_W)
+		var length := StreetModels.beast_length(g.definition.id if g.definition else "")
+		any_beast = any_beast or length > 0.0
+		widths.append(length * SLOT_BEAST_FILL if length > 0.0 else SLOT_GUEST_W)
 	if not any_beast or widths.size() != slot.count or slot.index >= widths.size():
 		return NAN
 	var total := SLOT_GAP * (widths.size() - 1)

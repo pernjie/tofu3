@@ -4,15 +4,18 @@ extends RefCounted
 ## parade beasts"). It stands in for SpiritRig in StreetGuest, with the same fields the street reads
 ## (state, stand_pos, yaw, travel_trail, root_world, head_y).
 ##
+## Its ink is the guests' (EdoMaterials.make_beast_ink), so the beasts and guests share one line.
 ## The body is one mesh; its legs, tail and head bend in the shader (beast_walk.gdshaderinc), which
 ## this rig drives: the trot's phase advances with the distance walked, so the feet keep pace with
 ## the ground at any speed, and eases between walking and resting (a slow tail sway, the head
 ## looking about). A happy beast gives a little hop. A small warm lamp inside lights the street
 ## around it, as a paper lantern would.
 
+const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
-const OUTLINE_SHADER: Shader = preload("res://assets/shaders/beast_outline.gdshader")
 const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck"]
+## How each species' tail moves (radians), also from the extras.
+const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
 const STRIDE: float = 0.6
 ## How quickly it eases between walking and resting (per second).
@@ -43,7 +46,7 @@ var _last_pos: Vector3 = Vector3.INF
 var _last_t: float = -1.0
 
 
-func _init(p_node: Node3D, cfg: Dictionary = {}) -> void:
+func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 	node = p_node
 	state = cfg.get("state", "idle")
 	phase = cfg.get("phase", 0.0)
@@ -51,8 +54,7 @@ func _init(p_node: Node3D, cfg: Dictionary = {}) -> void:
 	yaw = cfg.get("yaw", 0.0)
 	paper = ShaderMaterial.new()
 	paper.shader = PAPER_SHADER
-	ink = ShaderMaterial.new()
-	ink.shader = OUTLINE_SHADER
+	ink = mats.make_beast_ink()
 	paper.next_pass = ink
 	var base := node.find_child("BeastBase", true, false) as Node3D
 	var extras: Dictionary = base.get_meta("extras", {}) if base else {}
@@ -60,6 +62,9 @@ func _init(p_node: Node3D, cfg: Dictionary = {}) -> void:
 		if extras.has(key):
 			var p: Array = extras[key]
 			_set_both(key, Vector3(p[0], p[1], p[2]))
+	for key in TAIL_MOTION:
+		if extras.has(key):
+			_set_both(key, float(extras[key]))
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = paper
 		head_y = maxf(head_y, mesh.get_aabb().end.y * 0.82)
@@ -93,7 +98,7 @@ func update(t: float) -> void:
 		hop = 0.09 * scale * pow(absf(sin(tt * 6.0)), 0.8)
 	root_world = stand_pos
 	node.transform = Transform3D(Basis(Vector3.UP, yaw), stand_pos + Vector3(0.0, hop, 0.0))
-	_set_both("phase", _stride)
+	_set_both("stride_phase", _stride)
 	_set_both("walk", smoothstep(0.0, 1.0, _walk))
 	_set_both("idle_time", tt)
 

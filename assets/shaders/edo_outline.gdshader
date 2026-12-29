@@ -18,13 +18,17 @@
 //   · per-vertex ink weight in UV2.y (0 = no ink: arm roots, emblems, pip lenses)
 //   · spirit body: same cloak deformation as pass 1, and the hull sinks (depth only) under
 //     the arm roots so the arms never show seam rings
+//   · Midnight parade beast (beast_paper.gdshader's next_pass): the same spirit ink, bent by the
+//     beast's walk (beast_walk.gdshaderinc); the ink weight there is COLOR.a (eyes, catchlights
+//     and nose carry none), since a beast's UV2 drives its tails
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_opaque, skip_vertex_transform;
 
 #include "res://assets/shaders/edo_common.gdshaderinc"
+#include "res://assets/shaders/beast_walk.gdshaderinc"
 
-// 0 = stall / prop / street · 1 = spirit body · 2 = spirit arm
-uniform int outline_mode : hint_range(0, 2) = 0;
+// 0 = stall / prop / street · 1 = spirit body · 2 = spirit arm · 3 = parade beast
+uniform int outline_mode : hint_range(0, 3) = 0;
 uniform float midnight_blend : hint_range(0.0, 1.0) = 0.0;
 uniform float anim_time = 0.0;
 // Authored base weight in pixels at 720p-equivalent, and the world-space cap on that base
@@ -73,6 +77,11 @@ float arm_cover(vec3 p, vec3 o, vec3 d) {
 }
 
 void vertex() {
+	float ink_weight = UV2.y;
+	if (outline_mode == 3) {
+		ink_weight = step(0.75, COLOR.a);
+		beast_walk(VERTEX, NORMAL, UV, UV2);
+	}
 	vec3 p = VERTEX;
 	vec3 brush_p = VERTEX;
 	vec3 pb = VERTEX;
@@ -123,7 +132,7 @@ void vertex() {
 	// Everything in screen pixels: base weight (world-capped), brush weight, pixel clamp.
 	float base_px = min(outline_px * px_scale, outline_max / px_world);
 	float line_px = clamp(base_px * w, outline_min_px, outline_max_px * px_scale);
-	float thick = line_px * px_world * UV2.y;
+	float thick = line_px * px_world * ink_weight;
 	wp += n * thick;
 	vp = VIEW_MATRIX * vec4(wp, 1.0);
 	// Push the hull 0.3% of its depth away from the camera so it never z-fights the surface

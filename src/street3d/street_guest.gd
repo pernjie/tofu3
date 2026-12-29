@@ -84,7 +84,7 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 		is_beast = true
 		look_scale = StreetModels.guest_look(def)["scale"]
 		yaw = -BEAST_YAW
-		spirit = BeastRig.new(node, {"state": "idle", "phase": phase, "yaw": yaw})
+		spirit = BeastRig.new(node, mats, {"state": "idle", "phase": phase, "yaw": yaw})
 		return
 	var base := node.find_child("CritterBase" if critter else "SpiritBase") as Node3D
 	var rig: Dictionary = base.get_meta("extras", {})

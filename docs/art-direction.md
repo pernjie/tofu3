@@ -322,15 +322,25 @@ Summons (the Cat Lady's Cat first; a dog and a chicken are planned) are small fl
 Beasts are neither guests nor spirits: they are the parade's glowing paper animals, like the lit washi floats of a festival parade, come alive. These rules are kept short on purpose, because the seven beasts differ a lot (the Akashita floats with no legs, the Hanzaki is long and low, Kappa come small and in groups, the Fox has nine tails).
 
 1. **Own body:** not the guest template, and made as one piece so nothing looks stuck on.
-2. **Paper lantern finish:** lit paper with an ink outline, so all beasts read as one family.
+2. **Paper lantern finish:** lit paper, outlined in the guests' own ink, so the beasts read as one family that belongs with the guests.
 3. **True to its legend:** its own shape, face and way of moving, whether that's walking, crawling or floating.
 4. **Readable when small:** a clear silhouette and big, clear eyes. Add a prop only if people would recognise it.
 5. **Shares the guests' path:** it meets guests where they stand, faces the way it moves, and fits beside them without clipping.
 6. **Alive in every frame:** some part always moves, and no joins open anywhere in the loop.
 
+**Colours (agreed 2026-12-29).** Each beast has its own colour, taken from its legend, so no two look alike on the street. None is lavender, which the guests use.
+
+- **Tanuki:** warm orange-brown.
+- **Nine-Tailed Fox:** white with vermilion markings (ears and a bib, like Inari's shrine foxes), and gold-tipped tails.
+- **Kappa:** leaf green, with a pale dish on its head.
+- **Qilin:** crimson, with a gold mane and hooves.
+- **Baku:** soft rose pink, with a deeper saddle like a tapir's.
+- **Hanzaki:** river blue, with dark spots.
+- **Akashita:** storm-cloud grey, with a bright red tongue.
+
 **Worked example: the Tanuki.** A round raccoon dog on four legs, its tail curled up over its back so it fits beside a guest, with a dark eye mask, big glossy eyes and no prop (the folklore leaf was dropped; the shape carries it). It trots side-on along the guests' path with its head and tail swaying, and its tail bends along its length so the base never opens. A crowded tile gives it a little more room in the row. On the way, an upright version read as a person in a costume, separate pieces showed seams, and a diagonal walk looked like crab-walking.
 
-**Build and run.** `tools/blender/build_beast.py` (one `Beast` subclass per species: shapes, markings, rig pivots), the shaders `assets/shaders/beast_paper.gdshader`, `beast_outline.gdshader` and `beast_walk.gdshaderinc`, and `src/street3d/beast_rig.gd`, which StreetGuest uses for any beast listed in `StreetModels.BEASTS` (the others keep the guest body in the "beast" look until they have one). The rig and walk shader are built around a four-legged walker; a beast that moves differently gets its own motion rather than bending this one to fit.
+**Build and run.** `tools/blender/build_beast.py` (one `Beast` subclass per species: shapes, markings, rig pivots), the shaders `assets/shaders/beast_paper.gdshader` and `beast_walk.gdshaderinc` (the ink is the guests' own, `edo_outline.gdshader` in its beast mode), and `src/street3d/beast_rig.gd`, which StreetGuest uses for any beast listed in `StreetModels.BEASTS` (the others keep the guest body in the "beast" look until they have one). The rig and walk shader are built around a four-legged walker; a beast that moves differently gets its own motion rather than bending this one to fit. A beast can have several tails (the Fox's nine ripple one after another) and its own tail swing, and gets room on a crowded tile for its own length.
 
 ## Stalls (locked baseline)
 

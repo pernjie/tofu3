@@ -26,8 +26,10 @@ const CRITTERS: Dictionary = {
 ## Midnight parade beasts with their own body (tools/blender/build_beast.py), driven by BeastRig:
 ## glowing paper-lantern animals rather than spirits. A beast without one yet uses the guest body
 ## in the "beast" look.
+static var _beast_lengths: Dictionary = {}
 const BEASTS: Dictionary = {
 	"tanuki": preload("res://assets/models/beast_tanuki.glb"),
+	"nine_tailed_fox": preload("res://assets/models/beast_nine_tailed_fox.glb"),
 }
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
@@ -80,6 +82,22 @@ static func critter_scene(guest_id: String) -> PackedScene:
 ## The beast scene for a guest id, or null when it has no beast body of its own.
 static func beast_scene(guest_id: String) -> PackedScene:
 	return BEASTS.get(guest_id) as PackedScene
+
+
+## Nose-to-tail length of a beast's body (glb units, at scale 1), or 0 without one. A beast
+## walks side-on, so this is the room it takes along a crowded walkway tile.
+static func beast_length(guest_id: String) -> float:
+	if _beast_lengths.has(guest_id):
+		return _beast_lengths[guest_id]
+	var scene := beast_scene(guest_id)
+	var length := 0.0
+	if scene:
+		var node := scene.instantiate() as Node3D
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			length = maxf(length, mesh.get_aabb().size.z)
+		node.free()
+	_beast_lengths[guest_id] = length
+	return length
 
 
 ## The body scene a guest is built on: its critter or beast body, the bosses' body, or the guest

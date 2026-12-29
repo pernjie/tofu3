@@ -2,7 +2,8 @@
 // parade beasts"). Painted washi (COLOR.rgb, the markings) over a bamboo frame, lit from inside:
 // brightest where the paper faces you, warmer and dimmer toward the rims, faint rib rings and paper
 // fibre. Unshaded, since it is its own light (BeastRig adds a small warm lamp that lights the
-// street around it). Pass 2 is beast_outline.gdshader; both run the same walk (beast_walk).
+// street around it). Pass 2 is the guests' ink, edo_outline.gdshader in its beast mode; both run the same
+// walk (beast_walk).
 shader_type spatial;
 render_mode unshaded, cull_back;
 
@@ -29,7 +30,7 @@ float beast_noise(vec3 x) {
 
 void vertex() {
 	rest_pos = VERTEX;
-	beast_walk(VERTEX, NORMAL, UV);
+	beast_walk(VERTEX, NORMAL, UV, UV2);
 }
 
 void fragment() {
