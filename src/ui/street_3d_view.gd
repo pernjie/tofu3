@@ -53,6 +53,12 @@ const MOVE_MAX: float = 1.6
 const PEEK_DX: float = 1.3
 const PEEK_Z: float = 1.74
 const PEEK_YAW: float = 0.9
+## Room a walker takes across a crowded walkway tile (world units): a guest, and a parade beast on
+## its own body (longer, walking side-on), so a beast sharing a tile never overlaps the guests.
+const SLOT_GUEST_W: float = 0.8
+const SLOT_BEAST_W: float = 1.25
+const SLOT_GAP: float = 0.08
+const SLOT_ROW_W: float = 3.4
 ## Feedback popups: duration a queued popup holds its batch.
 const FEEDBACK_TIME: float = 0.7
 const FOOD_COLOR: Color = Color(1.0, 0.8, 0.45)
@@ -354,6 +360,9 @@ func _guest_slot_world(slot: GuestSlot) -> Vector3:
 	var p := tile_point(slot.tile)
 	if slot.is_centered():
 		return p
+	var wide := _wide_row_x(slot)
+	if not is_nan(wide):
+		return p + Vector3(wide, 0.0, -0.04)
 	var per_row := 4
 	var row := slot.index / per_row
 	var in_row := slot.index % per_row
@@ -361,6 +370,32 @@ func _guest_slot_world(slot: GuestSlot) -> Vector3:
 	var spread := minf(0.95, 3.4 / maxf(row_n, 1))
 	var dz := -0.24 + row * 0.42 + (0.08 if in_row % 2 == 1 else -0.04)
 	return p + Vector3((in_row - (row_n - 1) * 0.5) * spread, 0.0, dz)
+
+
+## X offset of a walkway slot when a parade beast on its own body shares the tile (one row, each
+## walker given its own width, so the longer beast never overlaps the guests); NAN otherwise, and
+## the usual rows apply.
+func _wide_row_x(slot: GuestSlot) -> float:
+	if slot.count > 4:
+		return NAN
+	var widths: Array[float] = []
+	var any_beast := false
+	for g in BoardSystem.active_guests:
+		if g.is_exiting or g.is_in_stall or g.current_tile == null or g.current_tile.position != slot.tile:
+			continue
+		var beast := StreetModels.beast_scene(g.definition.id if g.definition else "") != null
+		any_beast = any_beast or beast
+		widths.append(SLOT_BEAST_W if beast else SLOT_GUEST_W)
+	if not any_beast or widths.size() != slot.count or slot.index >= widths.size():
+		return NAN
+	var total := SLOT_GAP * (widths.size() - 1)
+	for w in widths:
+		total += w
+	var squeeze := minf(1.0, SLOT_ROW_W / total)
+	var x := -0.5 * total
+	for i in slot.index:
+		x += widths[i] + SLOT_GAP
+	return (x + 0.5 * widths[slot.index]) * squeeze
 
 
 func _stall_slot_world(slot: GuestSlot) -> Vector3:
@@ -1195,9 +1230,10 @@ func _render_frame(dt: float) -> void:
 		entity.update(clock)
 		if not entity.is_shown():
 			continue
-		spirits.append(entity.spirit)
+		if not entity.is_beast:
+			spirits.append(entity.spirit)  # spirit sparkles and hem motes (a beast is no spirit)
 		if n_shadow < 16:
-			var root := entity.spirit.root_world
+			var root: Vector3 = entity.spirit.root_world
 			shadows[n_shadow] = Vector4(root.x + 0.06, entity.pos.y, root.z + 0.06, 0.5 * entity.fade * entity.look_scale)
 			n_shadow += 1
 

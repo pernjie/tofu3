@@ -1,0 +1,43 @@
+// Midnight parade beast, pass 1: a glowing paper lantern animal (docs/art-direction.md, "Midnight
+// parade beasts"). Painted washi (COLOR.rgb, the markings) over a bamboo frame, lit from inside:
+// brightest where the paper faces you, warmer and dimmer toward the rims, faint rib rings and paper
+// fibre. Unshaded, since it is its own light (BeastRig adds a small warm lamp that lights the
+// street around it). Pass 2 is beast_outline.gdshader; both run the same walk (beast_walk).
+shader_type spatial;
+render_mode unshaded, cull_back;
+
+#include "res://assets/shaders/beast_walk.gdshaderinc"
+
+uniform float glow = 1.55;
+uniform vec3 lamp = vec3(1.0, 0.86, 0.6);
+
+varying vec3 rest_pos;
+
+float beast_hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float beast_noise(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(beast_hash(i), beast_hash(i + vec3(1, 0, 0)), f.x), mix(beast_hash(i + vec3(0, 1, 0)), beast_hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(beast_hash(i + vec3(0, 0, 1)), beast_hash(i + vec3(1, 0, 1)), f.x), mix(beast_hash(i + vec3(0, 1, 1)), beast_hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+void vertex() {
+	rest_pos = VERTEX;
+	beast_walk(VERTEX, NORMAL, UV);
+}
+
+void fragment() {
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float through = mix(0.55, 1.0, pow(facing, 0.6));
+	float rib = smoothstep(0.035, 0.0, abs(fract(rest_pos.y * 9.5) - 0.5) - 0.44);
+	float fibre = beast_noise(rest_pos * 63.0) * 0.08 + beast_noise(rest_pos * 15.0) * 0.06;
+	vec3 c = COLOR.rgb * lamp * glow * through * (1.0 - 0.18 * rib) * (0.94 + fibre);
+	c += vec3(0.25, 0.12, 0.02) * pow(1.0 - facing, 3.0) * 0.6;
+	ALBEDO = c;
+}

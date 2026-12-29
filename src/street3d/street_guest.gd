@@ -10,6 +10,7 @@ extends RefCounted
 
 const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
 const CritterRig = preload("res://src/street3d/critter_rig.gd")
+const BeastRig = preload("res://src/street3d/beast_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const GuestProps = preload("res://src/street3d/guest_props.gd")
@@ -22,6 +23,10 @@ const SomersaultCloud = preload("res://src/street3d/somersault_cloud.gd")
 const GLIDE_YAW: float = 0.62
 const CLIMB_YAW: float = 2.5
 const REST_YAW: float = 0.22
+## A parade beast walks on legs, so it faces straight along its path, side-on (its head is turned
+## toward the camera), never at the guests' three-quarter glide; it climbs away from the camera.
+const BEAST_YAW: float = PI / 2.0
+const BEAST_CLIMB_YAW: float = PI
 const TRAIL: float = 0.09
 ## Seconds a "happy" expression lasts after a need is fulfilled.
 const HAPPY_TIME: float = 1.3
@@ -31,7 +36,11 @@ const FORM_TIME: float = 0.85
 const FORM_SWAP: float = 0.4
 
 var guest: GuestInstance
-var spirit: SpiritRig
+## The body rig: SpiritRig (guests and bosses), CritterRig (summoned critters) or BeastRig (parade
+## beasts with their own body); all of them read stand_pos / yaw / travel_trail / state.
+var spirit
+## A parade beast on its own body (BeastRig): it faces along its path and has no props or forms.
+var is_beast: bool = false
 ## Toon material shared by this guest's props (GuestProps); null when it wears none.
 var prop_material: ShaderMaterial
 var node: Node3D
@@ -70,6 +79,13 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	node = StreetModels.guest_scene(def).instantiate() as Node3D
 	node.name = "Guest_%s" % guest.instance_id
 	parent.add_child(node)
+	_mats = mats
+	if StreetModels.beast_scene(def.id if def else ""):
+		is_beast = true
+		look_scale = StreetModels.guest_look(def)["scale"]
+		yaw = -BEAST_YAW
+		spirit = BeastRig.new(node, {"state": "idle", "phase": phase, "yaw": yaw})
+		return
 	var base := node.find_child("CritterBase" if critter else "SpiritBase") as Node3D
 	var rig: Dictionary = base.get_meta("extras", {})
 	var spirit_set := mats.make_spirit(rig.get("rig_scale", SpiritRig.RIG_SCALE),
@@ -84,9 +100,9 @@ func _init(p_guest: GuestInstance, parent: Node3D, mats: EdoMaterials, phase: fl
 	mats.apply_spirit(node, spirit_set)
 	var rig_script: GDScript = CritterRig if critter else SpiritRig
 	spirit = rig_script.new(node, {"state": "idle", "phase": phase})
-	spirit.body_materials = [spirit_set["body"], spirit_set["body_ink"]]
+	var body_materials: Array[ShaderMaterial] = [spirit_set["body"], spirit_set["body_ink"]]
+	spirit.body_materials = body_materials
 	spirit.body_ink = spirit_set["body_ink"]
-	_mats = mats
 	if def and not critter:
 		prop_material = GuestProps.attach(spirit, def.id, mats, form)
 
@@ -139,7 +155,10 @@ func update(now: float) -> void:
 		node.transform = (node.transform * Transform3D(Basis.IDENTITY, mid) * Transform3D(Basis(Vector3.RIGHT, flip))
 				* Transform3D(Basis.IDENTITY, -mid))
 	var s := maxf(fade * look_scale, 0.001)
-	node.scale = Vector3(s * (1.0 + 0.1 * squash), s * (1.0 - 0.14 * squash), s * (1.0 + 0.1 * squash))
+	# a beast's head is turned toward the camera side of its body, so it is mirrored when it walks
+	# the other way (toward +X)
+	var mirror := -1.0 if is_beast and sin(yaw) > 0.0 else 1.0
+	node.scale = Vector3(s * (1.0 + 0.1 * squash) * mirror, s * (1.0 - 0.14 * squash), s * (1.0 + 0.1 * squash))
 	node.visible = fade > 0.01
 
 
@@ -229,7 +248,7 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 		pos = a.lerp(b, clampf((d - float(lengths[seg - 1])) / span, 0.0, 1.0))
 		var heading := Vector3(b.x - a.x, 0.0, b.z - a.z)
 		if heading.length() > 1e-3 and k < 1.0:
-			yaw = lerp_angle(yaw, heading_yaw(heading, yaw), 0.25)
+			yaw = lerp_angle(yaw, facing(heading, yaw), 0.25)
 			travel = -heading.normalized() * TRAIL
 		if fade_in:
 			fade = smoothstep(0.0, 0.4, k)
@@ -240,7 +259,7 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 		pos = path[path.size() - 1]
 		travel = Vector3.ZERO
 		mood = end_mood
-		yaw = end_yaw if end_yaw != INF else REST_YAW * (signf(sin(yaw)) if absf(sin(yaw)) > 1e-3 else 1.0)
+		yaw = end_yaw if end_yaw != INF else rest_yaw()
 		fade = 0.0 if fade_out else 1.0
 	return MethodAnimation.create(host, duration, step, start, finish)
 
@@ -363,6 +382,27 @@ func banish_animation(host: Node) -> MethodAnimation:
 		func() -> void:
 			from["pos"] = pos
 			from["yaw"] = yaw)
+
+
+## Facing for a heading: a beast's side-on facing, everyone else's heading_yaw.
+func facing(h: Vector3, prev: float) -> float:
+	return beast_yaw(h, prev) if is_beast else heading_yaw(h, prev)
+
+
+## Facing at rest, on the side the guest last faced: a gentle turn toward the street, or a beast
+## staying side-on.
+func rest_yaw() -> float:
+	var side := signf(sin(yaw)) if absf(sin(yaw)) > 1e-3 else 1.0
+	return (BEAST_YAW if is_beast else REST_YAW) * side
+
+
+## A beast's facing for a heading: side-on along the walkways, straight away up the stairs.
+static func beast_yaw(h: Vector3, prev: float) -> float:
+	if h.length() < 1e-3:
+		return prev
+	if absf(h.x) >= absf(h.z):
+		return BEAST_YAW * signf(h.x)
+	return BEAST_CLIMB_YAW if h.z < 0.0 else 0.0
 
 
 ## Facing for a heading: three-quarter toward the camera along the walkways, three-quarter

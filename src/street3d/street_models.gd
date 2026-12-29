@@ -23,6 +23,12 @@ const BOSS: PackedScene = preload("res://assets/models/boss_base.glb")
 const CRITTERS: Dictionary = {
 	"cat": preload("res://assets/models/critter_cat.glb"),
 }
+## Midnight parade beasts with their own body (tools/blender/build_beast.py), driven by BeastRig:
+## glowing paper-lantern animals rather than spirits. A beast without one yet uses the guest body
+## in the "beast" look.
+const BEASTS: Dictionary = {
+	"tanuki": preload("res://assets/models/beast_tanuki.glb"),
+}
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
 const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STALL}
@@ -71,11 +77,20 @@ static func critter_scene(guest_id: String) -> PackedScene:
 	return CRITTERS.get(guest_id) as PackedScene
 
 
-## The body scene a guest is built on: its critter, the bosses' body, or the guest spirit.
+## The beast scene for a guest id, or null when it has no beast body of its own.
+static func beast_scene(guest_id: String) -> PackedScene:
+	return BEASTS.get(guest_id) as PackedScene
+
+
+## The body scene a guest is built on: its critter or beast body, the bosses' body, or the guest
+## spirit.
 static func guest_scene(def: GuestDefinition) -> PackedScene:
 	var critter := critter_scene(def.id if def else "")
 	if critter:
 		return critter
+	var beast := beast_scene(def.id if def else "")
+	if beast:
+		return beast
 	if def and def.is_boss:
 		return BOSS
 	return SPIRIT
@@ -84,7 +99,8 @@ static func guest_scene(def: GuestDefinition) -> PackedScene:
 ## A guest's look in one of its forms ("" = the form it starts in): its scale and body colours.
 static func guest_look(def: GuestDefinition, form: String = "") -> Dictionary:
 	if def and def.is_mythical_beast:
-		return GUEST_LOOKS["beast"]
+		# a beast with its own body is built to size and painted in its own colours
+		return {"scale": 1.0, "colors": []} if BEASTS.has(def.id) else GUEST_LOOKS["beast"]
 	if def and def.is_boss:
 		var look: Dictionary = GUEST_LOOKS["boss"].duplicate()
 		var colors: Variant = BOSS_COLORS.get(def.id, [])

@@ -317,10 +317,20 @@ Summons (the Cat Lady's Cat first; a dog and a chicken are planned) are small fl
 - **Other species:** each adds only its own parts in `SPECIES` (ears, paws, face extras, and a separate `Part_Tail` only if its tail isn't the wisp, such as a chicken's tail feathers).
 - **How it is built:** the body is a smooth union of ellipsoids and a tapered tube along the wisp's curve (a signed distance field), meshed by marching tetrahedra with the vertices relaxed and pulled onto the exact surface, and normals from the field's gradient, so the ink outline stays as clean as on the guests. Ears and paws are separate nodes (`Part_*`) in the guests' arm material; inner ears and the nose take the flat ink material with their own colour.
 
-### Midnight parade beasts
+### Midnight parade beasts (locked 2026-12-29)
 
-- Mythical beasts do **not** use the guest spirit template.
-- Bigger, clearly animal silhouettes (ears, horns, tails), so a player can tell a parade beast from a regular guest at a glance.
+Beasts are neither guests nor spirits: they are the parade's glowing paper animals, like the lit washi floats of a festival parade, come alive. These rules are kept short on purpose, because the seven beasts differ a lot (the Akashita floats with no legs, the Hanzaki is long and low, Kappa come small and in groups, the Fox has nine tails).
+
+1. **Own body:** not the guest template, and made as one piece so nothing looks stuck on.
+2. **Paper lantern finish:** lit paper with an ink outline, so all beasts read as one family.
+3. **True to its legend:** its own shape, face and way of moving, whether that's walking, crawling or floating.
+4. **Readable when small:** a clear silhouette and big, clear eyes. Add a prop only if people would recognise it.
+5. **Shares the guests' path:** it meets guests where they stand, faces the way it moves, and fits beside them without clipping.
+6. **Alive in every frame:** some part always moves, and no joins open anywhere in the loop.
+
+**Worked example: the Tanuki.** A round raccoon dog on four legs, its tail curled up over its back so it fits beside a guest, with a dark eye mask, big glossy eyes and no prop (the folklore leaf was dropped; the shape carries it). It trots side-on along the guests' path with its head and tail swaying, and its tail bends along its length so the base never opens. A crowded tile gives it a little more room in the row. On the way, an upright version read as a person in a costume, separate pieces showed seams, and a diagonal walk looked like crab-walking.
+
+**Build and run.** `tools/blender/build_beast.py` (one `Beast` subclass per species: shapes, markings, rig pivots), the shaders `assets/shaders/beast_paper.gdshader`, `beast_outline.gdshader` and `beast_walk.gdshaderinc`, and `src/street3d/beast_rig.gd`, which StreetGuest uses for any beast listed in `StreetModels.BEASTS` (the others keep the guest body in the "beast" look until they have one). The rig and walk shader are built around a four-legged walker; a beast that moves differently gets its own motion rather than bending this one to fit.
 
 ## Stalls (locked baseline)
 
