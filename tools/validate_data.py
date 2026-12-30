@@ -156,9 +156,20 @@ def _match_arms(path: Path, func_name: str | None = None) -> set[str]:
     return set(re.findall(r'^\s+"([A-Za-z0-9_]+)"\s*:\s*$', text, re.M))
 
 
+def _dict_literal_keys(path: Path, var_name: str) -> set[str]:
+    """Return the string keys of a top-level `static var`/`const` Dictionary literal
+    (one `"key": Value,` entry per line, as in the skill effect/condition factories)."""
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"^(?:const|static var) {re.escape(var_name)}\b[^=]*=\s*\{{(.*?)^\}}", text, re.S | re.M)
+    body = m.group(1) if m else ""
+    return set(re.findall(r'^\s+"([A-Za-z0-9_]+)"\s*:', body, re.M))
+
+
 def load_known_types() -> dict[str, set[str]]:
-    effects = _match_arms(SRC_DIR / "skill_effects" / "skill_effect_factory.gd", "create")
-    conditions = _match_arms(SRC_DIR / "skill_conditions" / "skill_condition_factory.gd", "create")
+    effects = _dict_literal_keys(SRC_DIR / "skill_effects" / "skill_effect_factory.gd", "_types")
+    conditions = _dict_literal_keys(SRC_DIR / "skill_conditions" / "skill_condition_factory.gd", "_types")
     turn_end = _match_arms(SRC_DIR / "systems" / "status_effect_system.gd", "_tick_effect")
 
     triggers: set[str] = set()
