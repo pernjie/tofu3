@@ -1,10 +1,10 @@
 # test/integration/test_beast_rig.gd
 extends GutTest
 
-## Midnight parade beasts (tools/blender/build_beast.py): the Tanuki and the Nine-Tailed Fox get
-## their own glowing paper bodies, driven by BeastRig. A beast walks side-on along its path with a
-## trot that keeps pace with the ground, mirrored when it walks the other way so its face stays
-## toward the camera.
+## Midnight parade beasts (tools/blender/build_beast.py): the Tanuki, the Nine-Tailed Fox and the
+## Qilin get their own glowing paper bodies, driven by BeastRig. A beast walks side-on along its
+## path with a trot that keeps pace with the ground, mirrored when it walks the other way so its
+## face stays toward the camera.
 
 const BeastRig = preload("res://src/street3d/beast_rig.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
@@ -26,6 +26,7 @@ func test_only_beasts_with_a_model_use_a_beast_body():
 	assert_not_null(StreetModels.beast_scene("tanuki"), "the Tanuki has its own beast body")
 	assert_null(StreetModels.beast_scene("samurai"), "guests keep the guest body")
 	assert_not_null(StreetModels.beast_scene("nine_tailed_fox"), "so has the Nine-Tailed Fox")
+	assert_not_null(StreetModels.beast_scene("qilin"), "and the Qilin")
 	var baku := ContentRegistry.guests["baku"] as GuestDefinition
 	assert_eq(StreetModels.guest_scene(baku), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
 	assert_eq(StreetModels.guest_look(ContentRegistry.guests["tanuki"])["scale"], 1.0, "the beast body is built to size")
@@ -86,17 +87,62 @@ func test_the_fox_fans_nine_tails_that_ripple_one_after_another():
 	var entity = _make_beast("nine_tailed_fox")
 	assert_true(entity.spirit is BeastRig, "the fox is driven by the beast rig")
 	var rig = entity.spirit
-	assert_almost_eq(rig.paper.get_shader_parameter("tail_lift"), 0.13, 0.001, "its tail motion comes from the glb")
-	assert_almost_eq(rig.ink.get_shader_parameter("tail_sway"), 0.1, 0.001, "and the outline moves with it")
+	assert_almost_eq(rig.paper.get_shader_parameter("tail_lift"), 0.05, 0.001, "its tail motion comes from the glb")
+	assert_almost_eq(rig.ink.get_shader_parameter("tail_sway"), 0.08, 0.001, "and the outline moves with it")
+	assert_almost_eq(rig.paper.get_shader_parameter("tail_flutter"), 0.06, 0.001, "each tail sways in the fan on its own")
 	var mesh := (rig.node.find_child("Body", true, false) as MeshInstance3D).mesh
-	var uv2: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var arrays := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	var lags := {}
-	for v in uv2:
-		lags[snappedf(v.x, 0.01)] = true
+	for i in uv.size():
+		if roundi(uv[i].x * 8.0) == 5:  # tail vertices
+			lags[snappedf(uv2[i].x, 0.01)] = true
 	assert_eq(lags.size(), 9, "each of the nine tails carries its own place in the fan (UV2)")
 	assert_gt(StreetModels.beast_length("nine_tailed_fox"), StreetModels.beast_length("tanuki"),
 			"its fan makes it a little longer, so it gets more room on a crowded tile")
-	assert_almost_eq(StreetModels.beast_length("tanuki"), 1.35, 0.05, "the Tanuki's room is its own length")
+	assert_almost_eq(StreetModels.beast_length("tanuki"), 1.55, 0.05, "the Tanuki's room covers its longer end either way")
 	assert_eq(StreetModels.beast_length("samurai"), 0.0, "guests have no beast length")
 	var tanuki = _make_tanuki().spirit
 	assert_almost_eq(tanuki.paper.get_shader_parameter("tail_sway"), 0.34, 0.001, "the Tanuki keeps its own swing")
+
+
+func test_beasts_have_guest_eyes_that_blink_glance_and_turn_happy():
+	for id in ["tanuki", "nine_tailed_fox", "qilin"]:
+		var rig = _make_beast(id).spirit
+		assert_not_null(rig.eyes, "%s has open eyes" % id)
+		assert_not_null(rig.happy_eyes, "%s has happy eyes" % id)
+		assert_true(rig.eyes.visible and not rig.happy_eyes.visible, "%s starts with its eyes open" % id)
+	var entity = _make_tanuki()
+	var rig = entity.spirit
+	entity.set_happy(0.0)
+	entity.update(0.1)
+	entity.update(0.5)
+	assert_false(rig.eyes.visible, "a pleased beast closes its eyes")
+	assert_true(rig.happy_eyes.visible, "and shows the happy arcs in their place")
+	assert_gt(rig.paper.get_shader_parameter("glance"), 0.0, "and turns its face to the camera")
+	assert_eq(rig.ink.get_shader_parameter("glance"), rig.paper.get_shader_parameter("glance"),
+			"the outline turns with it")
+
+
+func test_the_qilin_mane_is_one_piece_that_flickers_and_turns_with_the_neck():
+	var rig = _make_beast("qilin").spirit
+	var mesh := (rig.node.find_child("Body", true, false) as MeshInstance3D).mesh
+	var arrays := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var mane := 0
+	var tips := 0
+	var turning := 0
+	for i in uv.size():
+		if roundi(uv[i].x * 8.0) == 7:
+			mane += 1
+			if uv2[i].y > 0.5:
+				tips += 1
+			if uv[i].y > 0.5:
+				turning += 1
+	assert_gt(mane, 500, "the mane is its own part")
+	assert_gt(tips, 50, "its flame tips flicker")
+	assert_gt(turning, 50, "and its top turns with the head")
+	assert_lt(turning, mane, "while its base stays with the neck")
+

@@ -30,6 +30,7 @@ static var _beast_lengths: Dictionary = {}
 const BEASTS: Dictionary = {
 	"tanuki": preload("res://assets/models/beast_tanuki.glb"),
 	"nine_tailed_fox": preload("res://assets/models/beast_nine_tailed_fox.glb"),
+	"qilin": preload("res://assets/models/beast_qilin.glb"),
 }
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
@@ -84,8 +85,8 @@ static func beast_scene(guest_id: String) -> PackedScene:
 	return BEASTS.get(guest_id) as PackedScene
 
 
-## Nose-to-tail length of a beast's body (glb units, at scale 1), or 0 without one. A beast
-## walks side-on, so this is the room it takes along a crowded walkway tile.
+## The room a beast takes along a crowded walkway tile (glb units, at scale 1), or 0 without one:
+## a beast walks side-on, so twice its longer reach from where it stands, nose or tail.
 static func beast_length(guest_id: String) -> float:
 	if _beast_lengths.has(guest_id):
 		return _beast_lengths[guest_id]
@@ -93,8 +94,11 @@ static func beast_length(guest_id: String) -> float:
 	var length := 0.0
 	if scene:
 		var node := scene.instantiate() as Node3D
+		# room for its longer end on both sides of where it stands, since it may face either way
+		# (the Fox's fan reaches much further back than its nose does forward)
 		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			length = maxf(length, mesh.get_aabb().size.z)
+			var box := mesh.get_aabb()
+			length = maxf(length, 2.0 * maxf(-box.position.z, box.end.z))
 		node.free()
 	_beast_lengths[guest_id] = length
 	return length

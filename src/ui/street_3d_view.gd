@@ -54,10 +54,10 @@ const PEEK_DX: float = 1.3
 const PEEK_Z: float = 1.74
 const PEEK_YAW: float = 0.9
 ## Room a walker takes across a crowded walkway tile (world units): a guest, and a parade beast on
-## its own body a share of its nose-to-tail length (it walks side-on, and its ends taper), so a
-## beast sharing a tile never overlaps the guests.
+## its own body its whole room (StreetModels.beast_length: it walks side-on and may face either
+## way), so a beast sharing a tile never overlaps the guests.
 const SLOT_GUEST_W: float = 0.8
-const SLOT_BEAST_FILL: float = 0.93
+const SLOT_BEAST_FILL: float = 1.0
 const SLOT_GAP: float = 0.08
 const SLOT_ROW_W: float = 3.4
 ## Feedback popups: duration a queued popup holds its batch.
@@ -126,6 +126,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(fit_to_viewport)
 	EventBus.midnight_reached.connect(_on_midnight_reached)
 	EventBus.level_started.connect(reset_lighting)
+	EventBus.beast_interacted.connect(_on_beast_interacted)
 
 
 func _exit_tree() -> void:
@@ -133,6 +134,8 @@ func _exit_tree() -> void:
 		EventBus.midnight_reached.disconnect(_on_midnight_reached)
 	if EventBus.level_started.is_connected(reset_lighting):
 		EventBus.level_started.disconnect(reset_lighting)
+	if EventBus.beast_interacted.is_connected(_on_beast_interacted):
+		EventBus.beast_interacted.disconnect(_on_beast_interacted)
 
 
 # =============================================================================
@@ -198,6 +201,15 @@ func render_at(time: float) -> void:
 
 func get_camera() -> Camera3D:
 	return _camera
+
+
+## A beast giving its boon turns to the camera with happy eyes, in turn with the queued feedback.
+func _on_beast_interacted(beast: GuestInstance, _guest: GuestInstance) -> void:
+	var entity := get_guest_entity(beast)
+	if entity == null:
+		return
+	_queue(MethodAnimation.create(self, 0.0, func(_k: float) -> void: pass,
+			func() -> void: entity.set_happy(clock)))
 
 
 func _on_midnight_reached() -> void:

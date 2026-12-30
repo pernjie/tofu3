@@ -13,6 +13,8 @@ uniform float glow = 1.55;
 uniform vec3 lamp = vec3(1.0, 0.86, 0.6);
 
 varying vec3 rest_pos;
+// The eyes, catchlights and nose are flat ink, like the guests' faces, not lit paper.
+varying float face_ink;
 
 float beast_hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -30,6 +32,7 @@ float beast_noise(vec3 x) {
 
 void vertex() {
 	rest_pos = VERTEX;
+	face_ink = (int(round(UV.x * 8.0)) == 6 && UV2.x > 0.5) ? 1.0 : 0.0;
 	beast_walk(VERTEX, NORMAL, UV, UV2);
 }
 
@@ -40,5 +43,5 @@ void fragment() {
 	float fibre = beast_noise(rest_pos * 63.0) * 0.08 + beast_noise(rest_pos * 15.0) * 0.06;
 	vec3 c = COLOR.rgb * lamp * glow * through * (1.0 - 0.18 * rib) * (0.94 + fibre);
 	c += vec3(0.25, 0.12, 0.02) * pow(1.0 - facing, 3.0) * 0.6;
-	ALBEDO = c;
+	ALBEDO = mix(c, COLOR.rgb, face_ink);
 }

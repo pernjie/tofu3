@@ -8,14 +8,16 @@ extends RefCounted
 ## The body is one mesh; its legs, tail and head bend in the shader (beast_walk.gdshaderinc), which
 ## this rig drives: the trot's phase advances with the distance walked, so the feet keep pace with
 ## the ground at any speed, and eases between walking and resting (a slow tail sway, the head
-## looking about). A happy beast gives a little hop. A small warm lamp inside lights the street
-## around it, as a paper lantern would.
+## looking about). The face lives like the guests': the head looks ahead and glances at the camera
+## now and then, the eyes blink, and a happy beast (its boon given) turns to the camera with happy
+## eyes and a little hop. A small warm lamp inside lights the street around it, as a paper
+## lantern would.
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
 const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck"]
 ## How each species' tail moves (radians), also from the extras.
-const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift"]
+const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
 const STRIDE: float = 0.6
 ## How quickly it eases between walking and resting (per second).
@@ -23,6 +25,14 @@ const WALK_EASE: float = 5.0
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.42)
 const LAMP_ENERGY: float = 0.7
 const LAMP_RANGE: float = 1.8
+## Seconds between glances at the camera (random in this range), how long one lasts, and how fast
+## the head turns (per second).
+const GLANCE_GAP: Vector2 = Vector2(3.0, 6.5)
+const GLANCE_HOLD: float = 1.3
+const GLANCE_TURN: float = 3.0
+## Seconds between blinks (random in this range) and how long one takes.
+const BLINK_GAP: Vector2 = Vector2(2.5, 5.5)
+const BLINK_TIME: float = 0.16
 
 var node: Node3D
 var state: String = "idle"
@@ -40,10 +50,19 @@ var prop_grow: float = 1.0
 var paper: ShaderMaterial
 var ink: ShaderMaterial
 var lamp: OmniLight3D
+## The open eyes and the happy arcs shown in their place (separate meshes in the glb).
+var eyes: Node3D
+var happy_eyes: Node3D
 var _stride: float = 0.0
 var _walk: float = 0.0
 var _last_pos: Vector3 = Vector3.INF
 var _last_t: float = -1.0
+var _glance: float = 0.0
+var _glance_until: float = -1.0
+var _next_glance: float = 0.0
+var _blink_at: float = -1.0
+var _next_blink: float = 0.0
+var _rng := RandomNumberGenerator.new()
 
 
 func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
@@ -52,6 +71,10 @@ func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 	phase = cfg.get("phase", 0.0)
 	stand_pos = cfg.get("pos", Vector3.ZERO)
 	yaw = cfg.get("yaw", 0.0)
+	# each beast keeps its own rhythm of glances and blinks
+	_rng.seed = hash(phase) ^ node.get_instance_id()
+	_next_glance = _rng.randf_range(1.0, GLANCE_GAP.y)
+	_next_blink = _rng.randf_range(0.5, BLINK_GAP.y)
 	paper = ShaderMaterial.new()
 	paper.shader = PAPER_SHADER
 	ink = mats.make_beast_ink()
@@ -68,6 +91,10 @@ func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = paper
 		head_y = maxf(head_y, mesh.get_aabb().end.y * 0.82)
+	eyes = node.find_child("Eyes", true, false) as Node3D
+	happy_eyes = node.find_child("HappyEyes", true, false) as Node3D
+	if happy_eyes:
+		happy_eyes.visible = false
 	lamp = OmniLight3D.new()
 	lamp.light_color = LAMP_COLOR
 	lamp.light_energy = LAMP_ENERGY
@@ -101,6 +128,28 @@ func update(t: float) -> void:
 	_set_both("stride_phase", _stride)
 	_set_both("walk", smoothstep(0.0, 1.0, _walk))
 	_set_both("idle_time", tt)
+	_update_face(tt, dt)
+
+
+## Glances, blinks and happy eyes (see the class notes).
+func _update_face(tt: float, dt: float) -> void:
+	var happy := state == "happy"
+	if tt >= _next_glance:
+		_glance_until = tt + GLANCE_HOLD
+		_next_glance = tt + GLANCE_HOLD + _rng.randf_range(GLANCE_GAP.x, GLANCE_GAP.y)
+	var looking := happy or tt < _glance_until
+	_glance = move_toward(_glance, 1.0 if looking else 0.0, dt * GLANCE_TURN)
+	if tt >= _next_blink:
+		_blink_at = tt
+		_next_blink = tt + _rng.randf_range(BLINK_GAP.x, BLINK_GAP.y)
+	var k := (tt - _blink_at) / BLINK_TIME
+	var blink := 1.0 - absf(k * 2.0 - 1.0) if k >= 0.0 and k <= 1.0 else 0.0
+	_set_both("glance", smoothstep(0.0, 1.0, _glance))
+	_set_both("blink", blink)
+	# happy eyes swap in whole, as the guests' do
+	if eyes and happy_eyes:
+		eyes.visible = not happy
+		happy_eyes.visible = happy
 
 
 func _set_both(key: String, value: Variant) -> void:
