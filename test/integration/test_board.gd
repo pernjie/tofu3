@@ -4,7 +4,8 @@ extends "res://test/helpers/test_base.gd"
 ## Terraced lane board model (src/board/board.gd, lane.gd,
 ## src/definitions/board_definition.gd): the Act 1 one-lane, six-slot street,
 ## same-lane left/right adjacency, and the 2- and 3-lane snake routes the
-## board is ready to open in later acts.
+## board is ready to open in later acts. The area-of-effect shape (grid radius,
+## across lanes) is covered in test_area_of_effect.gd.
 
 
 const LaneBoards = preload("res://test/helpers/lane_boards.gd")
@@ -108,15 +109,16 @@ class TestSameLaneAdjacency:
 		assert_true(board.get_adjacent_positions(Vector2i(3, 5)).is_empty())
 		assert_eq(board.get_distance(Vector2i(3, 5), Vector2i(3, 1)), -1)
 
-	func test_range_counts_steps_within_the_lane():
+	func test_range_is_the_grid_radius_around_the_cell():
 		var slot := board.get_slot_position(0, 2)  # (3, 1)
 		assert_eq(board.get_distance(slot, Vector2i(3, 0)), 1, "slot to its walkway tile")
+		assert_eq(board.get_distance(slot, Vector2i(2, 0)), 1, "diagonals count 1")
 		assert_eq(board.get_distance(slot, Vector2i(5, 1)), 2)
 		var in_range := board.get_positions_in_range(slot, 1)
 		in_range.sort()
-		var expected: Array[Vector2i] = [Vector2i(2, 1), Vector2i(3, 0), Vector2i(3, 1), Vector2i(4, 1)]
-		expected.sort()
-		assert_eq(in_range, expected, "self, left/right slots and the walkway tile in front")
+		var expected: Array[Vector2i] = [Vector2i(2, 0), Vector2i(2, 1), Vector2i(3, 0), Vector2i(3, 1),
+			Vector2i(4, 0), Vector2i(4, 1)]
+		assert_eq(in_range, expected, "self, left/right slots and the 3 walkway tiles in front")
 
 	func test_board_system_adjacent_stalls_are_left_and_right_only():
 		var left := create_stall("barley_tea")
@@ -194,7 +196,9 @@ class TestMultiLaneLayout:
 		assert_eq(board.get_valid_stall_positions().size(), 12)
 
 
-class TestCrossLaneIsolation:
+class TestCrossLaneAdjacency:
+	## Adjacency never crosses lanes; areas and auras do (grid radius), but stall rows
+	## are 2 apart, so radius 1 never reaches another lane's stalls.
 	extends "res://test/helpers/test_base.gd"
 
 	var aura_system: AuraSystem
@@ -222,10 +226,8 @@ class TestCrossLaneIsolation:
 		assert_eq(board.get_lane_index(Vector2i(3, 1)), 0)
 		assert_eq(board.get_lane_index(Vector2i(3, 2)), 1)
 		assert_false(board.are_adjacent(Vector2i(3, 1), Vector2i(3, 2)))
-		assert_eq(board.get_distance(Vector2i(3, 1), Vector2i(3, 2)), -1, "lanes never reach each other")
-		assert_false(board.is_in_range(Vector2i(3, 1), Vector2i(3, 3), 99))
-		for pos in board.get_positions_in_range(Vector2i(3, 1), 99):
-			assert_eq(board.get_lane_index(pos), 0, "%s is in Lane 1" % pos)
+		assert_eq(board.get_distance(Vector2i(3, 1), Vector2i(3, 2)), 1, "but areas reach across: radius 1")
+		assert_eq(board.get_distance(Vector2i(3, 1), Vector2i(3, 3)), 2, "stall rows are 2 apart")
 
 	func test_lane_end_slots_do_not_neighbour_the_next_lane():
 		var board := BoardSystem.board
@@ -234,17 +236,18 @@ class TestCrossLaneIsolation:
 		assert_eq(board.get_adjacent_positions(lane_1_last), [board.get_slot_position(0, 4)] as Array[Vector2i])
 		assert_eq(board.get_adjacent_positions(lane_2_last), [board.get_slot_position(1, 4)] as Array[Vector2i])
 
-	func test_stall_queries_stay_in_lane():
+	func test_stall_queries():
 		var lane_1 := create_stall("barley_tea")
 		var lane_2 := create_stall("barley_tea")
 		register_stall(lane_1, Vector2i(3, 1))
 		register_stall(lane_2, Vector2i(3, 3))
 		assert_true(BoardSystem.get_stalls_adjacent_to(Vector2i(3, 1)).is_empty())
-		assert_eq(BoardSystem.get_stalls_in_range(Vector2i(3, 1), 5), [lane_1] as Array[StallInstance])
+		assert_eq(BoardSystem.get_stalls_in_range(Vector2i(3, 1), 1), [lane_1] as Array[StallInstance])
+		assert_eq(BoardSystem.get_stalls_in_range(Vector2i(3, 1), 2).size(), 2, "radius 2 reaches Lane 2")
 		assert_eq(BoardSystem.get_stalls_behind(Vector2i(3, 2)), [lane_2] as Array[StallInstance],
 			"Lane 2 guests reach Lane 2 stalls only")
 
-	func test_aura_does_not_cross_lanes():
+	func test_radius_1_aura_does_not_reach_the_next_lanes_stalls():
 		var shrine := create_stall("moon_terrace")
 		var same_lane := create_stall("barley_tea")
 		var other_lane := create_stall("barley_tea")
@@ -259,5 +262,7 @@ class TestCrossLaneIsolation:
 
 		assert_true(same_lane.has_status("moonlit_1"), "neighbour in the same lane is buffed")
 		assert_false(other_lane.has_status("moonlit_1"), "stall in the lane above is not")
-		for pos in aura_system.get_aura_tiles_for(shrine):
-			assert_eq(BoardSystem.board.get_lane_index(pos), 0, "aura tile %s in Lane 1" % pos)
+		var covered: Array[Vector2i] = []
+		covered.assign(aura_system.get_aura_tiles_for(shrine).keys())
+		assert_has(covered, Vector2i(3, 2), "the overlay shows the area: Lane 2's walkway behind")
+		assert_does_not_have(covered, Vector2i(3, 3), "but not Lane 2's stall")

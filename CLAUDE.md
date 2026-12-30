@@ -115,7 +115,9 @@ The board is a terraced street of up to 3 lanes (`BoardDefinition.MAX_LANES`). E
 - `Path` - Ordered sequence of tiles (spawn at index 0, exit at last index); `Board.paths[0]` is the route
 - `Board` - Lanes, route and spatial queries
 
-**Adjacency is same-lane left/right only**: slot i neighbours slots i - 1 and i + 1 of its own lane (edge slots have one neighbour). Never another lane, never diagonal, never the walkway tile in front. Range queries count steps within one lane and never reach another lane. Guests enter only the stall behind their walkway tile (`get_slots_behind`).
+**Adjacency is same-lane left/right only**: slot i neighbours slots i - 1 and i + 1 of its own lane (edge slots have one neighbour). Never another lane, never diagonal, never the walkway tile in front. Guests enter only the stall behind their walkway tile (`get_slots_behind`).
+
+**Areas of effect are a grid radius, across lanes**: "within N tiles" (every area effect and aura) is every board cell within Chebyshev distance N (`max(|dx|, |dy|) <= N`) of the source's own cell (a stall's/relic's slot, a guest's tile), clipped to the board. Radius 1 around a slot: the 3 walkway tiles in front, the 2 neighbouring slots and the 3 walkway tiles of the next lane behind. Stall rows are 2 apart, so radius 1 never reaches another lane's stalls. One rule, one place each: `AreaOfEffect` (`src/skills/area_of_effect.gd`: `get_source_cell`, `get_range` for range bonuses) and the shape in `Board.get_distance`/`is_in_range`/`get_positions_in_range`/`get_tiles_in_range`.
 
 **Creating a board:**
 ```gdscript
@@ -131,9 +133,10 @@ board.can_place_at(pos)                      # Is pos a placement slot
 board.get_adjacent_positions(pos)            # Left/right neighbours in the same lane
 board.get_tile_in_front_of(slot_pos)         # Walkway tile guests enter this slot's stall from
 board.get_slots_behind(tile_pos)             # Slot behind a walkway tile
-board.get_distance(from_pos, to_pos)         # Steps within one lane (-1 across lanes)
-board.is_in_range(from_pos, to_pos, range)   # Same-lane range check (auras, area effects)
-board.get_tiles_in_range(center, range_val)  # Path tiles within range (same lane)
+board.get_distance(from_pos, to_pos)         # Grid radius (Chebyshev), across lanes; -1 off the board
+board.is_in_range(from_pos, to_pos, range)   # Area check (auras, area effects)
+board.get_positions_in_range(center, range)  # Board cells (slots + path tiles) within range
+board.get_tiles_in_range(center, range_val)  # Path tiles within range, route order
 ```
 
 **Path navigation:**

@@ -686,8 +686,9 @@ func get_stall_at(pos: Vector2i) -> StallInstance:
 
 func get_stalls_adjacent_to(pos: Vector2i) -> Array[StallInstance]:
 	## Stalls in the slots left/right of `pos` in the same lane (slot index
-	## +/- 1). Never another lane's stalls, nor the stall behind a walkway tile
-	## (see get_stalls_behind).
+	## +/- 1): adjacency, not an area (areas use get_stalls_in_range). Never
+	## another lane's stalls, nor the stall behind a walkway tile (see
+	## get_stalls_behind).
 	var result: Array[StallInstance] = []
 	if not board:
 		return result
@@ -714,7 +715,8 @@ func get_stalls_behind(tile_pos: Vector2i) -> Array[StallInstance]:
 
 
 func get_stalls_in_range(center: Vector2i, range_val: int) -> Array[StallInstance]:
-	## Stalls within range_val steps of center, same lane only (Board.is_in_range).
+	## Stalls within range_val tiles of center (Board.is_in_range: grid radius,
+	## across lanes).
 	var result: Array[StallInstance] = []
 	if not board:
 		return result
@@ -725,7 +727,8 @@ func get_stalls_in_range(center: Vector2i, range_val: int) -> Array[StallInstanc
 
 
 func get_guests_in_range(center: Vector2i, range_val: int) -> Array[GuestInstance]:
-	## Guests within range_val steps of center, same lane only (Board.is_in_range).
+	## Guests within range_val tiles of center (Board.is_in_range: grid radius,
+	## across lanes).
 	var result: Array[GuestInstance] = []
 	if not board:
 		return result

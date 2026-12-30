@@ -38,23 +38,24 @@ func resolve_target(context: TriggerContext, skill: SkillInstance) -> BaseInstan
 ## Shared by every effect that can hit an area of guests (fulfill_need,
 ## apply_status, give_money). Effect data:
 ##   target: "adjacent_guests"
-##   range: int or "{parameter_name}" (default 1): steps within the centre's lane
-##          (Board.get_tiles_in_range; never another lane). Read only through
-##          resolve_area_range(), the one place a range bonus would apply
+##   range: int or "{parameter_name}" (default 1): "within N tiles", the grid
+##          radius around the source cell (AreaOfEffect; Board.get_tiles_in_range,
+##          across lanes). Read only through resolve_area_range()
 ##   exclude_guest: bool (default true): skip the context guest (the served guest
 ##                  for a stall's Serve)
 ##   include_beasts: bool (default false): whether Beasts are hit (Beasts are not
 ##                   guests, as for spread_money)
 ##
-## The centre depends on the skill's owner:
-##   - a placed card (stall or relic): the walkway tile in front of its slot, so
-##     range 1 reaches the guests in front of it and in front of its left/right
-##     neighbours. Guests inside a stall stand on its walkway tile, so they count
-##     like any guest on that tile
+## The source cell (AreaOfEffect.get_source_cell) depends on the skill's owner:
+##   - a placed card (stall or relic): its own slot, so range 1 reaches the guests
+##     on the 3 walkway tiles in front of it and, on a multi-lane street, on the 3
+##     walkway tiles of the next lane behind it. Guests inside a stall stand on its
+##     walkway tile, so they count like any guest on that tile
 ##   - otherwise (a guest's own skill) the context guest's tile, every guest on it
 ##     skipped: "nearby guests" means the tiles around the owner, not its own tile
 ## Guests leaving this sweep (is_exiting: ascending, banished, off the route) are
-## never hit. Order: tile by tile (Board.get_tiles_in_range), then arrival order.
+## never hit. Order: tile by tile in route order (Board.get_tiles_in_range), then
+## arrival order.
 
 const AREA_TARGET: String = "adjacent_guests"
 
@@ -64,34 +65,30 @@ func is_area_target() -> bool:
 
 
 func resolve_area_range(skill: SkillInstance) -> int:
-	## The area's reach in steps. Every area effect reads its range here, so a
-	## street-wide range bonus ("area effects reach 1 slot further") belongs here
-	## (and in AuraSystem.get_aura_range for auras).
-	return resolve_int_parameter("range", skill, 1)
+	## The area's reach in tiles: the effect's "range" through AreaOfEffect.get_range
+	## (the one place a street-wide range bonus applies, auras included).
+	return AreaOfEffect.get_range(resolve_int_parameter("range", skill, AreaOfEffect.DEFAULT_RANGE), skill)
 
 
 func resolve_area_guests(context: TriggerContext, skill: SkillInstance) -> Array[GuestInstance]:
 	## The guests an area effect reaches (see "Area targeting" above). Empty when
-	## there is no board or no centre.
+	## there is no board or no source cell.
 	var result: Array[GuestInstance] = []
-	if not BoardSystem.board:
+	var board: Board = BoardSystem.board
+	if not board:
 		return result
 
-	var center_tile: Tile = null
-	var skip_center_tile := false
 	var owner = skill.owner if skill else null
-	if owner is StallInstance or owner is RelicInstance:
-		center_tile = BoardSystem.board.get_tile_in_front_of(owner.board_position)
-	elif context.guest and context.guest.current_tile:
-		center_tile = context.guest.current_tile
-		skip_center_tile = true
-	if not center_tile:
+	var source: BaseInstance = owner if owner is StallInstance or owner is RelicInstance else context.guest
+	var center := AreaOfEffect.get_source_cell(source, board)
+	if center == AreaOfEffect.NO_CELL:
 		return result
+	var skip_center_tile := source is GuestInstance
 
 	var exclude_guest := resolve_bool_parameter("exclude_guest", skill, true)
 	var include_beasts := resolve_bool_parameter("include_beasts", skill, false)
-	for tile in BoardSystem.board.get_tiles_in_range(center_tile.position, resolve_area_range(skill)):
-		if skip_center_tile and tile.position == center_tile.position:
+	for tile in board.get_tiles_in_range(center, resolve_area_range(skill)):
+		if skip_center_tile and tile.position == center:
 			continue
 		for guest in BoardSystem.get_guests_at(tile.position):
 			if guest.is_exiting:

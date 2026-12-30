@@ -18,7 +18,7 @@ BoardView (Street3DView: selected aura range as cyan pad / walkway glows;
            BoardVisual: passive + selected aura tiles)
 ```
 
-Auras are proximity-based status effect applicators. An entity with an aura skill continuously applies a status effect to all valid targets within range: steps within the source's own lane (`Board.is_in_range`; a slot is 1 step from its left/right neighbours and from the walkway tile in front of it). Auras never reach another lane. When targets move in or out of range, statuses are automatically applied or revoked.
+Auras are proximity-based status effect applicators. An entity with an aura skill continuously applies a status effect to all valid targets within range: every board cell within grid radius `range` (Chebyshev, across lanes) of the source's own cell, a stall's or relic's slot or a guest's tile (the shared `AreaOfEffect` rule; `Board.is_in_range`). Radius 1 around a slot is its 8 surrounding cells; stall rows are 2 apart, so a radius-1 stall aura reaches only its left/right neighbouring stalls. When targets move in or out of range, statuses are automatically applied or revoked.
 
 AuraSystem is a non-autoload node, created as a child of the game scene alongside StatusEffectSystem.
 
@@ -42,7 +42,7 @@ Aura skills use `trigger_type: "aura"` and are configured entirely through param
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `range` | int | 1 | Steps from the source within its lane (never another lane). Read only through `AuraSystem.get_aura_range(skill)`, the one place an aura range bonus would apply (area effects have the same hook in `SkillEffect.resolve_area_range`) |
+| `range` | int | 1 | Grid radius around the source's cell (across lanes). Read only through `AuraSystem.get_aura_range(skill)`, which goes through `AreaOfEffect.get_range`, the one place a range bonus applies (area effects share it via `SkillEffect.resolve_area_range`) |
 | `target_type` | String | `"stall"` | `"stall"`, `"guest"`, or `"all"` |
 | `status_effect_id` | String | *(required)* | Status effect to apply to targets |
 | `exclude_self` | bool | `true` | Whether the source is excluded from its own aura |
@@ -63,7 +63,7 @@ Each registered aura creates a record tracking source, skill, and current target
 
 Recalculation diffs current targets against entities now in range:
 
-1. Find all valid targets within `range` of the source, in the same lane (`Board.get_positions_in_range`)
+1. Find all valid targets within `range` of the source's cell (`Board.is_in_range`; the overlay uses `Board.get_positions_in_range`)
 2. **Lost targets** (were in range, now aren't): revoke the status effect
 3. **New targets** (weren't in range, now are): apply the status effect
 4. **Blocked targets** (application failed, e.g. immunity): not tracked, retried on next recalc

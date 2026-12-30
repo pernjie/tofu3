@@ -5,8 +5,10 @@ extends Node
 ## Manages spatial aura effects: continuously applies/removes status effects
 ## based on proximity between aura sources and target entities.
 ## Aura skills use trigger_type "aura" with parameters:
-##   range (int): Steps within the source's lane (Board.is_in_range; default 1).
-##                Auras never reach another lane.
+##   range (int): "within N tiles" (default 1): the grid radius around the
+##                source's own cell, a stall's or relic's slot or a guest's tile
+##                (AreaOfEffect; Board.is_in_range, across lanes). Stall rows are 2
+##                apart, so range 1 reaches the left/right neighbouring stalls only.
 ##   target_type (String): "stall", "guest", or "all" (default "stall")
 ##   status_effect_id (String): Status to apply to targets in range
 ##   exclude_self (bool): Whether source is excluded (default true)
@@ -73,8 +75,8 @@ func get_aura_tiles_for(source: BaseInstance) -> Dictionary:
 		var midnight_only = record.skill.get_parameter("midnight_only")
 		if midnight_only and not _midnight_reached:
 			continue
-		var source_pos = _get_entity_position(record.source)
-		if source_pos == Vector2i(-1, -1):
+		var source_pos = _get_source_cell(record.source)
+		if source_pos == AreaOfEffect.NO_CELL:
 			continue
 		var skill: SkillInstance = record.skill
 		var aura_range := get_aura_range(skill)
@@ -84,11 +86,12 @@ func get_aura_tiles_for(source: BaseInstance) -> Dictionary:
 
 
 static func get_aura_range(skill: SkillInstance) -> int:
-	## An aura's reach in steps: its "range" parameter (default 1). Every aura reads
-	## its range here, so a street-wide range bonus ("auras reach 1 slot further")
-	## belongs here (and in SkillEffect.resolve_area_range for area effects).
+	## An aura's reach in tiles: its "range" parameter (default 1) through
+	## AreaOfEffect.get_range, the one place a street-wide range bonus applies
+	## (area effects included).
 	var aura_range = skill.get_parameter("range")
-	return int(aura_range) if aura_range != null else 1
+	var base_range := int(aura_range) if aura_range != null else AreaOfEffect.DEFAULT_RANGE
+	return AreaOfEffect.get_range(base_range, skill)
 
 
 func has_aura(source: BaseInstance) -> bool:
@@ -168,8 +171,8 @@ func _recalculate_aura(record: Dictionary) -> void:
 		exclude_self = true
 
 	# Find source position
-	var source_pos = _get_entity_position(source)
-	if source_pos == Vector2i(-1, -1):
+	var source_pos = _get_source_cell(source)
+	if source_pos == AreaOfEffect.NO_CELL:
 		return  # Source not on board
 
 	# Find all valid targets in range
@@ -220,8 +223,8 @@ func _recalculate_auras_near(pos: Vector2i) -> void:
 	## whose source is within max_range of pos.
 	for source_id in _active_auras:
 		for record in _active_auras[source_id]:
-			var source_pos = _get_entity_position(record.source)
-			if source_pos == Vector2i(-1, -1):
+			var source_pos = _get_source_cell(record.source)
+			if source_pos == AreaOfEffect.NO_CELL:
 				continue
 			var skill: SkillInstance = record.skill
 			var aura_range := get_aura_range(skill)
@@ -253,8 +256,8 @@ func _rebuild_tile_cache() -> void:
 			var midnight_only = record.skill.get_parameter("midnight_only")
 			if midnight_only and not _midnight_reached:
 				continue
-			var source_pos = _get_entity_position(record.source)
-			if source_pos == Vector2i(-1, -1):
+			var source_pos = _get_source_cell(record.source)
+			if source_pos == AreaOfEffect.NO_CELL:
 				continue
 			var skill: SkillInstance = record.skill
 			var aura_range := get_aura_range(skill)
@@ -267,21 +270,16 @@ func _rebuild_tile_cache() -> void:
 
 
 func _positions_in_range(source_pos: Vector2i, aura_range: int) -> Array[Vector2i]:
-	## Board cells an aura at source_pos covers (same lane only).
+	## Board cells an aura at source_pos covers (Board.get_positions_in_range).
 	if not board_system or not board_system.board:
 		return []
 	return board_system.board.get_positions_in_range(source_pos, aura_range)
 
 
-func _get_entity_position(entity: BaseInstance) -> Vector2i:
-	## Get the board position of an entity.
-	if entity is StallInstance:
-		return entity.board_position
-	elif entity is GuestInstance:
-		return entity.current_tile.position if entity.current_tile else Vector2i(-1, -1)
-	elif entity is RelicInstance:
-		return entity.board_position
-	return Vector2i(-1, -1)
+func _get_source_cell(entity: BaseInstance) -> Vector2i:
+	## The cell an aura source's range is measured from (AreaOfEffect.get_source_cell),
+	## AreaOfEffect.NO_CELL when it is not on the board.
+	return AreaOfEffect.get_source_cell(entity, board_system.board if board_system else null)
 
 
 func _remove_all_aura_statuses(record: Dictionary) -> void:

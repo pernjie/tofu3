@@ -31,7 +31,7 @@ class TestCatAscendAoeJoy:
 		assert_eq(distant.current_needs.get("joy", 0), joy_before,
 			"Cat should not affect distant guests")
 
-	func test_skips_guests_on_its_own_tile_and_other_lanes():
+	func test_skips_guests_on_its_own_tile_and_the_next_lanes_walkway():
 		BoardSystem.board = Board.create(BoardDefinition.create(3), 2)
 		var cat = create_guest("cat")
 		var same_tile = create_guest("playful_child")
@@ -42,7 +42,7 @@ class TestCatAscendAoeJoy:
 		fire_for("on_ascend", TriggerContext.create("on_ascend") \
 			.with_guest(cat).with_source(cat), [cat])
 		assert_eq(same_tile.get_remaining_need("joy"), 3, "the Cat's own tile is skipped")
-		assert_eq(other_lane.get_remaining_need("joy"), 3, "lane 2 is out of reach")
+		assert_eq(other_lane.get_remaining_need("joy"), 3, "walkway rows are 2 apart: lane 2 is 2 tiles away")
 
 	func test_does_not_affect_self():
 		# Cat has no joy need, but verify self is excluded from AoE
@@ -55,7 +55,7 @@ class TestCatAscendAoeJoy:
 			.with_guest(cat).with_source(cat), [cat])
 
 		# Cat should not be affected by its own AoE (it targets adjacent_guests,
-		# which uses get_adjacent_tiles excluding center)
+		# which skips the guest-sourced area's own tile)
 		# This test validates the AoE doesn't crash on guests without the need
 		assert_true(true, "Cat's own AoE should not cause errors")
 

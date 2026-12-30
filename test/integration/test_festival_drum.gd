@@ -6,11 +6,11 @@ extends "res://test/helpers/test_base.gd"
 ## on_serve, give_money with the shared area target "adjacent_guests"; no engine code
 ## names the stall). Replaced the backlog Lion Dance (Pern Jie, 2026-12-28).
 ##
-## The area (SkillEffect.resolve_area_guests): a stall's area is centred on the walkway
-## tile in front of its slot, and "range" counts steps within that lane (Board.is_in_range),
-## so range 1 is the tile in front plus the walkway tiles left and right of it: the guests
-## at the drum and in front of its neighbouring stalls. Never another lane. Guests inside a
-## stall stand on its walkway tile, so they count. Skipped: the served guest (by identity,
+## The area (SkillEffect.resolve_area_guests, the shared AreaOfEffect rule): every board
+## cell within grid radius "range" of the drum's own slot (Board.is_in_range), so range 1
+## is the 3 walkway tiles in front of it (the guests at the drum and in front of its
+## neighbouring stalls) and, on a multi-lane street, the 3 walkway tiles of the next lane
+## behind it. Guests inside a stall stand on its walkway tile, so they count. Skipped: the served guest (by identity,
 ## exclude_guest), Beasts (include_beasts false), guests leaving this sweep. Summoned
 ## guests (Lantern copies, Cat Lady's Cat) do count.
 
@@ -130,9 +130,9 @@ class TestFestivalDrumData:
 
 class TestAreaCoins:
 	## The drum's Serve on a hand-built 2-lane street (lanes 1 and 2 open), fired through
-	## TriggerSystem like TurnSystem's guest_served. Drum at slot (3, 1), so its centre is
-	## walkway tile (3, 0) and range 1 covers walkway tiles (2, 0), (3, 0) and (4, 0).
-	## Lane 2's walkway is row y = 2, right behind the drum's row on the hillside.
+	## TriggerSystem like TurnSystem's guest_served. Drum at slot (3, 1), so range 1 covers
+	## walkway tiles (2..4, 0) in front of it and Lane 2's walkway tiles (2..4, 2) behind it
+	## (row y = 2, right behind the drum's row on the hillside).
 	extends "res://test/helpers/test_base.gd"
 
 	const DRUM_SLOT := Vector2i(3, 1)
@@ -201,25 +201,26 @@ class TestAreaCoins:
 		for guest in [far_left, far_right, farther, entry]:
 			assert_eq(guest.current_money, _coins("hungry_traveler"), "%s is out of range" % guest.current_tile.position)
 
-	func test_guests_on_another_lane_get_nothing():
-		# Lane 2's walkway is one row up the hillside from the drum's slot row, but lanes
-		# never reach each other.
+	func test_guests_on_the_walkway_behind_gain_coins():
+		# Lane 2's walkway is one row up the hillside from the drum's slot row: within 1 tile.
 		var behind := _guest_at("hungry_traveler", Vector2i(3, 2))
 		var behind_left := _guest_at("hungry_traveler", Vector2i(2, 2))
 		var behind_right := _guest_at("hungry_traveler", Vector2i(4, 2))
+		var behind_far := _guest_at("hungry_traveler", Vector2i(5, 2))
 		_serve()
 		for guest in [behind, behind_left, behind_right]:
-			assert_eq(guest.current_money, _coins("hungry_traveler"), "lane 2 %s" % guest.current_tile.position)
+			assert_eq(guest.current_money, _coins("hungry_traveler") + 1, "lane 2 %s" % guest.current_tile.position)
+		assert_eq(behind_far.current_money, _coins("hungry_traveler"), "(5, 2) is 2 tiles away")
 
-	func test_a_drum_on_lane_2_pays_its_own_lane():
+	func test_a_drum_on_the_last_lane_pays_only_the_walkway_in_front():
 		var drum_2 := create_stall(STALL_ID)
-		register_stall(drum_2, Vector2i(3, 3))  # lane 2 slot, walkway tile (3, 2)
+		register_stall(drum_2, Vector2i(3, 3))  # lane 2 (the last open lane) slot
 		var lane_2_served := _guest_at("playful_child", Vector2i(3, 2))
 		var lane_2_neighbour := _guest_at("hungry_traveler", Vector2i(2, 2))
 		var lane_1_guest := _guest_at("hungry_traveler", Vector2i(2, 0))
 		_serve(drum_2, lane_2_served)
 		assert_eq(lane_2_neighbour.current_money, _coins("hungry_traveler") + 1)
-		assert_eq(lane_1_guest.current_money, _coins("hungry_traveler"), "lane 1 is out of reach")
+		assert_eq(lane_1_guest.current_money, _coins("hungry_traveler"), "lane 1's walkway is 3 rows down")
 		assert_eq(lane_2_served.current_money, _coins("playful_child"))
 
 	func test_guests_inside_neighbouring_stalls_count():
@@ -272,7 +273,7 @@ class TestAreaCoins:
 		assert_eq(cats.size(), 1, "Cat Lady summoned her Cat")
 		var cat: GuestInstance = cats[0]
 		assert_true(cat.is_summoned())
-		var in_range: bool = BoardSystem.board.is_in_range(Vector2i(3, 0), cat.current_tile.position, 1)
+		var in_range: bool = BoardSystem.board.is_in_range(DRUM_SLOT, cat.current_tile.position, 1)
 		_serve()
 		assert_eq(cat_lady.current_money, _coins("cat_lady") + 1)
 		assert_eq(cat.current_money, 1 if in_range else 0, "the summoned Cat at %s" % cat.current_tile.position)
@@ -301,7 +302,7 @@ class TestAreaCoins:
 class TestFestivalDrumTurns:
 	## Through the real TurnSystem on the Act 1 street (1 lane). Guests spawn at route
 	## index 0 one a turn and walk 1 tile a turn. A Coin ledger checks every Festival Drum
-	## serve: each other non-Beast guest within 1 tile of the drum's walkway tile gains
+	## serve: each other non-Beast guest within 1 tile of the drum's slot gains
 	## exactly the tier's Coins, everyone else (the served guest included) gains nothing.
 	## Only Free stalls are placed and no Beasts walk, so Coins move only on drum serves.
 	extends "res://test/helpers/turn_test_base.gd"
@@ -352,7 +353,7 @@ class TestFestivalDrumTurns:
 			return
 		drum_serves += 1
 		var coins := int(drum.skill_instances[0].get_parameter("coins"))
-		var centre: Vector2i = BoardSystem.board.get_tile_in_front_of(drum.board_position).position
+		var centre: Vector2i = drum.board_position  # areas are measured from the stall's own slot
 		for other: GuestInstance in BoardSystem.active_guests:
 			var gained: int = other.current_money - int(_last_money.get(other, other.current_money))
 			var in_range := other.current_tile != null \
