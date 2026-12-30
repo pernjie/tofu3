@@ -39,6 +39,11 @@ uniform float tail_lift = 0.1;
 // How far each tail of a fan sways within the fan on its own (radians; 0 for a single tail). A
 // fan's tails swing sideways together, so tails standing at different depths never meet.
 uniform float tail_flutter = 0.0;
+// How far a long-bodied beast's spine wriggles side to side (glb units; the Hanzaki's), a wave
+// that runs from head to tail as it walks.
+uniform float wriggle = 0.0;
+// 0: the wave runs along the body (a beast on all fours); 1: up the body (one standing upright).
+uniform float wriggle_up = 0.0;
 // Phase lag from the first tail of a fan to the last.
 const float BEAST_TAIL_WAVE = 2.6;
 // How far the head turns toward the camera at a full glance (radians).
@@ -149,6 +154,9 @@ void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 		v = mix(v, piv + r * (v - piv), w);
 		n = normalize(mix(n, r * n, w));
 	}
+	// a salamander's walk: the spine bends side to side in a wave running back along the body
+	float along = mix(v.z, v.y, wriggle_up);
+	v.x += wriggle * sin(stride_phase - along * 4.5) * (walk + 0.3 * rest * sin(idle_time * 0.7));
 	mat3 rock = beast_rx(0.04 * sin(2.0 * stride_phase) * walk) * beast_rz(0.03 * s * walk);
 	v = rock * v + vec3(0.0, 0.045 * walk * abs(c) + 0.008 * rest * (0.5 + 0.5 * sin(idle_time * 2.0)), 0.0);
 	n = normalize(rock * n);

@@ -128,6 +128,19 @@ class Beast:
     def head_sdf(self, p):
         return self.head_local(p)
 
+    def ink_weight(self, P):
+        """The ink line's weight on the body (vertex alpha): full everywhere by default."""
+        return 1.0
+
+    def eye_points(self, fn):
+        """Where each eye sits on the surface (and its normal): EYE's yaw and pitch from the head's centre."""
+        out = []
+        for sgn in (1, -1):
+            yaw, pitch = self.EYE["yaw"] * sgn, self.EYE["pitch"]
+            dv = np.array([math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)])
+            out.append(surf(fn, A(self.HEAD[0]) + dv, -dv))
+        return out
+
     def trunk_rig(self, p):
         """The body as the head's weight sees it (a species can leave out parts with their own)."""
         return self.trunk(p)
@@ -728,7 +741,208 @@ class Baku(Beast):
         return col
 
 
-SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku}
+class Hanzaki(Beast):
+    """The hanzaki, the giant salamander of Yubara's river pool (Okayama), enshrined as a god.
+    Drawn up on two short, splayed legs but leaning well forward like a creature, not a person: a
+    long back sloping evenly up to its head, bent arms held up in front with spread fingers, and a broad spade-shaped salamander
+    head pushed out ahead, its eyes on little brow bumps on top, a wide grin round the snout that turns
+    up at the jowls and opens at the front, and two nostrils. A wavy skin fold runs down each flank, as
+    on the real animal, and soft round spots dot its back, crown and tail. The whole body wriggles side
+    to side as it waddles."""
+
+    name = "hanzaki"
+    TAIL_SWAY = 0.26
+    TAIL_LIFT = 0.05
+    WRIGGLE = 0.035
+    WRIGGLE_UP = 0.35
+    TAIL_FLAT = 1.7
+    H = A([0, 0.76, 0.3])                                       # the head's centre
+    HEAD = (H, A([0.31, 0.14, 0.24]))
+    PELVIS = (A([0, 0.3, -0.1]), A([0.26, 0.24, 0.24]))
+    BELLY = (A([0, 0.42, 0.04]), A([0.28, 0.27, 0.25]))
+    SHOULDERS = (A([0, 0.58, 0.1]), A([0.24, 0.17, 0.19]))
+    # the back: one long even slope from the hips up to the back of the head, so the crown and the
+    # shoulders don't stack into a hump
+    BACK = ((0, 0.36, -0.17), (0, 0.6, 0.1), 0.2, 0.17)
+    # arms: shoulder, elbow, hand (hanging forward); legs: hip, knee, foot (splayed)
+    ARM = [((0.21, 0.6, 0.15), (0.32, 0.46, 0.2), (0.23, 0.4, 0.37)),
+           ((-0.21, 0.6, 0.15), (-0.32, 0.46, 0.2), (-0.23, 0.4, 0.37))]
+    LEGJ = [((0.16, 0.3, -0.1), (0.31, 0.23, -0.02), (0.27, 0.06, 0.03)),
+            ((-0.16, 0.3, -0.1), (-0.31, 0.23, -0.02), (-0.27, 0.06, 0.03))]
+    LIMB_BLEND = (0.05, 0.05, 0.07, 0.07, 0.09)
+    TAIL_C = [(0, 0.3, -0.25), (0, 0.15, -0.37), (0, 0.07, -0.46), (0, 0.065, -0.56)]
+    PIVOTS = {"leg_fr": (0.21, 0.6, 0.15), "leg_fl": (-0.21, 0.6, 0.15), "leg_br": (0.16, 0.3, -0.1),
+              "leg_bl": (-0.16, 0.3, -0.1), "tail_root": (0.0, 0.3, -0.25), "neck": (0.0, 0.68, 0.16)}
+    BOUNDS = ((-0.5, -0.02, -0.8), (0.5, 1.05, 0.66))
+    EYE = {"yaw": 0.0, "pitch": 0.0, "size": (0.052, 0.07)}
+    BROW = [A([0.135 * s, 0.845, 0.35]) for s in (1, -1)]
+    NOSE_AT = A([0, 0.66, 0.64])
+    NOSE_SIZE = None
+
+    BLUE, SPOT, BELLYC, PINK = hexc("#5ea2d8"), hexc("#3570a8"), hexc("#dff0fa"), hexc("#ff9fb0")
+    INK, MOUTH = hexc("#221a38"), hexc("#7a2f4c")
+
+    def __init__(self):
+        super().__init__()
+        # the lip line: where a level cut round the snout meets the skin, rising toward the jowls into a grin
+        o = self.H + A([0, -0.03, -0.04])
+        amax = 1.75
+        self.lip_a = np.linspace(-amax, amax, 71)
+        pts = []
+        for a in self.lip_a:
+            d = A([math.sin(a), 0.0, math.cos(a)])
+            lo, hi = 0.0, 0.6
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                q = o + d * mid + A([0, 0.045 * (a / amax) ** 2, 0])
+                if self.head_local(q[None])[0] < 0:
+                    lo = mid
+                else:
+                    hi = mid
+            pts.append(o + d * lo + A([0, 0.045 * (a / amax) ** 2, 0]))
+        self.lip = np.array(pts)
+
+    def tail_radius(self, t, _k=0):
+        return 0.1 * (1 - np.clip(t, 0, 1)) ** 0.65 + 0.028
+
+    def head_local(self, p):
+        """The head: a broad flat crown, a rounded spade snout, puffy jowls, a chin, brow bumps that
+        carry the eyes and two nostril bumps."""
+        h = self.H
+        d = ell(p, h + A([0, 0.02, -0.04]), A([0.29, 0.125, 0.2]))             # broad flat crown
+        d = smin(d, ell(p, h + A([0, 0.0, 0.12]), A([0.215, 0.1, 0.15])), 0.08)  # rounded spade snout
+        for s in (1, -1):
+            d = smin(d, ell(p, h + A([0.2 * s, -0.045, -0.07]), A([0.12, 0.1, 0.12])), 0.06)  # jowls
+        d = smin(d, ell(p, h + A([0, -0.07, 0.03]), A([0.24, 0.07, 0.2])), 0.05)  # lower jaw and chin
+        for b in self.BROW:                                                         # brow bumps
+            d = smin(d, ell(p, b, A([0.085, 0.07, 0.08])), 0.09)
+        for s in (1, -1):                                                           # nostril bumps
+            d = smin(d, ell(p, h + A([0.06 * s, 0.045, 0.245]), A([0.032, 0.022, 0.026])), 0.025)
+        return d
+
+    def fold(self, p):
+        """The wavy skin fold down each flank."""
+        out = np.full(len(p), 1e9)
+        for s in (1, -1):
+            pts = np.array([bez([(0.23 * s, 0.6, 0.15), (0.32 * s, 0.5, 0.06), (0.31 * s, 0.36, -0.06),
+                                 (0.24 * s, 0.28, -0.18)], t) for t in np.linspace(0, 1, 24)])
+            for i in range(len(pts) - 1):
+                t0, t1 = i / 23, (i + 1) / 23
+                r0 = 0.022 + 0.008 * math.sin(t0 * math.pi * 7)
+                r1 = 0.022 + 0.008 * math.sin(t1 * math.pi * 7)
+                out = np.minimum(out, cone(p, pts[i], pts[i + 1], r0 * math.sin(math.pi * min(max(t0, 0.08), 0.92)) * 1.6,
+                                           r1 * math.sin(math.pi * min(max(t1, 0.08), 0.92)) * 1.6)[0])
+        return out
+
+    def limb(self, p, joints, r, hand):
+        a, b, c = (A(j) for j in joints)
+        d = smin(cone(p, a, b, r[0], r[1])[0], cone(p, b, c, r[1], r[2])[0], 0.04)
+        side = math.copysign(1.0, a[0])
+        n = 4 if hand else 5
+        spread = 1.3 if hand else 1.5
+        for k in range(n):
+            ang = (k / (n - 1) - 0.5) * spread
+            fwd = A([math.sin(ang) * 0.9 + side * 0.25, 0.0, math.cos(ang)])
+            fwd /= np.linalg.norm(fwd)
+            tip = c + fwd * (0.075 if hand else 0.085) + A([0, -0.035 if hand else -0.012, 0])
+            d = smin(d, cone(p, c + A([0, -0.01, 0]), tip, r[2] * 0.62, r[2] * 0.42)[0], 0.03)
+        return d
+
+    def limbs(self, p):
+        out = [self.limb(p, j, (0.06, 0.05, 0.045), True) for j in self.ARM]
+        out += [self.limb(p, j, (0.095, 0.075, 0.06), False) for j in self.LEGJ]
+        out.append(self.tail(p)[0])
+        return out
+
+    def trunk(self, p):
+        d = smin(ell(p, *self.PELVIS), ell(p, *self.BELLY), 0.12)
+        d = smin(d, ell(p, *self.SHOULDERS), 0.12)
+        d = smin(d, cone(p, *self.BACK)[0], 0.12)
+        return smin(d, self.fold(p), 0.05)
+
+    def core(self, p):
+        return smin(self.trunk(p), self.head_sdf(p), 0.14)
+
+    def ink_weight(self, P):
+        """No ink inside the creases (the lip line, the neck, the arm pits and the flank folds): the ink
+        is a hull pushed out along the normals, and in a hollow the two sides' hulls cross into view as
+        stray dark strokes. The hollows are where the field curves inward (a negative Laplacian)."""
+        e = 0.012
+        f0 = self.sdf(P)
+        lap = sum(self.sdf(P + A(d) * e) + self.sdf(P - A(d) * e) - 2 * f0
+                  for d in ((1, 0, 0), (0, 1, 0), (0, 0, 1))) / (e * e)
+        return np.clip((lap + 7.0) / 5.0, 0.0, 1.0)
+
+    def eye_points(self, fn):
+        out = []
+        for b in self.BROW:
+            s = math.copysign(1.0, b[0])
+            dv = A([0.32 * s, 0.42, 0.85])
+            dv /= np.linalg.norm(dv)
+            out.append(surf(fn, b + dv * 0.4, -dv))
+        return out
+
+    def decals(self, fn):
+        out = []
+        rng = np.random.default_rng(7)
+        face = lambda n: (np.tile([6 / 8.0, 1.0], (n, 1)), np.tile([3.0, 0.0], (n, 1)))  # flat ink
+        # the grin: an ink line along the lip, thicker at the front, opening there to a pink mouth
+        keep = np.abs(self.lip_a) < 1.45
+        lp = project(fn, self.lip[keep], 6)
+        tt = np.linspace(-1, 1, len(lp))
+        name, vv, tri, cols = ribbon("Mouth", fn, lp, 0.0065 + 0.0035 * np.cos(tt * math.pi / 2), self.INK)
+        out.append((name, vv, tri, cols, 0.5, face(len(vv))))
+        front = self.lip[len(self.lip) // 2]
+        out += open_mouth(fn, front + A([0, -0.012, 0.3]), A([0, 0, -1.0]), 0.07, 0.04, self.MOUTH, self.PINK)
+        for s in (1, -1):                                                           # nostrils
+            q, n = surf(fn, self.H + A([0.06 * s, 0.4, 0.5]), A([0, -0.6, -0.55]))
+            name, vv, tri, cols = blob("Nostril", fn, q, n, 0.011, rng, self.INK)
+            out.append((name, vv, tri, cols, 0.5, face(len(vv))))
+        # soft round spots over the back, the crown and the tail, in a gentler blue, kept off the face,
+        # the belly, the limbs and the undersides; laid on a coarse sample of the surface so they space
+        # evenly
+        soft = self.BLUE * 0.45 + self.SPOT * 0.55
+        eyes = [q for q, _ in self.eye_points(fn)]
+        P, N, _ = march(fn, *self.BOUNDS, 0.03)
+        placed = []
+        for i in rng.permutation(len(P)):
+            q, n = P[i], N[i]
+            on_head = np.linalg.norm((q - self.H) / A([0.34, 0.18, 0.28])) < 1.0
+            if not ((n @ A([0, 0.45, -0.9])) > 0.0 or on_head) or n[1] < -0.2 or q[1] < 0.12:
+                continue
+            if on_head and n[2] > 0.25 and q[1] < self.BROW[0][1]:                  # the face
+                continue
+            if min(np.linalg.norm(q - e) for e in eyes) < 0.1 or self.core(q[None])[0] > 0.02:
+                continue
+            r = rng.uniform(0.03, 0.045)
+            if any(np.linalg.norm(q - c) < r + rc + 0.08 for c, rc in placed):
+                continue
+            placed.append((q, r))
+            out.append(blob("Spot", fn, q, n, r, rng, soft, 0.0))
+        return out
+
+    def paint(self, P, eyes):
+        col = np.tile(self.BLUE, (len(P), 1))
+
+        def mix(c, k):
+            k = np.clip(k, 0, 1)[:, None]
+            col[:] = col * (1 - k) + c * k
+
+        y = P[:, 1]
+        # a soft pale belly and throat on its front, up to the flank folds
+        q = (P - A([0, 0.44, 0.22])) / A([0.24, 0.34, 0.2])
+        arms = self.limbs(P)
+        mix(self.BELLYC, (1.0 - np.linalg.norm(q[:, :2], axis=1)) * 6 * (P[:, 2] > 0.1) * (arms[0] > 0.01) * (arms[1] > 0.01))
+        qq = (P - (self.H + A([0, -0.075, 0.03]))) / A([0.2, 0.05, 0.17])
+        mix(self.BELLYC, (1.0 - np.linalg.norm(qq, axis=1)) * 4)                     # pale chin
+        mix(self.BELLYC, (0.045 - y) * 30)                                            # pale soles
+        for s in (1, -1):                                                           # pink jowls
+            j = self.H + A([0.22 * s, -0.03, 0.02])
+            mix(self.PINK, (0.055 - np.linalg.norm((P - j) * [1.2, 1.3, 1], axis=1)) * 40)
+        return col
+
+
+SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku, "hanzaki": Hanzaki}
 
 
 # ---------------------------------------------------------------------------------- meshing
@@ -864,7 +1078,8 @@ def make_mesh(name, pos, tris, cols, alpha, uv, nrm=None, parent=None, uv2=None)
     for poly in me.polygons:
         poly.use_smooth = True
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    ca.data.foreach_set("color", np.hstack([cols, np.full((len(pos), 1), alpha)]).astype(np.float32).ravel())
+    ink = np.broadcast_to(np.asarray(alpha, float).reshape(-1, 1), (len(pos), 1))
+    ca.data.foreach_set("color", np.hstack([cols, ink]).astype(np.float32).ravel())
     me.color_attributes.active_color = ca
     lay = me.uv_layers.new(name="UVMap")
     li = np.empty(len(me.loops), dtype=np.int64)
@@ -1020,6 +1235,61 @@ def ribbon(name, fn, pts, width, col):
     return name, vv, tri, np.tile(col, (len(vv), 1))
 
 
+def blob(name, fn, c, n, r, rng, col, wobble=1.0):
+    """A soft-edged irregular spot laid flat on the surface (a salamander's mottling).
+    Returns (name, verts, tris, cols)."""
+    n, u, v = _frame(n)
+    segs, rings = 24, 4
+    p1, p2 = rng.uniform(0, 2 * math.pi, 2)
+    sx = 1.0 + (rng.uniform(0.75, 1.25) - 1.0) * wobble
+    pts = [np.asarray(c)]
+    for i in range(1, rings + 1):
+        rr = i / rings
+        for j in range(segs):
+            a = 2 * math.pi * j / segs
+            w = r * rr * (1 + wobble * (0.16 * math.sin(3 * a + p1) + 0.09 * math.sin(5 * a + p2)))
+            pts.append(np.asarray(c) + u * math.cos(a) * w * sx + v * math.sin(a) * w / sx)
+    verts, _ = _seat(fn, pts, 0.0035)
+    tri = [(0, 1 + (j + 1) % segs, 1 + j) for j in range(segs)]
+    for i in range(rings - 1):
+        for j in range(segs):
+            a0, a1 = 1 + i * segs + j, 1 + i * segs + (j + 1) % segs
+            tri += [(a0, a1, a1 + segs), (a0, a1 + segs, a0 + segs)]
+    tv = verts[np.array(tri)]
+    fnrm = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
+    tri = [t if (fnrm[q] @ n) > 0 else t[::-1] for q, t in enumerate(tri)]
+    return name, verts, tri, np.tile(col, (len(verts), 1))
+
+
+def open_mouth(fn, origin, d, w, h, col, tongue):
+    """A cheerful open mouth laid on the face: a wide D (flat top, round bottom) in deep plum with a
+    pink tongue, both flat ink. Returns two decal tuples."""
+    q, n = surf(fn, origin, d)
+    n, u, v = _frame(n)
+    if u[0] < 0:
+        u = -u
+    out = []
+    for k, (sw, sh, dy, c, lift) in enumerate(((w, h, 0.0, col, 0.003), (w * 0.55, h * 0.42, -h * 0.5, tongue, 0.005))):
+        outline = []
+        for a in np.linspace(0, math.pi, 25):
+            outline.append((-math.cos(a) * sw, -math.sin(a) * sh * (1.0 if k == 0 else 0.9)))
+        if k == 0:
+            for x in np.linspace(1, -1, 13)[1:-1]:
+                outline.append((x * sw, 0.008 * (1 - x * x)))
+        cen = np.asarray(q) + v * (dy - sh * 0.35)
+        pts = [cen] + [np.asarray(q) + u * ox + v * (oy + dy) for ox, oy in outline]
+        verts, _ = _seat(fn, pts, lift)
+        nb = len(outline)
+        tri = [(0, 1 + i, 1 + (i + 1) % nb) for i in range(nb)]
+        tv = verts[np.array(tri)]
+        fnrm = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
+        tri = [t if (fnrm[j] @ n) > 0 else t[::-1] for j, t in enumerate(tri)]
+        uv = np.tile([6 / 8.0, 1.0], (len(verts), 1))
+        uv2 = np.tile([3.0, 0.0], (len(verts), 1))
+        out.append(("Mouth", verts, tri, np.tile(c, (len(verts), 1)), 0.5, (uv, uv2)))
+    return out
+
+
 def spiral(name, fn, c, n, side, size, width, col):
     """A carved whorl laid on the surface: a tapering gold curl of about one and a half turns that
     opens out into a short flick toward the back, like the curls on shrine carvings. side (+1 or
@@ -1084,11 +1354,7 @@ def build(species):
     beast = SPECIES[species]()
     fn = beast.sdf
     P, N, T = march(fn, *beast.BOUNDS, GRID_H)
-    eyes = []
-    for sgn in (1, -1):
-        yaw, pitch = beast.EYE["yaw"] * sgn, beast.EYE["pitch"]
-        dv = np.array([math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)])
-        eyes.append(surf(fn, A(beast.HEAD[0]) + dv, -dv))
+    eyes = beast.eye_points(fn)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     root = bpy.data.objects.new("BeastBase", None)
@@ -1099,14 +1365,17 @@ def build(species):
     root["tail_sway"] = float(beast.TAIL_SWAY)
     root["tail_lift"] = float(beast.TAIL_LIFT)
     root["tail_flutter"] = float(getattr(beast, "TAIL_FLUTTER", 0.0))
+    root["wriggle"] = float(getattr(beast, "WRIGGLE", 0.0))
+    root["wriggle_up"] = float(getattr(beast, "WRIGGLE_UP", 0.0))
     uv, uv2 = rig_channels(beast, P)
-    body = make_mesh("Body", P, T, beast.paint(P, eyes), 1.0, uv, N, root, uv2)
+    body = make_mesh("Body", P, T, beast.paint(P, eyes), beast.ink_weight(P), uv, N, root, uv2)
 
     ink = hexc("#221a38")
-    nq, nn = surf(fn, A(beast.NOSE_AT + np.array([0, 0.03, 0.5])), np.array([0, -0.03, -1.0]))
-    nose = shell("Nose", nq + nn * 0.01, nn, beast.NOSE_SIZE, ink, root, role=3)
-    # the nose joins the body (it rides with the head through UV)
-    body = join([body, nose], "Body")
+    if beast.NOSE_SIZE:
+        nq, nn = surf(fn, A(beast.NOSE_AT + np.array([0, 0.03, 0.5])), np.array([0, -0.03, -1.0]))
+        nose = shell("Nose", nq + nn * 0.01, nn, beast.NOSE_SIZE, ink, root, role=3)
+        # the nose joins the body (it rides with the head through UV)
+        body = join([body, nose], "Body")
 
     # the guests' eyes: tall ink ovals with one catchlight toward the front and up, and happy arcs
     # in their own mesh, which BeastRig shows in their place when the beast is pleased
@@ -1122,9 +1391,11 @@ def build(species):
         happy_parts.append(arc("HappyEye", fn, q, n, ex * 1.05, ey * 0.62, ex * 0.26, ink, eye))
     # a species' own markings laid on the surface (the Baku's whorls), rigged like the body under them
     marks = []
-    for mname, mv, mt, mc in (beast.decals(fn) if hasattr(beast, "decals") else []):
-        muv, muv2 = rig_channels(beast, mv)
-        marks.append(make_mesh(mname, mv, mt, mc, 0.5, muv, None, root, muv2))
+    for mark in (beast.decals(fn) if hasattr(beast, "decals") else []):
+        mname, mv, mt, mc = mark[:4]
+        alpha = mark[4] if len(mark) > 4 else 0.5
+        muv, muv2 = mark[5] if len(mark) > 5 else rig_channels(beast, mv)
+        marks.append(make_mesh(mname, mv, mt, mc, alpha, muv, None, root, muv2))
     if marks:
         join(marks, "Markings").parent = root
     eyes_obj = join(eyes_parts, "Eyes")

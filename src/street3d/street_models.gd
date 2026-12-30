@@ -32,6 +32,7 @@ const BEASTS: Dictionary = {
 	"nine_tailed_fox": preload("res://assets/models/beast_nine_tailed_fox.glb"),
 	"qilin": preload("res://assets/models/beast_qilin.glb"),
 	"baku": preload("res://assets/models/beast_baku.glb"),
+	"hanzaki": preload("res://assets/models/beast_hanzaki.glb"),
 }
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}

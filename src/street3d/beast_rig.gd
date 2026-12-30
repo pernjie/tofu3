@@ -17,7 +17,7 @@ const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
 const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck", "trunk_root"]
 ## How each species' tail moves (radians), also from the extras.
-const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter"]
+const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter", "wriggle", "wriggle_up"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
 const STRIDE: float = 0.6
 ## How quickly it eases between walking and resting (per second).

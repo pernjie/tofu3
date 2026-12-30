@@ -28,8 +28,9 @@ func test_only_beasts_with_a_model_use_a_beast_body():
 	assert_not_null(StreetModels.beast_scene("nine_tailed_fox"), "so has the Nine-Tailed Fox")
 	assert_not_null(StreetModels.beast_scene("qilin"), "and the Qilin")
 	assert_not_null(StreetModels.beast_scene("baku"), "and the Baku")
-	var hanzaki := ContentRegistry.guests["hanzaki"] as GuestDefinition
-	assert_eq(StreetModels.guest_scene(hanzaki), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
+	assert_not_null(StreetModels.beast_scene("hanzaki"), "and the Hanzaki")
+	var akashita := ContentRegistry.guests["akashita"] as GuestDefinition
+	assert_eq(StreetModels.guest_scene(akashita), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
 	assert_eq(StreetModels.guest_look(ContentRegistry.guests["tanuki"])["scale"], 1.0, "the beast body is built to size")
 
 
@@ -109,7 +110,7 @@ func test_the_fox_fans_nine_tails_that_ripple_one_after_another():
 
 
 func test_beasts_have_guest_eyes_that_blink_glance_and_turn_happy():
-	for id in ["tanuki", "nine_tailed_fox", "qilin", "baku"]:
+	for id in ["tanuki", "nine_tailed_fox", "qilin", "baku", "hanzaki"]:
 		var rig = _make_beast(id).spirit
 		assert_not_null(rig.eyes, "%s has open eyes" % id)
 		assert_not_null(rig.happy_eyes, "%s has happy eyes" % id)
@@ -164,4 +165,15 @@ func test_the_baku_trunk_curls_and_lifts_to_sniff_when_happy():
 	for k in 6:
 		entity.update(0.1 * k)
 	assert_gt(rig.paper.get_shader_parameter("sniff"), 0.5, "a pleased Baku lifts its trunk to sniff")
+
+
+func test_the_hanzaki_wriggles_its_whole_hunched_body():
+	var rig = _make_beast("hanzaki").spirit
+	assert_almost_eq(rig.paper.get_shader_parameter("wriggle"), 0.035, 0.001, "its body wriggles as it walks")
+	assert_almost_eq(rig.ink.get_shader_parameter("wriggle"), 0.035, 0.001, "and its outline wriggles with it")
+	assert_almost_eq(rig.paper.get_shader_parameter("wriggle_up"), 0.35, 0.001,
+		"the wave runs up its leaning body as well as along it")
+	var other = _make_tanuki().spirit.paper.get_shader_parameter("wriggle")
+	assert_true(other == null or is_zero_approx(float(other)), "other beasts don't (the shader's default is 0)")
+	assert_not_null(rig.node.find_child("Markings", true, false), "its grin, nostrils and soft round spots")
 
