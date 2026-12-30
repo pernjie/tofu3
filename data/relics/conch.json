@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "conch",
+  "display_name_key": "RELIC_CONCH_NAME",
+  "description_key": "RELIC_CONCH_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "",
+  "skills": [
+    { "skill_id": "conch_area_range" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["aoe"]
+}

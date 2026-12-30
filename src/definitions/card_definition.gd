@@ -10,14 +10,20 @@ func get_price() -> int:
 	return RARITY_PRICES.get(rarity, 0)
 
 
+func is_unique() -> bool:
+	## Whether the player can own only one of this card (RunState.can_gain_card).
+	## Stalls and spells can be owned many times; relics override this.
+	return false
+
+
 func get_description() -> String:
 	# Explicit description overrides auto-generated
 	var explicit := super.get_description()
 	if explicit:
 		return explicit
 
-	# Auto-concat skill descriptions
-	return SkillDefinition.describe_entries(skill_data)
+	# Auto-concat skill descriptions, area ranges at their live reach
+	return SkillDefinition.describe_entries(skill_data, AreaOfEffect.get_range_bonus())
 
 
 static func from_dict(data: Dictionary) -> CardDefinition:

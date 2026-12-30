@@ -64,6 +64,26 @@ class RunState:
 	func is_final_boss() -> bool:
 		return is_boss_level and current_act >= run_definition.get_total_acts()
 
+	func owns_card(card_id: String) -> bool:
+		## Whether the player owns a card with this id: in the run's deck (draw
+		## pile, hand, discard; a placed relic's card stays in the deck as REMOVED)
+		## or placed on the street (relics_on_board).
+		for card in deck:
+			if card.definition and card.definition.id == card_id:
+				return true
+		for pos in relics_on_board:
+			var saved: Variant = relics_on_board[pos]
+			var def: Variant = saved.get("definition") if saved is Dictionary else null
+			if def is CardDefinition and (def as CardDefinition).id == card_id:
+				return true
+		return false
+
+	func can_gain_card(card_def: CardDefinition) -> bool:
+		## Whether card_def may be offered to or given to the player. Unique cards
+		## (relics, CardDefinition.is_unique) only while not owned. Every relic
+		## offer source (the shop, future rewards and events) filters through here.
+		return card_def != null and (not card_def.is_unique() or not owns_card(card_def.id))
+
 
 func start_run(hero_id: String, run_id: String = "standard_run") -> void:
 	## Initialize a new run with the given hero.

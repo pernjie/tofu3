@@ -9,6 +9,9 @@ extends Node
 ##                source's own cell, a stall's or relic's slot or a guest's tile
 ##                (AreaOfEffect; Board.is_in_range, across lanes). Stall rows are 2
 ##                apart, so range 1 reaches the left/right neighbouring stalls only.
+##                Read live through AreaOfEffect.get_range (street-wide bonuses such
+##                as Conch's +1); every aura is recalculated when a passive skill
+##                comes on or goes off (EventBus.passive_skills_changed).
 ##   target_type (String): "stall", "guest", or "all" (default "stall")
 ##   status_effect_id (String): Status to apply to targets in range
 ##   exclude_self (bool): Whether source is excluded (default true)
@@ -50,6 +53,7 @@ func _ready() -> void:
 	EventBus.guest_banished.connect(_on_entity_removed)
 	EventBus.relic_placed.connect(_on_relic_placed)
 	EventBus.midnight_reached.connect(_on_midnight_reached)
+	EventBus.passive_skills_changed.connect(_on_passive_skills_changed)
 
 
 # =============================================================================
@@ -105,6 +109,9 @@ func register_aura(source: BaseInstance, skill: SkillInstance) -> void:
 	var source_id = source.instance_id
 	if not _active_auras.has(source_id):
 		_active_auras[source_id] = []
+	for existing in _active_auras[source_id]:
+		if existing.skill == skill:
+			return  # Already registered: one record per aura skill instance
 
 	var record = {
 		"source": source,
@@ -116,6 +123,14 @@ func register_aura(source: BaseInstance, skill: SkillInstance) -> void:
 	# Initial calculation
 	_recalculate_aura(record)
 	_rebuild_tile_cache()
+
+
+func register_entity_auras(entity: BaseInstance) -> void:
+	## Check an entity's skills for aura trigger types and register them. Also used by
+	## BoardSystem.restore_relics: placed relics' auras come back every Night.
+	for skill in entity.skill_instances:
+		if skill.definition and skill.definition.trigger_type == "aura":
+			register_aura(entity, skill)
 
 
 func unregister_auras(source: BaseInstance) -> void:
@@ -302,11 +317,19 @@ func _on_midnight_reached() -> void:
 	_recalculate_all_auras()
 
 
+func _on_passive_skills_changed() -> void:
+	## A passive skill came on or went off (e.g. a range bonus relic placed, or every
+	## skill unregistered at the end of a Night): aura reach may have changed, so
+	## recalculate every aura (adds new targets, revokes lost ones) and the overlay.
+	_recalculate_all_auras()
+	_rebuild_tile_cache()
+
+
 func _on_stall_placed(stall: StallInstance, _tile) -> void:
 	## A stall was placed. Two things to check:
 	## 1. Does this stall have aura skills? Register them.
 	## 2. Is this stall in range of existing auras? Recalculate those.
-	_register_entity_auras(stall)
+	register_entity_auras(stall)
 	_recalculate_auras_affecting(stall)
 
 
@@ -314,12 +337,12 @@ func _on_stall_upgraded(stall: StallInstance, _new_tier: int) -> void:
 	## Stall upgraded — skills may have changed. Unregister old auras,
 	## re-register from current skills.
 	unregister_auras(stall)
-	_register_entity_auras(stall)
+	register_entity_auras(stall)
 
 
 func _on_guest_spawned(guest: GuestInstance) -> void:
 	## Guest entered the board. Register any auras and check if in range of existing.
-	_register_entity_auras(guest)
+	register_entity_auras(guest)
 	_recalculate_auras_affecting(guest)
 
 
@@ -345,7 +368,7 @@ func _on_entity_removed(entity) -> void:
 
 func _on_relic_placed(relic, _tile) -> void:
 	## A relic was placed. Register any auras and check nearby auras.
-	_register_entity_auras(relic)
+	register_entity_auras(relic)
 	if relic is BaseInstance:
 		_recalculate_auras_affecting(relic)
 
@@ -356,10 +379,3 @@ func _remove_entity_from_all_targets(entity: BaseInstance) -> void:
 	for source_id in _active_auras:
 		for record in _active_auras[source_id]:
 			record.targets.erase(entity)
-
-
-func _register_entity_auras(entity: BaseInstance) -> void:
-	## Check an entity's skills for aura trigger types and register them.
-	for skill in entity.skill_instances:
-		if skill.definition and skill.definition.trigger_type == "aura":
-			register_aura(entity, skill)

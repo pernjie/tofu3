@@ -42,7 +42,7 @@ Aura skills use `trigger_type: "aura"` and are configured entirely through param
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `range` | int | 1 | Grid radius around the source's cell (across lanes). Read only through `AuraSystem.get_aura_range(skill)`, which goes through `AreaOfEffect.get_range`, the one place a range bonus applies (area effects share it via `SkillEffect.resolve_area_range`) |
+| `range` | int | 1 | Grid radius around the source's cell (across lanes). Read only through `AuraSystem.get_aura_range(skill)`, which goes through `AreaOfEffect.get_range`, the one place a range bonus applies (area effects share it via `SkillEffect.resolve_area_range`): it adds `AreaOfEffect.get_range_bonus()`, the sum of every active passive `area_range_bonus` effect (Conch: +1). Write the card text as `Aura ({range}):` so it shows the live reach ("Aura (2)" with Conch) |
 | `target_type` | String | `"stall"` | `"stall"`, `"guest"`, or `"all"` |
 | `status_effect_id` | String | *(required)* | Status effect to apply to targets |
 | `exclude_self` | bool | `true` | Whether the source is excluded from its own aura |
@@ -71,6 +71,7 @@ Recalculation diffs current targets against entities now in range:
 Recalculation is triggered by board state changes:
 - Entity placed, moved, or removed
 - Stall upgraded (skills may change)
+- A passive skill coming on or going off (`EventBus.passive_skills_changed`, emitted by `TriggerSystem` on register/unregister): every aura is recalculated, since a range bonus (Conch) may have changed. This covers placement, a skill going inactive mid-Night, every Night's teardown (`clear_level` unregisters, then `clear_all`) and restore
 
 ### Aura Statuses
 
@@ -81,7 +82,7 @@ Aura status effect definitions **must include `"aura"` in their `tags` array**. 
 ### Level Lifecycle
 
 - `BoardSystem.clear_level()` calls `aura_system.clear_all()`, which revokes all applied statuses and clears tracking
-- Relics persist across levels — their auras are re-registered when relics are restored in the new level via `relic_placed`
+- Relics persist across levels — `BoardSystem.restore_relics()` re-registers their skills and their auras (`AuraSystem.register_entity_auras`; `relic_placed` is not re-emitted on restore). Registering the same aura skill twice is a no-op, so a source never holds duplicate records
 
 ## UI: Board Range Overlay
 

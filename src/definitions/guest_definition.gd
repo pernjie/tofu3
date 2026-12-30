@@ -49,5 +49,6 @@ func get_description() -> String:
 	if explicit:
 		return explicit
 
-	# Auto-concat skill descriptions (same pattern as CardDefinition)
-	return SkillDefinition.describe_entries(skill_data)
+	# Auto-concat skill descriptions (same pattern as CardDefinition), area ranges
+	# at their live reach
+	return SkillDefinition.describe_entries(skill_data, AreaOfEffect.get_range_bonus())

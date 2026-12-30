@@ -437,6 +437,9 @@ func restore_relics() -> void:
 
 		if trigger_system:
 			trigger_system.register_entity_skills(relic)
+		# relic_placed is not re-emitted on restore, so bring back its auras here
+		if aura_system:
+			aura_system.register_entity_auras(relic)
 		if board_view:
 			board_view.add_relic(relic, pos)
 

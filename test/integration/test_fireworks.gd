@@ -376,7 +376,7 @@ class TestFireworksBurst:
 
 	func test_the_shared_range_lookup_widens_it():
 		## Range is a plain skill parameter read through AreaOfEffect.get_range, so a range
-		## bonus (an override here; the queued Conch relic) widens the area with no special case.
+		## bonus (an override here; Conch, test_conch.gd) widens the area with no special case.
 		var two_away := _guest_at("playful_child", Vector2i(1, 0))
 		var three_away := _guest_at("playful_child", Vector2i(6, 0))
 		relic.skill_instances[0].parameter_overrides["range"] = 2

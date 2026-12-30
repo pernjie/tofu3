@@ -6,6 +6,11 @@ extends RefCounted
 ##
 ## Hero pools: a hero's shop offers the neutral cards and enhancements (hero_id "") plus
 ## its own (hero_id == the run's hero), never another hero's (is_in_hero_pool()).
+##
+## Unique relics: every roll (setup and each reroll) offers only cards the run can gain
+## (RunState.can_gain_card, _gainable()), so a relic already owned (deck, hand or
+## placed) is never offered. Stalls and spells are never unique, so their pools are
+## unchanged.
 
 const RARITY_WEIGHTS: Dictionary = {
 	"common": 60,
@@ -244,8 +249,9 @@ func _generate_offerings() -> void:
 	_offerings = []
 
 	# Pick stall offerings (guaranteed at least 1 food + 1 joy)
-	var stall_defs: Array = WeightedRandom.select_multiple(_stall_pool, NUM_STALL_OFFERINGS, RARITY_WEIGHTS, GameRng.SHOP)
-	stall_defs = _ensure_need_coverage(stall_defs)
+	var stall_pool := _gainable(_stall_pool)
+	var stall_defs: Array = WeightedRandom.select_multiple(stall_pool, NUM_STALL_OFFERINGS, RARITY_WEIGHTS, GameRng.SHOP)
+	stall_defs = _ensure_need_coverage(stall_defs, stall_pool)
 	for def in stall_defs:
 		var card := CardInstance.new(def)
 		card.location = CardInstance.Location.SHOP
@@ -258,10 +264,12 @@ func _generate_offerings() -> void:
 
 	# Pick extra offering: choose type first (equal weight), then item by rarity
 	var extra_pools: Array = []
-	if not _spell_pool.is_empty():
-		extra_pools.append(_spell_pool)
-	if not _relic_pool.is_empty():
-		extra_pools.append(_relic_pool)
+	var spell_pool := _gainable(_spell_pool)
+	if not spell_pool.is_empty():
+		extra_pools.append(spell_pool)
+	var relic_pool := _gainable(_relic_pool)
+	if not relic_pool.is_empty():
+		extra_pools.append(relic_pool)
 	if not _shopable_enhancements.is_empty():
 		extra_pools.append(_shopable_enhancements)
 
@@ -276,6 +284,19 @@ func _generate_offerings() -> void:
 				card.location = CardInstance.Location.SHOP
 				card.price_offset = GameRng.pick_random(GameRng.SHOP, PRICE_OFFSETS)
 				_offerings.append(ShopOffering.from_card(card, card.price_offset))
+
+
+func _gainable(pool: Array[CardDefinition]) -> Array[CardDefinition]:
+	## The cards of pool the run can gain right now (RunState.can_gain_card: no relic
+	## already owned), in pool order. Everything when there is no run.
+	var run: GameManager.RunState = GameManager.current_run
+	if run == null:
+		return pool
+	var result: Array[CardDefinition] = []
+	for card_def in pool:
+		if run.can_gain_card(card_def):
+			result.append(card_def)
+	return result
 
 
 func _try_pre_enhance(card: CardInstance) -> void:
@@ -297,7 +318,7 @@ func _try_pre_enhance(card: CardInstance) -> void:
 		card.apply_enhancement(GameRng.pick_random(GameRng.SHOP, compatible))
 
 
-func _ensure_need_coverage(selected: Array) -> Array:
+func _ensure_need_coverage(selected: Array, stall_pool: Array[CardDefinition]) -> Array:
 	if _covers_need(selected, "food") and _covers_need(selected, "joy"):
 		return selected
 
@@ -311,7 +332,7 @@ func _ensure_need_coverage(selected: Array) -> Array:
 			continue
 
 		# Find a replacement that covers the missing need type
-		var candidates := _stall_pool.filter(func(d: CardDefinition) -> bool:
+		var candidates := stall_pool.filter(func(d: CardDefinition) -> bool:
 			if used.has(d):
 				return false
 			var st := d as StallDefinition

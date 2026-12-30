@@ -117,7 +117,7 @@ The board is a terraced street of up to 3 lanes (`BoardDefinition.MAX_LANES`). E
 
 **Adjacency is same-lane left/right only**: slot i neighbours slots i - 1 and i + 1 of its own lane (edge slots have one neighbour). Never another lane, never diagonal, never the walkway tile in front. Guests enter only the stall behind their walkway tile (`get_slots_behind`).
 
-**Areas of effect are a grid radius, across lanes**: "within N tiles" (every area effect and aura) is every board cell within Chebyshev distance N (`max(|dx|, |dy|) <= N`) of the source's own cell (a stall's/relic's slot, a guest's tile), clipped to the board. Radius 1 around a slot: the 3 walkway tiles in front, the 2 neighbouring slots and the 3 walkway tiles of the next lane behind. Stall rows are 2 apart, so radius 1 never reaches another lane's stalls. One rule, one place each: `AreaOfEffect` (`src/skills/area_of_effect.gd`: `get_source_cell`, `get_range` for range bonuses) and the shape in `Board.get_distance`/`is_in_range`/`get_positions_in_range`/`get_tiles_in_range`.
+**Areas of effect are a grid radius, across lanes**: "within N tiles" (every area effect and aura) is every board cell within Chebyshev distance N (`max(|dx|, |dy|) <= N`) of the source's own cell (a stall's/relic's slot, a guest's tile), clipped to the board. Radius 1 around a slot: the 3 walkway tiles in front, the 2 neighbouring slots and the 3 walkway tiles of the next lane behind. Stall rows are 2 apart, so radius 1 never reaches another lane's stalls. One rule, one place each: `AreaOfEffect` (`src/skills/area_of_effect.gd`: `get_source_cell`, `get_range` adds `get_range_bonus()`, the sum of every active `passive` skill's `area_range_bonus` effect, e.g. Conch's +1) and the shape in `Board.get_distance`/`is_in_range`/`get_positions_in_range`/`get_tiles_in_range`.
 
 **Creating a board:**
 ```gdscript
@@ -146,6 +146,8 @@ path.get_exit_tile()                         # Last tile
 path.get_tile_at_index(index)                # Tile at specific index
 path.get_next_index(current, direction)      # Next index (1=forward, -1=reverse)
 ```
+
+**Relics are unique**: the player owns one of each. Any source that offers or grants cards filters through `RunState.can_gain_card(def)` (the shop does); relics act only while placed. Engine code still copes with duplicates (relics are keyed by slot, never by id).
 
 ### JSON Data Files
 - Each type has a `_schema.json` for validation

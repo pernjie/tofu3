@@ -22,11 +22,12 @@ func get_description() -> String:
 
 func get_tier_description(tier_data: StallTierData) -> String:
 	## Card text at one tier: the explicit description if set, else that tier's
-	## skill text with the tier's parameters filled in (e.g. Zen Garden +1/+2/+3).
+	## skill text with the tier's parameters filled in (e.g. Zen Garden +1/+2/+3)
+	## and area ranges at their live reach (AreaOfEffect.get_range_bonus).
 	var explicit := get_explicit_description()
 	if explicit:
 		return explicit
-	return SkillDefinition.describe_entries(tier_data.skill_data)
+	return SkillDefinition.describe_entries(tier_data.skill_data, AreaOfEffect.get_range_bonus())
 
 
 static func from_dict(data: Dictionary) -> StallDefinition:

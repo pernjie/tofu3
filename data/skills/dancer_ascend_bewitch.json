@@ -3,9 +3,12 @@
   "id": "dancer_ascend_bewitch",
   "display_name_key": "SKILL_DANCER_ASCEND_BEWITCH_NAME",
   "description_key": "SKILL_DANCER_ASCEND_BEWITCH_DESC",
-  "description": "Ascend: Apply 8 Bewitched to nearby guests.",
+  "description": "Ascend: Apply 8 Bewitched to guests within {range} {range|tile|tiles}.",
   "owner_types": ["guest"],
   "trigger_type": "on_ascend",
+  "parameters": {
+	"range": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
   "conditions": [
 	{ "type": "always" }
   ],
@@ -15,7 +18,7 @@
 	  "target": "adjacent_guests",
 	  "status_id": "bewitched",
 	  "stacks": 8,
-	  "range": 1,
+	  "range": "{range}",
 	  "include_beasts": true
 	}
   ],

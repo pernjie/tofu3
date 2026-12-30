@@ -489,6 +489,8 @@ In code, stalls go up to tier 3 and each tier deepens one stat. The items below 
 
 Relics take a permanent board slot. In code: Gourd, double restock once per level.
 
+**Relics are unique** (Pern Jie 2026-12-30, like Slay the Spire): the player owns at most one of each relic, so no offer (the shop today, rewards and events later) shows a relic already in the deck, hand or on the street. A relic acts only while placed.
+
 Ideas:
 
 - If units gain negative effects, gain 1 joy instead

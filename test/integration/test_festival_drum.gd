@@ -285,8 +285,9 @@ class TestAreaCoins:
 		assert_eq(ascending.current_money, _coins("hungry_traveler"))
 
 	func test_a_range_override_reaches_further():
-		## Range is a plain skill parameter, so anything that raises it (an override here; a
-		## future Conch relic) widens the area with no special case.
+		## Range is a plain skill parameter, so anything that raises it (an override here;
+		## Conch's range bonus through AreaOfEffect.get_range, test_conch.gd) widens the area
+		## with no special case.
 		var two_away := _guest_at("hungry_traveler", Vector2i(1, 0))
 		var three_away := _guest_at("hungry_traveler", Vector2i(6, 0))
 		drum.skill_instances[0].parameter_overrides["range"] = 2

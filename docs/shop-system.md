@@ -33,6 +33,7 @@ Built by `ShopSystem._build_pool(hero_id)`:
 - Queries ContentRegistry for all stalls, spells, and relics
 - Includes cards where `card.hero_id == hero_id` (hero-exclusive) or `card.hero_id == ""` (neutral)
 - Pool is fixed for the duration of the visit (rerolls draw from the same pool)
+- **Unique relics** (2026-12-30): every roll and reroll offers only cards the run can gain (`ShopSystem._gainable` → `GameManager.RunState.can_gain_card`). Relics are unique (`RelicDefinition.is_unique()`), so a relic the run already owns (its card anywhere in `RunState.deck`, a placed relic's card included, or in `relics_on_board`) is never offered; a relic bought earlier in the same visit drops out at the next reroll. An owned relic's odds go to the other relics of its rarity; if none is left the rarity roll falls back (`WeightedRandom.select_by_rarity`), and with every relic owned the extra slot rolls spells and enhancements only. Stalls and spells are never unique, so their pools are unchanged. Any future offer source (rewards, events) filters through `can_gain_card` the same way
 
 ## Offerings
 

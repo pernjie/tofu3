@@ -19,13 +19,16 @@ func get_parameter_default(param_name: String) -> Variant:
 	return param_def
 
 
-func format_description(parameter_overrides: Dictionary = {}) -> String:
+func format_description(parameter_overrides: Dictionary = {}, range_bonus: int = 0) -> String:
 	## Card text with every "{param}" token filled in: the skill entry's
 	## parameter overrides first (a stall tier's, guest's or relic's
 	## "parameters"), then this skill's parameter defaults. A plural token
 	## "{param|singular|plural}" becomes the word that agrees with the value
 	## ("+{coins} {coins|Coin|Coins}" -> "+1 Coin", "+2 Coins"). Tokens that name
-	## no parameter are left as written.
+	## no parameter are left as written. range_bonus is added to every area range
+	## parameter (get_area_range_parameters), so "within {range} tiles" and
+	## "Aura ({range})" show the reach the area really has (0 = the printed text;
+	## card text passes AreaOfEffect.get_range_bonus(), see describe_entries).
 	var text := description
 	if text.find("{") < 0:
 		return text
@@ -33,10 +36,13 @@ func format_description(parameter_overrides: Dictionary = {}) -> String:
 	for param_name in parameter_overrides:
 		if param_name not in names:
 			names.append(param_name)
+	var area_ranges := get_area_range_parameters() if range_bonus != 0 else ([] as Array[String])
 	for param_name in names:
 		var value: Variant = parameter_overrides.get(param_name, get_parameter_default(param_name))
 		if value == null:
 			continue
+		if param_name in area_ranges and (value is int or value is float):
+			value = AreaOfEffect.add_range_bonus(int(value), range_bonus)
 		text = _replace_plural_tokens(text, param_name, value)
 		var token := "{%s}" % param_name
 		if text.find(token) >= 0:
@@ -63,9 +69,31 @@ static func _replace_plural_tokens(text: String, param_name: String, value: Vari
 	return text
 
 
-static func describe_entries(entries: Array[Dictionary]) -> String:
+func get_area_range_parameters() -> Array[String]:
+	## The parameters that set this skill's area or aura reach ("within N tiles"),
+	## read from the data, never from a skill id: an aura's "range" (AuraSystem), and
+	## each "{param}" an area effect (target "adjacent_guests") reads as its "range"
+	## (SkillEffect.resolve_area_range). A literal range has no parameter, so to show
+	## its live reach the card text needs a "{range}" parameter.
+	var result: Array[String] = []
+	if trigger_type == "aura" and parameters.has("range"):
+		result.append("range")
+	for effect: Dictionary in effects:
+		if effect.get("target", "") != SkillEffect.AREA_TARGET:
+			continue
+		var raw: Variant = effect.get("range")
+		if raw is String and raw.begins_with("{") and raw.ends_with("}"):
+			var param_name: String = raw.substr(1, raw.length() - 2)
+			if param_name not in result:
+				result.append(param_name)
+	return result
+
+
+static func describe_entries(entries: Array[Dictionary], range_bonus: int = 0) -> String:
 	## Concatenated card text for skill entries ([{ "skill_id", "parameters" }]),
-	## one line per skill that has text, with parameters filled in.
+	## one line per skill that has text, with parameters filled in and area ranges
+	## widened by range_bonus (format_description). Definitions' get_description()
+	## passes AreaOfEffect.get_range_bonus(), so card text is live.
 	var parts: Array[String] = []
 	for entry in entries:
 		var skill_id: String = entry.get("skill_id", "")
@@ -73,7 +101,7 @@ static func describe_entries(entries: Array[Dictionary]) -> String:
 			continue
 		var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
 		if skill_def and skill_def.description:
-			parts.append(skill_def.format_description(entry.get("parameters", {})))
+			parts.append(skill_def.format_description(entry.get("parameters", {}), range_bonus))
 	return "\n".join(parts)
 
 

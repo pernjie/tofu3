@@ -84,9 +84,12 @@ func register_skill(skill: SkillInstance) -> void:
 	if not _skills_by_trigger.has(trigger_type):
 		_skills_by_trigger[trigger_type] = []
 
+	var was_active := is_registered(skill)
 	_pending_unregister.erase(skill)
 	if skill not in _skills_by_trigger[trigger_type]:
 		_skills_by_trigger[trigger_type].append(skill)
+	if not was_active:
+		_notify_if_passive(skill)
 
 
 func unregister_skill(skill: SkillInstance) -> void:
@@ -100,11 +103,14 @@ func unregister_skill(skill: SkillInstance) -> void:
 	var trigger_type = skill.definition.trigger_type
 	if not _skills_by_trigger.has(trigger_type):
 		return
+	var was_active := is_registered(skill)
 	if _trigger_depth > 0:
 		if skill in _skills_by_trigger[trigger_type]:
 			_pending_unregister[skill] = true
-		return
-	_skills_by_trigger[trigger_type].erase(skill)
+	else:
+		_skills_by_trigger[trigger_type].erase(skill)
+	if was_active:
+		_notify_if_passive(skill)
 
 
 func register_entity_skills(entity: BaseInstance) -> void:
@@ -121,11 +127,14 @@ func unregister_entity_skills(entity: BaseInstance) -> void:
 
 func clear_all() -> void:
 	## Clear all registered skills and reset state.
+	var had_passive := not get_active_skills("passive").is_empty()
 	_skills_by_trigger.clear()
 	_trigger_depth = 0
 	pending_deferred_requests.clear()
 	_pending_unregister.clear()
 	_after_trigger_actions.clear()
+	if had_passive:
+		EventBus.passive_skills_changed.emit()
 
 
 func is_registered(skill: SkillInstance) -> bool:
@@ -134,6 +143,26 @@ func is_registered(skill: SkillInstance) -> bool:
 		return false
 	var trigger_type = skill.definition.trigger_type
 	return _skills_by_trigger.has(trigger_type) and skill in _skills_by_trigger[trigger_type]
+
+
+func get_active_skills(trigger_type: String) -> Array[SkillInstance]:
+	## Registered skills of trigger_type that are active right now (is_active, not
+	## pending unregistration), in registration order. "passive" skills never fire:
+	## they are on while registered (their owner is on the street) and are read
+	## through here, e.g. AreaOfEffect.get_range_bonus. Each SkillInstance counts
+	## once, so two copies of a card contribute twice.
+	var result: Array[SkillInstance] = []
+	for skill: SkillInstance in _skills_by_trigger.get(trigger_type, []):
+		if skill.is_active and not _pending_unregister.has(skill):
+			result.append(skill)
+	return result
+
+
+func _notify_if_passive(skill: SkillInstance) -> void:
+	## A passive skill came on or went off: street-wide values derived from passive
+	## skills (area range) may have changed.
+	if skill.definition.trigger_type == "passive":
+		EventBus.passive_skills_changed.emit()
 
 
 func after_trigger(action: Callable) -> void:

@@ -1,0 +1,23 @@
+{
+  "$schema": "./_schema.json",
+  "id": "conch_area_range",
+  "display_name_key": "SKILL_CONCH_AREA_RANGE_NAME",
+  "description_key": "SKILL_CONCH_AREA_RANGE_DESC",
+  "description": "Areas and auras reach {range_bonus} {range_bonus|tile|tiles} further.",
+  "icon_path": "",
+
+  "owner_types": ["relic"],
+  "trigger_type": "passive",
+
+  "parameters": {
+    "range_bonus": { "type": "int", "default": 1, "min": 1, "max": 3 }
+  },
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "area_range_bonus", "amount": "{range_bonus}" }
+  ],
+
+  "tags": ["aoe", "passive"]
+}
