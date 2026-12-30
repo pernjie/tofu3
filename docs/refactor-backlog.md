@@ -35,7 +35,8 @@ Ranking is value against risk. Value means "makes adding content easier or safer
   - **Risk:** low for steps 1 and 2. The only trap is an effect that later gains mutable members; add a comment on `SkillEffect` and `SkillCondition`: "must be stateless: instances are shared per definition".
   - **Size:** M.
 
-- [ ] **3. A single source of truth for trigger types (`SkillTriggers`)**
+- [~] **3. A single source of truth for trigger types (`SkillTriggers`)**
+  - **Progress:** steps 1-2 done 2026-12-31 in `ef7fdb4` (41 triggers incl. `passive`/`aura` pseudo-triggers and 10 explicit `on_phase_*`; validator set unchanged; schema-vs-ALL is a warning; `test/integration/test_skill_triggers.gd` guards phase coverage). **Next: step 3** (replace engine literals file by file). Until then `ALL` is hand-maintained: a new engine trigger must be added there too.
   - **Why:** trigger names are raw strings in three unsynchronised places. The engine has 30+ literals across `trigger_system.gd`, `turn_system.gd` and `board_system.gd`. The schema has an enum (`data/skills/_schema.json` `trigger_type`). The validator rebuilds the list by regex from `TriggerContext.create("...")` and `trigger_*skills("...")` call sites, plus a special case for `on_phase_*`. They already disagree: the engine fires `on_move` (`TriggerSystem._on_guest_moved`), but it is missing from the schema enum (observation **G**). A typo in a trigger name only shows up as a skill that never fires.
   - **Steps:**
     1. Add `src/skills/skill_triggers.gd` with `const ON_SERVE := "on_serve"`, etc., plus `const ALL: Array[String]` and a short comment per trigger saying who fires it (entity-scoped or broadcast).
@@ -171,4 +172,4 @@ A refactor must **not** change any of these. Each needs a design call from the o
 
 ## Progress log
 
-- **2026-12-31:** created this backlog. Item 1 done (`b89a9bf`). Item 2 steps 1-2 done (`e022b89`, `3686335`). Baseline note: at `b5c9268` the 2000-seed greedy **hustler** sim already reports 56 invariant violations (seeds 270, 459, 1453; tamer has none). They predate the refactors and are unchanged by them (per-seed hashes identical), but worth investigating as a gameplay issue, not in a refactor.
+- **2026-12-31:** created this backlog. Item 1 done (`b89a9bf`). Item 2 steps 1-2 done (`e022b89`, `3686335`). Item 3 steps 1-2 done (`ef7fdb4`). Tooling note: `verify.sh` gate 3 needs jsonschema; on the box it lives in `/workspace/refactor-nightly/pyenv` (`PYTHON=/workspace/refactor-nightly/pyenv/bin/python`). Baseline note: at `b5c9268` the 2000-seed greedy **hustler** sim already reports 56 invariant violations (seeds 270, 459, 1453; tamer has none). They predate the refactors and are unchanged by them (per-seed hashes identical), but worth investigating as a gameplay issue, not in a refactor.
