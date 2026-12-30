@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "fireworks",
+  "display_name_key": "RELIC_FIREWORKS_NAME",
+  "description_key": "RELIC_FIREWORKS_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "hustler",
+  "skills": [
+    { "skill_id": "fireworks_burst" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["aoe", "joy"]
+}

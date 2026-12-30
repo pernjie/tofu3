@@ -1,0 +1,34 @@
+{
+  "$schema": "./_schema.json",
+  "id": "fireworks_burst",
+  "display_name_key": "SKILL_FIREWORKS_BURST_NAME",
+  "description_key": "SKILL_FIREWORKS_BURST_DESC",
+  "description": "Every {period} turns: guests within {range} {range|tile|tiles} gain {joy} Joy.",
+  "icon_path": "",
+
+  "owner_types": ["relic"],
+  "trigger_type": "on_turn_end",
+
+  "parameters": {
+    "period": { "type": "int", "default": 3, "min": 1, "max": 10 },
+    "joy": { "type": "int", "default": 1, "min": 1, "max": 5 },
+    "range": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+
+  "conditions": [
+    { "type": "every_n_turns", "period": "{period}" }
+  ],
+
+  "effects": [
+    {
+      "type": "fulfill_need",
+      "target": "adjacent_guests",
+      "need_type": "joy",
+      "amount": "{joy}",
+      "range": "{range}",
+      "include_beasts": false
+    }
+  ],
+
+  "tags": ["aoe", "joy", "periodic"]
+}

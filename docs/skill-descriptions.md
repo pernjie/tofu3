@@ -35,6 +35,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_bulk_serve` | `After Crowd serve:` |
 | `on_cast` | `Cast:` |
 | `aura` | `Aura ({range}):` |
+| `on_turn_end` + `every_n_turns` | `Every {period} turns:` |
 
 Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Serving each."; Pern Jie 2026-12-29).
 
@@ -49,7 +50,9 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.` When the limit is "the first event each X", it can lead the line instead: `First Restock each turn: Draw 1 card.` (Vine Basket)
 7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.` When the event happens to someone else, the trigger can name them instead: `Guest Ascends:` (Red Envelope). A passive-sounding sentence can carry the trigger word when it reads better than a label: `Guests Arrive with +{coins} Coin. Not summons.` (Beckoning Cat, `on_spawn`)
 8. **Internal bookkeeping skills** (state resets, trackers) — leave description blank. They will be excluded from auto-generated card descriptions.
-9. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
+9. **Areas read "within {range} {range|tile|tiles}"** (`Other guests within 1 tile`, `guests within 1 tile`). "Within N tiles" always means the shared area rule: every board cell within grid radius N (Chebyshev distance) of the source's own cell (a stall's or relic's slot, a guest's tile), across lanes ([CLAUDE.md](../CLAUDE.md), Board System; `AreaOfEffect`). Don't promise "in this lane" or "the walkway in front": on a multi-lane street the area also reaches the lane behind. "Nearby" (`nearby guests`, `nearby stalls`) is the same radius-1 area for guest skills and auras. Say "adjacent" or "neighbouring" only for same-lane left/right stalls, which is adjacency, not an area
+10. **Periodic skills lead with `Every {period} turns:`** (the `every_n_turns` condition on `on_turn_end`, Fireworks). The count is the Night's own turns (turns N, 2N...), restarting each Night, so the label needs no "each Night" suffix. The countdown is shown on the hover row ("next in 2 turns"), not in card text
+11. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
 
 ## Reference: All Skill Descriptions
 
@@ -141,3 +144,4 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `parade_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |
 | `red_envelope_spread_coins` | `Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).` |
 | `beckoning_cat_arrive_coins` | `Guests Arrive with +{coins} Coin. Not summons.` |
+| `fireworks_burst` | `Every {period} turns: guests within {range} {range\|tile\|tiles} gain {joy} Joy.` |

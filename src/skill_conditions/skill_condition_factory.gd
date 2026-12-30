@@ -47,6 +47,8 @@ static func create(condition_data: Dictionary) -> SkillCondition:
 			return AfterMidnightCondition.new(condition_data)
 		"turn_number_check":
 			return TurnNumberCheckCondition.new(condition_data)
+		"every_n_turns":
+			return EveryNTurnsCondition.new(condition_data)
 		_:
 			push_warning("Unknown condition type: %s" % condition_type)
 			return SkillCondition.new(condition_data)

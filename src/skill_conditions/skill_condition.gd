@@ -22,6 +22,14 @@ func get_condition_type() -> String:
 	return condition_data.get("type", "unknown")
 
 
+func get_turns_until_met(_skill: SkillInstance) -> int:
+	## For turn-count (periodic) conditions: how many turns after the current
+	## one this condition next passes, 0 when it passes this turn. -1 for every
+	## other condition (not a countdown). Read through
+	## SkillInstance.get_turns_until_trigger() so UI never names a condition type.
+	return -1
+
+
 func resolve_parameter(value: Variant, skill: SkillInstance) -> Variant:
 	## Resolve a value that may be a parameter reference.
 	## Parameter references are strings like "{turns_threshold}".

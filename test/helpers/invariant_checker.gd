@@ -6,7 +6,11 @@ extends RefCounted
 ## Listens to EventBus while attached and checks BoardSystem / TurnSystem /
 ## GameManager / TileOccupancyManager / TriggerSystem state at every phase
 ## boundary (phase_changed fires when the previous phase has fully resolved)
-## and whenever check() is called explicitly. Violations are collected as
+## and whenever check() is called explicitly. Never mid-phase: turn_ended is
+## not a boundary (TriggerSystem runs on_turn_end skills inside that emit, e.g.
+## Fireworks fulfilling guests, and TurnSystem sweeps Ascends right after), so
+## the turn end is checked on entering TURN_END and again on entering the next
+## turn's TURN_START (or by check_final when the level ends at turn end). Violations are collected as
 ## strings rather than asserted immediately, so one test can report every
 ## broken invariant with turn/phase context.
 ##
@@ -64,7 +68,6 @@ func attach() -> void:
 	for guest in BoardSystem.active_guests:
 		_track_guest(guest)
 	EventBus.phase_changed.connect(_on_phase_changed)
-	EventBus.turn_ended.connect(_on_turn_ended)
 	EventBus.guest_spawned.connect(_on_guest_spawned)
 	EventBus.guest_ascended.connect(_on_guest_ascended)
 	EventBus.guest_descended.connect(_on_guest_descended)
@@ -79,7 +82,6 @@ func detach() -> void:
 	if not _attached:
 		return
 	EventBus.phase_changed.disconnect(_on_phase_changed)
-	EventBus.turn_ended.disconnect(_on_turn_ended)
 	EventBus.guest_spawned.disconnect(_on_guest_spawned)
 	EventBus.guest_ascended.disconnect(_on_guest_ascended)
 	EventBus.guest_descended.disconnect(_on_guest_descended)
@@ -388,10 +390,6 @@ func _on_phase_changed(phase: String) -> void:
 	if is_level_ended():
 		phases_after_level_end.append("%d:%s" % [TurnSystem.current_turn, phase])
 	check("enter " + phase)
-
-
-func _on_turn_ended(_turn: int) -> void:
-	check("turn_ended")
 
 
 func _on_guest_spawned(guest: GuestInstance) -> void:

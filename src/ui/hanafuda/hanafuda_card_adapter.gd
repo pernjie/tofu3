@@ -145,6 +145,22 @@ static func active_status_rows(entity: BaseInstance) -> Array:
 	return rows
 
 
+## Hover text for when an entity's periodic skill ("Every N turns: ...") next fires, from
+## SkillInstance.get_turns_until_trigger() (the generic countdown; no condition type or
+## card is named here): "next this turn", "next in 1 turn", "next in 2 turns". "" when
+## the entity has no periodic skill.
+static func countdown_text(entity: BaseInstance) -> String:
+	if entity == null:
+		return ""
+	for skill: SkillInstance in entity.skill_instances:
+		var turns := skill.get_turns_until_trigger()
+		if turns == 0:
+			return "next this turn"
+		if turns > 0:
+			return "next in %d %s" % [turns, "turn" if turns == 1 else "turns"]
+	return ""
+
+
 static func _skill_status_ids(skill: SkillDefinition, overrides: Dictionary) -> Array[String]:
 	var found: Array[String] = []
 	var raw: Array = []

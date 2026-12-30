@@ -169,7 +169,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `on_remove` | Stall is removed | stall | stall |
 | `on_restock` | Stall restocks | stall | stall |
 | `on_turn_start` | Turn begins | global | turn number (amount) |
-| `on_turn_end` | Turn ends | global | turn number (amount) |
+| `on_turn_end` | Turn ends (TURN_END, after the player's action; TurnSystem sweeps Ascends and Banishes right after) | global | turn number (amount) |
 | `on_tile_enter` | Entity enters a tile | global | tile, entity |
 | `on_tile_exit` | Entity exits a tile | global | tile, entity |
 | `on_status_applied` | Status effect applied | global | target, status |
@@ -195,6 +195,9 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `status_is_debuff` | Whether the status in context is a debuff | `invert` (optional, checks buff if true) |
 | `need_type_check` | Whether context.need_type matches a value | `need_type` |
 | `guest_flag_check` | A flag on the context guest (`GuestInstance.FLAGS`, read through `has_flag`): `is_mythical_beast`, `is_boss`, `is_core_guest` (from the definition), `is_summoned` (instance: created by `BoardSystem.summon_guest` / `summon_guest_with_overrides`, e.g. Lantern copies, Cat Lady's Cat, Monkey King clones; not queued guests, even one pulled in early). `invert` passes when the flag is false (Red Envelope: not a Beast; Beckoning Cat: not a Beast, not summoned) | `flag`, `target`, `invert` |
+| `every_n_turns` | Periodic gate: passes on the Night's turns N, 2N, 3N... (the Night's own turn number, so it restarts each Night; turn 0 never passes). Put it on `on_turn_end` (or `on_turn_start`) for "Every N turns:" (Fireworks). Its countdown is read through `SkillInstance.get_turns_until_trigger()` (0 on a firing turn, -1 for skills without one), which the hover row shows | `period` (int or `"{param}"`, values below 1 count as 1) |
+| `turn_number_check` | The Night's current turn number vs a value (Weaver's Shuttle: turn 1) | `operator` (`eq`, `lt`, `gt`, `lte`, `gte`), `value` |
+| `after_midnight` | Midnight has struck this Night | — |
 
 All conditions support `comparison` operators: `equal`, `less_than`, `greater_than`, `less_or_equal`, `greater_or_equal`.
 

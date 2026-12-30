@@ -117,7 +117,7 @@ Deferred choices (relic discover, `beast_call`) go through `session.choice_provi
 
 ## Seeded simulation (`tools/sim/`)
 
-`tools/sim/run_sim.gd` plays full runs headlessly: interlude shop, then level, then shop, until victory or defeat. Each run uses a bot policy and checks the Layer 2 invariants (`test/helpers/invariant_checker.gd`) at every phase boundary.
+`tools/sim/run_sim.gd` plays full runs headlessly: interlude shop, then level, then shop, until victory or defeat. Each run uses a bot policy and checks the Layer 2 invariants (`test/helpers/invariant_checker.gd`) at every phase boundary. Only at boundaries: `turn_ended` is not one (TriggerSystem runs `on_turn_end` skills inside that emit, e.g. Fireworks fulfilling guests, and TurnSystem sweeps their Ascends right after), so the turn end is checked on entering TURN_END and on entering the next turn (or by `check_final`).
 
 ```bash
 GODOT_DISABLE_LEAK_CHECKS=1 godot --headless --path . -s tools/sim/run_sim.gd -- \
@@ -358,7 +358,7 @@ All tests extend `res://test/helpers/test_base.gd`, which provides:
 
 ### Default Board
 
-The real Act 1 street: one lane of 6 placement slots (`Board.create(BoardDefinition.create(1), 1)`). The route is entry `(0,0)` -> walkway `(1,0)`..`(6,0)` -> exit `(7,0)`; slot `(x,1)` sits behind walkway tile `(x,0)`, and guests there enter its stall. Slots are adjacent to their left/right neighbours only (`(1,1)` and `(6,1)` have one neighbour). For multi-lane scenarios assign `BoardSystem.board = Board.create(BoardDefinition.create(2), 2)` (see `test/integration/test_board.gd`).
+The real Act 1 street: one lane of 6 placement slots (`Board.create(BoardDefinition.create(1), 1)`). The route is entry `(0,0)` -> walkway `(1,0)`..`(6,0)` -> exit `(7,0)`; slot `(x,1)` sits behind walkway tile `(x,0)`, and guests there enter its stall. Slots are adjacent to their left/right neighbours only (`(1,1)` and `(6,1)` have one neighbour). Adjacency stays in the lane, but areas and auras ("within N tiles") are the grid radius around the source's own cell and cross lanes: on a multi-lane board a stall's or relic's radius 1 also covers the 3 walkway tiles of the next lane behind it. For multi-lane scenarios assign `BoardSystem.board = Board.create(BoardDefinition.create(2), 2)` (see `test/integration/test_board.gd`, `test_area_of_effect.gd`, `test_fireworks.gd`).
 
 ```
 slots           (1,1) (2,1) (3,1) (4,1) (5,1) (6,1)
@@ -608,6 +608,11 @@ Fires at turn boundaries. Amount is the turn number. Global (not entity-filtered
 ```gdscript
 fire("on_turn_start", TriggerContext.create("on_turn_start") \
     .with_amount(turn_number))
+```
+Periodic skills (`every_n_turns`) read `TurnSystem.current_turn`, not the context amount, so set it before firing and restore it in `after_each()` (see `test_fireworks.gd`):
+```gdscript
+TurnSystem.current_turn = 3
+fire("on_turn_end", TriggerContext.create("on_turn_end").with_amount(3))
 ```
 
 ### on_level_start

@@ -62,3 +62,21 @@ func reset_state() -> void:
 		state = definition.state_template.duplicate(true)
 	else:
 		state.clear()
+
+
+func get_turns_until_trigger() -> int:
+	## Countdown for periodic skills ("Every N turns: ..."): how many turns after
+	## the current one the skill's turn-count condition next passes, 0 when it
+	## passes this turn (an every_n_turns skill on on_turn_end fires at this
+	## turn's end). -1 when the skill has no turn-count condition. Read-only and
+	## derived from the Night's turn number, so it needs no state and is correct
+	## right after placement or a new Night. UI and tools read this, never a
+	## condition type; if a skill has several turn-count conditions, the first
+	## one listed is the countdown.
+	if not definition:
+		return -1
+	for condition in SkillConditionFactory.create_all(definition.conditions):
+		var turns := condition.get_turns_until_met(self)
+		if turns >= 0:
+			return turns
+	return -1

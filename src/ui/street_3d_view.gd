@@ -1129,7 +1129,11 @@ func _info_rows(hit: Dictionary) -> Array:
 		return stall_rows
 	if hit.has("relic"):
 		var relic: RelicInstance = hit["relic"]
-		return [[relic.definition.get_display_name(), relic.definition.get_description().replace("\n", " ")]]
+		var relic_line: String = relic.definition.get_description().replace("\n", " ")
+		var countdown: String = HanafudaCardAdapter.countdown_text(relic)
+		if not countdown.is_empty():
+			relic_line += "  ·  " + countdown
+		return [[relic.definition.get_display_name(), relic_line]]
 	return []
 
 

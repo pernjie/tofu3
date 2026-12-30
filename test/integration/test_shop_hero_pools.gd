@@ -7,7 +7,7 @@ extends "res://test/helpers/test_base.gd"
 
 const HUSTLER_CARDS: Array[String] = [
 	"festival_drum", "hotpot", "oden", "portraits", "sushi", "unagi",
-	"beckoning_cat", "red_envelope", "vine_basket",
+	"beckoning_cat", "fireworks", "red_envelope", "vine_basket",
 ]
 const TAMER_CARDS: Array[String] = [
 	"pickles", "parade_deck", "spirit_medium", "parade_offering", "parade_scroll", "beast_call",

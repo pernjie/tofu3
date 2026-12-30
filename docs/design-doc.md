@@ -940,7 +940,7 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | Missions | Not started | — | — |
 | Card flow: Hearthstone-style hand | Built | src/systems/deck_system.gd | Design updated to match code |
 | Map: wider path in act 2 | Partial | data/runs/standard_run.json src/board/board.gd | Per-act `active_lanes` opens 2 or 3 snake lanes; only Act 1 (1 lane) exists |
-| Map: adjacency | Built | src/board/board.gd | Left/right neighbours in the same lane only; no cross-lane or diagonal |
+| Map: adjacency | Built | src/board/board.gd src/skills/area_of_effect.gd | Adjacency (neighbouring stalls) is left/right in the same lane only; no cross-lane or diagonal. Areas and auras ("within N tiles") use the grid radius instead: every cell within Chebyshev distance N of the source's own cell, across lanes (Pern Jie 2026-12-30) |
 | Map: stall movement | Not started | — | — |
 | Map: multiple paths | Partial | src/board/board.gd | One snake route over up to 3 terraced lanes of 6 slots; Act 1 uses 1 lane |
 | RNG: free rerolls from monsters | Not started | src/systems/shop_system.gd | Rerolls are paid and escalate |
