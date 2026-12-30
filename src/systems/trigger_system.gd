@@ -277,14 +277,12 @@ func _execute_skill(skill: SkillInstance, context: TriggerContext) -> Array[Skil
 	## Execute a skill if its conditions are met.
 	var results: Array[SkillEffectResult] = []
 
-	# Create condition instances and evaluate
-	var conditions = SkillConditionFactory.create_all(skill.definition.conditions)
-	if not SkillConditionFactory.evaluate_all(conditions, context, skill):
+	# Evaluate the definition's shared condition objects
+	if not SkillConditionFactory.evaluate_all(skill.definition.get_condition_objects(), context, skill):
 		return results
 
-	# Create effect instances and execute
-	var effects = SkillEffectFactory.create_all(skill.definition.effects)
-	for effect in effects:
+	# Execute the definition's shared effect objects, in order
+	for effect in skill.definition.get_effect_objects():
 		var result = effect.execute(context, skill)
 		if not result.deferred_request.is_empty():
 			result.deferred_request["owner"] = skill.owner

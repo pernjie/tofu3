@@ -8,6 +8,34 @@ var conditions: Array[Dictionary]
 var parameters: Dictionary  # Parameter definitions with type, default, min, max
 var state_template: Dictionary  # Initial state for stateful skills
 
+# Built-object caches for get_effect_objects()/get_condition_objects(): filled on
+# first use, never reset (definitions are immutable after load).
+var _effect_objects: Array[SkillEffect] = []
+var _effect_objects_built: bool = false
+var _condition_objects: Array[SkillCondition] = []
+var _condition_objects_built: bool = false
+
+
+func get_effect_objects() -> Array[SkillEffect]:
+	## This skill's effects as SkillEffect objects, in data order, built once by
+	## SkillEffectFactory on first call and shared by every SkillInstance of this
+	## definition (effects are stateless; parameter overrides are read from the
+	## SkillInstance at execution time). Read-only: do not modify the array.
+	if not _effect_objects_built:
+		_effect_objects = SkillEffectFactory.create_all(effects)
+		_effect_objects_built = true
+	return _effect_objects
+
+
+func get_condition_objects() -> Array[SkillCondition]:
+	## This skill's conditions as SkillCondition objects, in data order, built once
+	## by SkillConditionFactory on first call and shared like get_effect_objects().
+	## Read-only: do not modify the array.
+	if not _condition_objects_built:
+		_condition_objects = SkillConditionFactory.create_all(conditions)
+		_condition_objects_built = true
+	return _condition_objects
+
 
 func get_parameter_default(param_name: String) -> Variant:
 	## A parameter's default, as SkillInstance.get_parameter resolves it.

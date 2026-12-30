@@ -4,6 +4,12 @@ extends RefCounted
 
 ## Base class for skill conditions.
 ## Subclasses implement evaluate() to check if the condition is met.
+##
+## Must be stateless: instances are shared per definition (built once by
+## SkillDefinition.get_condition_objects()) and reused by every owner and every
+## evaluation. Never write members after _init, never write into condition_data
+## or the dicts/arrays it holds, never cache inside a condition; keep state in
+## locals, the TriggerContext or the SkillInstance.
 
 var condition_data: Dictionary = {}
 

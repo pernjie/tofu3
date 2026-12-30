@@ -4,6 +4,12 @@ extends RefCounted
 
 ## Base class for skill effects.
 ## Subclasses implement execute() to perform the actual effect.
+##
+## Must be stateless: instances are shared per definition (built once by
+## SkillDefinition/SpellDefinition.get_effect_objects()) and reused by every
+## owner and every execution. Never write members after _init, never write into
+## effect_data or the dicts/arrays it holds, never cache inside an effect; keep
+## per-execution state in locals, the TriggerContext or the SkillInstance.
 
 var effect_data: Dictionary = {}
 

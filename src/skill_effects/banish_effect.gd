@@ -21,6 +21,18 @@ extends SkillEffect
 ##   target: "guest" (resolved from trigger context)
 ##   conditions: Array of condition dicts (optional)
 ##   fallback_effects: Array of effect dicts (optional)
+##
+## The nested conditions and fallback effects are built once, when this effect
+## is built (it is shared per definition, see SkillEffect), and never change.
+
+var _conditions: Array[SkillCondition] = []
+var _fallback_effects: Array[SkillEffect] = []
+
+
+func _init(data: Dictionary = {}) -> void:
+	super(data)
+	_conditions = SkillConditionFactory.create_all(effect_data.get("conditions", []))
+	_fallback_effects = SkillEffectFactory.create_all(effect_data.get("fallback_effects", []))
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -31,8 +43,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	if guest.is_exiting:
 		return SkillEffectResult.failed("Guest already exiting")
 
-	var conditions = SkillConditionFactory.create_all(effect_data.get("conditions", []))
-	var meets_threshold = SkillConditionFactory.evaluate_all(conditions, context, skill)
+	var meets_threshold = SkillConditionFactory.evaluate_all(_conditions, context, skill)
 
 	if meets_threshold and BoardSystem.banish_guest(guest):
 		print("[Banish] Guest: %s" % guest.definition.id)
@@ -42,14 +53,13 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		return banished
 
 	var reason = "Banishment was blocked" if meets_threshold else "Banish conditions not met"
-	var fallback_data: Array = effect_data.get("fallback_effects", [])
-	if fallback_data.is_empty():
+	if _fallback_effects.is_empty():
 		return SkillEffectResult.failed(reason)
 
 	print("[Banish] Not banished (%s), fallback for: %s" % [reason, guest.definition.id])
 	var result = SkillEffectResult.succeeded()
 	result.set_value_changed("banished", false, false)
-	for effect in SkillEffectFactory.create_all(fallback_data):
+	for effect in _fallback_effects:
 		var fallback_result = effect.execute(context, skill)
 		for target in fallback_result.modified_targets:
 			result.add_modified_target(target)

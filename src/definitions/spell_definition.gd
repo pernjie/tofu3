@@ -4,6 +4,21 @@ var target_type: String  # stall, guest, tile, none
 var target_filter: Dictionary
 var effects: Array[Dictionary]
 
+# Built-object cache for get_effect_objects(): filled on first use, never reset
+# (definitions are immutable after load).
+var _effect_objects: Array[SkillEffect] = []
+var _effect_objects_built: bool = false
+
+
+func get_effect_objects() -> Array[SkillEffect]:
+	## This spell's effects as SkillEffect objects, in data order, built once by
+	## SkillEffectFactory on first cast and reused by every later cast (effects
+	## are stateless). Read-only: do not modify the array.
+	if not _effect_objects_built:
+		_effect_objects = SkillEffectFactory.create_all(effects)
+		_effect_objects_built = true
+	return _effect_objects
+
 
 static func from_dict(data: Dictionary) -> SpellDefinition:
 	var def = SpellDefinition.new()

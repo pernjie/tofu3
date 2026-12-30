@@ -386,7 +386,7 @@ func _cast_spell(card: CardInstance, spell_def: SpellDefinition, target: Variant
 	# Spells have no SkillInstance and bypass TriggerSystem, so collect their
 	# deferred requests from the effect results.
 	var deferred_requests: Array[Dictionary] = []
-	for effect in SkillEffectFactory.create_all(spell_def.effects):
+	for effect in spell_def.get_effect_objects():
 		var result = effect.execute(context, null)
 		if not result.deferred_request.is_empty():
 			deferred_requests.append(result.deferred_request)

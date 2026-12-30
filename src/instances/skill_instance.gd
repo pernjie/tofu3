@@ -75,7 +75,7 @@ func get_turns_until_trigger() -> int:
 	## one listed is the countdown.
 	if not definition:
 		return -1
-	for condition in SkillConditionFactory.create_all(definition.conditions):
+	for condition in definition.get_condition_objects():
 		var turns := condition.get_turns_until_met(self)
 		if turns >= 0:
 			return turns
