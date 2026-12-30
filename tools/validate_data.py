@@ -15,7 +15,9 @@ Checks (mirroring how src/ actually loads and resolves content):
               "{param}" placeholders resolved the way SkillInstance does.
   types       Effect types, condition types, trigger types and status
               on_turn_end_effects types are implemented in src/ (parsed from
-              the factories / dispatch code, not hard-coded here). Charge
+              the factories, SkillTriggers.ALL and dispatch code, not hard-coded
+              here). The skill schema's trigger_type enum matching
+              SkillTriggers.ALL is a WARNING until they are reconciled. Charge
               ("trigger") statuses have a consume_status_stacks skill, and every
               consume_status_stacks effect knows which status it spends.
   pools       Every hero's shop pool (neutral cards plus its own hero_id cards,
@@ -53,6 +55,7 @@ except ImportError:  # pragma: no cover - environment problem
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 SRC_DIR = REPO_ROOT / "src"
+SKILL_TRIGGERS_FILE = SRC_DIR / "skills" / "skill_triggers.gd"
 
 # Content types loaded by ContentRegistry (src/autoload/content_registry.gd).
 CONTENT_TYPES = [
@@ -167,33 +170,29 @@ def _dict_literal_keys(path: Path, var_name: str) -> set[str]:
     return set(re.findall(r'^\s+"([A-Za-z0-9_]+)"\s*:', body, re.M))
 
 
+def _skill_triggers_all(path: Path) -> set[str]:
+    """Return the values listed in SkillTriggers.ALL: the identifiers in the
+    `const ALL` array, each resolved through its `const NAME := "value"` line."""
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    values = dict(re.findall(r'^const ([A-Z0-9_]+)\s*:?=\s*"([a-z0-9_]+)"', text, re.M))
+    m = re.search(r"^const ALL\b[^=]*=\s*\[(.*?)^\]", text, re.S | re.M)
+    names = re.findall(r"\b([A-Z0-9_]+)\b", m.group(1)) if m else []
+    unresolved = [n for n in names if n not in values]
+    if unresolved:
+        print(f'ERROR: {path.relative_to(REPO_ROOT)}: ALL lists {unresolved} with no `const NAME := "value"` line',
+              file=sys.stderr)
+        sys.exit(2)
+    return {values[n] for n in names}
+
+
 def load_known_types() -> dict[str, set[str]]:
     effects = _dict_literal_keys(SRC_DIR / "skill_effects" / "skill_effect_factory.gd", "_types")
     conditions = _dict_literal_keys(SRC_DIR / "skill_conditions" / "skill_condition_factory.gd", "_types")
     turn_end = _match_arms(SRC_DIR / "systems" / "status_effect_system.gd", "_tick_effect")
 
-    triggers: set[str] = set()
-    trigger_patterns = [
-        r'TriggerContext\.create\(\s*"([a-z0-9_]+)"\s*\)',
-        r'trigger_(?:entity_)?skills\(\s*"([a-z0-9_]+)"',
-        r'trigger_type\s*==\s*"([a-z0-9_]+)"',
-    ]
-    for gd in SRC_DIR.rglob("*.gd"):
-        text = gd.read_text(encoding="utf-8")
-        for pat in trigger_patterns:
-            triggers.update(re.findall(pat, text))
-    # on_phase_<phase> triggers are built dynamically from TurnSystem.Phase.
-    turn_system = SRC_DIR / "systems" / "turn_system.gd"
-    trigger_system = SRC_DIR / "systems" / "trigger_system.gd"
-    if turn_system.exists() and trigger_system.exists() and '"on_phase_" + ' in trigger_system.read_text(encoding="utf-8"):
-        m = re.search(r"enum Phase\s*\{([^}]*)\}", turn_system.read_text(encoding="utf-8"))
-        if m:
-            for name in re.findall(r"[A-Z_]+", m.group(1)):
-                triggers.add("on_phase_" + name.lower())
-    # Drop dynamic prefixes such as "on_phase_" (expanded above).
-    triggers = {t for t in triggers if not t.endswith("_")}
-    # "spell_cast" is a context label for spell effects, not a skill trigger.
-    triggers.discard("spell_cast")
+    triggers = _skill_triggers_all(SKILL_TRIGGERS_FILE)
     return {"effect": effects, "condition": conditions, "turn_end": turn_end, "trigger": triggers}
 
 
@@ -624,7 +623,7 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
     for kind, src in [("effect", "src/skill_effects/skill_effect_factory.gd"),
                       ("condition", "src/skill_conditions/skill_condition_factory.gd"),
                       ("turn_end", "src/systems/status_effect_system.gd"),
-                      ("trigger", "src/")]:
+                      ("trigger", "src/skills/skill_triggers.gd")]:
         if not known[kind]:
             report.add(ERROR, "types", src, f"could not extract known {kind} types from source; check skipped")
 
@@ -646,7 +645,7 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
 
     for d in defs.get("skills", []):
         check(d, "trigger_type", d.data.get("trigger_type", "passive"), "trigger", "trigger_type",
-              "TriggerSystem/AuraSystem dispatch")
+              "SkillTriggers.ALL")
         # Card text placeholders are filled from parameters (SkillDefinition.format_description)
         params = d.data.get("parameters", {}) or {}
         for token in DESCRIPTION_TOKEN.findall(d.data.get("description", "") or ""):
@@ -674,6 +673,28 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
                 report.add(WARNING, "types", d.path,
                            f"{key} is non-empty but no code in src/ executes {key}; these effects do nothing")
     return checked
+
+
+def check_trigger_schema(report: Report, schemas: dict[str, Any], known: dict[str, set[str]]) -> int:
+    """The skill schema's trigger_type enum and SkillTriggers.ALL should list the
+    same triggers. A mismatch is a WARNING: the schema rejects a trigger the engine
+    fires (or accepts one it never fires), but the validator checks against ALL."""
+    validator = schemas.get("skills")
+    if validator is None or not known["trigger"]:
+        return 0
+    enum = validator.schema.get("properties", {}).get("trigger_type", {}).get("enum")
+    if not isinstance(enum, list):
+        return 0
+    path = DATA_DIR / "skills" / "_schema.json"
+    missing = sorted(known["trigger"] - set(enum))
+    extra = sorted(set(enum) - known["trigger"])
+    if missing:
+        report.add(WARNING, "types", path,
+                   f"trigger_type enum lacks {len(missing)} trigger(s) in SkillTriggers.ALL: {', '.join(missing)}")
+    if extra:
+        report.add(WARNING, "types", path,
+                   f"trigger_type enum lists {len(extra)} trigger(s) not in SkillTriggers.ALL: {', '.join(extra)}")
+    return 1
 
 
 def check_charge_statuses(report: Report, index: dict[str, dict[str, Definition]]) -> int:
@@ -846,6 +867,7 @@ def main() -> int:
     stats = {"assets": check_assets(report, defs)}
     stats["references"], referenced_skills = check_references(report, defs, index)
     stats["types"] = check_types(report, defs, known)
+    stats["types"] += check_trigger_schema(report, schemas, known)
     stats["types"] += check_charge_statuses(report, index)
     stats["references"] += check_hero_pools(report, index)
     check_unreferenced(report, index, referenced_skills)
