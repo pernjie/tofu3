@@ -30,47 +30,27 @@ func get_turns_until_met(_skill: SkillInstance) -> int:
 	return -1
 
 
+# =============================================================================
+# Parameters: thin delegates to SkillParams (the one resolver)
+# =============================================================================
+
 func resolve_parameter(value: Variant, skill: SkillInstance) -> Variant:
-	## Resolve a value that may be a parameter reference.
-	## Parameter references are strings like "{turns_threshold}".
-	if value is String and value.begins_with("{") and value.ends_with("}"):
-		var param_name = value.substr(1, value.length() - 2)
-		var param_value = skill.get_parameter(param_name)
-		if param_value != null:
-			return param_value
-		push_warning("Parameter '%s' not found in skill '%s'" % [param_name, skill.definition.id])
-		return 0
-	return value
+	## Resolve a value that may be a parameter reference ("{param_name}"), see
+	## SkillParams.resolve_value(). An unresolved reference warns and
+	## returns 0; expects a skill.
+	return SkillParams.resolve_value(value, skill, SkillParams.Missing.AS_ZERO)
 
 
 func resolve_int_parameter(key: String, skill: SkillInstance, default: int = 0) -> int:
-	## Convenience method to resolve an integer parameter.
-	var raw_value = condition_data.get(key, default)
-	var resolved = resolve_parameter(raw_value, skill)
-	if resolved is int:
-		return resolved
-	if resolved is float:
-		return int(resolved)
-	if resolved is String:
-		return int(resolved) if resolved.is_valid_int() else default
-	return default
+	## condition_data[key] as an int (SkillParams.resolve_int).
+	return SkillParams.resolve_int(condition_data, key, skill, default, SkillParams.Missing.AS_ZERO)
 
 
 func resolve_float_parameter(key: String, skill: SkillInstance, default: float = 0.0) -> float:
-	## Convenience method to resolve a float parameter.
-	var raw_value = condition_data.get(key, default)
-	var resolved = resolve_parameter(raw_value, skill)
-	if resolved is float:
-		return resolved
-	if resolved is int:
-		return float(resolved)
-	if resolved is String:
-		return float(resolved) if resolved.is_valid_float() else default
-	return default
+	## condition_data[key] as a float (SkillParams.resolve_float).
+	return SkillParams.resolve_float(condition_data, key, skill, default, SkillParams.Missing.AS_ZERO)
 
 
 func resolve_string_parameter(key: String, skill: SkillInstance, default: String = "") -> String:
-	## Convenience method to resolve a string parameter.
-	var raw_value = condition_data.get(key, default)
-	var resolved = resolve_parameter(raw_value, skill)
-	return str(resolved)
+	## str() of condition_data[key]; no null fallback.
+	return SkillParams.resolve_string(condition_data, key, skill, default, SkillParams.Missing.AS_ZERO)

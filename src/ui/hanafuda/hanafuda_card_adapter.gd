@@ -175,8 +175,8 @@ static func _skill_status_ids(skill: SkillDefinition, overrides: Dictionary) -> 
 		if not value is String:
 			continue
 		var status_id: String = value
-		if status_id.begins_with("{") and status_id.ends_with("}"):
-			var param := status_id.substr(1, status_id.length() - 2)
+		if SkillParams.is_reference(status_id):
+			var param := SkillParams.reference_name(status_id)
 			var resolved: Variant = overrides.get(param, skill.get_parameter_default(param))
 			status_id = str(resolved) if resolved != null else ""
 		if not status_id.is_empty() and status_id not in found:

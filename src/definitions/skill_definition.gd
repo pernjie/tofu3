@@ -82,8 +82,8 @@ func get_area_range_parameters() -> Array[String]:
 		if effect.get("target", "") != SkillEffect.AREA_TARGET:
 			continue
 		var raw: Variant = effect.get("range")
-		if raw is String and raw.begins_with("{") and raw.ends_with("}"):
-			var param_name: String = raw.substr(1, raw.length() - 2)
+		if SkillParams.is_reference(raw):
+			var param_name := SkillParams.reference_name(raw)
 			if param_name not in result:
 				result.append(param_name)
 	return result
