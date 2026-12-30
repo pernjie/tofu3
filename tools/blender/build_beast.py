@@ -9,29 +9,32 @@ The whole animal is ONE smooth surface: a signed distance field of ellipsoids, r
 tail tubes along curves, joined with smooth-min fillets, meshed by marching tetrahedra (as
 build_critter.py does) with its vertices pulled onto the exact surface. Head, legs and tail grow out
 of the body, so no join can look stuck on from any angle. Features that need crisp edges (eyes,
-catchlights, nose) are small shells seated on the surface. The eyes are the guests': tall ink ovals
-about a sixth of the head's width with one catchlight, and happy arcs that show instead when the
-beast is pleased; they blink and turn happy in the shader.
+catchlights, nose) are laid on the surface. The eyes are the guests': tall ink ovals with one
+catchlight (the Eyes mesh), and happy arcs (HappyEyes) that BeastRig shows instead when the beast is
+pleased; they blink in the shader.
 
 Channels (read by the beast shaders):
   COLOR.rgb  the paper paint (markings are painted, not modelled)
   COLOR.a    1 = draws the ink outline, 0.5 = no outline (eyes, catchlights)
   UV.x       which part moves the vertex, * 8: 1 front right, 2 front left, 3 back right,
-             4 back left leg, 5 tail, 6 head (0 the body)
+             4 back left leg, 5 tail, 6 head, 7 a mane, 8 a trunk (0 the body)
   UV.y       how much it moves with that part (0..1, blended across the join so the fillet bends
              smoothly; along a tail it grows from the root, so the tail bends and its base stays
              in the body)
   UV2.x      on a tail: which tail of a fan (0..1 across it), so the tails ripple one after another
              instead of swinging as one (0 for a beast with a single tail). On the face: 1 = open
              eye or its catchlight, 2 = happy eye arc, 3 = nose (all drawn in flat ink, unlit)
-  UV2.y      on an eye: its height above the eye's centre (glb units), so it can close to a line
+  UV2.y      on an eye: its height above the eye's centre (glb units), so it can close to a line.
+             On a mane or a trunk, see the species (Qilin, Baku).
 
 Model units: Y up, +Z forward (the beast faces +Z), feet on y = 0; glb = model units * SCALE.
 The head looks straight ahead; the shader turns it toward +X (the camera side as it walks side-on)
 when it glances at the camera, and StreetGuest mirrors the beast when it walks the other way. The
 rig pivots go out as glTF extras on BeastBase:
-  leg_fr, leg_fl, leg_br, leg_bl, tail_root, neck  (glb units, Godot axes)
-and how its tail moves: tail_sway (side to side) and tail_lift (up and down), in radians.
+  leg_fr, leg_fl, leg_br, leg_bl, tail_root, neck, and trunk_root on a beast with a trunk
+  (glb units, Godot axes)
+and how its tail moves: tail_sway (side to side), tail_lift (up and down) and tail_flutter (each
+tail of a fan in the fan on its own), in radians.
 
 Run: blender --background --factory-startup --python tools/blender/build_beast.py [-- --only=tanuki]
 """
@@ -550,7 +553,182 @@ class Qilin(Beast):
         return col
 
 
-SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin}
+class Baku(Beast):
+    """The baku, the dream-eater of Japanese folklore (Edo families kept its picture under the pillow
+    and asked it to eat their bad dreams). Drawn as the tapir its name came to mean, with the
+    leftover parts the old texts give it and the curls of its shrine carvings: a chubby tapir in a
+    real tapir's two-tone (deep rose head, front and legs, a pale blush saddle over its back and
+    rump), a high round rump, small round ears, a droopy trunk with small ivory tusks curling up
+    beside it (the elephant), tiger stripes down its legs (the tiger's paws), an ox's tail ending in
+    a curly tuft, and a carved gold whorl on each shoulder and haunch, as on Nikko's carvings.
+    Its trunk is its own part (8): it swings as the baku ambles and lifts to sniff up the bad dream
+    when it gives its boon (UV2.y grows from its root to its tip)."""
+
+    name = "baku"
+    TAIL_SWAY = 0.3
+    TAIL_LIFT = 0.1
+    BODY = (A([0, 0.52, -0.03]), A([0.34, 0.31, 0.42]))
+    CHEST = (A([0, 0.56, 0.2]), A([0.28, 0.28, 0.25]))
+    # a tapir's high round rump
+    RUMP = (A([0, 0.62, -0.2]), A([0.33, 0.33, 0.3]))
+    HEAD = (A([0, 0.83, 0.42]), A([0.28, 0.26, 0.27]))
+    CHEEK = [(A([0.17 * s, 0.75, 0.52]), A([0.12, 0.1, 0.11])) for s in (1, -1)]
+    # the snout narrows into a droopy trunk that curls down at its tip
+    SNOUT = ((0, 0.79, 0.56), (0, 0.78, 0.7), 0.13, 0.085)
+    TRUNK_C = [(0, 0.78, 0.66), (0, 0.8, 0.84), (0, 0.69, 0.93), (0, 0.57, 0.9)]
+    # small ivory tusks from the corners of the mouth, curling out and up beside the trunk
+    TUSK_C = [[(0.08 * s, 0.69, 0.63), (0.15 * s, 0.65, 0.71), (0.2 * s, 0.7, 0.77), (0.2 * s, 0.8, 0.76)]
+              for s in (1, -1)]
+    EAR = [(A([0.17 * s, 1.05, 0.36]), A([0.085, 0.09, 0.05])) for s in (1, -1)]
+    LEG = [((0.17, 0.4, 0.24), (0.17, 0.09, 0.26), 0.11, 0.1), ((-0.17, 0.4, 0.24), (-0.17, 0.09, 0.26), 0.11, 0.1),
+           ((0.19, 0.4, -0.25), (0.19, 0.09, -0.25), 0.13, 0.11), ((-0.19, 0.4, -0.25), (-0.19, 0.09, -0.25), 0.13, 0.11)]
+    FOOT = [(A([0.17, 0.05, 0.3]), A([0.1, 0.055, 0.12])), (A([-0.17, 0.05, 0.3]), A([0.1, 0.055, 0.12])),
+            (A([0.19, 0.05, -0.2]), A([0.105, 0.055, 0.12])), (A([-0.19, 0.05, -0.2]), A([0.105, 0.055, 0.12]))]
+    LIMB_BLEND = (0.07, 0.07, 0.08, 0.08, 0.05)
+    # an ox's tail hanging from the rump, ending in a curly tuft
+    TAIL_C = [(0, 0.66, -0.45), (0, 0.62, -0.6), (0, 0.48, -0.66), (0, 0.36, -0.63)]
+    TUFT = [(A([0, 0.33, -0.62]), A([0.07, 0.075, 0.07])), (A([0.0, 0.28, -0.57]), A([0.052, 0.058, 0.052])),
+            (A([0.0, 0.29, -0.68]), A([0.05, 0.055, 0.05])), (A([0.0, 0.25, -0.63]), A([0.045, 0.05, 0.045]))]
+    PIVOTS = {"leg_fr": (0.17, 0.42, 0.24), "leg_fl": (-0.17, 0.42, 0.24), "leg_br": (0.19, 0.42, -0.25),
+              "leg_bl": (-0.19, 0.42, -0.25), "tail_root": (0.0, 0.64, -0.44), "neck": (0.0, 0.72, 0.26),
+              "trunk_root": (0.0, 0.78, 0.64)}
+    BOUNDS = ((-0.48, -0.02, -0.8), (0.48, 1.22, 1.1))
+    EYE = {"yaw": 0.42, "pitch": 0.0, "size": (0.052, 0.07)}
+    NOSE_AT = A([0, 0.62, 0.95])
+    NOSE_SIZE = (0.034, 0.024, 0.02)
+    TRUNK_N = 16
+    # the carved whorls: (centre ray origin, side) on each shoulder and haunch
+    WHORLS = [((0.6 * s, 0.6, 0.18), s) for s in (1, -1)] + [((0.6 * s, 0.63, -0.27), s) for s in (1, -1)]
+
+    FRONT, PALE, CREAM, STRIPE = hexc("#c4506f"), hexc("#ffdbe2"), hexc("#ffe8e8"), hexc("#6e2440")
+    IVORY, GOLD, BLUSH = hexc("#fff3dc"), hexc("#ffc23e"), hexc("#ff8aa3")
+
+    def __init__(self):
+        super().__init__()
+        tt = np.linspace(0, 1, self.TRUNK_N + 1)
+        self.trunk_pts = np.array([bez(self.TRUNK_C, t) for t in tt])
+        self.trunk_rad = 0.078 - 0.02 * tt + 0.008 * np.clip((tt - 0.8) / 0.2, 0, 1)
+        self.tusks = [(np.array([bez(c, t) for t in np.linspace(0, 1, 9)]), 0.03 - 0.019 * np.linspace(0, 1, 9))
+                      for c in self.TUSK_C]
+
+    def tail_radius(self, t, _k=0):
+        return 0.045 - 0.012 * t
+
+    def trunk_sdf(self, p):
+        """Distance to the trunk, and the 0..1 spot along it."""
+        best = np.full(len(p), 1e9)
+        bt = np.zeros(len(p))
+        for i in range(self.TRUNK_N):
+            d, h = cone(p, self.trunk_pts[i], self.trunk_pts[i + 1], self.trunk_rad[i], self.trunk_rad[i + 1])
+            m = d < best
+            best = np.where(m, d, best)
+            bt = np.where(m, (i + h) / self.TRUNK_N, bt)
+        return best, bt
+
+    def tusk(self, p):
+        d = np.full(len(p), 1e9)
+        for pts, rad in self.tusks:
+            for i in range(len(pts) - 1):
+                d = np.minimum(d, cone(p, pts[i], pts[i + 1], rad[i], rad[i + 1])[0])
+        return d
+
+    def tuft(self, p):
+        d = np.full(len(p), 1e9)
+        for c in self.TUFT:
+            d = smin(d, ell(p, *c), 0.04)
+        return d
+
+    def face(self, p):
+        """The head without its trunk (its tusks included: they ride with the head)."""
+        d = ell(p, *self.HEAD)
+        d = smin(d, cone(p, *self.SNOUT)[0], 0.06)
+        for c in self.CHEEK:
+            d = smin(d, ell(p, *c), 0.05)
+        for e in self.EAR:
+            d = smin(d, ell(p, *e), 0.04)
+        return smin(d, self.tusk(p), 0.02)
+
+    def head_local(self, p):
+        return smin(self.face(p), self.trunk_sdf(p)[0], 0.04)
+
+    def limbs(self, p):
+        out = super().limbs(p)
+        out[-1] = smin(out[-1], self.tuft(p), 0.04)
+        return out
+
+    def trunk(self, p):
+        return smin(smin(ell(p, *self.BODY), ell(p, *self.CHEST), 0.12), ell(p, *self.RUMP), 0.12)
+
+    def core(self, p):
+        return smin(self.trunk(p), self.head_sdf(p), 0.08)
+
+    def rig_extra(self, P, ids, ws, uv2):
+        dt, t = self.trunk_sdf(P)
+        on = (ids == 6) & (dt < self.face(P))
+        ids[on] = 8
+        ws[on] = 1.0
+        uv2[on, 0] = 0.0
+        uv2[on, 1] = np.clip(t[on], 0, 1)
+
+    def decals(self, fn):
+        """The carved gold whorls on the shoulders and haunches (see spiral()), and the tiger
+        stripes on the legs."""
+        out = self.stripes(fn)
+        for origin, side in self.WHORLS:
+            q, n = surf(fn, A(origin), A([-side, 0, 0]))
+            out.append(spiral("Whorl", fn, q, n, side, 0.085, 0.017, self.GOLD))
+        return out
+
+    def stripes(self, fn):
+        """Tiger stripes across the outer face of each leg: three tapering ink-plum wedges, each
+        wrapping part way round the leg and slanting a little, like a tiger's."""
+        out = []
+        for (hip, ankle, rh, ra) in self.LEG:
+            hip, ankle = A(hip), A(ankle)
+            outward = A([math.copysign(1.0, hip[0]), 0, 0])
+            for k, h in enumerate((0.3, 0.52, 0.74)):
+                axis_pt = ankle + (hip - ankle) * h
+                rad = ra + (rh - ra) * h
+                pts = []
+                for a in np.linspace(-1.2, 1.2, 25):
+                    d = outward * math.cos(a) + A([0, 0, 1]) * math.sin(a)
+                    pts.append(axis_pt + d * (rad + 0.05) + A([0, 0.025 * a, 0]))
+                pts = np.array(pts)
+                pts = project(fn, pts, 6)
+                tt = np.linspace(0, 1, len(pts))
+                width = (0.02 - 0.003 * k) * np.sin(np.pi * tt) ** 0.7 + 0.002
+                out.append(ribbon("Stripe", fn, pts, width, self.STRIPE))
+        return out
+
+    def paint(self, P, eyes):
+        col = np.tile(self.FRONT, (len(P), 1))
+
+        def mix(c, k):
+            k = np.clip(k, 0, 1)[:, None]
+            col[:] = col * (1 - k) + c * k
+
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        # a tapir's pale saddle over the back and rump, crisp edged like a real tapir's
+        zf = 0.02 + 0.3 * np.clip(0.8 - y, 0, 0.4)
+        sad = np.clip((zf - z) * 14, 0, 1) * np.clip((y - 0.36) * 14, 0, 1) * np.clip((z + 0.68) * 14, 0, 1)
+        mix(self.PALE, sad)
+        dt, t = self.trunk_sdf(P)
+        mix(self.CREAM, (t - 0.6) * 6 * (dt < 0.03))                                       # pale trunk tip
+        mix(self.IVORY, (0.012 - self.tusk(P)) * 80)                                       # ivory tusks
+        for e in self.EAR:                                                                 # pale inner ears
+            front = (P - A(e[0])) @ A([0, 0, 1])
+            mix(self.CREAM, (0.075 - np.linalg.norm(P - A(e[0]), axis=1)) * 40 * (front > 0.02))
+        dist, tt, _ = self.tail(P)
+        mix(self.FRONT, (0.03 - np.minimum(self.tuft(P), np.where(tt > 0.3, dist, 9))) * 40)  # rose tail
+        head_x = A(self.HEAD[0])[0]
+        for (q0, _n) in eyes:                                                              # blush
+            side = 1 if q0[0] > head_x else -1
+            bq = P - (q0 + A([0.03 * side, -0.09, 0.03]))
+            mix(self.BLUSH, (0.045 - np.linalg.norm(bq * [1, 1.5, 1], axis=1)) * 45)
+        return col
+
+
+SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku}
 
 
 # ---------------------------------------------------------------------------------- meshing
@@ -814,6 +992,81 @@ def arc(name, fn, c, n, w, h, r, col, eye):
                      np.tile([6 / 8.0, 1.0], (len(vv), 1)), uv2=face_uv2(vv, 2, eye))
 
 
+def ribbon(name, fn, pts, width, col):
+    """A flat tapering band laid on the surface along pts (a stripe), its width per point.
+    Returns (name, verts, tris, cols)."""
+    spine, g = _seat(fn, pts, 0.004)
+    ns = len(spine)
+    verts = []
+    for i in range(ns):
+        nn = g[i] / np.linalg.norm(g[i])
+        t = spine[min(i + 1, ns - 1)] - spine[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        b = np.cross(t, nn)
+        for o in (-1.0, -0.5, 0.0, 0.5, 1.0):
+            verts.append(spine[i] + b * o * width[i] + nn * 0.003 * (1 - o * o))
+    verts, _ = _seat(fn, verts, 0.003)
+    tri = []
+    for i in range(ns - 1):
+        for j in range(4):
+            a0, a1 = i * 5 + j, i * 5 + j + 1
+            tri += [(a0, a1, a1 + 5), (a0, a1 + 5, a0 + 5)]
+    vv = np.array(verts)
+    g2 = grad(fn, vv)
+    tv = vv[np.array(tri)]
+    fnrm = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
+    gn = g2[np.array(tri)].mean(1)
+    tri = [t if (fnrm[q] @ gn[q]) > 0 else t[::-1] for q, t in enumerate(tri)]
+    return name, vv, tri, np.tile(col, (len(vv), 1))
+
+
+def spiral(name, fn, c, n, side, size, width, col):
+    """A carved whorl laid on the surface: a tapering gold curl of about one and a half turns that
+    opens out into a short flick toward the back, like the curls on shrine carvings. side (+1 or
+    -1) mirrors it so it turns the same way on both flanks. Returns (name, verts, tris, cols)."""
+    n, u, v = _frame(n)
+    fwd = u if u[2] > 0 else -u
+    turns = 1.6
+    m = 70
+    s = np.linspace(0, 1, m)
+    th = s * turns * 2 * math.pi
+    r = size * (0.12 + 0.88 * s)
+    # the curl winds outward from its eye, then its end sweeps back as a flick
+    pts = [c + (fwd * math.cos(a) * rr + v * math.sin(a) * rr) for a, rr in zip(th, r)]
+    end, prev = pts[-1], pts[-2]
+    d = (end - prev) / np.linalg.norm(end - prev)
+    for k in range(1, 12):
+        pts.append(end + d * size * 0.06 * k - fwd * size * 0.012 * k * k * 0.3)
+    pts = np.array(pts)
+    ns = len(pts)
+    tt = np.linspace(0, 1, ns)
+    # thin at its eye, fullest through the outer turn, tapering to a point at the flick
+    rad = width * (0.35 + 0.65 * np.sin(np.pi * np.clip(tt * 1.05, 0, 1)) ** 0.6) * np.clip((1 - tt) * 6, 0.2, 1)
+    spine, g = _seat(fn, pts, rad * 0.35)
+    ring = 8
+    verts = []
+    for i in range(ns):
+        nn = g[i] / np.linalg.norm(g[i])
+        t = spine[min(i + 1, ns - 1)] - spine[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        b = np.cross(t, nn)
+        for j in range(ring):
+            a = 2 * math.pi * j / ring
+            verts.append(spine[i] + (math.cos(a) * b + math.sin(a) * nn * 0.4) * rad[i])
+    tri = []
+    for i in range(ns - 1):
+        for j in range(ring):
+            a0, a1 = i * ring + j, i * ring + (j + 1) % ring
+            tri += [(a0, a0 + ring, a1 + ring), (a0, a1 + ring, a1)]
+    vv = np.array(verts)
+    tv = vv[np.array(tri)]
+    fnrm = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
+    out = tv.mean(1) - np.array([spine[t[0] // ring] for t in tri])
+    tri = [t if (fnrm[q] @ out[q]) > 0 else t[::-1] for q, t in enumerate(tri)]
+    del side
+    return name, vv, tri, np.tile(col, (len(vv), 1))
+
+
 def join(objs, name):
     import bpy
 
@@ -867,6 +1120,13 @@ def build(species):
         eyes_parts.append(decal("Glint", fn, q, n, ex * 0.26, ey * 0.22, np.ones(3), 0.0045, 1, eye,
                                 offset=(fwd @ u * ex * 0.34, ey * 0.42)))
         happy_parts.append(arc("HappyEye", fn, q, n, ex * 1.05, ey * 0.62, ex * 0.26, ink, eye))
+    # a species' own markings laid on the surface (the Baku's whorls), rigged like the body under them
+    marks = []
+    for mname, mv, mt, mc in (beast.decals(fn) if hasattr(beast, "decals") else []):
+        muv, muv2 = rig_channels(beast, mv)
+        marks.append(make_mesh(mname, mv, mt, mc, 0.5, muv, None, root, muv2))
+    if marks:
+        join(marks, "Markings").parent = root
     eyes_obj = join(eyes_parts, "Eyes")
     happy_obj = join(happy_parts, "HappyEyes")
     for o in (eyes_obj, happy_obj):

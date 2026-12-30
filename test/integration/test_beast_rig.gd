@@ -27,8 +27,9 @@ func test_only_beasts_with_a_model_use_a_beast_body():
 	assert_null(StreetModels.beast_scene("samurai"), "guests keep the guest body")
 	assert_not_null(StreetModels.beast_scene("nine_tailed_fox"), "so has the Nine-Tailed Fox")
 	assert_not_null(StreetModels.beast_scene("qilin"), "and the Qilin")
-	var baku := ContentRegistry.guests["baku"] as GuestDefinition
-	assert_eq(StreetModels.guest_scene(baku), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
+	assert_not_null(StreetModels.beast_scene("baku"), "and the Baku")
+	var hanzaki := ContentRegistry.guests["hanzaki"] as GuestDefinition
+	assert_eq(StreetModels.guest_scene(hanzaki), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
 	assert_eq(StreetModels.guest_look(ContentRegistry.guests["tanuki"])["scale"], 1.0, "the beast body is built to size")
 
 
@@ -108,7 +109,7 @@ func test_the_fox_fans_nine_tails_that_ripple_one_after_another():
 
 
 func test_beasts_have_guest_eyes_that_blink_glance_and_turn_happy():
-	for id in ["tanuki", "nine_tailed_fox", "qilin"]:
+	for id in ["tanuki", "nine_tailed_fox", "qilin", "baku"]:
 		var rig = _make_beast(id).spirit
 		assert_not_null(rig.eyes, "%s has open eyes" % id)
 		assert_not_null(rig.happy_eyes, "%s has happy eyes" % id)
@@ -145,4 +146,22 @@ func test_the_qilin_mane_is_one_piece_that_flickers_and_turns_with_the_neck():
 	assert_gt(tips, 50, "its flame tips flicker")
 	assert_gt(turning, 50, "and its top turns with the head")
 	assert_lt(turning, mane, "while its base stays with the neck")
+
+
+func test_the_baku_trunk_curls_and_lifts_to_sniff_when_happy():
+	var entity = _make_beast("baku")
+	var rig = entity.spirit
+	assert_almost_eq(rig.paper.get_shader_parameter("trunk_root").z, 0.61, 0.05, "its trunk pivot comes from the glb")
+	var mesh := (rig.node.find_child("Body", true, false) as MeshInstance3D).mesh
+	var arrays := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var trunk := 0
+	for i in uv.size():
+		if roundi(uv[i].x * 8.0) == 8:
+			trunk += 1
+	assert_gt(trunk, 200, "the trunk is its own part")
+	entity.set_happy(0.0)
+	for k in 6:
+		entity.update(0.1 * k)
+	assert_gt(rig.paper.get_shader_parameter("sniff"), 0.5, "a pleased Baku lifts its trunk to sniff")
 

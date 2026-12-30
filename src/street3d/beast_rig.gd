@@ -15,7 +15,7 @@ extends RefCounted
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
-const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck"]
+const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck", "trunk_root"]
 ## How each species' tail moves (radians), also from the extras.
 const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
@@ -30,6 +30,8 @@ const LAMP_RANGE: float = 1.8
 const GLANCE_GAP: Vector2 = Vector2(3.0, 6.5)
 const GLANCE_HOLD: float = 1.3
 const GLANCE_TURN: float = 3.0
+## How fast a trunk lifts to sniff while the beast is happy, and lowers after (per second).
+const SNIFF_EASE: float = 4.0
 ## Seconds between blinks (random in this range) and how long one takes.
 const BLINK_GAP: Vector2 = Vector2(2.5, 5.5)
 const BLINK_TIME: float = 0.16
@@ -58,6 +60,7 @@ var _walk: float = 0.0
 var _last_pos: Vector3 = Vector3.INF
 var _last_t: float = -1.0
 var _glance: float = 0.0
+var _sniff: float = 0.0
 var _glance_until: float = -1.0
 var _next_glance: float = 0.0
 var _blink_at: float = -1.0
@@ -145,6 +148,9 @@ func _update_face(tt: float, dt: float) -> void:
 	var k := (tt - _blink_at) / BLINK_TIME
 	var blink := 1.0 - absf(k * 2.0 - 1.0) if k >= 0.0 and k <= 1.0 else 0.0
 	_set_both("glance", smoothstep(0.0, 1.0, _glance))
+	# a trunk (the Baku's) lifts to sniff up the bad dream while it is happy
+	_sniff = move_toward(_sniff, 1.0 if happy else 0.0, dt * SNIFF_EASE)
+	_set_both("sniff", smoothstep(0.0, 1.0, _sniff))
 	_set_both("blink", blink)
 	# happy eyes swap in whole, as the guests' do
 	if eyes and happy_eyes:

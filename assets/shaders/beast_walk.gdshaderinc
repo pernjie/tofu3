@@ -1,7 +1,7 @@
 // Midnight parade beast motion (beast_paper.gdshader and the beast ink, edo_outline.gdshader in
 // its beast mode, both run it, so the ink hull bends exactly with the body).
 // tools/blender/build_beast.py writes, per vertex, which part moves it (UV.x * 8: 1 front right, 2 front left, 3 back right, 4 back left leg, 5 tail,
-// 6 head, 7 a mane; 0 the body) and how much (UV.y, blended across the join, and growing along the tail from
+// 6 head, 7 a mane, 8 a trunk; 0 the body) and how much (UV.y, blended across the join, and growing along the tail from
 // its root, so the tail bends and its base never leaves the body). UV2.x says which tail of a fan
 // it is (0..1), so several tails ripple one after another; a single tail has 0.
 //
@@ -30,6 +30,9 @@ uniform vec3 leg_br = vec3(0.17, 0.4, -0.23);
 uniform vec3 leg_bl = vec3(-0.17, 0.4, -0.23);
 uniform vec3 tail_root = vec3(0.0, 0.57, -0.34);
 uniform vec3 neck = vec3(0.0, 0.68, 0.25);
+uniform vec3 trunk_root = vec3(0.0, 0.74, 0.6);
+// How far a trunk is lifted to sniff (0..1), set by BeastRig while the beast is happy.
+uniform float sniff = 0.0;
 // How far the tail swings side to side and lifts with the stride (radians), from the glb's extras.
 uniform float tail_sway = 0.34;
 uniform float tail_lift = 0.1;
@@ -90,6 +93,19 @@ void beast_flame(inout vec3 v, vec2 uv2) {
 	v.z -= BEAST_FLAME_STREAM * lick * walk;
 }
 
+// A trunk (8) curls more toward its tip (UV2.y, 0 at its root): it swings as the beast walks,
+// drifts at rest, and lifts with quick little twitches when it sniffs.
+void beast_trunk(inout vec3 v, inout vec3 n, vec2 uv2) {
+	float t = uv2.y;
+	float rest = 1.0 - walk;
+	float curl = 0.25 * sin(2.0 * stride_phase - 0.4) * walk + 0.12 * sin(idle_time * 1.3) * rest
+			- sniff * (0.9 + 0.12 * sin(idle_time * 17.0));
+	float swing = 0.2 * sin(stride_phase - 0.7) * walk + 0.15 * sin(idle_time * 0.9 + 1.0) * rest;
+	mat3 r = beast_ry(swing * t) * beast_rx(curl * t);
+	v = trunk_root + r * (v - trunk_root);
+	n = r * n;
+}
+
 void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 	int id = int(round(uv.x * 8.0));
 	float w = clamp(uv.y, 0.0, 1.0);
@@ -124,7 +140,12 @@ void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 		piv = neck;
 		r = beast_head();
 	}
-	if (id >= 1 && id <= 7) {
+	else if (id == 8) {
+		beast_trunk(v, n, uv2);
+		piv = neck;
+		r = beast_head();
+	}
+	if (id >= 1 && id <= 8) {
 		v = mix(v, piv + r * (v - piv), w);
 		n = normalize(mix(n, r * n, w));
 	}
