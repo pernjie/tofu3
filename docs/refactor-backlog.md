@@ -25,7 +25,8 @@ Ranking is value against risk. Value means "makes adding content easier or safer
   - **Risk:** low. Pure functions, covered by many integration tests.
   - **Size:** S.
 
-- [ ] **2. Table-driven effect and condition factories, with cached built instances**
+- [~] **2. Table-driven effect and condition factories, with cached built instances**
+  - **Progress:** step 1 done 2026-12-31 in `e022b89` (registry is a `static var _types` dict, not a `const`: Godot 4.7 rejects class_name globals in constant expressions). **Next: step 2** (cached effect/condition objects per definition).
   - **Why:** `SkillEffectFactory.create` is a 55-arm `match` and `SkillConditionFactory.create` a 19-arm one. Every new effect means editing a giant match, and `tools/validate_data.py:_match_arms` scrapes those `"name":` lines with a regex to learn which types exist. `TriggerSystem._execute_skill` (`src/systems/trigger_system.gd:276`) also rebuilds every condition and effect object on **every** trigger call, and `SkillInstance.get_turns_until_trigger` does the same for UI. Effects and conditions hold no state: the only members are `effect_data` / `condition_data` and consts, and nothing writes into `effect_data[...]` (checked by grep). So they are safe to build once per `SkillDefinition`.
   - **Steps:**
     1. Replace each `match` with a `const TYPES: Dictionary = {"grant_tokens": GrantTokensEffect, ...}` lookup, keeping the unknown-type warning and the base-class fallback. In the same commit, teach `validate_data.py` to read the dict keys instead of match arms, and check that the `types` gate still lists the same sets (print the old and new sets once).
@@ -170,4 +171,4 @@ A refactor must **not** change any of these. Each needs a design call from the o
 
 ## Progress log
 
-- **2026-12-31:** created this backlog. Item 1 done (`b89a9bf`). Baseline note: at `b5c9268` the 2000-seed greedy **hustler** sim already reports 56 invariant violations (seeds 270, 459, 1453; tamer has none). They predate the refactors and are unchanged by them (per-seed hashes identical), but worth investigating as a gameplay issue, not in a refactor.
+- **2026-12-31:** created this backlog. Item 1 done (`b89a9bf`). Item 2 step 1 done (`e022b89`). Baseline note: at `b5c9268` the 2000-seed greedy **hustler** sim already reports 56 invariant violations (seeds 270, 459, 1453; tamer has none). They predate the refactors and are unchanged by them (per-seed hashes identical), but worth investigating as a gameplay issue, not in a refactor.
