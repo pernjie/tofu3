@@ -19,8 +19,8 @@ Checks (mirroring how src/ actually loads and resolves content):
   types       Effect types, condition types, trigger types and status
               on_turn_end_effects types are implemented in src/ (parsed from
               the factories, SkillTriggers.ALL and dispatch code, not hard-coded
-              here). The skill schema's trigger_type enum matching
-              SkillTriggers.ALL is a WARNING until they are reconciled. Charge
+              here). The skill schema's trigger_type enum must list exactly
+              SkillTriggers.ALL (ERROR otherwise). Charge
               ("trigger") statuses have a consume_status_stacks skill, and every
               consume_status_stacks effect knows which status it spends.
   pools       Every hero's shop pool (neutral cards plus its own hero_id cards,
@@ -740,9 +740,10 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
 
 
 def check_trigger_schema(report: Report, schemas: dict[str, Any], known: dict[str, set[str]]) -> int:
-    """The skill schema's trigger_type enum and SkillTriggers.ALL should list the
-    same triggers. A mismatch is a WARNING: the schema rejects a trigger the engine
-    fires (or accepts one it never fires), but the validator checks against ALL."""
+    """The skill schema's trigger_type enum and SkillTriggers.ALL must list the
+    same triggers. A mismatch is an ERROR: the schema would reject a trigger the
+    engine fires (editor validation, gate 3's schema check), or accept one it never
+    fires (a skill that silently never runs). Add a new trigger to both."""
     validator = schemas.get("skills")
     if validator is None or not known["trigger"]:
         return 0
@@ -753,10 +754,10 @@ def check_trigger_schema(report: Report, schemas: dict[str, Any], known: dict[st
     missing = sorted(known["trigger"] - set(enum))
     extra = sorted(set(enum) - known["trigger"])
     if missing:
-        report.add(WARNING, "types", path,
+        report.add(ERROR, "types", path,
                    f"trigger_type enum lacks {len(missing)} trigger(s) in SkillTriggers.ALL: {', '.join(missing)}")
     if extra:
-        report.add(WARNING, "types", path,
+        report.add(ERROR, "types", path,
                    f"trigger_type enum lists {len(extra)} trigger(s) not in SkillTriggers.ALL: {', '.join(extra)}")
     return 1
 
