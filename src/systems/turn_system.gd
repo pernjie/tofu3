@@ -157,12 +157,14 @@ func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dic
 
 func _resolve_pre_fee_check(guest: GuestInstance, stall: StallInstance, charge: int, check: String) -> void:
 	## The one Fee hook: fire on_pre_fee_check right before the guest's Coins are checked
-	## against a stall's charge of `charge` Coins (context.amount; context.extra
-	## "fee_check" = check: "entry", "another_round" or "coins_instead_of_stock").
-	## Skills may change the guest's Coins (Money Toad: 1 Coin to a guest exactly 1
-	## short); the caller's affordability check reads them afterwards. Nothing fires for
-	## a Free charge (0). Only called where a guest is really about to be checked: never
-	## from previews or display code, which read StallInstance.can_serve_guest (pure).
+	## against a stall's Fee of `charge` Coins (context.amount; context.extra
+	## "fee_check" = check: "entry" or "another_round"). Only Fees fire it: other stall
+	## charges, such as Oden's extra Coin (_pay_coins_instead_of_stock), are not Fees
+	## (Pern Jie, 2026-12-31). Skills may change the guest's Coins (Money Toad: 1 Coin to
+	## a guest exactly 1 short); the caller's affordability check reads them afterwards.
+	## Nothing fires for a Free stall (0). Only called where a guest is really about to be
+	## checked: never from previews or display code, which read
+	## StallInstance.can_serve_guest (pure).
 	if charge <= 0 or not trigger_system:
 		return
 	var context = TriggerContext.create(SkillTriggers.ON_PRE_FEE_CHECK)
@@ -703,7 +705,7 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	# Product stalls consume stock, unless the guest pays Coins instead
 	var stall_depleted = false
 	if stall.get_operation_model() == "product":
-		if not _pay_coins_instead_of_stock(guest, stall, service_result):
+		if not _pay_coins_instead_of_stock(guest, service_result):
 			stall_depleted = stall.use_stock()
 
 	return {
@@ -717,17 +719,15 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	}
 
 
-func _pay_coins_instead_of_stock(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
+func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionary) -> bool:
 	## Settle a pay_coins_instead_of_stock offer (service_result["coins_instead_of_stock"])
 	## on a Stocked serve, after the Fee is charged: if the guest can still pay the extra
 	## Coins they pay them and the stall keeps its Stock. Returns true if Stock is waived.
-	## The extra Coins are a stall charge checked for affordability, so the Fee step
-	## fires first (on_pre_fee_check "coins_instead_of_stock": a Money Toad tops up a
-	## guest 1 Coin short and the stall keeps its Stock).
+	## The extra Coins are not a Fee, so no on_pre_fee_check fires: a Money Toad never
+	## covers them (Pern Jie, 2026-12-31).
 	var coins: int = service_result.get("coins_instead_of_stock", 0)
 	if coins <= 0:
 		return false
-	_resolve_pre_fee_check(guest, stall, coins, "coins_instead_of_stock")
 	return guest.spend_money(coins)
 
 

@@ -998,7 +998,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Delivery (`delivery`) | Spell | Restocks a product stall | data/spells/ |
 | Blessing (`blessing`) | Spell | Fulfils 1 random need of a guest | data/spells/ |
 | Bonus plays | Mechanic | Effects can raise plays per turn (Weaver's Shuttle) | grant_bonus_play effect |
-| Fee check hook | Mechanic | Skills can change a guest's Coins right before a stall's charge is checked (entry, another round, Oden's extra Coins; Money Toad) | on_pre_fee_check trigger |
+| Fee check hook | Mechanic | Skills can change a guest's Coins right before a stall's Fee is checked (entry, another round; Fees only, never Oden's extra Coin; Money Toad) | on_pre_fee_check trigger |
 | Card draw | Mechanic | Effects can draw cards (Vine Basket); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |

@@ -7,13 +7,14 @@ extends "res://test/helpers/test_base.gd"
 ##
 ## One global skill, money_toad_top_up, on generic blocks (no engine code names the relic):
 ##   - trigger on_pre_fee_check: TurnSystem._resolve_pre_fee_check, the one Fee hook, fired
-##     right before a guest's Coins are checked against a stall's charge (context.amount):
-##       "entry"                  stall entry (_execute_stall_entry), only for a stall that
-##                                could serve the guest apart from the Fee
-##                                (StallInstance.can_serve_guest_ignoring_fee)
-##       "another_round"          repeat_service (Hotpot: TurnSystem._starts_another_round)
-##       "coins_instead_of_stock" Oden's extra Coins (TurnSystem._pay_coins_instead_of_stock)
-##     Never for a Free charge, never from StallInstance.can_serve_guest (read-only)
+##     right before a guest's Coins are checked against a stall's Fee (context.amount):
+##       "entry"         stall entry (_execute_stall_entry), only for a stall that could
+##                       serve the guest apart from the Fee
+##                       (StallInstance.can_serve_guest_ignoring_fee)
+##       "another_round" repeat_service (Hotpot: TurnSystem._starts_another_round)
+##     Fees only (Pern Jie, 2026-12-31): Oden's extra Coin
+##     (TurnSystem._pay_coins_instead_of_stock) is not a Fee and never fires it. Never for
+##     a Free stall, never from StallInstance.can_serve_guest (read-only)
 ##   - condition fee_shortfall {shortfall} = 1: exactly 1 Coin short, read live (a second
 ##     toad sees the guest is no longer short)
 ##   - condition guest_in_area {range} = 1: the shared area rule around the relic's slot
@@ -359,6 +360,24 @@ class TestMoneyToadEntry:
 		assert_true(enters(guest_at(Vector2i(4, 0), 0), tea))
 		assert_eq(spy_skill.get_state("fee_2", 0), 1, "fired once, with the Fee 2; never for the Free stall")
 
+	func test_odens_extra_coin_is_not_a_fee():
+		## Settling Oden's extra Coin fires no on_pre_fee_check, so the toad gives nothing
+		## to a guest 1 short of it and the stall uses its Stock (Pern Jie, 2026-12-31).
+		## A spy skill counts every on_pre_fee_check call.
+		assert_eq(TriggerSystem.get_active_skills(SkillTriggers.ON_PRE_FEE_CHECK).size(), 1, "the toad listens")
+		var spy := SkillDefinition.from_dict({
+			"id": "test_fee_check_spy", "trigger_type": SkillTriggers.ON_PRE_FEE_CHECK,
+			"owner_types": ["relic"], "global": true,
+			"effects": [{"type": "increment_state", "state_key": "fee_checks"}],
+		})
+		var spy_skill := SkillInstance.new(spy, create_relic(RELIC_ID))
+		TriggerSystem.register_skill(spy_skill)
+		var guest := guest_at(Vector2i(2, 0), 0)
+		assert_false(TurnSystem._pay_coins_instead_of_stock(guest, {"coins_instead_of_stock": 1}),
+			"0 Coins: the extra Coin is not paid")
+		assert_eq(spy_skill.get_state("fee_checks", 0), 0, "no on_pre_fee_check for the extra Coin")
+		assert_eq(guest.current_money, 0, "no Coin from the toad for a charge that is not a Fee")
+
 
 class TestMoneyToadAcrossLanes:
 	## A 3-lane street: Lane l has walkway row 2l and slot row 2l + 1. The toad sits in
@@ -632,17 +651,32 @@ class TestMoneyToadTurns:
 		assert_has(ascended, "hungry_traveler")
 		assert_no_violations()
 
-	func test_oden_keeps_its_stock():
+	func test_oden_uses_its_stock_next_to_a_toad():
 		## 1 Coin at Oden (Fee 1, then 1 extra Coin instead of Stock, if able): the Fee leaves
-		## 0, so the guest is 1 short of the extra Coin; the toad tops up and Oden keeps Stock.
+		## 0, so the guest is 1 short of the extra Coin. Only Fees count (Pern Jie,
+		## 2026-12-31): the toad gives nothing and Oden uses its Stock, as with no toad.
 		spawn_setups = [{"money": 1}]
 		setup_custom_queue(["hungry_traveler"])
 		var oden: StallInstance = await place_stall("oden", slot_behind_path(1))
 		_toad_at(2)
 		await play_turns(2)
 		assert_eq(_serves_of("hungry_traveler").size(), 1)
-		assert_eq(_serves_of("hungry_traveler")[0].coins_after, 0, "Fee 1 + extra 1")
-		assert_eq(oden.current_stock, 1, "the extra Coin saved the Stock")
+		assert_eq(_serves_of("hungry_traveler")[0].coins_after, 0, "Fee 1, no extra Coin")
+		assert_eq(oden.current_stock, 0, "no Coin left for the extra: Stock used")
+		assert_no_violations()
+
+	func test_the_toad_covers_odens_fee_only():
+		## 0 Coins at Oden: the toad covers the Fee 1 on entry, nothing is left for the
+		## extra Coin, so Oden uses its Stock.
+		spawn_setups = [{"money": 0}]
+		setup_custom_queue(["hungry_traveler"])
+		var oden: StallInstance = await place_stall("oden", slot_behind_path(1))
+		_toad_at(2)
+		await play_turns(2)
+		assert_eq(_serves_of("hungry_traveler").size(), 1, "the toad's Coin paid the Fee")
+		assert_eq(_serves_of("hungry_traveler")[0].coins_before, 1)
+		assert_eq(_serves_of("hungry_traveler")[0].coins_after, 0)
+		assert_eq(oden.current_stock, 0, "Stock used")
 		assert_no_violations()
 
 	func test_oden_without_a_toad_uses_stock():

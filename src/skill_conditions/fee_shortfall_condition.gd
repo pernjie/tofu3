@@ -2,10 +2,10 @@
 class_name FeeShortfallCondition
 extends SkillCondition
 
-## Passes when the guest is exactly `amount` Coins short of the charge being checked:
-## context.amount (on_pre_fee_check: the Fee, or Oden's extra Coins) minus the guest's
-## Coins (GuestInstance.get_effective_money, the value can_afford reads). A guest who can
-## afford the charge is 0 short and never passes for amount >= 1; neither does a guest
+## Passes when the guest is exactly `amount` Coins short of the Fee being checked:
+## context.amount (on_pre_fee_check: the Fee) minus the guest's Coins
+## (GuestInstance.get_effective_money, the value can_afford reads). A guest who can
+## afford the Fee is 0 short and never passes for amount >= 1; neither does a guest
 ## further short. Read live, so a second skill on the same check sees the Coins the first
 ## one gave (two Money Toads give 1 Coin, not 2).
 ##
