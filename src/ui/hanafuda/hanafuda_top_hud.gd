@@ -6,7 +6,8 @@ extends Control
 ##               number only, after a small reserve for a future Hero portrait medallion
 ##   top-centre  one row on the charms' midline: the time-of-day dial (TimeOfDayDial) with its
 ##               "Night N" tag, and the clickable Arriving badge
-##   top-right   the Boss preview pill (the act's boss, rolled at run start, from Night 1, so the
+##   top-right   the boss notice (HanafudaBossBadge: a tiny kōsatsu paper notice of the act's
+##               boss, rolled at run start, shown on the Nights before the boss's Night so the
 ##               player can draft around it; hover for its needs and ability, click for its
 ##               card), then the corner gear (SystemMenuButton: the pause menu, like Esc)
 ##
@@ -20,7 +21,7 @@ extends Control
 ## hover; only the pieces take the mouse, the rest lets clicks through.
 
 signal arriving_pressed
-## The Boss pill was clicked / tapped (game.gd opens the boss's full guest card).
+## The boss notice was clicked / tapped (game.gd opens the boss's full guest card).
 signal boss_pressed
 ## The corner gear was clicked (game.gd opens the pause menu).
 signal menu_pressed
@@ -36,7 +37,7 @@ const SAFE_HEIGHT: float = 56.0
 const HERO_RESERVE: float = 72.0
 const TOP_MARGIN: float = 10.0
 const CHARM_GAP: float = 10.0
-## Right margin of the corner gear, and the gap between it and the Boss pill.
+## Right margin of the corner gear, and the gap between it and the boss notice.
 const RIGHT_MARGIN: float = 16.0
 const MENU_GAP: float = 12.0
 ## Tag height of the centre row's badges (the corner charms are 38).
@@ -127,13 +128,17 @@ func set_arriving(count: int) -> void:
 
 func set_night(number: int) -> void:
 	_night = number
+	_boss.set_current_night(number)
+	_layout_corner()
 	_dial.set_night_number(number)
 	_update_dial(false)
 	_refresh_tooltip()
 
 
-## The act's upcoming boss and its Night (null hides the pill).
+## The act's upcoming boss and its Night (null hides the notice; so does reaching that Night,
+## set_night()).
 func set_boss(boss: GuestDefinition, night: int) -> void:
+	_boss.set_current_night(_night)
 	_boss.set_boss(boss, night)
 	_layout_corner()
 	_refresh_tooltip()
@@ -191,7 +196,7 @@ func get_menu_button() -> SystemMenuButton:
 	return _menu
 
 
-## The Boss preview pill (hidden until set_boss() gives it a boss).
+## The boss notice (hidden until set_boss() gives it a boss, and from the boss's Night on).
 func get_boss_badge() -> BossBadge:
 	return _boss
 
@@ -225,7 +230,7 @@ func _layout_charms() -> void:
 	_jade.position = Vector2(HERO_RESERVE + _reputation.size.x + CHARM_GAP, TOP_MARGIN)
 
 
-## Top-right corner: the gear at the edge, the Boss pill left of it, both on the charms'
+## Top-right corner: the gear at the edge, the boss notice left of it, both on the charms'
 ## midline, on whole pixels.
 func _layout_corner() -> void:
 	if _boss == null or _menu == null or _reputation == null:

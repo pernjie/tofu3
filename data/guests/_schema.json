@@ -57,6 +57,11 @@
       "default": false,
       "description": "For mythical beasts that spawn at path end"
     },
+    "boss_notice_key": {
+      "type": "string",
+      "pattern": "^GUEST_[A-Z0-9_]+_NOTICE$",
+      "description": "Bosses only: localization key of the Hub kōsatsu notice that announces the boss before its Night ({name}, {night}). Omit for the default wording (UI_BOSS_NOTICE_DEFAULT)"
+    },
     "move_direction": {
       "type": "string",
       "enum": ["forward", "reverse"],

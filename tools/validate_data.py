@@ -26,6 +26,8 @@ Checks (mirroring how src/ actually loads and resolves content):
               SkillTriggers.ALL (ERROR otherwise). Charge
               ("trigger") statuses have a consume_status_stacks skill, and every
               consume_status_stacks effect knows which status it spends.
+  notices     A guest's boss_notice_key (the Hub kōsatsu notice wording) is set only
+              on bosses and names a row of locales/en.csv.
   pools       Every hero's shop pool (neutral cards plus its own hero_id cards,
               mirroring ShopSystem) can fill a shop: enough stalls, Food and Joy
               coverage, no empty stall rarity, spells and relics to offer. A
@@ -43,6 +45,7 @@ Exit status: 1 if any ERROR (or any WARNING with --warnings-as-errors),
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -62,6 +65,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 SRC_DIR = REPO_ROOT / "src"
 SKILL_TRIGGERS_FILE = SRC_DIR / "skills" / "skill_triggers.gd"
+LOCALE_FILE = REPO_ROOT / "locales" / "en.csv"
 
 # Content types loaded by ContentRegistry (src/autoload/content_registry.gd).
 CONTENT_TYPES = [
@@ -884,6 +888,31 @@ def check_hero_pools(report: Report, index: dict[str, dict[str, Definition]]) ->
     return checked
 
 
+def _locale_keys() -> set[str]:
+    """Keys (first column) of locales/en.csv; empty when the file is missing."""
+    if not LOCALE_FILE.is_file():
+        return set()
+    with LOCALE_FILE.open(encoding="utf-8", newline="") as handle:
+        return {row[0] for row in csv.reader(handle) if row and row[0] and row[0] != "keys"}
+
+
+def check_boss_notices(report: Report, defs: dict[str, list[Definition]]) -> int:
+    """boss_notice_key: bosses only, and a real locales/en.csv row (BossNotice falls back to the
+    default wording at runtime, so a typo would silently lose the boss's own notice)."""
+    keys = _locale_keys()
+    checked = 0
+    for d in defs.get("guests", []):
+        key = d.data.get("boss_notice_key")
+        if key is None:
+            continue
+        checked += 1
+        if not d.data.get("is_boss", False):
+            report.add(ERROR, "references", d.path, f'boss_notice_key "{key}" on a guest that is not a boss')
+        if key not in keys:
+            report.add(ERROR, "references", d.path, f'boss_notice_key "{key}" has no row in locales/en.csv')
+    return checked
+
+
 def check_unreferenced(report: Report, index: dict[str, dict[str, Definition]], referenced_skills: set[str]) -> None:
     for sid, d in sorted(index["skills"].items()):
         if sid not in referenced_skills:
@@ -954,6 +983,7 @@ def main() -> int:
     stats["types"] += check_trigger_schema(report, schemas, known)
     stats["types"] += check_charge_statuses(report, index)
     stats["references"] += check_hero_pools(report, index)
+    stats["references"] += check_boss_notices(report, defs)
     check_unreferenced(report, index, referenced_skills)
 
     print_report(report, defs, stats, show_notes=not args.no_notes, use_color=use_color)

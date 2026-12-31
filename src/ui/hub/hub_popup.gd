@@ -16,16 +16,14 @@ var title_label: Label
 var flow: HFlowContainer
 var footer: HBoxContainer
 var scroll: ScrollContainer
+var _column: VBoxContainer
 
 
 func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_CENTER)
-	offset_left = -POPUP_SIZE.x * 0.5
-	offset_right = POPUP_SIZE.x * 0.5
-	offset_top = -POPUP_SIZE.y * 0.5
-	offset_bottom = POPUP_SIZE.y * 0.5
+	set_popup_size(POPUP_SIZE)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_theme_stylebox_override("panel", OverlayTheme.panel_style())
@@ -42,6 +40,7 @@ func _init() -> void:
 	title_label.name = "Title"
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title_label)
+	_column = column
 	scroll = ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -59,6 +58,30 @@ func _init() -> void:
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	footer.add_theme_constant_override("separation", 18)
 	column.add_child(footer)
+
+
+## Centred size of the popup (a subclass with a bigger body asks for more room).
+func set_popup_size(popup_size: Vector2) -> void:
+	offset_left = -popup_size.x * 0.5
+	offset_right = popup_size.x * 0.5
+	offset_top = -popup_size.y * 0.5
+	offset_bottom = popup_size.y * 0.5
+
+
+## Replaces the scrolling entry flow with a body of the subclass's own (it fills the space
+## between the title and the footer).
+func set_body(body: Control) -> void:
+	scroll.visible = false
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_column.add_child(body)
+	_column.move_child(body, scroll.get_index())
+
+
+## A row under the title (a subtitle or caption) of the subclass's own.
+func add_header_row(row: Control) -> void:
+	_column.add_child(row)
+	_column.move_child(row, title_label.get_index() + 1)
 
 
 func open() -> void:

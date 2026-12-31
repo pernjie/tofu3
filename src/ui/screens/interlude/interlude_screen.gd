@@ -8,6 +8,9 @@ extends Control
 ##                opens the pause menu, like Esc
 ##   Hero Station the upper-left alcove (HeroStationSlot), shown only while the run's hero has
 ##                a registered station
+##   Kōsatsu      the upper-right wooden notice board (KosatsuBoard) announcing the act's boss,
+##                posted only on the Nights before the boss's Night; click it for the boss's
+##                info panel (GuestInfoModal)
 ##   Cloth        the foreground merchant's cloth (MerchantCloth) with the shop's offerings
 ##                face-up as Tall Hanafuda cards (ShopPanel), each with its jade Price seal, and
 ##                the Reroll token pinned to the cloth's corner; a soft shade under the cloth
@@ -17,8 +20,9 @@ extends Control
 ##   Gong         the Next Night gong (bottom-right): lit and breathing, blank-faced, "Next
 ##                Night" on hover; striking it continues to the next Night
 ##
-## The deck view, the upcoming guests (HubGuestView: the act's boss last, in its boss frame)
-## and enhancement targets open as popups over the Hub.
+## The deck view, the upcoming guests (HubGuestView: the Night's bag as a 3D guest lineup, the
+## act's boss at its end on the Night it arrives) and enhancement targets open as popups over
+## the Hub.
 
 signal continue_pressed
 
@@ -29,6 +33,8 @@ const TooltipStack = preload("res://src/ui/hanafuda/hanafuda_tooltip_stack.gd")
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 ## The Dawn dial in the top bar.
 const DIAL_RADIUS: float = 25.0
+## The kōsatsu's corner: right of the street, under the top bar (mirrors the Hero Station).
+const NOTICE_MARGIN: Vector2 = Vector2(24.0, 92.0)
 
 var _tier_preview_scene: PackedScene = preload("res://src/ui/overlays/tier_preview_overlay.tscn")
 var _card_preview_scene: PackedScene = preload("res://src/ui/overlays/card_preview_overlay.tscn")
@@ -49,6 +55,9 @@ var jade_charm: HudCharm
 var menu_button: SystemMenuButton
 var deck_view: HubDeckView
 var guest_view: HubGuestView
+## The kōsatsu boss notice (posted before the boss's Night) and the info panel it opens.
+var boss_notice: KosatsuBoard
+var guest_info: GuestInfoModal
 var _shop_panel: ShopPanel
 var _continue_sent: bool = false
 
@@ -76,6 +85,7 @@ func _ready() -> void:
 	add_child(backdrop)
 	move_child(backdrop, 0)
 	_build_top_bar()
+	_build_boss_notice()
 	_build_popups()
 	continue_button.face_text = ""
 	continue_button.hover_label = tr("UI_HUB_NEXT_NIGHT")
@@ -113,15 +123,18 @@ func setup(level_id: String, guests: Array, player_deck: Array[CardInstance] = [
 		_apply_setup()
 
 
-## The act's upcoming boss (rolled at run start) and the Night it comes: the Guests view's last
-## entry. null = no boss entry.
+## The act's upcoming boss (rolled at run start) and the Night it comes: announced on the
+## kōsatsu before that Night, at the end of the Guests lineup on it. null = no boss.
 func set_boss_preview(boss: GuestDefinition, night: int) -> void:
 	_boss_def = boss
 	_boss_night = night
+	if is_node_ready():
+		_update_boss_notice()
 
 
 func _apply_setup() -> void:
 	_update_dial()
+	_update_boss_notice()
 	_update_deck_count()
 	if _shop_system and _shop_panel == null:
 		_setup_shop_panel()
@@ -162,13 +175,27 @@ func _build_top_bar() -> void:
 	action_row.add_child(menu_button)
 
 
+func _build_boss_notice() -> void:
+	boss_notice = KosatsuBoard.new()
+	boss_notice.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	boss_notice.offset_left = -NOTICE_MARGIN.x - KosatsuBoard.BOARD_SIZE.x
+	boss_notice.offset_right = -NOTICE_MARGIN.x
+	boss_notice.offset_top = NOTICE_MARGIN.y
+	boss_notice.offset_bottom = NOTICE_MARGIN.y + KosatsuBoard.BOARD_SIZE.y
+	boss_notice.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	boss_notice.pressed.connect(open_boss_notice)
+	add_child(boss_notice)
+	move_child(boss_notice, hero_station.get_index() + 1)
+
+
 func _build_popups() -> void:
 	deck_view = HubDeckView.new()
 	deck_view.card_removed.connect(func(_card: CardInstance) -> void: _update_deck_count())
 	add_child(deck_view)
 	guest_view = HubGuestView.new()
-	guest_view.boss_pressed.connect(_on_unit_preview_requested)
 	add_child(guest_view)
+	guest_info = GuestInfoModal.new()
+	add_child(guest_info)
 	enhancement_popup.hide()
 	enhancement_popup.add_to_group(PauseGate.MODAL_GROUP)  # Esc doesn't pause over it
 	enhancement_popup.add_theme_stylebox_override("panel", OverlayTheme.panel_style())
@@ -181,10 +208,15 @@ func _build_popups() -> void:
 	cancel_enhancement_button.custom_minimum_size = Vector2(180.0, 42.0)
 
 
+## The "Night N" that comes next (its level_number; 0 before setup()).
+func get_next_night() -> int:
+	var level_def = ContentRegistry.get_definition("levels", next_level_id) if next_level_id != "" else null
+	return level_def.level_number if level_def else 0
+
+
 ## The dial at Dawn, its seal and tag naming the Night that comes next.
 func _update_dial() -> void:
-	var level_def = ContentRegistry.get_definition("levels", next_level_id) if next_level_id != "" else null
-	var night: int = level_def.level_number if level_def else 0
+	var night := get_next_night()
 	dawn_dial.set_night_number(night)
 	dawn_dial.caption_text = tr("UI_HUB_NEXT_NIGHT_NUMBER").format({"night": night}) if night > 0 else ""
 
@@ -227,7 +259,19 @@ func open_deck_view() -> void:
 
 
 func open_guest_view() -> void:
-	guest_view.open_guests(guest_preview, _boss_def, _boss_night)
+	guest_view.open_guests(guest_preview, _boss_def, _boss_night, get_next_night())
+
+
+## The kōsatsu was clicked: the boss's info panel, on its own (no 3D lineup).
+func open_boss_notice() -> void:
+	if _boss_def:
+		guest_info.open_entry(GuestLineupEntry.new(_boss_def, 1, true), _boss_night)
+
+
+## Posts the kōsatsu before the boss's Night; takes it down on that Night and after.
+func _update_boss_notice() -> void:
+	if boss_notice:
+		boss_notice.set_notice(_boss_def, _boss_night, get_next_night())
 
 
 ## Rows of the hovered offering's keyword stack on screen (empty when hidden).

@@ -7,6 +7,7 @@
   "tier": 5,
   "is_core_guest": true,
   "is_boss": true,
+  "boss_notice_key": "GUEST_TENGU_NOTICE",
   "base_stats": {
     "needs": {
       "joy": 10

@@ -10,7 +10,8 @@ extends Node
 ## The board is the 3D terraced street (Street3DView, any BoardView works);
 ## the hand is the Tall Hanafuda CardHandDisplay and the floating Edo Top HUD
 ## (Reputation, Jade, the Night N stamp, Arriving and Midnight, and top-right the
-## act's Boss preview pill) sits above the street with no backing strip. Cards play two ways:
+## act's boss notice, on the Nights before the boss's) sits above the street with no backing
+## strip. Cards play two ways:
 ## drag a card onto a highlighted slot / tile (untargeted spells: release
 ## anywhere above the hand), or click a card, then click its target.
 
@@ -478,7 +479,7 @@ func _on_unit_preview_requested(guest_def: GuestDefinition) -> void:
 
 
 func _on_boss_badge_pressed() -> void:
-	## Click / tap on the Boss pill: the boss's full guest card.
+	## Click / tap on the boss notice (shown before the boss's Night): the boss's full guest card.
 	var boss := top_hud.get_boss_badge().get_boss()
 	if boss:
 		_on_unit_preview_requested(boss)

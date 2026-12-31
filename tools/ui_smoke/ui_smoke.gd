@@ -8,13 +8,15 @@ extends RefCounted
 ##
 ##   Start screen -> Start -> Hero Select (Hustler listed first and selected; pick the Tamer,
 ##   whose starting Beast Call the beast choice step needs) -> Begin -> Interlude shop (Next
-##   Night gong hover, deck view + Remove Card mode, guests view with the boss entry + tooltip,
-##   corner gear -> pause menu -> Abandon Run question -> Esc, buy a card)
+##   Night gong hover, deck view + Remove Card mode, the Guests 3D lineup (click a guest to zoom
+##   in with its info panel, Right, Esc zooms out, Esc closes), the kōsatsu boss notice -> boss
+##   info modal, corner gear -> pause menu -> Abandon Run question -> Esc, buy a card)
 ##   -> Continue -> Game board (Top HUD values + charm and Boss pill tooltips, hover a card: keyword
 ##   tooltip stack, tier preview, click-to-place a stall (End gong lights up), end
 ##   turn, drag-to-place a stall, spirits walking and being served, beast_call choice
 ##   overlay, guest queue overlay (Tab opens, the Arriving badge closes), debug console)
-##   -> console "win" each level -> Interlude day 2 ... -> Run End (win)
+##   -> console "win" each level -> Interlude day 2 ... (boss Night Hub: no kōsatsu, the boss
+##   ends the lineup) -> Run End (win)
 ##   -> Title -> Start -> Hero Select -> Begin with the default hero (a Hustler run, same seed)
 ##   -> Interlude -> Game -> End Turn until reputation runs out -> Run End (loss) -> Title -> Start
 ##
@@ -232,19 +234,13 @@ func _step_interlude() -> void:
 	if not await robot.click_control(deck_view.close_button, "Close deck button"):
 		return
 
-	# Upcoming guests: the act's boss is the last entry, in its boss frame, with its tooltip.
-	if not await robot.click_control(interlude.view_guests_button, "View Guests button"):
+	# Upcoming guests: the Night's bag as a 3D lineup; click a guest to zoom in, Right slides
+	# along the row, Esc zooms out, Esc again closes the view (never the pause menu).
+	if not await _check_guest_lineup(interlude):
 		return
-	var guest_view: HubGuestView = interlude.guest_view
-	if not await robot.wait_until(func() -> bool: return guest_view.visible, "guests view"):
-		return
-	if not await _check_boss_entry(guest_view):
-		return
-	if not await _menu_shot("interlude_guest_preview_boss", false):
-		return
-	screens_covered.append("Boss preview (Hub guests)")
-	robot.park_mouse()
-	if not await robot.click_control(guest_view.close_button, "Close guests button"):
+	# The kōsatsu notice announces the act's boss before its Night; clicking it opens the
+	# guest info panel as a modal.
+	if not await _check_kosatsu(interlude):
 		return
 
 	# The corner gear opens the pause menu; Abandon Run asks first and Esc backs out.
@@ -394,17 +390,116 @@ func _check_top_hud(game: Node) -> bool:
 	return await _check_menu_gear(hud.get_menu_button(), "night")
 
 
-func _check_boss_entry(view: HubGuestView) -> bool:
-	## The Guests view ends with the run's act boss; hovering it shows the boss tooltip.
-	var boss := RunProgression.get_act_boss(GameManager.current_run)
-	if boss == null or view.boss_entry == null or view.flow.get_children().back() != view.boss_entry:
-		robot.fail("the Guests view does not end with the act boss")
+func _check_guest_lineup(interlude: Node) -> bool:
+	## Opens the Guests view from the top bar, checks the lineup's entries and strips against
+	## the Night's bag, zooms in on a guest by clicking it (info panel up), slides Right, then
+	## Esc zooms out and Esc closes the view without opening the pause menu.
+	if not await robot.click_control(interlude.view_guests_button, "View Guests button"):
 		return false
-	robot.move_mouse(view.boss_entry.get_global_rect().get_center())
-	return await robot.wait_until(func() -> bool:
-		var rows: Array = view.get_boss_tooltip_rows()
-		return not rows.is_empty() and (rows[0][0] as String).begins_with(boss.get_display_name()),
-		"Guests view boss tooltip")
+	var guest_view: HubGuestView = interlude.guest_view
+	if not await robot.wait_until(func() -> bool: return guest_view.visible, "guests view"):
+		return false
+	var lineup: GuestLineupView = guest_view.lineup
+	var entries := lineup.get_entries()
+	var night: int = interlude.get_next_night()
+	var boss_night := RunProgression.get_act_boss_night(GameManager.current_run)
+	var preview := RunProgression.get_guest_preview(GameManager.current_run)
+	var expected := GuestLineupData.for_night(preview, RunProgression.get_act_boss(GameManager.current_run), night,
+			boss_night)
+	if entries.is_empty() or entries.size() != expected.size() \
+			or GuestLineupData.total_count(entries) != GuestLineupData.total_count(expected):
+		robot.fail("the guest lineup shows %d entries, the Night's bag groups into %d" % [entries.size(),
+				expected.size()])
+		return false
+	for i in entries.size():
+		var strip := lineup.get_strip(i)
+		if strip == null or not strip.visible or (entries[i].count > 1) == strip.get_count_text().is_empty():
+			robot.fail("lineup strip %d does not match %s" % [i, entries[i]])
+			return false
+	lineup.settle()
+	if not await _menu_shot("interlude_guest_lineup"):
+		return false
+	screens_covered.append("Guest lineup (Hub)")
+	var pick := entries.size() / 2
+	await robot.click_at(lineup.get_guest_global_rect(pick).get_center())
+	if not await robot.wait_until(func() -> bool: return lineup.is_zoomed() and lineup.get_selected() == pick \
+			and lineup.info_panel.visible, "zoom on guest %d" % pick):
+		return false
+	if lineup.info_panel.get_name_text() != entries[pick].get_display_name():
+		robot.fail("the info panel shows '%s', expected %s" % [lineup.info_panel.get_name_text(),
+				entries[pick].get_display_name()])
+		return false
+	await robot.seconds(0.5)
+	lineup.settle()
+	if not await _menu_shot("interlude_guest_lineup_zoom", false):
+		return false
+	screens_covered.append("Guest lineup zoom + info panel")
+	await robot.press_key(KEY_RIGHT)
+	var next := GuestLineupData.step_index(pick, 1, entries.size())
+	if not await robot.wait_until(func() -> bool: return lineup.get_selected() == next, "Right to the next guest"):
+		return false
+	var gate: PauseGate = ScreenRouter.pause_gate
+	await robot.press_key(KEY_ESCAPE)
+	if not await robot.wait_until(func() -> bool: return not lineup.is_zoomed() and guest_view.visible \
+			and not gate.is_open(), "Esc to zoom out (view stays open)"):
+		return false
+	await robot.press_key(KEY_ESCAPE)
+	return await robot.wait_until(func() -> bool: return not guest_view.visible and not gate.is_open(),
+			"Esc to close the guests view (no pause menu)")
+
+
+func _check_kosatsu(interlude: Node) -> bool:
+	## Before the boss's Night the Hub posts its kōsatsu notice; clicking it opens the guest
+	## info panel for the boss, closed with its × button.
+	var board: KosatsuBoard = interlude.boss_notice
+	var boss := RunProgression.get_act_boss(GameManager.current_run)
+	var boss_night := RunProgression.get_act_boss_night(GameManager.current_run)
+	var posted := BossNotice.is_shown(boss, interlude.get_next_night(), boss_night)
+	if board.is_posted() != posted:
+		robot.fail("the kōsatsu is %s, expected %s" % ["posted" if board.is_posted() else "hidden",
+				"posted" if posted else "hidden"])
+		return false
+	if not posted:
+		return true
+	if board.get_notice_text() != BossNotice.notice_text(boss, boss_night):
+		robot.fail("the kōsatsu reads '%s'" % board.get_notice_text())
+		return false
+	if not await robot.click_control(board, "kōsatsu notice"):
+		return false
+	var modal: GuestInfoModal = interlude.guest_info
+	if not await robot.wait_until(func() -> bool: return modal.visible \
+			and modal.panel.get_name_text() == boss.get_display_name(), "boss info from the kōsatsu"):
+		return false
+	if not await _menu_shot("interlude_kosatsu_boss_info"):
+		return false
+	screens_covered.append("Boss notice (Hub kōsatsu)")
+	if not await robot.click_control(modal.panel.close_button, "boss info close button"):
+		return false
+	return await robot.wait_until(func() -> bool: return not modal.visible, "boss info to close")
+
+
+func _check_boss_night_hub(interlude: Node) -> bool:
+	## On the boss's Night the kōsatsu is gone and the Guests lineup ends with the boss.
+	var boss := RunProgression.get_act_boss(GameManager.current_run)
+	if interlude.boss_notice.is_posted():
+		robot.fail("the kōsatsu is still posted on the boss Night")
+		return false
+	if not await robot.click_control(interlude.view_guests_button, "View Guests button (boss Night)"):
+		return false
+	var guest_view: HubGuestView = interlude.guest_view
+	if not await robot.wait_until(func() -> bool: return guest_view.visible, "guests view (boss Night)"):
+		return false
+	var entries := guest_view.lineup.get_entries()
+	if entries.is_empty() or not entries.back().is_boss or entries.back().guest != boss:
+		robot.fail("the boss Night lineup does not end with the act boss")
+		return false
+	guest_view.lineup.settle()
+	if not await _menu_shot("interlude_boss_night_lineup"):
+		return false
+	screens_covered.append("Boss in the lineup (boss Night)")
+	if not await robot.click_control(guest_view.close_button, "Close guests button (boss Night)"):
+		return false
+	return await robot.wait_until(func() -> bool: return not guest_view.visible, "guests view to close")
 
 
 func _check_menu_gear(gear: Control, where: String) -> bool:
@@ -668,6 +763,9 @@ func _step_win_run() -> void:
 			return
 		if level == 0 and not await _menu_shot("interlude_shop_day2"):
 			return
+		if next.get_next_night() == RunProgression.get_act_boss_night(GameManager.current_run) \
+				and not await _check_boss_night_hub(next):
+			return
 		if not await robot.click_control(next.continue_button, "Continue button"):
 			return
 		if await _wait_for_player_turn("level %d board" % (level + 2)) == null:
@@ -773,7 +871,8 @@ func _step_run_end_loss() -> void:
 
 func _menu_shot(shot_name: String, park: bool = true) -> bool:
 	## Screenshot a menu screen (Title, Hero Select, Hub, Run End) with its animation clocks
-	## frozen (backdrop lantern flicker, the Hub gong's breathing, the Run End fireworks), so
+	## frozen (backdrop lantern flicker, the Hub gong's breathing, the guest lineup's idle bob, the
+	## Run End fireworks), so
 	## these captures stay reproducible for a seed.
 	var scene := robot.tree.current_scene
 	if scene:
@@ -781,6 +880,9 @@ func _menu_shot(shot_name: String, park: bool = true) -> bool:
 			if node is PaintedStreetBackdrop:
 				(node as PaintedStreetBackdrop).animate = false
 				(node as PaintedStreetBackdrop).set_clock(0.0)
+			elif node is GuestLineupStage:
+				(node as GuestLineupStage).animate = false
+				(node as GuestLineupStage).set_clock(0.0)
 			elif node.get_script() == Gong:
 				node.snap()
 				node.set_clock(0.0)

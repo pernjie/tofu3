@@ -160,14 +160,16 @@ func test_unrenamed_entities_still_use_the_id_fallback():
 
 
 func test_every_csv_row_is_used_by_a_definition():
-	## Content rows name a definition's display_name_key / description_key; UI rows (UI_*)
-	## are UI strings, each referenced from a script under src/.
+	## Content rows name a definition's display_name_key / description_key (or a boss guest's
+	## boss_notice_key); UI rows (UI_*) are UI strings, each referenced from a script under src/.
 	var used := {}
 	for type_name in ["stalls", "relics", "spells", "guests", "status_effects", "heroes"]:
 		var defs: Dictionary = ContentRegistry.get(type_name)
 		for id in defs:
 			used[(defs[id] as BaseDefinition).display_name_key] = true
 			used[(defs[id] as BaseDefinition).description_key] = true
+			if defs[id] is GuestDefinition:
+				used[(defs[id] as GuestDefinition).boss_notice_key] = true
 	var source := _src_text()
 	var rows := _csv_rows()
 	assert_gt(rows.size(), 0, "the CSV has rows")
@@ -175,7 +177,7 @@ func test_every_csv_row_is_used_by_a_definition():
 		if key.begins_with("UI_"):
 			assert_true(source.contains('"%s' % key), "%s is used by a script in src/" % key)
 		else:
-			assert_true(used.has(key), "%s names a real display_name_key or description_key" % key)
+			assert_true(used.has(key), "%s names a real display_name_key, description_key or boss_notice_key" % key)
 		# The importer unescapes translations (locales/en.csv.import), so "\n" is a line break.
 		assert_eq(TranslationServer.translate(key), rows[key].c_unescape(), "%s is imported" % key)
 

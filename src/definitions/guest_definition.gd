@@ -12,6 +12,9 @@ var is_boss: bool = false
 var is_mythical_beast: bool = false
 var spawn_at_exit: bool = false
 var move_direction: String = "forward"  # "forward" or "reverse"
+## Bosses: the locales/en.csv key of the Hub kōsatsu notice announcing it ("{name}", "{night}");
+## "" = the default wording (BossNotice). Display only: no rule reads it.
+var boss_notice_key: String = ""
 
 
 static func from_dict(data: Dictionary) -> GuestDefinition:
@@ -31,6 +34,7 @@ static func from_dict(data: Dictionary) -> GuestDefinition:
 	def.is_mythical_beast = data.get("is_mythical_beast", false)
 	def.spawn_at_exit = data.get("spawn_at_exit", false)
 	def.move_direction = data.get("move_direction", "forward")
+	def.boss_notice_key = data.get("boss_notice_key", "")
 
 	var skills_data = data.get("skills", [])
 	var skill_data_arr: Array[Dictionary] = []

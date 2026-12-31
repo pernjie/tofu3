@@ -4,7 +4,8 @@ extends GutTest
 ## instant transitions: Title -> Hero Select -> Hub -> Night -> Hub -> ... -> Run End (win),
 ## a Night lost to Run End (loss), and Abandon Run (confirmed) from the pause menu. Also the
 ## Hub's pieces (Dawn dial, shop cards with Price seals, Reroll token, deck view with Remove
-## Card, Guests view with the boss last, the corner gear, the Hero Station hidden when empty),
+## Card, the Guests view's 3D lineup of the Night's bag with the boss last on its Night, the
+## kōsatsu boss notice, the corner gear, the Hero Station hidden when empty),
 ## a custom backdrop provider reaching every menu screen, and the Run End screen's two moods
 ## from RunStats data.
 
@@ -14,7 +15,6 @@ const HUB_SCENE: String = "res://src/ui/screens/interlude/interlude_screen.tscn"
 const NIGHT_SCENE: String = "res://scenes/game.tscn"
 const RUN_END_SCENE: String = "res://src/ui/screens/run_end/run_end_screen.tscn"
 const FLOW_SCENES: Array[String] = [TITLE_SCENE, HERO_SCENE, HUB_SCENE, NIGHT_SCENE, RUN_END_SCENE]
-const BossBadge = preload("res://src/ui/hanafuda/hanafuda_boss_badge.gd")
 const SoldStamp = preload("res://src/ui/components/shop_sold_stamp.gd")
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const MAX_FRAMES: int = 900
@@ -317,36 +317,101 @@ func test_deck_view_remove_card_is_disabled_without_the_jade() -> void:
 	assert_false(hub.deck_view.remove_card_button.disabled, "Jade earned: enabled again")
 
 
-func test_guests_view_lists_the_act_boss_last_in_its_frame() -> void:
+func test_guests_view_shows_the_nights_bag_as_a_3d_lineup() -> void:
 	var hub := _make_hub("tamer")
 	var run: GameManager.RunState = GameManager.current_run
 	var boss := RunProgression.get_act_boss(run)
+	var boss_night := RunProgression.get_act_boss_night(run)
 	assert_not_null(boss)
+	assert_lt(hub.get_next_night(), boss_night, "Night 1 comes before the boss's Night")
 	hub.view_guests_button.pressed.emit()
 	var view: HubGuestView = hub.guest_view
 	assert_true(view.visible)
-	var entries := view.flow.get_children()
-	assert_eq(entries.back(), view.boss_entry, "the boss is the last entry")
-	assert_eq(entries.size(), HubGuestView.regular_guests(hub.guest_preview, boss).size() + 1)
-	var kicker: Label = view.boss_entry.find_child("Kicker", true, false)
-	assert_eq(kicker.text, "NIGHT %d BOSS" % RunProgression.get_act_boss_night(run))
-	var frame := view.boss_entry.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_eq(frame.border_color, HubGuestView.BOSS_RIM, "a gold boss frame")
-	assert_eq(frame.bg_color, HubGuestView.BOSS_FILL, "on crimson lacquer")
-	view.boss_entry.mouse_entered.emit()
-	assert_eq(view.get_boss_tooltip_rows(), BossBadge.tooltip_rows(boss, RunProgression.get_act_boss_night(run)),
-			"the boss pill's needs and ability")
-	view.boss_entry.mouse_exited.emit()
-	assert_true(view.get_boss_tooltip_rows().is_empty())
+	var entries := view.get_entries()
+	var expected := GuestLineupData.for_night(hub.guest_preview, boss, hub.get_next_night(), boss_night)
+	assert_eq(entries.size(), expected.size())
+	for i in entries.size():
+		assert_eq(entries[i].guest, expected[i].guest)
+		assert_eq(entries[i].count, expected[i].count)
+		assert_false(entries[i].is_boss, "no boss in the lineup before its Night")
+	assert_eq(GuestLineupData.total_count(entries), hub.guest_preview.size(), "every guest of the bag, grouped")
+	assert_eq(view.title_label.text, "Upcoming Guests (%d)" % hub.guest_preview.size())
+	assert_eq(view.subtitle_label.text, "Night 1 · they arrive in a random order")
+	assert_eq(view.lineup.stage.get_actor_count(), entries.size(), "one spirit per guest type")
+	assert_eq(view.lineup.stage.viewport.get_child_count(), 1, "one shared SubViewport world")
+	assert_eq(view.lineup.find_children("*", "SubViewport", true, false).size(), 1, "one SubViewport in all")
+	assert_eq(view.lineup.find_children("*", "Camera3D", true, false).size(), 1, "one camera")
+	for i in entries.size():
+		assert_eq(view.lineup.get_strip(i).entry, entries[i], "a strip under each guest")
+	assert_null(hub.find_child("BossEntry", true, false), "the old crimson boss card is gone")
 	view.close_button.pressed.emit()
 	assert_false(view.visible)
 
 
-func test_guests_view_never_lists_the_boss_twice() -> void:
-	var boss: GuestDefinition = ContentRegistry.get_definition("guests", "tengu")
-	var other: GuestDefinition = ContentRegistry.get_definition("guests", "hungry_traveler")
-	assert_eq(HubGuestView.regular_guests([other, boss], boss), [other], "on its own Night the boss is the boss entry")
-	assert_eq(HubGuestView.regular_guests([other], null), [other])
+func test_guests_view_puts_the_boss_last_only_on_its_night() -> void:
+	var hub := _make_hub("hustler", 5)
+	var run: GameManager.RunState = GameManager.current_run
+	var boss := RunProgression.get_act_boss(run)
+	assert_eq(hub.get_next_night(), RunProgression.get_act_boss_night(run), "the boss's Night")
+	hub.open_guest_view()
+	var entries: Array[GuestLineupEntry] = hub.guest_view.get_entries()
+	assert_gt(entries.size(), 1)
+	assert_eq(entries.back().guest, boss, "the act's boss stands at the end of the row")
+	assert_true(entries.back().is_boss)
+	assert_true(hub.guest_view.lineup.get_strip(entries.size() - 1).has_boss_seal())
+	for i in entries.size() - 1:
+		assert_false(entries[i].is_boss)
+	assert_false(hub.boss_notice.visible, "the kōsatsu is taken down on the boss's Night")
+
+
+func test_kosatsu_notice_is_posted_before_the_boss_night_and_opens_the_info_panel() -> void:
+	var hub := _make_hub("tamer")
+	var run: GameManager.RunState = GameManager.current_run
+	var boss := RunProgression.get_act_boss(run)
+	var boss_night := RunProgression.get_act_boss_night(run)
+	var notice: KosatsuBoard = hub.boss_notice
+	assert_true(notice.visible, "posted on Night 1")
+	assert_eq(notice.get_boss(), boss)
+	assert_eq(notice.get_notice_text(), BossNotice.notice_text(boss, boss_night))
+	notice.pressed.emit()
+	assert_true(hub.guest_info.visible, "the kōsatsu opens the guest info panel")
+	assert_eq(hub.guest_info.panel.get_name_text(), boss.get_display_name())
+	assert_has(Array(hub.guest_info.panel.get_tag_texts()), "BOSS")
+	assert_eq(hub.guest_info.panel.get_boss_line(), "Night %d Boss: it arrives first that Night." % boss_night)
+	assert_true(hub.guest_info.is_in_group(PauseGate.MODAL_GROUP), "Esc never pauses over it")
+	assert_false(ScreenRouter.pause_gate.can_open())
+	hub.guest_info.panel.close_button.pressed.emit()
+	assert_false(hub.guest_info.visible)
+
+
+func test_guests_view_esc_zooms_out_first_then_closes_without_pausing() -> void:
+	var hub := _make_hub("tamer")
+	ScreenRouter.set_current_screen(ScreenRouter.SCREEN_HUB)
+	hub.open_guest_view()
+	var view: HubGuestView = hub.guest_view
+	await wait_physics_frames(2)
+	view.lineup.select(0)
+	assert_true(view.lineup.is_zoomed())
+	assert_true(view.lineup.info_panel.visible, "the info panel slides in")
+	assert_eq(view.lineup.info_panel.get_name_text(), view.get_entries()[0].get_display_name())
+	_press_esc()
+	assert_false(view.lineup.is_zoomed(), "Esc zooms back out")
+	assert_true(view.visible, "and keeps the Guests view open")
+	assert_false(ScreenRouter.pause_gate.is_open(), "no pause menu")
+	_press_esc()
+	assert_false(view.visible, "Esc again closes the Guests view")
+	assert_false(ScreenRouter.pause_gate.is_open(), "still no pause menu")
+
+
+func _press_esc() -> void:
+	var down := InputEventAction.new()
+	down.action = &"ui_cancel"
+	down.pressed = true
+	get_viewport().push_input(down)
+	var up := InputEventAction.new()
+	up.action = &"ui_cancel"
+	up.pressed = false
+	get_viewport().push_input(up)
 
 
 func test_custom_backdrop_provider_reaches_every_menu_screen() -> void:
@@ -462,9 +527,11 @@ func _await_night() -> Node:
 	return null
 
 
-func _make_hub(hero_id: String) -> Control:
+func _make_hub(hero_id: String, night: int = 1) -> Control:
 	RunProgression.start_run(hero_id, "standard_run", 5)
 	var run: GameManager.RunState = GameManager.current_run
+	while RunProgression.get_night_number(run) < night and not run.is_final_boss():
+		RunProgression.complete_level(true)
 	var hub: Control = (load(HUB_SCENE) as PackedScene).instantiate()
 	hub.setup(run.get_current_level_id(), RunProgression.get_guest_preview(run), run.deck, run.hero.id)
 	hub.set_boss_preview(RunProgression.get_act_boss(run), RunProgression.get_act_boss_night(run))

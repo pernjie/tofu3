@@ -203,7 +203,7 @@ The Matchmaker (`data/guests/matchmaker.json`, added 2026-12-27) is a placeholde
 
 ## Bosses (2)
 
-Night 5 (`level_5.json`, `boss_guests: ["tengu", "monkey_king"]`) brings one of them, **rolled at run start** from the run's seeded RUN stream (`RunProgression.roll_act_bosses` → `RunState.act_bosses`), so the Boss pill in the Top HUD and the shop header previews it from Night 1 (hover: needs, Coins and ability; click: its card). It arrives first. The ability text shown is `GUEST_TENGU_DESC` / `GUEST_MONKEY_KING_DESC` (`locales/en.csv`).
+Night 5 (`level_5.json`, `boss_guests: ["tengu", "monkey_king"]`) brings one of them, **rolled at run start** from the run's seeded RUN stream (`RunProgression.roll_act_bosses` → `RunState.act_bosses`), so the Hub's kōsatsu notice and the Top HUD's boss notice announce it on every Night before its own (hover: needs, Coins and ability; click: its info). On its Night it stands last in the Hub's Guests lineup instead, and it arrives first. The ability text shown is `GUEST_TENGU_DESC` / `GUEST_MONKEY_KING_DESC` (`locales/en.csv`). Each boss words its notice through `boss_notice_key` (bosses only; `tools/validate_data.py` checks the row exists): `GUEST_TENGU_NOTICE` "Mind the mountain winds: the Tengu descends on Night {night}", `GUEST_MONKEY_KING_NOTICE` "Beware: the Monkey King comes on Night {night}"; a boss without one gets `UI_BOSS_NOTICE_DEFAULT` "{name} arrives on Night {night}".
 
 | Name (id) | Tier · rarity | Needs · Coins | Skills (actual) | Unique decision puzzle | Puzzle (Shines / Trap) | Flags |
 |---|---|---|---|---|---|---|

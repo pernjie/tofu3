@@ -74,6 +74,8 @@ STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons x2.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."
 GUEST_TENGU_DESC,Joy fulfilled: Remaining Joy becomes Food.\nFood fulfilled: Remaining Food becomes Joy.
 GUEST_MONKEY_KING_DESC,"Need fulfilled: Clone self, with its current needs and Coins. If needs remain."
+GUEST_TENGU_NOTICE,"Mind the mountain winds: the Tengu descends on Night {night}"
+GUEST_MONKEY_KING_NOTICE,"Beware: the Monkey King comes on Night {night}"
 HERO_HUSTLER_NAME,Hustler
 HERO_HUSTLER_DESC,"The Night-Market Tycoon. Plays the base loop straight, with extra Jade for the Shop."
 HERO_TAMER_NAME,Tamer
@@ -93,6 +95,22 @@ UI_BOSS_PLAN_LINE,Arrives first on Night {night}. Click for its full card.
 UI_NEED_FOOD,Food
 UI_NEED_JOY,Joy
 UI_COINS,{count} Coins
+UI_NEED_ENCOUNTERS,Encounters
+UI_BOSS_NOTICE_DEFAULT,{name} arrives on Night {night}
+UI_BOSS_NOTICE_TITLE,Notice
+UI_BOSS_NOTICE_HINT,Read the notice
+UI_GUEST_INFO_TAG_BOSS,Boss
+UI_GUEST_INFO_TAG_BEAST,Beast
+UI_GUEST_INFO_TAG_GUEST,Guest
+UI_GUEST_INFO_TAG_SUMMON,Summon
+UI_GUEST_INFO_NEEDS,Needs
+UI_GUEST_INFO_ABILITY,Ability
+UI_GUEST_INFO_NO_ABILITY,No special ability.
+UI_GUEST_INFO_COUNT,×{count}
+UI_GUEST_INFO_IN_BAG,{count} in the Night's bag
+UI_GUEST_INFO_BOSS_LINE,Night {night} Boss: it arrives first that Night.
+UI_LINEUP_HINT,Click a guest to look closer.
+UI_LINEUP_HINT_ZOOMED,← → browse · Esc step back
 UI_PAUSE_TITLE,Paused
 UI_PAUSE_RESUME,Resume
 UI_PAUSE_SETTINGS,Settings
@@ -134,6 +152,7 @@ UI_HUB_REMOVE_CARD,Remove Card · {price} Jade
 UI_HUB_CARD_REMOVED,Card Removed
 UI_HUB_HERO_STATION,Hero Station
 UI_HUB_GUESTS_TITLE,Upcoming Guests ({count})
+UI_HUB_GUESTS_SUBTITLE,"Night {night} · they arrive in a random order"
 UI_HUB_DECK_TITLE,Your Deck ({count} cards)
 UI_HUB_REMOVE_TITLE,Remove a Card ({price} Jade)
 UI_HUB_APPLY_TITLE,Apply: {name}

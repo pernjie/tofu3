@@ -1,30 +1,36 @@
 extends Control
-## Boss preview pill (Slay the Spire-style): the act's boss, rolled at run start
-## (RunProgression.roll_act_bosses), shown from the act's first Night so the player can draft
-## around it. A dark-lacquer tag with a vermilion edge, a vermilion spirit, a small
-## "Night N Boss" kicker and the boss's name.
+## Boss preview: a tiny version of the Hub's kōsatsu notice (KosatsuBoard) in the Night's Top HUD.
+## A strip of washi paper hanging from a small dark wooden roof bar, with the boss's sumi-ink
+## portrait (BossInkPortrait), a vermilion "Night N Boss" kicker over the boss's name, and a
+## vermilion hanko seal. The act's boss is rolled at run start (RunProgression.roll_act_bosses).
 ##
-## Used by the Top HUD (top-right, game.gd) and the Between-Night shop header (interlude).
+## Shown only on Nights BEFORE the boss's Night (BossNotice.is_shown, fed set_boss() and the
+## current Night): on its Night the boss is on the street, and afterwards the notice is gone.
 ## Hovering emits hover_changed so the host shows tooltip_rows() in its Hanafuda tooltip stack;
-## clicking (or tapping) emits `pressed`, and the hosts open the boss's full guest card
-## (EventBus.unit_preview_requested). Hidden while no boss is set.
+## clicking (or tapping) emits `pressed`, and the host opens the boss's full guest card
+## (EventBus.unit_preview_requested).
 
 signal pressed
 signal hover_changed(hovered: bool)
 
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
-const Icons = preload("res://src/ui/hanafuda/hanafuda_icons.gd")
-const PLAQUE_FILL: Color = Color(0.098, 0.071, 0.094, 0.88)
-const ACCENT: Color = Color("d9543c")
-const SPIRIT_BODY: Color = Color("f4b3a2")
+const ROOF: Color = Color("2c2a40")
+const ROOF_EDGE: Color = Color("1c1a2a")
+const WOOD: Color = Color("5c4232")
+const PAPER: Color = Color("f3e6cc")
+const PAPER_EDGE: Color = Color("cdb894")
+const INK: Color = Color("241b25")
+const VERMILION: Color = Color("b8392a")
 ## Need type -> its locales/en.csv name (other need types fall back to the capitalized id).
 const NEED_KEYS: Dictionary = {"food": "UI_NEED_FOOD", "joy": "UI_NEED_JOY"}
 
-## Tag height (the Top HUD charms are 38); every other metric scales from it.
+## Notice height (the Top HUD charms are 38); every other metric scales from it.
 var plaque_height: float = 38.0
 
 var _boss: GuestDefinition = null
 var _night: int = 0
+## The Night being played (the notice comes down on the boss's Night).
+var _current_night: int = 1
 var _hover: float = 0.0
 
 
@@ -36,16 +42,30 @@ func _ready() -> void:
 	_resize()
 
 
-## The boss to preview and the Night it comes (null hides the pill).
+## The boss to preview and the Night it comes (null hides the notice).
 func set_boss(boss: GuestDefinition, night: int) -> void:
 	_boss = boss
 	_night = night
-	visible = boss != null
+	_refresh_visibility()
 	_resize()
+
+
+## The Night being played (default 1): the notice shows only while it is before the boss's.
+func set_current_night(night: int) -> void:
+	_current_night = night
+	_refresh_visibility()
+
+
+func get_current_night() -> int:
+	return _current_night
 
 
 func get_boss() -> GuestDefinition:
 	return _boss
+
+
+func get_boss_night() -> int:
+	return _night
 
 
 func get_boss_name() -> String:
@@ -59,6 +79,10 @@ func get_kicker() -> String:
 
 func get_tooltip_rows() -> Array:
 	return tooltip_rows(_boss, _night)
+
+
+func _refresh_visibility() -> void:
+	visible = BossNotice.is_shown(_boss, _current_night, _night)
 
 
 # =============================================================================
@@ -114,21 +138,31 @@ func _on_hover(on: bool) -> void:
 
 
 func _name_size() -> int:
-	return roundi(plaque_height * 0.42)
+	return roundi(plaque_height * 0.4)
 
 
 func _kicker_size() -> int:
-	return roundi(plaque_height * 0.26)
+	return roundi(plaque_height * 0.24)
 
 
-func _icon_box() -> float:
-	return plaque_height * 0.95
+## The roof bar's height, and the portrait's and seal's boxes.
+func _roof_h() -> float:
+	return plaque_height * 0.2
+
+
+func _portrait_box() -> float:
+	return plaque_height * 0.9
+
+
+func _seal_box() -> float:
+	return plaque_height * 0.34
 
 
 func _resize() -> void:
 	var text_w := maxf(Style.text_width("display", get_boss_name(), _name_size()),
 			Style.text_width("caps", get_kicker(), _kicker_size()))
-	custom_minimum_size = Vector2(ceilf(_icon_box() + text_w + plaque_height * 0.5), ceilf(plaque_height + 4.0))
+	var w := _portrait_box() + text_w + _seal_box() + plaque_height * 0.55
+	custom_minimum_size = Vector2(ceilf(w), ceilf(plaque_height + 4.0))
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -137,24 +171,40 @@ func _draw() -> void:
 	if _boss == null:
 		return
 	var h := plaque_height
-	var plaque := Rect2(h * 0.42, 2.0, size.x - h * 0.42, h)
-	var chamfer := h * 0.12
-	var shadow := Style.chamfer_points(Rect2(plaque.position + Vector2(0.0, 2.0), plaque.size), chamfer)
-	draw_colored_polygon(shadow, Color(0.0, 0.0, 0.0, 0.3))
-	var hair := Color(ACCENT, 0.95).lerp(Style.CHAMPAGNE, _hover * 0.5)
-	Style.draw_cartouche(self, plaque, chamfer, PLAQUE_FILL, Style.SUMI, hair, 1.5, 1.0, 2.6)
-	var icon_c := Vector2(h * 0.5, 2.0 + h * 0.5)
-	Icons.spirit(self, icon_c + Vector2(0.0, -0.04 * h), h / 13.5, SPIRIT_BODY)
-	var text_x := _icon_box() + h * 0.1
-	var kicker_y := 2.0 + h * 0.3
-	var name_y := 2.0 + h * 0.66
+	var w := size.x
+	var roof_h := _roof_h()
+	# the washi strip hangs from the roof bar
+	var paper := Rect2(h * 0.12, 2.0 + roof_h * 0.6, w - h * 0.24, h - roof_h * 0.6)
+	draw_rect(Rect2(paper.position + Vector2(1.0, 2.0), paper.size), Color(0.0, 0.0, 0.0, 0.3))
+	draw_rect(paper, PAPER_EDGE.lerp(VERMILION, _hover * 0.7))
+	draw_rect(paper.grow(-1.2), PAPER.lerp(Color.WHITE, 0.08 * _hover))
+	var fibre := Color(0.45, 0.33, 0.2, 0.1)
+	for i in 10:
+		var p := paper.position + Vector2(_hash(i, 1) * paper.size.x, _hash(i, 2) * paper.size.y)
+		draw_line(p, p + Vector2.from_angle(_hash(i, 3) * TAU) * h * 0.18, fibre, 0.7, true)
+	var roof := PackedVector2Array([Vector2(0.0, 2.0 + roof_h), Vector2(h * 0.18, 2.0), Vector2(w - h * 0.18, 2.0),
+			Vector2(w, 2.0 + roof_h)])
+	draw_colored_polygon(roof, ROOF)
+	draw_line(Vector2(h * 0.18, 2.6), Vector2(w - h * 0.18, 2.6), Color("4c4866"), 1.0, true)
+	draw_line(Vector2(0.0, 2.0 + roof_h), Vector2(w, 2.0 + roof_h), ROOF_EDGE, 1.4, true)
+	draw_rect(Rect2(h * 0.14, 2.0 + roof_h, w - h * 0.28, 1.6), WOOD)
+	var mid_y := paper.get_center().y
+	BossInkPortrait.draw(self, Vector2(paper.position.x + _portrait_box() * 0.5, mid_y + h * 0.04), h * 0.62,
+			_boss.id, PAPER)
+	var text_x := paper.position.x + _portrait_box() + h * 0.02
+	var kicker_y := mid_y - h * 0.17
+	var name_y := mid_y + h * 0.13
 	draw_string(Style.font("caps"), Vector2(text_x, Style.cap_baseline(kicker_y, _kicker_size())), get_kicker(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, _kicker_size(), ACCENT.lerp(Style.CHAMPAGNE, 0.35))
-	var name_base := Vector2(text_x, Style.cap_baseline(name_y, _name_size()))
-	draw_string(Style.font("display"), name_base + Vector2(0.0, 1.5), get_boss_name(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size(), Color(0.0, 0.0, 0.0, 0.55))
-	draw_string(Style.font("display"), name_base, get_boss_name(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size(), Style.CREAM)
+			HORIZONTAL_ALIGNMENT_LEFT, -1, _kicker_size(), VERMILION)
+	draw_string(Style.font("display"), Vector2(text_x, Style.cap_baseline(name_y, _name_size())), get_boss_name(),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, _name_size(), INK)
+	var seal := _seal_box()
+	BossInkPortrait.draw_seal(self, Rect2(paper.end.x - seal - h * 0.14, mid_y - seal * 0.5 + h * 0.06,
+			seal, seal), VERMILION, PAPER)
+
+
+static func _hash(i: int, salt: int) -> float:
+	return fposmod(sin(float(i) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
 
 
 static func _t(key: String) -> String:

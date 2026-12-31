@@ -7,6 +7,7 @@
   "tier": 5,
   "is_core_guest": true,
   "is_boss": true,
+  "boss_notice_key": "GUEST_MONKEY_KING_NOTICE",
   "base_stats": {
     "needs": {
       "food": 3,
