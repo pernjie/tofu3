@@ -97,7 +97,7 @@ Beast needs use the same `base_stats.needs` dictionary as regular guests, with `
 Beasts can enter the level in three ways:
 - **Beast queue:** Added to `BoardSystem.beast_queue` for deferred spawning. One beast pops from this queue per turn during GUEST_SPAWN, but only after midnight has been reached (all core guests have left the regular queue). This is the primary spawn path for beasts.
 - **Queued:** Mixed into the regular `guest_groups` in the level definition. They spawn from the queue like any guest, but at the path exit instead of the start.
-- **Event-triggered:** Spawned by skills, status effects, or other game events via `BoardSystem.summon_guest()`.
+- **Event-triggered:** Spawned by skills, status effects, or other game events via `BoardSystem.summon_guest()`. However it arrives (Parade, Beast Call, a skill), a Beast neither moves nor starts Encounters on its arrival turn; it first acts the next turn ([game-loop.md](game-loop.md#arrivals-act-from-the-next-turn)). A settled Beast can Encounter a guest that just arrived.
 
 ### Turn Phase Ordering
 

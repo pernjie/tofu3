@@ -547,6 +547,8 @@ func _set_phase(phase: Phase) -> void:
 
 func _execute_turn_start() -> void:
 	## TURN_START: Trigger on_turn_start skills, tick cooldowns.
+	# First, before anything can spawn: guests that arrived last turn may act from now on.
+	_settle_arrivals()
 	_set_phase(Phase.TURN_START)
 
 	# Tick cooldowns on stalls
@@ -577,6 +579,19 @@ func _execute_turn_start() -> void:
 
 	# Flush & sweep: play skill-effect animations, ascend newly-satisfied guests
 	await flush_and_sweep()
+
+
+func _settle_arrivals() -> void:
+	## The arrival rule's turn boundary: clear arrived_this_turn on every guest on the street
+	## (GuestInstance.can_act). Runs first thing in a turn, before TURN_START does anything,
+	## so a guest that arrives later this turn (a TURN_START restock pulling a guest in, a
+	## service-stall completion's clone, a spell in PLAYER_ACTION, a TURN_END effect) stays
+	## marked until the next turn begins: arriving in turn T, it first acts in turn T + 1.
+	## Guests that left the street are gone from active_guests; nothing reads their flag.
+	if not board_system:
+		return
+	for guest in board_system.active_guests:
+		guest.arrived_this_turn = false
 
 
 func _execute_service_resolution() -> void:
@@ -821,10 +836,11 @@ func _execute_beast_movement() -> void:
 	for guest in board_system.active_guests:
 		guest.interacted_this_turn = false
 
-	# Collect beasts that will move
+	# Collect beasts that will move (a Beast that arrived this turn can't act yet)
 	var beasts: Array[GuestInstance] = []
 	for guest in board_system.active_guests:
-		if guest.is_mythical_beast() and not guest.is_in_stall and not guest.is_exiting:
+		if guest.is_mythical_beast() and not guest.is_in_stall and not guest.is_exiting \
+				and guest.can_act():
 			beasts.append(guest)
 
 	if beasts.is_empty():
@@ -914,8 +930,8 @@ func _execute_guest_movement() -> void:
 	if not board_system or not board_system.board:
 		return
 
-	# Collect guests that will move (skip beasts — they moved in BEAST_MOVEMENT,
-	# and skip guests that interacted with a beast this turn)
+	# Collect guests that will move (skip beasts — they moved in BEAST_MOVEMENT, guests
+	# that interacted with a beast this turn, and guests that arrived this turn)
 	var moving_guests: Array[GuestInstance] = []
 	for guest in board_system.active_guests:
 		if guest.is_in_stall:
@@ -925,6 +941,8 @@ func _execute_guest_movement() -> void:
 		if guest.is_exiting:
 			continue
 		if guest.interacted_this_turn:
+			continue
+		if not guest.can_act():
 			continue
 		moving_guests.append(guest)
 
@@ -1016,10 +1034,12 @@ func _execute_beast_interaction() -> void:
 	if not board_system or not board_system.board:
 		return
 
-	# Find active beasts that haven't ascended
+	# Find active beasts that haven't ascended (a Beast that arrived this turn can't start
+	# Encounters yet)
 	var beasts: Array[GuestInstance] = []
 	for guest in board_system.active_guests:
-		if guest.is_mythical_beast() and not guest.is_exiting and not guest.are_all_needs_fulfilled():
+		if guest.is_mythical_beast() and not guest.is_exiting and not guest.are_all_needs_fulfilled() \
+				and guest.can_act():
 			beasts.append(guest)
 
 	if beasts.is_empty():
@@ -1106,6 +1126,8 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 			continue
 		if guest.interacted_this_turn:
 			continue
+		# No can_act() check: being Encountered is the Beast's action, done to the guest, so
+		# a guest that arrived this turn can be Encountered (passive for it).
 
 		# Fire on_pre_encounter (guest's skills can modify encounter)
 		var encounter_result = _resolve_pre_encounter(beast, guest)
@@ -1164,6 +1186,8 @@ func _execute_stall_entry() -> void:
 		if guest.is_mythical_beast():
 			continue
 		if guest.interacted_this_turn:
+			continue
+		if not guest.can_act():
 			continue
 
 		if not guest.current_tile:

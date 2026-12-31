@@ -35,6 +35,10 @@ extends RefCounted
 ##
 ## Left out, on purpose:
 ##   - The turn number itself (TurnSystem.current_turn): only the turn signatures above.
+##   - Instance fields in _LEFT_OUT_FIELDS: per-turn flags that the next turn clears before
+##     anything reads them, so they never change the future. GuestInstance.arrived_this_turn
+##     (the arrival rule) is cleared first thing in the next turn (TurnSystem._settle_arrivals);
+##     keeping it would hold off the fast-forward one turn after every arrival.
 ##   - GameRng's stream states: NightLoopDetector instead discards earlier snapshots
 ##     whenever a turn drew from a stream, since a repeat after a dice roll proves nothing.
 ##   - IdGenerator's counters: ids of entities still on the street are in the snapshot;
@@ -48,6 +52,12 @@ extends RefCounted
 ##   - The board (lanes, tiles, route): fixed for the Night.
 ##   - Run statistics (guests ascended / drifted back): end-screen counters only.
 ##   - Visual state (BoardView, AnimationCoordinator, TileOccupancyManager).
+
+
+## Class name -> script variables the encoder skips (see "Left out, on purpose" above).
+const _LEFT_OUT_FIELDS: Dictionary = {
+	"GuestInstance": ["arrived_this_turn"],
+}
 
 
 static func capture(board_system, turn: int) -> String:
@@ -183,8 +193,9 @@ class _Encoder:
 	func _fields(obj: Object) -> Array:
 		## Every script variable of obj (inherited ones included) and its metadata.
 		var fields: Array = []
+		var left_out: Array = NightStateSnapshot._LEFT_OUT_FIELDS.get(_class_name(obj), [])
 		for prop in obj.get_property_list():
-			if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and prop.name not in left_out:
 				fields.append([prop.name, encode(obj.get(prop.name))])
 		var metas: Array = obj.get_meta_list()
 		metas.sort()

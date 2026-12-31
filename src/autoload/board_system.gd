@@ -103,7 +103,12 @@ func spawn_guest(guest_def: GuestDefinition, path_id: String = "", spawn_index: 
 	## Does NOT emit guest_spawned or reposition — caller controls timing.
 	## Most callers should use summon_guest() instead.
 	## If spawn_index >= 0, guest spawns at that path index instead of index 0.
+	## The only place a guest is created and put on the street: every arrival (queue,
+	## Parade, early pull, summon, copy, clone, Beast Call, debug console) comes through
+	## here, so every arrival is marked arrived_this_turn (it can't act until next turn,
+	## GuestInstance.can_act). test_arrival_rule.gd fails if another path appears.
 	var guest = GuestInstance.new(guest_def)
+	guest.arrived_this_turn = true
 
 	# Find path to spawn on
 	var path: Path = null

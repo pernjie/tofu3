@@ -6,17 +6,32 @@ For the animation system architecture (how animations are created, queued, batch
 
 ## Turn Structure
 
-Each turn executes phases in this order:
+Each turn executes phases in this order (`TurnSystem._execute_turn_phases`):
 
-1. **TURN_START** — Tick cooldowns, restock stalls, fire `on_turn_start` skills
+1. **TURN_START** — First the arrival rule's turn boundary (`_settle_arrivals`, see [Arrivals act from the next turn](#arrivals-act-from-the-next-turn)), then tick cooldowns, restock stalls, fire `on_turn_start` skills
 2. **SERVICE_RESOLUTION** — Guests in stalls complete service (or tick wait countdowns for bulk_service WAITING phase), ascend if all needs fulfilled
-3. **GUEST_MOVEMENT** — Guests advance along paths, exit at path end
-4. **STALL_ENTRY** — Guests enter adjacent stalls, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
-5. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
-6. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
-7. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Numb on a lowered fulfillment)
+3. **BEAST_MOVEMENT** — Beasts move and Encounter the guests on their destination tile
+4. **GUEST_MOVEMENT** — Guests advance along paths, exit at path end
+5. **BEAST_INTERACTION** — Beasts Encounter the guests that walked onto their tile
+6. **STALL_ENTRY** — Guests enter the stall behind their walkway tile, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
+7. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
+8. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
+9. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Numb on a lowered fulfillment)
 
 After the player action completes, the turn ends and the next turn begins automatically, unless the Night ends there (see below).
+
+### Arrivals act from the next turn
+
+**A guest can't act on the turn it arrives; passive effects still apply.** A guest that appears on the street during turn T, by any path (the queue in GUEST_SPAWN, the Parade, Red Bean's early pull in TURN_START, a summon such as Cat Lady's Cat or Beast Call, a Lantern copy, a Monkey King clone from a Service stall finishing, a Hotpot round, a serve or a spell), first acts in turn T + 1. Acting means its own turn actions: moving (GUEST_MOVEMENT), entering a stall and so being served by entering (STALL_ENTRY) and, for a Beast, moving and starting Encounters (BEAST_MOVEMENT, BEAST_INTERACTION). On its arrival turn it can still be acted on: area effects, auras, spells, being Encountered by a settled Beast (the Encounter is the Beast's action), its own `on_spawn` skills, and its reactions to all of these (a new Monkey King clone fulfilled by an area effect clones again).
+
+One flag and one gate, so a new spawn path or a new action phase gets the rule without extra code:
+- `BoardSystem.spawn_guest`, the only place a guest is created and put on the street, sets `GuestInstance.arrived_this_turn` (every spawn helper calls it; `test_arrival_rule.gd` fails if a script in `src/` or `tools/` creates a guest or adds one to `active_guests` anywhere else).
+- `TurnSystem._settle_arrivals` clears it for every guest on the street first thing in each turn, before TURN_START's phase signal, restocks or skills, so a guest arriving later in the turn (even in PLAYER_ACTION or TURN_END) stays marked until the next turn begins.
+- Every guest-action phase asks `GuestInstance.can_act()` (false while the flag is set), never the flag itself. A new action phase must ask it too.
+- Skills can read it: `guest_flag_check` with `"flag": "arrived_this_turn"` (no shipped card uses it yet).
+- It is left out of the Night snapshot (`NightStateSnapshot._LEFT_OUT_FIELDS`): the next turn clears it before anything reads it, so it never changes the future, and keeping it would hold the fast-forward to Dawn off for one turn after every arrival.
+
+Queued arrivals already worked this way (GUEST_SPAWN is the last phase before the player acts); the rule makes every other arrival match them.
 
 ## How a Night ends
 
@@ -34,12 +49,12 @@ Once no guest can arrive on its own any more (`TurnSystem.has_pending_arrivals()
 
 Why a match is safe: a turn is a deterministic function of the snapshot, the player's plays and the dice.
 
-- **The snapshot** (`src/systems/night_state_snapshot.gd`, its header lists every entry) holds everything that carries from one turn to the next. Every script variable of every guest, stall and relic on the street is encoded by reflection, recursively through what it owns: needs, Coins, position, seat, service and Crowd wait timers, exit flags, modifiers, statuses (stacks, the fresh-application decay grace, granted skills), skill state (counters, once-per-Night flags, parameter overrides), Stock, restock timer, Crowd phase, tier, need-type override, relic persistent state, metadata. A new field on an instance class is covered automatically. System state is listed explicitly: Midnight and its threshold, the guest queue and the Parade, Jade, Reputation, whether Reputation was lost this Night, the run's persistent skill data, which skills are registered, the hand and draw pile in order, and AuraSystem's dormancy and holds (`AuraSystem.get_state_snapshot`). **A new piece of per-turn state on a system (not on an instance) must be added there.**
+- **The snapshot** (`src/systems/night_state_snapshot.gd`, its header lists every entry) holds everything that carries from one turn to the next. Every script variable of every guest, stall and relic on the street is encoded by reflection, recursively through what it owns: needs, Coins, position, seat, service and Crowd wait timers, exit flags, modifiers, statuses (stacks, the fresh-application decay grace, granted skills), skill state (counters, once-per-Night flags, parameter overrides), Stock, restock timer, Crowd phase, tier, need-type override, relic persistent state, metadata. A new field on an instance class is covered automatically; the only fields left out are per-turn flags the next turn clears before anything reads them (`NightStateSnapshot._LEFT_OUT_FIELDS`: `GuestInstance.arrived_this_turn`). System state is listed explicitly: Midnight and its threshold, the guest queue and the Parade, Jade, Reputation, whether Reputation was lost this Night, the run's persistent skill data, which skills are registered, the hand and draw pile in order, and AuraSystem's dormancy and holds (`AuraSystem.get_state_snapshot`). **A new piece of per-turn state on a system (not on an instance) must be added there.**
 - **The turn number** is left out, except as far as skills read it: each condition that reads it returns a turn signature (`SkillCondition.get_turn_signature`, null for all others): `every_n_turns` the turn modulo its period, so Fireworks only matches a turn in the same phase of its 3-turn cycle; `turn_number_check` (and `amount_check` on `on_turn_start` / `on_turn_end`, where the amount is the turn number) the turn itself until its threshold has passed, then "settled", since every later turn gives the same result. A new condition that reads the turn number must override `get_turn_signature`.
 - **The dice**: GameRng's stream states are not in the snapshot; instead `NightLoopDetector` discards every earlier snapshot whenever a stream was drawn from since the last one, so only roll-free stretches can match (a Lost guest's chance to turn back could go the other way next time).
 - **The player**: a card play changes the snapshot for good (the card leaves the hand and never returns during a Night; a draw changes the hand and the pile), so a match also means the player played nothing in between. A player who holds playable cards and keeps ending the turn in an unchanged street is fast-forwarded too.
 
-Also left out: `IdGenerator` counters (ids on the street are in the snapshot), DeckSystem's per-turn play count and limit (reset at turn start before anything reads them), TriggerSystem's pending deferred requests and depth bookkeeping, StatusEffectSystem's tracked entities (derived), the board itself, run statistics and all visual state.
+Also left out: `GuestInstance.arrived_this_turn` (cleared first thing next turn), `IdGenerator` counters (ids on the street are in the snapshot), DeckSystem's per-turn play count and limit (reset at turn start before anything reads them), TriggerSystem's pending deferred requests and depth bookkeeping, StatusEffectSystem's tracked entities (derived), the board itself, run statistics and all visual state.
 
 Timers and counters that still tick (a service round, a Crowd wait, a restock cooldown, a decaying time status, a periodic skill out of phase) make every turn's snapshot different, so they hold the fast-forward off until they have run out.
 

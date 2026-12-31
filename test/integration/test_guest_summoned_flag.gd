@@ -121,7 +121,7 @@ func test_monkey_king_clone_is_summoned():
 
 func test_flags_list_has_every_supported_flag():
 	assert_eq(GuestInstance.FLAGS,
-		["is_mythical_beast", "is_boss", "is_core_guest", "is_summoned"] as Array[String])
+		["is_mythical_beast", "is_boss", "is_core_guest", "is_summoned", "arrived_this_turn"] as Array[String])
 
 
 func test_has_flag_matches_the_queries():

@@ -5,8 +5,9 @@ extends BaseInstance
 ## Runtime instance of a guest on the board.
 ## Tracks position, remaining needs, money, and service state.
 
-## Boolean flags skills read by name (guest_flag_check -> has_flag). Each is an is_* query.
-const FLAGS: Array[String] = ["is_mythical_beast", "is_boss", "is_core_guest", "is_summoned"]
+## Boolean flags skills read by name (guest_flag_check -> has_flag). Each is a bool query.
+const FLAGS: Array[String] = ["is_mythical_beast", "is_boss", "is_core_guest", "is_summoned",
+	"arrived_this_turn"]
 
 var current_needs: Dictionary = {}  # { "food": 2, "joy": 1 } (remaining)
 var initial_needs: Dictionary = {}  # Starting needs (for display denominator)
@@ -32,6 +33,12 @@ var interacted_this_turn: bool = false
 # or clone) instead of it Arriving from the night's queues. BoardSystem's summon_* calls set
 # it; queued guests, including one pulled in early (arrive_next_from_queue), keep false.
 var summoned: bool = false
+
+# The arrival rule ("summoning sickness"): true from the moment this guest appears on the
+# street until the start of the next turn. BoardSystem.spawn_guest sets it for every
+# arrival (queued, pulled in early, summoned, copy, clone, Beast); TurnSystem clears it for
+# every guest on the street when a turn begins (_settle_arrivals). Read it through can_act().
+var arrived_this_turn: bool = false
 
 # Look: which of the guest's forms it shows ("" = its starting form). Only skills change it
 # (set_form, the Spider Lady at Midnight); it never affects play.
@@ -148,6 +155,18 @@ func is_summoned() -> bool:
 	return summoned
 
 
+func can_act() -> bool:
+	## Whether this guest may take its own turn actions now: move (GUEST_MOVEMENT), enter
+	## a stall and be served by entering it (STALL_ENTRY) and, for a Beast, move and start
+	## Encounters (BEAST_MOVEMENT, BEAST_INTERACTION). False on the turn it arrives
+	## (arrived_this_turn): a guest arriving during turn T first acts in turn T + 1. It can
+	## still be acted on that turn: area effects, auras, spells, being Encountered, its own
+	## on_spawn skills and its reactions to them (a new Monkey King clone fulfilled by an
+	## area effect still clones). The single gate for every guest-action phase: a new action
+	## phase must check it, never arrived_this_turn directly.
+	return not arrived_this_turn
+
+
 func has_flag(flag: String) -> bool:
 	## The named boolean flag (one of FLAGS); false for unknown names.
 	match flag:
@@ -159,6 +178,8 @@ func has_flag(flag: String) -> bool:
 			return is_core_guest()
 		"is_summoned":
 			return is_summoned()
+		"arrived_this_turn":
+			return arrived_this_turn
 	return false
 
 

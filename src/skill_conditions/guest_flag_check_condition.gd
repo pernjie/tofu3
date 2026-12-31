@@ -4,7 +4,9 @@ extends SkillCondition
 
 ## Checks a boolean flag on the context guest (GuestInstance.has_flag).
 ## Supports GuestInstance.FLAGS: is_mythical_beast, is_boss, is_core_guest (from the
-## definition) and is_summoned (instance state: created by a summon, copy or clone effect)
+## definition), is_summoned (instance state: created by a summon, copy or clone effect) and
+## arrived_this_turn (instance state: appeared on the street this turn, so it can't act yet;
+## GuestInstance.can_act)
 ##
 ## Condition data:
 ##   type: "guest_flag_check"

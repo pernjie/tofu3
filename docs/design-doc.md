@@ -742,7 +742,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | --- | --- | --- |
 | Run | 1 act: levels 1–4, then boss level 5 (Tengu, Monkey King). Act 1 opens 1 terraced lane: entry, 6 walkway tiles, exit, with 6 placement slots (left/right adjacency only) | data/runs/standard_run.json |
 | Level | A weighted guest group (5–6 guests) spawns one per turn; the level ends when no core guests remain, or at Dawn | data/levels/ |
-| Turn | 7 phases: turn start (cooldowns, restock), service, guest movement, stall entry, guest spawn, player action, turn end | docs/game-loop.md |
+| Turn | 9 phases: turn start (cooldowns, restock), service, beast movement, guest movement, beast Encounters, stall entry, guest spawn, player action, turn end. A guest can't act on the turn it arrives (by any path: queue, Parade, pull, summon, copy, clone): it first moves, enters a stall or, as a Beast, moves and starts Encounters the next turn. Passive effects (areas, auras, spells, being Encountered) still apply on its arrival turn | docs/game-loop.md |
 | Midnight | Fires once, when the core-guest queue reaches a threshold (default: all spawned). After it, 1 mythical beast spawns per turn | src/systems/turn_system.gd |
 | Dawn | The engine ends a Night early: every guest still on the street drifts back (normal Reputation loss), nothing more arrives, then the Night resolves as usual. When nothing is left to arrive and the street repeats an earlier turn's state (fast-forward: it can never change again), or as a backstop when a Night reaches 40 turns (an error; Nights take 11–15) | docs/game-loop.md |
 | Needs | Food and joy; beasts use interact. All fulfilled = ascend (no reward). Reaching the path end = descend, -1 reputation | docs/game-loop.md |
