@@ -1,0 +1,49 @@
+{
+  "$schema": "../../_schema.json",
+  "id": "roasted_chestnuts",
+  "display_name_key": "STALL_ROASTED_CHESTNUTS_NAME",
+  "description_key": "STALL_ROASTED_CHESTNUTS_DESC",
+  "rarity": "common",
+
+  "card_type": "stall",
+  "hero_id": "",
+
+  "operation_model": "product",
+  "need_type": "food",
+
+  "tiers": [
+    {
+      "tier": 1,
+      "cost_to_guest": 1,
+      "value": 0,
+      "restock_amount": 2,
+      "restock_duration": 2,
+      "skills": [
+        { "skill_id": "roasted_chestnuts_apply_snacking", "parameters": { "stacks": 1 } }
+      ]
+    },
+    {
+      "tier": 2,
+      "cost_to_guest": 1,
+      "value": 0,
+      "restock_amount": 2,
+      "restock_duration": 2,
+      "skills": [
+        { "skill_id": "roasted_chestnuts_apply_snacking", "parameters": { "stacks": 2 } }
+      ]
+    },
+    {
+      "tier": 3,
+      "cost_to_guest": 1,
+      "value": 0,
+      "restock_amount": 2,
+      "restock_duration": 2,
+      "skills": [
+        { "skill_id": "roasted_chestnuts_apply_snacking", "parameters": { "stacks": 3 } }
+      ]
+    }
+  ],
+
+  "placement_restriction": null,
+  "tags": []
+}

@@ -8,10 +8,19 @@ extends RefCounted
 ## A value in effect or condition data is either a literal (5, "food", true) or
 ## a parameter reference: a string "{param_name}" read from the skill through
 ## SkillInstance.get_parameter() (instance overrides, then definition defaults,
-## then the owner's persistent_state).
+## then the derived STATUS_STACKS, then the owner's persistent_state).
 ##
 ## Effects and conditions differ on a reference that does not resolve. Pass the
 ## caller's policy explicitly (see Missing); the two are kept apart on purpose.
+
+## Derived reference: a name no skill declares, filled from the skill's live
+## situation by SkillInstance.get_parameter (after overrides and defaults).
+## "{status_stacks}": the current stacks, on the skill's owner, of the status that
+## granted the skill (SkillInstance.granted_by_status_id), 0 once that status is
+## gone. Lets a status scale any effect or condition by its stacks (Snacking: +1
+## Food per stack). Only a status's granted skill can use it, and no skill may
+## declare a parameter of this name (tools/validate_data.py).
+const STATUS_STACKS := "status_stacks"
 
 ## What resolve_value() returns for a "{param}" reference that does not resolve.
 enum Missing {

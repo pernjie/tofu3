@@ -16,6 +16,9 @@ Checks (mirroring how src/ actually loads and resolves content):
               "{param}" in a skill's effects/conditions must name one of its
               parameters, be overridden by every user, or be a discover
               store_key (persistent_state); anything else is a typo ERROR.
+              The derived "{status_stacks}" (SkillParams.STATUS_STACKS) resolves
+              only in a skill used solely as a status's granted_skills, and no
+              skill may declare a parameter of that name.
   types       Effect types, condition types, trigger types and status
               on_turn_end_effects types are implemented in src/ (parsed from
               the factories, SkillTriggers.ALL and dispatch code, not hard-coded
@@ -431,6 +434,9 @@ def _block_strings(block: dict, kind: str) -> Iterable[tuple[str, str]]:
 
 
 PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
+# Derived reference (SkillParams.STATUS_STACKS): SkillInstance.get_parameter fills it
+# with the stacks of the status that granted the skill. Never a declared parameter.
+STATUS_STACKS_REF = "status_stacks"
 # "{param}" or the plural form "{param|singular|plural}" (SkillDefinition.format_description)
 DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)(?:\|[^{}|]*\|[^{}|]*)?\}")
 
@@ -495,6 +501,15 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
         if name in (skill.data.get("parameters", {}) or {}):
             return
         users = skill_users.get(skill.id, [])
+        if name == STATUS_STACKS_REF:
+            not_granted = [f"{u.rel}:{uloc}" for u, uloc, _o in users
+                           if u.type_name != "status_effects" or not uloc.startswith("granted_skills")]
+            if not users or not_granted:
+                report.add(ERROR, "references", d.path,
+                           f'{loc}: "{raw}" is the stacks of the status that granted the skill; it '
+                           f"resolves only in a status's granted_skills, but this skill is "
+                           f"{'used by ' + ', '.join(not_granted) if not_granted else 'granted by no status'}")
+            return
         overridden = sum(1 for _u, _l, overrides in users if name in overrides)
         if users and overridden == len(users):
             return
@@ -712,6 +727,10 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
               "SkillTriggers.ALL")
         # Card text placeholders are filled from parameters (SkillDefinition.format_description)
         params = d.data.get("parameters", {}) or {}
+        if STATUS_STACKS_REF in params:
+            report.add(ERROR, "types", d.path,
+                       f'parameters: "{STATUS_STACKS_REF}" is reserved (SkillParams.STATUS_STACKS, '
+                       f"the granting status's stacks); rename the parameter")
         for token in DESCRIPTION_TOKEN.findall(d.data.get("description", "") or ""):
             checked += 1
             if token not in params:

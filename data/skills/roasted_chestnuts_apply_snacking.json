@@ -1,0 +1,28 @@
+{
+  "$schema": "./_schema.json",
+  "id": "roasted_chestnuts_apply_snacking",
+  "display_name_key": "SKILL_ROASTED_CHESTNUTS_APPLY_SNACKING_NAME",
+  "description_key": "SKILL_ROASTED_CHESTNUTS_APPLY_SNACKING_DESC",
+  "description": "Serve: the guest gains {stacks} Snacking.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_serve",
+
+  "parameters": {
+    "stacks": {
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 10
+    }
+  },
+
+  "conditions": [
+    { "type": "guest_flag_check", "flag": "is_mythical_beast", "invert": true, "target": "guest" }
+  ],
+
+  "effects": [
+    { "type": "apply_status", "target": "guest", "status_id": "snacking", "stacks": "{stacks}" }
+  ]
+}

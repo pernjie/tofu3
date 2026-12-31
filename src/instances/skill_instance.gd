@@ -30,7 +30,9 @@ func _init(def: SkillDefinition = null, skill_owner: BaseInstance = null) -> voi
 
 func get_parameter(param_name: String) -> Variant:
 	## Get a parameter value.
-	## Resolution order: instance overrides → definition defaults → owner persistent_state.
+	## Resolution order: instance overrides → definition defaults → derived
+	## references (SkillParams.STATUS_STACKS, for a skill granted by a status)
+	## → owner persistent_state.
 	if parameter_overrides.has(param_name):
 		return parameter_overrides[param_name]
 	if definition and definition.parameters.has(param_name):
@@ -38,9 +40,21 @@ func get_parameter(param_name: String) -> Variant:
 		if param_def is Dictionary and param_def.has("default"):
 			return param_def["default"]
 		return param_def
+	if param_name == SkillParams.STATUS_STACKS and not granted_by_status_id.is_empty():
+		return get_granting_status_stacks()
 	if owner and owner.persistent_state.has(param_name):
 		return owner.persistent_state[param_name]
 	return null
+
+
+func get_granting_status_stacks() -> int:
+	## Current stacks of the status that granted this skill, on its owner (read live,
+	## so a status that gains stacks scales at once); 0 for a skill no status granted
+	## or once that status is gone.
+	if granted_by_status_id.is_empty() or not owner:
+		return 0
+	var status: StatusEffectInstance = owner.get_status(granted_by_status_id)
+	return status.stacks if status else 0
 
 
 func get_state(key: String, default_value: Variant = null) -> Variant:

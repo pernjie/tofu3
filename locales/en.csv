@@ -12,6 +12,7 @@ STALL_SUSHI_NAME,Sushi
 STALL_FESTIVAL_DRUM_NAME,Festival Drum
 STALL_HOTPOT_NAME,Hotpot
 STALL_PORTRAITS_NAME,Portraits
+STALL_ROASTED_CHESTNUTS_NAME,Roasted Chestnuts
 STALL_BARLEY_TEA_NAME,Barley Tea
 STALL_CANDIED_FRUIT_NAME,Candied Fruit
 STALL_SUMO_RING_NAME,Sumo Ring
@@ -56,6 +57,7 @@ STATUS_LOST_NAME,Lost
 STATUS_NUMB_NAME,Numb
 STATUS_REFRESHED_NAME,Refreshed
 STATUS_SMELLY_NAME,Smelly
+STATUS_SNACKING_NAME,Snacking
 STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
 STATUS_BEWITCHED_DESC,"25% chance a serve fulfills nothing. Spends 1 stack per serve, fulfilled or not."
@@ -66,6 +68,7 @@ STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."
 STATUS_NUMB_DESC,"Food fulfillment -1. Spends 1 stack each time it lowers Food."
 STATUS_REFRESHED_DESC,Fulfillment x2.
 STATUS_SMELLY_DESC,-1 Serving.
+STATUS_SNACKING_DESC,"Whenever this guest's Joy is fulfilled, they also get +1 Food per stack."
 STATUS_SPOOKED_DESC,"Joy fulfillment -1. Spends 1 stack each time it lowers Joy."
 STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons x2.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."

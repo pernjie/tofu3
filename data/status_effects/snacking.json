@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "snacking",
+  "display_name_key": "STATUS_SNACKING_NAME",
+  "description_key": "STATUS_SNACKING_DESC",
+  "icon_path": "",
+
+  "effect_type": "buff",
+  "stack_type": "passive",
+  "max_stacks": 99,
+  "initial_stacks": 1,
+
+  "applicable_to": ["guest"],
+
+  "stat_modifiers": [],
+
+  "granted_skills": [
+    { "skill_id": "snacking_food_on_joy" }
+  ],
+
+  "on_apply_effects": [],
+  "on_turn_end_effects": [],
+  "on_remove_effects": [],
+
+  "visual": {
+    "particle_effect": "",
+    "tint_color": "#B5651D"
+  },
+
+  "tags": ["buff"]
+}

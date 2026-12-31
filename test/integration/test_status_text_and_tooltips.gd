@@ -25,7 +25,7 @@ func _row(rows: Array, header: String) -> Array:
 
 func test_every_status_has_a_description():
 	var statuses: Dictionary = ContentRegistry.status_effects
-	assert_eq(statuses.size(), 13, "13 status files")
+	assert_eq(statuses.size(), 14, "14 status files")
 	for id: String in statuses:
 		var status := statuses[id] as StatusEffectDefinition
 		assert_false(status.get_description().is_empty(), "%s has a description" % id)
@@ -44,6 +44,7 @@ func test_status_descriptions_explain_their_mechanics():
 		"high_hopes": "Drifted back: -1 Reputation per stack.",
 		"moonlit_1": "+1/+2/+3 Serving, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Serving, by Moon Terrace tier.",
+		"snacking": "Whenever this guest's Joy is fulfilled, they also get +1 Food per stack.",
 	}
 	for id: String in expected:
 		var status := ContentRegistry.get_definition("status_effects", id) as StatusEffectDefinition

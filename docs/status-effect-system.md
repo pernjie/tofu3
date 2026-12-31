@@ -163,6 +163,16 @@ When Bewitched is applied, a `SkillInstance` for `bewitched_block_fulfillment` i
 
 Granted skills can override their definition's default parameters. These overrides are stored on `SkillInstance.parameter_overrides` (never mutating the shared `SkillDefinition`). The `get_parameter()` method checks overrides first, then falls back to definition defaults.
 
+### Scaling by stacks: `{status_stacks}`
+
+A granted skill can read its status's live stack count through the derived reference `"{status_stacks}"` (`SkillParams.STATUS_STACKS`), in any effect or condition field. `SkillInstance.get_parameter` resolves it after overrides and defaults: the current stacks of the status that granted the skill (`granted_by_status_id`) on the skill's owner, 0 once that status is gone. It is read at fire time, so new stacks count at once. Snacking uses it for "+1 Food per stack" as one Food fulfillment of that amount:
+
+```json
+{ "type": "fulfill_need", "target": "self", "need_type": "food", "amount": "{status_stacks}" }
+```
+
+`tools/validate_data.py` accepts `{status_stacks}` only in skills that are used solely as a status's `granted_skills`, and rejects a skill that declares a parameter of that name.
+
 ## Service Interception
 
 Status effects can intercept service via the `on_pre_serve` trigger. This is distinct from the post-service `on_serve` trigger fired by EventBus.
@@ -261,7 +271,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 |------|----------|
 | `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
 | `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb. |
-| `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)). |
+| `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)), and by guest statuses that last the Night (High Hopes, Refreshed, Snacking). |
 
 ## Example: Bewitched
 

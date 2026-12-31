@@ -1,0 +1,22 @@
+{
+  "$schema": "./_schema.json",
+  "id": "snacking_food_on_joy",
+  "display_name_key": "SKILL_SNACKING_FOOD_ON_JOY_NAME",
+  "description_key": "SKILL_SNACKING_FOOD_ON_JOY_DESC",
+  "description": "Joy fulfilled: also +1 Food per Snacking.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "on_need_fulfilled",
+
+  "conditions": [
+    { "type": "need_type_check", "need_type": "joy" },
+    { "type": "amount_check", "comparison": "greater_than", "value": 0 }
+  ],
+
+  "effects": [
+    { "type": "fulfill_need", "target": "self", "need_type": "food", "amount": "{status_stacks}" }
+  ],
+
+  "tags": ["buff"]
+}
