@@ -30,8 +30,11 @@ func test_only_beasts_with_a_model_use_a_beast_body():
 	assert_not_null(StreetModels.beast_scene("baku"), "and the Baku")
 	assert_not_null(StreetModels.beast_scene("hanzaki"), "and the Hanzaki")
 	assert_not_null(StreetModels.beast_scene("akashita"), "and the Akashita")
-	var kappa := ContentRegistry.guests["kappa"] as GuestDefinition
-	assert_eq(StreetModels.guest_scene(kappa), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
+	assert_not_null(StreetModels.beast_scene("kappa"), "and the Kappa")
+	for id: String in ContentRegistry.guests:
+		var def := ContentRegistry.guests[id] as GuestDefinition
+		if def.is_mythical_beast:
+			assert_ne(StreetModels.guest_scene(def), StreetModels.SPIRIT, "every beast has its own body: %s" % id)
 	assert_eq(StreetModels.guest_look(ContentRegistry.guests["tanuki"])["scale"], 1.0, "the beast body is built to size")
 
 
@@ -193,3 +196,25 @@ func test_the_akashita_floats_and_its_cloud_billows():
 	assert_not_null(rig.node.find_child("Markings", true, false), "its open mouth and gold horns")
 	assert_almost_eq(rig.paper.get_shader_parameter("trunk_root").y, 0.61, 0.02,
 			"its tongue flaps from its mouth, rigged like a trunk")
+
+
+func test_the_kappa_waddles_and_bows_spilling_its_dish_when_it_meets_a_guest():
+	var entity = _make_beast("kappa")
+	var rig = entity.spirit
+	assert_true(rig.bows, "the Kappa bows")
+	assert_false(_make_tanuki().spirit.bows, "other beasts don't")
+	assert_almost_eq(rig.paper.get_shader_parameter("waddle"), 0.1, 0.001, "it waddles")
+	assert_almost_eq(rig.paper.get_shader_parameter("stride_swing"), 0.5, 0.001, "in short flat steps")
+	assert_not_null(rig.node.find_child("Markings", true, false), "its shell, beak, saucer and hair")
+	entity.update(0.0)
+	assert_eq(rig.paper.get_shader_parameter("bow"), 0.0, "standing up straight before it meets anyone")
+	entity.set_happy(0.1)
+	var deepest := 0.0
+	var spilled := 0.0
+	for i in 20:
+		entity.update(0.1 + 0.1 * i)
+		deepest = maxf(deepest, float(rig.paper.get_shader_parameter("bow")))
+		spilled = maxf(spilled, float(rig.ink.get_shader_parameter("splash")))
+	assert_gt(deepest, 0.9, "meeting a guest, it bows deeply")
+	assert_gt(spilled, 0.5, "and the water spills from its dish")
+	assert_eq(rig.paper.get_shader_parameter("bow"), 0.0, "then stands back up")

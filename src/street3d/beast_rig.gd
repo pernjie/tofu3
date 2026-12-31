@@ -10,14 +10,17 @@ extends RefCounted
 ## the ground at any speed, and eases between walking and resting (a slow tail sway, the head
 ## looking about). The face lives like the guests': the head looks ahead and glances at the camera
 ## now and then, the eyes blink, and a happy beast (its boon given) turns to the camera with happy
-## eyes and a little hop. A small warm lamp inside lights the street around it, as a paper
-## lantern would.
+## eyes and a little hop; a beast that bows (the Kappa, whose glb has a bow_root) bows deeply
+## instead, spilling the water from its dish. A small warm lamp inside lights the street around it,
+## as a paper lantern would.
 
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
-const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck", "trunk_root"]
+const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck", "trunk_root",
+		"bow_root", "splash_root"]
 ## How each species moves (its tail, spine and float), also from the extras.
-const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter", "wriggle", "wriggle_up", "hover"]
+const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter", "wriggle", "wriggle_up", "hover",
+		"waddle", "hop", "stride_swing"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
 const STRIDE: float = 0.6
 ## How quickly it eases between walking and resting (per second).
@@ -32,6 +35,9 @@ const GLANCE_HOLD: float = 1.3
 const GLANCE_TURN: float = 3.0
 ## How fast a trunk lifts to sniff while the beast is happy, and lowers after (per second).
 const SNIFF_EASE: float = 4.0
+## How long a bow takes (seconds), and when in it the dish spills (fractions of the bow).
+const BOW_TIME: float = 1.6
+const SPILL: Vector2 = Vector2(0.22, 0.62)
 ## Seconds between blinks (random in this range) and how long one takes.
 const BLINK_GAP: Vector2 = Vector2(2.5, 5.5)
 const BLINK_TIME: float = 0.16
@@ -66,6 +72,9 @@ var _next_glance: float = 0.0
 var _blink_at: float = -1.0
 var _next_blink: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## A beast that bows when it is happy (its glb has a bow_root), and when its bow began (-1: none).
+var bows: bool = false
+var _bow_at: float = -1.0
 
 
 func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
@@ -88,6 +97,7 @@ func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 		if extras.has(key):
 			var p: Array = extras[key]
 			_set_both(key, Vector3(p[0], p[1], p[2]))
+	bows = extras.has("bow_root")
 	for key in TAIL_MOTION:
 		if extras.has(key):
 			_set_both(key, float(extras[key]))
@@ -116,6 +126,9 @@ func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 
 
 func set_state(value: String) -> void:
+	# a bowing beast bows as it turns happy (it has just met a guest)
+	if bows and value == "happy" and state != "happy":
+		_bow_at = _last_t
 	state = value
 
 
@@ -132,7 +145,8 @@ func update(t: float) -> void:
 	var walking := travel_trail.length() > 0.001 or moved > 1e-4
 	_walk = move_toward(_walk, 1.0 if walking else 0.0, dt * WALK_EASE)
 	var hop := 0.0
-	if state == "happy" and not walking:
+	_update_bow(tt)
+	if state == "happy" and not walking and not bows:
 		hop = 0.09 * scale * pow(absf(sin(tt * 6.0)), 0.8)
 	root_world = stand_pos
 	node.transform = Transform3D(Basis(Vector3.UP, yaw), stand_pos + Vector3(0.0, hop, 0.0))
@@ -140,6 +154,21 @@ func update(t: float) -> void:
 	_set_both("walk", smoothstep(0.0, 1.0, _walk))
 	_set_both("idle_time", tt)
 	_update_face(tt, dt)
+
+
+## A bow: it tips forward from the hips and back up over BOW_TIME, the dish spilling in the middle.
+func _update_bow(tt: float) -> void:
+	if not bows:
+		return
+	if _bow_at < 0.0 and state == "happy":
+		_bow_at = tt
+	var k := (tt - _bow_at) / BOW_TIME if _bow_at >= 0.0 else -1.0
+	if k > 1.0:
+		k = -1.0
+	var bend := smoothstep(0.05, 0.3, k) * (1.0 - smoothstep(0.62, 0.88, k)) if k >= 0.0 else 0.0
+	var spill := clampf((k - SPILL.x) / (SPILL.y - SPILL.x), 0.0, 1.0) if k > SPILL.x and k < SPILL.y else 0.0
+	_set_both("bow", bend)
+	_set_both("splash", spill)
 
 
 ## Glances, blinks and happy eyes (see the class notes).

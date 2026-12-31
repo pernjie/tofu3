@@ -51,6 +51,20 @@ uniform float hover = 0.0;
 // at its own slow pace, so the cloud billows instead of moving as one block.
 uniform vec4 puffs[24];
 uniform int puff_count = 0;
+// How far a waddler rocks side to side in step.
+uniform float waddle = 0.0;
+// How far the legs swing in step (1 = a full trot; the Kappa takes short flat steps).
+uniform float stride_swing = 1.0;
+// A hopper (the Kappa, 1) moves in short springy frog hops: each stride is a hop with both hind legs
+// kicking back and the hands reaching ahead, then a squash on landing and a pause.
+uniform float hop = 0.0;
+// A bow (0..1, set by BeastRig as it meets a guest): everything above bow_root tips forward.
+uniform float bow = 0.0;
+uniform vec3 bow_root = vec3(0.0, 0.3, 0.0);
+// The splash from a Kappa's head dish (0..1 through one spill; 0 hides it): drops (part 9) fly
+// out from splash_root along arcs.
+uniform float splash = 0.0;
+uniform vec3 splash_root = vec3(0.0, 1.0, 0.0);
 // Phase lag from the first tail of a fan to the last.
 const float BEAST_TAIL_WAVE = 2.6;
 // How far the head turns toward the camera at a full glance (radians).
@@ -64,6 +78,11 @@ const float BEAST_FLAME_STREAM = 0.03;
 const float BEAST_FLOAT = 0.1;
 // How far a billow swells and settles (glb units).
 const float BEAST_BILLOW = 0.022;
+// How deep a bow tips (radians), and how far a splash flies (glb units).
+const float BEAST_BOW = 0.8;
+const float BEAST_SPLASH = 0.2;
+// How high a hop springs (glb units).
+const float BEAST_HOP = 0.1;
 
 // How much a vertex is soft cloud (the Akashita's cloud and horns): UV2.y on the body, a tail or
 // the head (not on the face's ink, a mane or a trunk, which use UV2 for themselves). A cloud has no
@@ -91,7 +110,7 @@ void beast_face(inout vec3 v, vec2 uv2) {
 void beast_knee(inout vec3 v, inout vec3 n, vec3 hip, float lift) {
 	vec3 knee = vec3(hip.x, hip.y * 0.5, hip.z);
 	float lower = smoothstep(knee.y + 0.05, knee.y - 0.05, v.y);
-	mat3 k = beast_rx(BEAST_KNEE * walk * (1.0 - hover) * max(lift, 0.0) * lower);
+	mat3 k = beast_rx(BEAST_KNEE * stride_swing * walk * (1.0 - hover) * (1.0 - hop) * max(lift, 0.0) * lower);
 	v = knee + k * (v - knee);
 	n = k * n;
 }
@@ -153,22 +172,40 @@ void beast_billow(inout vec3 v, vec3 n, float cloud) {
 	v += n * (sum / wsum) * BEAST_BILLOW * cloud * smoothstep(0.0, 0.3, wsum);
 }
 
+// A splash drop (9): all drops rest as one bead hidden at splash_root; through a spill each grows,
+// flies out along its own arc (its direction in UV2.y, a turn) and shrinks away as it falls.
+void beast_splash(inout vec3 v, vec2 uv2) {
+	float s = clamp(splash, 0.0, 1.0);
+	float a = uv2.y * 6.2832;
+	vec3 dir = vec3(cos(a), 0.0, sin(a));
+	float size = sin(3.1416 * s);
+	v = splash_root + (v - splash_root) * size
+			+ (dir * 1.3 * s + vec3(0.0, 0.55 * sin(3.1416 * s * 0.8) - 0.6 * s, 0.0)) * BEAST_SPLASH;
+}
+
 void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 	beast_billow(v, n, beast_cloud(uv, uv2));
 	int id = int(round(uv.x * 8.0));
+	if (id == 9) {
+		beast_splash(v, uv2);
+	}
 	float w = clamp(uv.y, 0.0, 1.0);
 	float s = sin(stride_phase);
 	float c = cos(stride_phase);
 	float rest = 1.0 - walk;
 	// a floating beast's paws paddle softly in turn, quicker than its drift, and keep stirring at rest
-	float a = mix(0.6 * s * walk, 0.28 * sin(2.0 * stride_phase) * walk + 0.12 * sin(idle_time * 2.3) * rest, hover);
+	float a = mix(0.6 * stride_swing * s * walk, 0.28 * sin(2.0 * stride_phase) * walk + 0.12 * sin(idle_time * 2.3) * rest, hover);
 	vec3 piv = vec3(0.0);
 	mat3 r = mat3(1.0);
-	// each leg swings forward while its hip angle grows: cos > 0 for front right / back left
-	if (id == 1) { piv = leg_fr; beast_knee(v, n, piv, c); r = beast_rx(-a); }
-	else if (id == 2) { piv = leg_fl; beast_knee(v, n, piv, -c); r = beast_rx(a); }
-	else if (id == 3) { piv = leg_br; beast_knee(v, n, piv, -c); r = beast_rx(a); }
-	else if (id == 4) { piv = leg_bl; beast_knee(v, n, piv, c); r = beast_rx(-a); }
+	// a hop: in the air for the first half of each stride, then landing, squashing and pausing
+	float air = max(s, 0.0) * walk * hop;
+	float land = max(-s, 0.0) * max(-s, 0.0) * walk * hop;
+	// each leg swings forward while its hip angle grows: cos > 0 for front right / back left; a
+	// hopper's legs move as a pair instead, hind legs kicking back and hands reaching ahead
+	if (id == 1) { piv = leg_fr; beast_knee(v, n, piv, c); r = beast_rx(mix(-a, -0.6 * air, hop)); }
+	else if (id == 2) { piv = leg_fl; beast_knee(v, n, piv, -c); r = beast_rx(mix(a, -0.6 * air, hop)); }
+	else if (id == 3) { piv = leg_br; beast_knee(v, n, piv, -c); r = beast_rx(mix(a, 0.7 * air, hop)); }
+	else if (id == 4) { piv = leg_bl; beast_knee(v, n, piv, c); r = beast_rx(mix(-a, 0.7 * air, hop)); }
 	else if (id == 5) {
 		piv = tail_root;
 		float lag = uv2.x * BEAST_TAIL_WAVE;
@@ -201,9 +238,20 @@ void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 	// a salamander's walk: the spine bends side to side in a wave running back along the body
 	float along = mix(v.z, v.y, wriggle_up);
 	v.x += wriggle * sin(stride_phase - along * 4.5) * (walk + 0.3 * rest * sin(idle_time * 0.7));
+	// a bow tips the body forward from the hips, the feet staying put
+	if (bow > 0.0) {
+		float above = smoothstep(bow_root.y - 0.04, bow_root.y + 0.1, v.y);
+		mat3 b = beast_rx(BEAST_BOW * bow * above);
+		v = bow_root + b * (v - bow_root);
+		n = b * n;
+	}
 	mat3 rock = beast_rx(mix(0.04 * sin(2.0 * stride_phase) * walk, 0.05 * sin(stride_phase * 0.5 + 0.8) * walk + 0.03 * sin(idle_time * 0.9) * rest, hover))
-			* beast_rz(mix(0.03 * s * walk, 0.04 * sin(idle_time * 0.7), hover));
-	float step_bob = 0.045 * walk * abs(c) + 0.008 * rest * (0.5 + 0.5 * sin(idle_time * 2.0));
+			* beast_rz(mix(0.03 * s * walk, 0.04 * sin(idle_time * 0.7), hover) + waddle * s * walk + 0.3 * waddle * sin(idle_time * 1.1) * rest);
+	float step_bob = mix(0.045 * walk * abs(c), BEAST_HOP * air, hop) + 0.008 * rest * (0.5 + 0.5 * sin(idle_time * 2.0));
+	// it squashes down and out as it lands, then settles
+	v.y *= 1.0 - 0.12 * land;
+	v.xz *= 1.0 + 0.06 * land;
+	rock = rock * beast_rx(-0.12 * air * hop);
 	// it drifts a little above the street, rising and sinking slowly
 	float float_bob = BEAST_FLOAT + 0.035 * sin(idle_time * 1.6) + 0.015 * sin(stride_phase * 0.5) * walk;
 	v = rock * v + vec3(0.0, mix(step_bob, float_bob, hover), 0.0);

@@ -1146,8 +1146,221 @@ class Akashita(Beast):
         return col
 
 
+class Kappa(Beast):
+    """The kappa, the river imp of Edo prints and village tales: child-sized, green, with a turtle's
+    shell on its back, a beak, webbed hands and a dish of water on the top of its head, ringed by
+    a fringe of hair. It is so polite that it bows back to anyone who bows, spilling the water and
+    going weak. A minor beast (Pickles brings one to the Parade on every restock), so it is built
+    small (SIZE). Drawn between a little person and a frog: it stands on two stubby bent legs,
+    hunched over with its big head low and forward and short arms dangling in front, and waddles
+    low and bouncy (WADDLE), with flat steps (STRIDE_SWING). It bows from the hips as it meets a
+    guest, until its head dips and the dish tips, a few big drops flying out. The dish is a shallow
+    saucer of water resting on its hair (sunk into the head, it read as an opened skull). The shell
+    is a solid piece of its own, a dome of modelled plates with a thick pale rim that sits proud of
+    its back; the beak, saucer, water and hair are meshes of their own too, so each reads as its
+    own part with a clean edge."""
+
+    name = "kappa"
+    SIZE = 0.9                            # hunched, it stands a little over half a guest's height
+    WADDLE = 0.1
+    STRIDE_SWING = 0.5                    # short flat steps, so its feet don't tip onto their toes
+    TAIL_SWAY = 0.0
+    TAIL_LIFT = 0.0
+    H = A([0, 0.63, 0.19])                                       # the head's centre, low and forward
+    HEAD = (H, A([0.23, 0.2, 0.2]))
+    # hunched: the hips back and low, the chest leaning forward over them
+    BODY = (A([0, 0.28, -0.05]), A([0.21, 0.19, 0.19]))
+    CHEST = (A([0, 0.43, 0.05]), A([0.2, 0.17, 0.18]))
+    BELLY = (A([0, 0.32, 0.07]), A([0.17, 0.17, 0.14]))
+    # short arms dangling in front, clear of the ground; stubby legs bent at the knee, flat feet
+    ARM = [((0.17 * s, 0.46, 0.11), (0.22 * s, 0.36, 0.17), (0.19 * s, 0.27, 0.22)) for s in (1, -1)]
+    LEGJ = [((0.11 * s, 0.2, -0.03), (0.14 * s, 0.12, 0.06), (0.13 * s, 0.04, 0.03)) for s in (1, -1)]
+    LIMB_BLEND = (0.04, 0.04, 0.06, 0.06, 0.01)
+    TAIL_C = [(0, 0.3, -0.1), (0, 0.3, -0.12), (0, 0.3, -0.14), (0, 0.3, -0.16)]
+    # the shell: its dome (centre, radii), cut flat where it sits on the back
+    SHELL = (A([0, 0.39, -0.1]), A([0.24, 0.24, 0.18]))
+    SHELL_CUT = 0.0                                              # how far forward of the centre the cut is
+    # the saucer resting on its hair: its centre and radius
+    BOWL_C, BOWL_R = A([0, 0.866, 0.19]), 0.12
+    BEAK = ((0, 0.58, 0.35), (0, 0.55, 0.42), 0.05, 0.016)
+    PIVOTS = {"leg_fr": (0.17, 0.46, 0.11), "leg_fl": (-0.17, 0.46, 0.11), "leg_br": (0.11, 0.2, -0.03),
+              "leg_bl": (-0.11, 0.2, -0.03), "tail_root": (0.0, 0.3, -0.1), "neck": (0.0, 0.5, 0.13),
+              "bow_root": (0.0, 0.2, 0.0), "splash_root": (0.0, 0.88, 0.19)}
+    BOUNDS = ((-0.45, -0.02, -0.4), (0.45, 0.98, 0.45))
+    EYE = {"yaw": 0.0, "pitch": 0.0, "size": (0.047, 0.064)}
+    NOSE_AT = A([0, 0.5, 0.35])
+    NOSE_SIZE = None
+
+    GREEN, BELLYC = hexc("#7cc35a"), hexc("#e4f0a6")
+    SHELLC, RIM = hexc("#2a4a2c"), hexc("#bccb7d")
+    BEAKC, HAIR = hexc("#f6c445"), hexc("#1d2320")
+    BOWLC, WATER = hexc("#e9eef0"), hexc("#5cb8ff")
+
+    def tail_radius(self, t, _k=0):
+        return 0.01 + 0 * np.asarray(t)                          # no tail: a hidden stub for the rig
+
+    def head_local(self, p):
+        d = ell(p, *self.HEAD)
+        for s in (1, -1):                                       # round cheeks
+            d = smin(d, ell(p, self.H + A([0.12 * s, -0.07, 0.07]), A([0.1, 0.09, 0.1])), 0.05)
+        return d
+
+    def trunk(self, p):
+        return smin(smin(ell(p, *self.BODY), ell(p, *self.CHEST), 0.1), ell(p, *self.BELLY), 0.08)
+
+    def core(self, p):
+        return smin(self.trunk(p), self.head_sdf(p), 0.1)
+
+    def limb(self, p, joints, r, hand):
+        a, b, c = (A(j) for j in joints)
+        d = smin(cone(p, a, b, r[0], r[1])[0], cone(p, b, c, r[1], r[2])[0], 0.03)
+        side = math.copysign(1.0, a[0])
+        if hand:                                                # a round webbed hand
+            return smin(d, ell(p, c + A([0.0, -0.025, 0.015]), A([0.045, 0.04, 0.035])), 0.02)
+        # a flat webbed foot, pointing forward and a little out
+        return smin(d, ell(p, c + A([0.012 * side, -0.014, 0.045]), A([0.06, 0.026, 0.085])), 0.03)
+
+    def limbs(self, p):
+        out = [self.limb(p, j, (0.055, 0.05, 0.045), True) for j in self.ARM]
+        out += [self.limb(p, j, (0.08, 0.072, 0.06), False) for j in self.LEGJ]
+        out.append(np.full(len(p), 1e9))
+        return out
+
+    SHELL_TILT = 0.35                     # the shell leans forward with its hunched back (radians)
+
+    def shell_plates(self):
+        """Where each plate sits: one at the top of the dome and a ring of six round it (as
+        directions in the dome's own unit space)."""
+        dirs = [A([0.0, 0.25, -1.0])]
+        for k in range(6):
+            a = k / 6 * 2 * math.pi
+            dirs.append(A([math.sin(a) * 0.85, math.cos(a) * 0.85 + 0.1, -0.5]))
+        return [d / np.linalg.norm(d) for d in dirs]
+
+    def shell_local(self, p):
+        """Points in the shell's own upright frame (it leans forward with the back)."""
+        c, _ = self.SHELL
+        q = p - c
+        ca, sa = math.cos(self.SHELL_TILT), math.sin(self.SHELL_TILT)
+        return c + np.stack([q[:, 0], ca * q[:, 1] + sa * q[:, 2], -sa * q[:, 1] + ca * q[:, 2]], 1)
+
+    def plate_seams(self, p):
+        """0 inside a plate, rising to 1 on the seam between two plates."""
+        c, r = self.SHELL
+        dists = np.stack([np.linalg.norm(p - (c + dvec * r), axis=1) for dvec in self.shell_plates()], 1)
+        ds = np.sort(dists, 1)
+        return np.clip(1.0 - (ds[:, 1] - ds[:, 0]) / 0.03, 0, 1)
+
+    def shell(self, p):
+        """The shell: a solid dome cut flat where it sits on the back, its plates parted by grooves
+        pressed into it, with a thick round rim along the cut edge standing proud of the body."""
+        c, r = self.SHELL
+        q = self.shell_local(p)
+        dome = ell(q, c, r) + 0.012 * self.plate_seams(q)
+        cut = q[:, 2] - (c[2] + self.SHELL_CUT)
+        d = np.maximum(dome, cut)
+        rim_band = np.abs(ell(q, c + A([0, 0, self.SHELL_CUT * 0.5]), r * 1.02))
+        rim = np.hypot(rim_band, np.maximum(np.abs(cut + 0.025) - 0.012, 0)) - 0.03
+        return smin(d, rim, 0.01)
+
+    def bowl(self, p):
+        """The saucer: a shallow round dish with a curved underside and a thin rim, hollowed on top."""
+        c, r = self.BOWL_C, self.BOWL_R
+        dish = ell(p, c, A([r, 0.026, r]))
+        hollow = ell(p, c + A([0, 0.028, 0]), A([r * 0.86, 0.028, r * 0.86]))
+        return np.maximum(dish, -hollow)
+
+    def water(self, p):
+        """The water, filled to the saucer's brim."""
+        c, r = self.BOWL_C, self.BOWL_R
+        return ell(p, c + A([0, 0.012, 0]), A([r * 0.87, 0.014, r * 0.87]))
+
+    def hair(self, p):
+        """A shaggy black mop round the bowl: a thin cap over the crown, and locks of mixed lengths
+        lying down over it, short over the eyes and longer at the sides and back."""
+        c, r = self.HEAD
+        q = p - c
+        a = np.arctan2(q[:, 0], q[:, 2])
+        front = np.clip(np.cos(a), 0, 1)
+        edge = c[1] + 0.14 + 0.02 * front                          # the cap's lower edge, under the locks
+        cap = np.maximum(ell(p, c, r + 0.012), -(p[:, 1] - edge))
+        cap = np.maximum(cap, -ell(p, c, r - 0.01))
+        rng = np.random.default_rng(3)
+        locks = np.full(len(p), 1e9)
+        n = 30
+        for k in range(n):
+            ang = (k + rng.uniform(-0.4, 0.4)) / n * 2 * math.pi
+            f = max(math.cos(ang), 0.0)
+            # short scruffy tufts, kept above the eyes at the front
+            e0, e1 = 0.95, 0.5 + 0.28 * f - rng.uniform(0.0, 0.18)
+            kick = rng.uniform(-0.25, 0.25)                         # each tuft tips its own way
+            def at(e, tw=0.0):
+                aa = ang + tw
+                return c + A([math.sin(aa) * math.cos(e), math.sin(e), math.cos(aa) * math.cos(e)]) * (r + 0.016)
+            pts = [at(e0), at((e0 + e1) / 2, kick * 0.5), at(e1, kick) + A([0, 0, 0]) * 0]
+            pts[2] = pts[2] + (pts[2] - c) / np.linalg.norm(pts[2] - c) * 0.02    # tips flick out
+            locks = smin(locks, smin(cone(p, pts[0], pts[1], 0.024, 0.02)[0],
+                                     cone(p, pts[1], pts[2], 0.02, 0.005)[0], 0.008), 0.006)
+        return smin(cap, locks, 0.01)
+
+    def beak(self, p):
+        q = np.array(p, float)
+        b0 = self.BEAK[0]
+        q[:, 0] = q[:, 0] / 1.15                                # a short turtle's beak, hooked down
+        return cone(q, *self.BEAK)[0]
+
+    def eye_points(self, fn):
+        return [surf(fn, A([0.088 * s, 0.665, 0.9]), A([0.0, 0.0, -1.0])) for s in (1, -1)]
+
+    def part(self, name, sdf, lo, hi, grid, col):
+        v, _, t = march(sdf, lo, hi, grid)
+        uv, uv2 = rig_channels(self, v)
+        uv2[:] = 0.0
+        cols = col(v) if callable(col) else np.tile(col, (len(v), 1))
+        return (name, v, t, cols, 1.0, (uv, uv2))
+
+    def decals(self, fn):
+        out = [self.part("Shell", self.shell, (-0.32, 0.08, -0.36), (0.32, 0.76, 0.0), 0.011, self.shell_paint),
+               self.part("Beak", self.beak, (-0.12, 0.5, 0.28), (0.12, 0.64, 0.49), 0.007, self.BEAKC),
+               self.part("Saucer", self.bowl, (-0.15, 0.83, 0.03), (0.15, 0.9, 0.35), 0.006, self.BOWLC),
+               self.part("Water", self.water, (-0.12, 0.86, 0.06), (0.12, 0.9, 0.32), 0.006, self.WATER),
+               self.part("Hair", self.hair, (-0.3, 0.65, -0.13), (0.3, 0.88, 0.47), 0.008, self.HAIR)]
+        # the splash: a few big drops resting as one bead in the bowl, each with its own direction
+        V, T, U, U2, base = [], [], [], [], 0
+        for k in range(4):
+            v, _, t = march(lambda p: np.linalg.norm(p - self.BOWL_C, axis=1) - 0.034,
+                            (-0.05, 0.82, 0.14), (0.05, 0.93, 0.24), 0.009)
+            V.append(v); T.append(np.asarray(t) + base); base += len(v)
+            U.append(np.tile([9 / 8.0, 1.0], (len(v), 1)))
+            U2.append(np.tile([0.0, (k + 0.1) / 4.0], (len(v), 1)))
+        V = np.vstack(V)
+        # no ink line: an outlined bead read as a little eyeball
+        out.append(("Splash", V, np.vstack(T), np.tile(self.WATER, (len(V), 1)), 0.5, (np.vstack(U), np.vstack(U2))))
+        return out
+
+    def shell_paint(self, v):
+        """Dark plates, darker in the grooves between them, and a lighter olive rim."""
+        c, r = self.SHELL
+        q = self.shell_local(v)
+        col = self.SHELLC * (1 - self.plate_seams(q)[:, None] * 0.6)
+        cut = q[:, 2] - (c[2] + self.SHELL_CUT)
+        rim = np.clip((cut + 0.032) * 60, 0, 1)                    # the rim's lip only
+        return col * (1 - rim[:, None]) + self.RIM * rim[:, None]
+
+    def paint(self, P, eyes):
+        col = np.tile(self.GREEN, (len(P), 1))
+
+        def mix(c, k):
+            k = np.clip(k, 0, 1)[:, None]
+            col[:] = col * (1 - k) + c * k
+
+        arms = self.limbs(P)
+        q = (P - A([0, 0.33, 0.17])) / A([0.14, 0.17, 0.12])
+        mix(self.BELLYC, (1.0 - np.linalg.norm(q[:, :2], axis=1)) * 6 * (P[:, 2] > 0.1) * (arms[0] > 0.01) * (arms[1] > 0.01))
+        return col
+
 SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku, "hanzaki": Hanzaki,
-           "akashita": Akashita}
+           "akashita": Akashita, "kappa": Kappa}
 
 
 # ---------------------------------------------------------------------------------- meshing
@@ -1588,6 +1801,9 @@ def build(species):
     root["wriggle"] = float(getattr(beast, "WRIGGLE", 0.0))
     root["wriggle_up"] = float(getattr(beast, "WRIGGLE_UP", 0.0))
     root["hover"] = float(getattr(beast, "HOVER", 0.0))
+    root["waddle"] = float(getattr(beast, "WADDLE", 0.0))
+    root["hop"] = float(getattr(beast, "HOP", 0.0))
+    root["stride_swing"] = float(getattr(beast, "STRIDE_SWING", 1.0))
     for key, value in (beast.extras() if hasattr(beast, "extras") else {}).items():
         root[key] = value
     uv, uv2 = rig_channels(beast, P)
