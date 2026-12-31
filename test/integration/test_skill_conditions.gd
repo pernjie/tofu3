@@ -293,3 +293,49 @@ class TestStallStatCheck:
 		assert_false(condition.evaluate(ctx, _skill), "no stall in context")
 		var tea = create_stall("barley_tea")
 		assert_false(_check(tea, {"stat": "no_such_stat", "comparison": "equal", "value": 1}))
+
+
+class TestMissingParameterReference:
+	extends "res://test/helpers/test_base.gd"
+
+	## A "{param}" a condition reads that the skill does not define is a data bug
+	## (usually a typo). It still resolves to 0, as it always has, but loudly:
+	## push_error, so GUT, the sim and the editor all flag it. The data validator
+	## rejects such references before they ship (tools/validate_data.py).
+
+	var _skill: SkillInstance
+
+	func before_each():
+		super.before_each()
+		var skill_def = ContentRegistry.get_definition("skills", "taster_serving_one_only")
+		_skill = SkillInstance.new(skill_def, create_guest("taster"))
+
+	func test_typo_reference_resolves_to_zero_with_an_error():
+		var condition := StallStatCheckCondition.new({
+			"type": "stall_stat_check", "stat": "value", "comparison": "greater_than",
+			"value": "{servign}"})
+		assert_eq(condition.resolve_int_parameter("value", _skill), 0,
+			"An unresolved condition reference still reads 0")
+		assert_push_error("servign", "The typo is reported as an error naming the parameter")
+
+	func test_known_reference_raises_no_error():
+		var condition := StallStatCheckCondition.new({
+			"type": "stall_stat_check", "stat": "value", "comparison": "equal", "value": "{serving}"})
+		assert_eq(condition.resolve_int_parameter("value", _skill), 1)
+		assert_push_error_count(0)
+
+	func test_persistent_state_reference_raises_no_error():
+		# A reference may also resolve from the owner's persistent_state (e.g. a
+		# discover result); that is not an error.
+		_skill.owner.persistent_state["chosen_threshold"] = 3
+		var condition := StallStatCheckCondition.new({
+			"type": "stall_stat_check", "stat": "value", "comparison": "equal",
+			"value": "{chosen_threshold}"})
+		assert_eq(condition.resolve_int_parameter("value", _skill), 3)
+		assert_push_error_count(0)
+
+	func test_effect_reference_still_falls_back_to_default():
+		# Effects keep their policy: a missing reference warns and uses the default.
+		var effect := SkillEffect.new({"type": "test", "amount": "{amuont}"})
+		assert_eq(effect.resolve_int_parameter("amount", _skill, 7), 7)
+		assert_push_error_count(0)

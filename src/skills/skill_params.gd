@@ -18,9 +18,11 @@ enum Missing {
 	## SkillEffect: warn and return null, so the typed resolvers fall back to
 	## their default. A null skill is allowed: it warns and returns null too.
 	AS_NULL,
-	## SkillCondition: warn and return 0 (so a typo'd threshold becomes 0, see
-	## observation H in docs/refactor-backlog.md). Expects a skill: a reference
-	## resolved with a null skill is a script error, as it always was.
+	## SkillCondition: push_error and return 0. An unresolved reference in a
+	## condition is a data bug (usually a typo'd parameter name that would turn a
+	## threshold into 0), so it is reported as an error; tools/validate_data.py
+	## rejects it before it ships. Expects a skill: a reference resolved with a
+	## null skill is a script error, as it always was.
 	AS_ZERO,
 }
 
@@ -48,8 +50,12 @@ static func resolve_value(value: Variant, skill: SkillInstance, missing: Missing
 	var param_value: Variant = skill.get_parameter(param_name)
 	if param_value != null:
 		return param_value
-	push_warning("Parameter '%s' not found in skill '%s'" % [param_name, skill.definition.id])
-	return null if missing == Missing.AS_NULL else 0
+	if missing == Missing.AS_NULL:
+		push_warning("Parameter '%s' not found in skill '%s'" % [param_name, skill.definition.id])
+		return null
+	push_error("Condition parameter '%s' not found in skill '%s' (%s); it resolves to 0"
+		% [param_name, skill.definition.id, "no parameter, override or owner persistent_state"])
+	return 0
 
 
 static func resolve(data: Dictionary, key: String, skill: SkillInstance, default: Variant,

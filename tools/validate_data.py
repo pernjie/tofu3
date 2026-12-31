@@ -12,7 +12,10 @@ Checks (mirroring how src/ actually loads and resolves content):
               placeholder art); other missing resources are ERRORs.
   references  Cross-references resolve: skill ids, status effect ids, guest
               ids, card ids, hero ids, level ids, enhancement skills, and
-              "{param}" placeholders resolved the way SkillInstance does.
+              "{param}" placeholders resolved the way SkillInstance does. Every
+              "{param}" in a skill's effects/conditions must name one of its
+              parameters, be overridden by every user, or be a discover
+              store_key (persistent_state); anything else is a typo ERROR.
   types       Effect types, condition types, trigger types and status
               on_turn_end_effects types are implemented in src/ (parsed from
               the factories, SkillTriggers.ALL and dispatch code, not hard-coded
@@ -407,6 +410,26 @@ def _blocks(data: dict, key: str) -> Iterable[tuple[str, str, dict]]:
                 yield sub_kind, f"{loc}/{sub_loc}", sub_block
 
 
+def _block_strings(block: dict, kind: str) -> Iterable[tuple[str, str]]:
+    """Yield (location, value) for every string in one effect or condition block,
+    at any depth, skipping the nested blocks _blocks() yields on their own."""
+    skip = NESTED_EFFECT_KEYS + NESTED_CONDITION_KEYS if kind == "effects" else ()
+
+    def walk(value: Any, loc: str) -> Iterable[tuple[str, str]]:
+        if isinstance(value, str):
+            yield loc, value
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                yield from walk(v, f"{loc}/{k}" if loc else k)
+        elif isinstance(value, list):
+            for i, v in enumerate(value):
+                yield from walk(v, f"{loc}[{i}]")
+
+    for key, value in block.items():
+        if key not in skip:
+            yield from walk(value, key)
+
+
 PLACEHOLDER = re.compile(r"^\{([A-Za-z0-9_]+)\}$")
 # "{param}" or the plural form "{param|singular|plural}" (SkillDefinition.format_description)
 DESCRIPTION_TOKEN = re.compile(r"\{([A-Za-z0-9_]+)(?:\|[^{}|]*\|[^{}|]*)?\}")
@@ -442,6 +465,49 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
         if value not in index[type_name]:
             report.add(ERROR, "references", d.path,
                        f'{loc}: unknown {what or type_name} id "{value}"')
+
+    def param_values(skill: Definition, raw: Any) -> list[tuple[str, Any]]:
+        """[(origin, value)] a value can take: itself, or for a "{param}" reference
+        the skill's default and every user's override."""
+        match = PLACEHOLDER.match(raw) if isinstance(raw, str) else None
+        if not match:
+            return [("", raw)]
+        name = match.group(1)
+        out: list[tuple[str, Any]] = []
+        params = skill.data.get("parameters", {}) or {}
+        if name in params:
+            pdef = params[name]
+            out.append(("default", pdef.get("default") if isinstance(pdef, dict) else pdef))
+        for user, uloc, overrides in skill_users.get(skill.id, []):
+            if name in overrides:
+                out.append((f"override in {user.rel}:{uloc}", overrides[name]))
+        return out
+
+    def check_param_reference(d: Definition, skill: Definition | None, loc: str, raw: str, name: str,
+                              kind: str) -> None:
+        """A reference no parameter, override or persistent_state key can fill is a
+        typo: a condition reads it as 0 (SkillParams AS_ZERO, push_error), an effect
+        falls back to its default."""
+        if skill is None:
+            report.add(ERROR, "references", d.path,
+                       f'{loc}: placeholder "{raw}" cannot resolve in a spell effect (spells run with no SkillInstance)')
+            return
+        if name in (skill.data.get("parameters", {}) or {}):
+            return
+        users = skill_users.get(skill.id, [])
+        overridden = sum(1 for _u, _l, overrides in users if name in overrides)
+        if users and overridden == len(users):
+            return
+        if name in persistent_keys:
+            report.add(WARNING, "references", d.path,
+                       f'{loc}: "{raw}" has no default in parameters and is not overridden by every user; '
+                       f"it can only resolve from owner persistent_state at runtime (a discover store_key)")
+            return
+        reads_as = "0 (condition)" if kind == "conditions" else "the effect's default"
+        partly = f" (overridden by {overridden} of {len(users)} users)" if overridden else ""
+        report.add(ERROR, "references", d.path,
+                   f'{loc}: "{raw}" names no parameter of this skill{partly} and no discover store_key; '
+                   f"it would resolve to {reads_as} at runtime (typo?)")
 
     # --- Skill references (instances skip unknown skill ids with no error) ---
     for items in defs.values():
@@ -531,44 +597,42 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
         if isinstance(tf, dict):
             ref(d, "target_filter/has_status", "status_effects", tf.get("has_status", ""), "status effect")
 
+    # --- Every "{param}" reference names something it can resolve from ---
+    # SkillInstance.get_parameter: instance override, then the skill's parameters,
+    # then the owner's persistent_state. Only discover writes persistent_state
+    # (GameSession stores the choice under its store_key, default "discovered_choice").
+    persistent_keys: set[str] = set()
+    for d in defs.get("skills", []):
+        for _kind, _loc, block in _blocks(d.data, "effects"):
+            if block.get("type") == "discover":
+                for _origin, key in param_values(d, block.get("store_key", "discovered_choice")):
+                    if isinstance(key, str):
+                        persistent_keys.add(key)
+
+    for d in defs.get("skills", []) + defs.get("spells", []):
+        skill = d if d.type_name == "skills" else None
+        for key in ("effects", "conditions"):
+            for kind, loc, block in _blocks(d.data, key):
+                for field_loc, raw in _block_strings(block, kind):
+                    match = PLACEHOLDER.match(raw)
+                    if match:
+                        checked += 1
+                        check_param_reference(d, skill, f"{loc}/{field_loc}", raw, match.group(1), kind)
+
     # --- Effect / condition fields, with {param} resolution ---
-    def candidate_values(skill: Definition | None, raw: Any, loc: str, d: Definition) -> list[tuple[str, Any]]:
-        """Return [(origin, value)] the way SkillInstance.get_parameter resolves."""
+    def candidate_values(skill: Definition | None, raw: Any) -> list[tuple[str, Any]]:
+        """Return [(origin, value)] the way SkillInstance.get_parameter resolves
+        (unresolvable references are reported by check_param_reference)."""
         if not (isinstance(raw, str) and PLACEHOLDER.match(raw)):
             return [("", raw)]
-        name = PLACEHOLDER.match(raw).group(1)
-        if skill is None:
-            report.add(ERROR, "references", d.path,
-                       f'{loc}: placeholder "{raw}" cannot resolve in a spell effect (spells run with no SkillInstance)')
-            return []
-        out: list[tuple[str, Any]] = []
-        params = skill.data.get("parameters", {}) or {}
-        has_default = name in params
-        if has_default:
-            pdef = params[name]
-            out.append(("default", pdef.get("default") if isinstance(pdef, dict) else pdef))
-        users = skill_users.get(skill.id, [])
-        overridden = 0
-        for user, uloc, overrides in users:
-            if name in overrides:
-                overridden += 1
-                out.append((f"override in {user.rel}:{uloc}", overrides[name]))
-        if not has_default and users and overridden < len(users):
-            report.add(WARNING, "references", d.path,
-                       f'{loc}: "{raw}" has no default in parameters and is not overridden by every user; '
-                       f"it can only resolve from owner persistent_state at runtime")
-        elif not has_default and not users:
-            report.add(WARNING, "references", d.path,
-                       f'{loc}: "{raw}" has no default in parameters; it can only resolve from '
-                       f"owner persistent_state at runtime")
-        return out
+        return param_values(skill, raw) if skill is not None else []
 
     def check_field(d: Definition, skill: Definition | None, loc: str, block: dict,
                     field: str, target: str, resolves: bool) -> None:
         if field not in block:
             return
         raw = block[field]
-        values = candidate_values(skill, raw, loc + "/" + field, d) if resolves else [("", raw)]
+        values = candidate_values(skill, raw) if resolves else [("", raw)]
         for origin, value in values:
             suffix = f" ({origin})" if origin else ""
             items = value if isinstance(value, list) else [value]

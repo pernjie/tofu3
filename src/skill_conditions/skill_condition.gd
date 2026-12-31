@@ -42,8 +42,8 @@ func get_turns_until_met(_skill: SkillInstance) -> int:
 
 func resolve_parameter(value: Variant, skill: SkillInstance) -> Variant:
 	## Resolve a value that may be a parameter reference ("{param_name}"), see
-	## SkillParams.resolve_value(). An unresolved reference warns and
-	## returns 0; expects a skill.
+	## SkillParams.resolve_value(). An unresolved reference is a data bug:
+	## push_error, returns 0; expects a skill.
 	return SkillParams.resolve_value(value, skill, SkillParams.Missing.AS_ZERO)
 
 
