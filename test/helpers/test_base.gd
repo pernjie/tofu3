@@ -17,6 +17,8 @@ func before_each():
 	# Midnight is TurnSystem state; full-level tests can leave it set, and a
 	# stall placed after Midnight fires its Midnight: skills (catch-up).
 	TurnSystem._midnight_emitted = false
+	# Tests that lower the Night's turn cap must not leak it.
+	TurnSystem.max_turns_per_night = TurnSystem.MAX_TURNS_PER_NIGHT
 
 	# Direct state reset — no start_run() needed
 	GameManager.tokens = 100

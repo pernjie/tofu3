@@ -153,7 +153,7 @@ Exit code `0` means every run was clean: no engine/script errors, no invariant v
 
 If two runs of a seed hash differently, rerun with `--trace-dir` and diff the two trace files. The first differing line shows where the runs split.
 
-**Errors**: the simulator installs a Godot `Logger` (`tools/sim/error_counter.gd`, an API added in Godot 4.5), so `push_error()` and GDScript runtime errors are counted even when the game carries on.
+**Errors**: the simulator installs a Godot `Logger` (`tools/sim/error_counter.gd`, an API added in Godot 4.5), so `push_error()` and GDScript runtime errors are counted even when the game carries on. Two engine backstops report this way on purpose: a Night that reaches the hard turn cap (`TurnSystem.MAX_TURNS_PER_NIGHT`, 40: Dawn ends it, see [game-loop.md](game-loop.md#how-a-night-ends)) and a trigger chain that hits `TriggerSystem.MAX_TRIGGER_DEPTH` (10). The driver's own `--max-turns` (60) sits above the cap, so a capped Night shows up as an error, not a hang.
 
 **Invariants in full runs**: the strict economy checks (`strict_reputation`, `strict_tokens`, `strict_guest_money`) are off, because real content grants tokens, changes reputation and moves money. All structural and bookkeeping invariants apply.
 

@@ -23,6 +23,10 @@ signal beast_interacted(beast, guest)
 # Midnight
 signal midnight_reached
 
+# Dawn: the Night ends early (TurnSystem.DawnReason); every guest still on the street
+# drifts back, then the Night resolves as usual (level_won / level_lost).
+signal dawn_reached(reason: int)
+
 # Stall events
 signal stall_placed(stall, tile)
 signal stall_upgraded(stall, new_tier)

@@ -16,7 +16,16 @@ Each turn executes phases in this order:
 6. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
 7. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Numb on a lowered fulfillment)
 
-After the player action completes, the turn ends and the next turn begins automatically.
+After the player action completes, the turn ends and the next turn begins automatically, unless the Night ends there (see below).
+
+## How a Night ends
+
+A Night (level) ends in one of these ways:
+
+- **Won**: no core guest is left, on the street or in the queue (`TurnSystem._check_level_complete`, run after the service, movement and stall-entry phases), while Reputation is above 0 (`_resolve_night` emits `level_won`). Guests leave by Ascending (all needs met), being Banished, or drifting back at the exit (`_handle_guest_exit` → `_finish_guest_exit`: `_handle_guest_descent` costs a core guest 1 Reputation, plus any `on_descended` penalty such as High Hopes).
+- **Lost**: Reputation reaches 0 (`GameManager.change_reputation` emits `level_lost` once, which stops the level).
+- **Dawn**: the engine ends the Night early, at the end of a turn after TURN_END (`_get_dawn_reason`, `_bring_dawn`). `EventBus.dawn_reached(reason)` fires, both queues are emptied (guests that never arrived cost nothing), every guest still on the street, seated guests included, drifts back through the same exit path as a guest reaching the exit (so the normal Reputation loss, Ascend if a guest happens to be fulfilled), in up to `DAWN_MAX_DRIFT_PASSES` passes for guests that arrive meanwhile, and then the Night resolves as usual: won if Reputation is left, otherwise the loss already ended it. Reasons (`TurnSystem.DawnReason`):
+  - **`TURN_CAP`**: the Night reached `TurnSystem.MAX_TURNS_PER_NIGHT` (40) turns, the engine-wide hard cap; Nights normally take 11 to 15. This is a last-resort backstop and logs a `push_error`, so the simulator flags the run: something kept the Night from ending. Tests lower the cap through `TurnSystem.max_turns_per_night` (`test_base.gd` restores it).
 
 ## The Contract
 

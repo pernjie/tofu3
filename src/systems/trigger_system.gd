@@ -212,7 +212,7 @@ func trigger_skills(
 	var results: Array[SkillEffectResult] = []
 
 	if _trigger_depth >= MAX_TRIGGER_DEPTH:
-		push_warning("TriggerSystem: max recursion depth (%d) reached for '%s', skipping" % [MAX_TRIGGER_DEPTH, trigger_type])
+		_report_max_depth(trigger_type)
 		return results
 
 	if not _skills_by_trigger.has(trigger_type):
@@ -248,7 +248,7 @@ func trigger_entity_skills(
 	var results: Array[SkillEffectResult] = []
 
 	if _trigger_depth >= MAX_TRIGGER_DEPTH:
-		push_warning("TriggerSystem: max recursion depth (%d) reached for '%s', skipping" % [MAX_TRIGGER_DEPTH, trigger_type])
+		_report_max_depth(trigger_type)
 		return results
 
 	if not _skills_by_trigger.has(trigger_type):
@@ -271,6 +271,14 @@ func trigger_entity_skills(
 
 	_finish_trigger_call()
 	return results
+
+
+func _report_max_depth(trigger_type: String) -> void:
+	## A trigger chain nested MAX_TRIGGER_DEPTH calls deep (skills triggering each other in
+	## a loop) is a content bug: the call is skipped and the error makes the simulator
+	## flag the run.
+	push_error("TriggerSystem: max recursion depth (%d) reached for '%s', skipping" % [
+		MAX_TRIGGER_DEPTH, trigger_type])
 
 
 func _execute_skill(skill: SkillInstance, context: TriggerContext) -> Array[SkillEffectResult]:
