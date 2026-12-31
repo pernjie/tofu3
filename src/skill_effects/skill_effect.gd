@@ -39,6 +39,20 @@ func resolve_target(context: TriggerContext, skill: SkillInstance) -> BaseInstan
 
 
 # =============================================================================
+# Encounter benefits
+# =============================================================================
+
+func scale_encounter_benefit(amount: int, context: TriggerContext) -> int:
+	## A beneficial amount scaled by the encounter's benefit_multiplier (set by
+	## on_pre_encounter skills, e.g. modify_encounter). Unchanged outside an
+	## encounter (empty encounter_result). The one place effects apply it, on
+	## every target path, so a new beneficial effect only calls this.
+	if context.encounter_result.is_empty():
+		return amount
+	return int(amount * context.encounter_result.get("benefit_multiplier", 1.0))
+
+
+# =============================================================================
 # Area targeting ("target": "adjacent_guests")
 # =============================================================================
 ## Shared by every effect that can hit an area of guests (fulfill_need,

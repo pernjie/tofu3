@@ -25,10 +25,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	if amount <= 0:
 		return SkillEffectResult.failed("Amount must be positive")
 
-	# Scale with encounter benefit_multiplier
-	var final_amount = amount
-	if not context.encounter_result.is_empty():
-		final_amount = int(amount * context.encounter_result.get("benefit_multiplier", 1.0))
+	var final_amount := scale_encounter_benefit(amount, context)
 
 	if is_area_target():
 		return _execute_area(context, skill, final_amount)

@@ -209,7 +209,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 |------|-------------|----------|
 | `grant_tokens` | Awards tokens to the player | `amount` |
 | `modify_stat` | Applies a stat modifier to an entity | `target`, `stat`, `operation`, `value` |
-| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `need_type`, `amount`, `range` |
+| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` for an area (below). Single and area targets share one per-guest routine: `"need_type": "random"` picks one of each guest's unfulfilled needs, `"amount": "remaining"` is read per guest, and an encounter's `benefit_multiplier` scales the amount (`SkillEffect.scale_encounter_benefit`) | `target`, `need_type`, `amount`, `range` |
 | `apply_status` | Applies a status effect (via `BoardSystem.inflict_status`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `status_id`, `stacks`, `range` |
 | `give_money` | Gives Coins to a guest (scaled by an Encounter's `benefit_multiplier`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `amount`, `range` |
 | `increment_state` | Increments a skill state counter | `state_key`, `amount` |

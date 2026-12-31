@@ -55,8 +55,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 
 	# Apply encounter benefit multiplier for debuff removal
 	var final_count = count
-	if status_filter == "debuff" and count > 0 and not context.encounter_result.is_empty():
-		final_count = int(count * context.encounter_result.get("benefit_multiplier", 1.0))
+	if status_filter == "debuff" and count > 0:
+		final_count = scale_encounter_benefit(count, context)
 
 	# Shuffle and pick count
 	GameRng.shuffle(GameRng.EFFECTS, matches)

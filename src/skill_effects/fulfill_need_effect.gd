@@ -12,6 +12,10 @@ extends SkillEffect
 ##   range, exclude_guest, include_beasts: area options for "adjacent_guests"
 ##          (see SkillEffect "Area targeting": centred on the owning stall's walkway
 ##          tile, or on the context guest's tile, which is skipped)
+##
+## Single target and area differ only in which guests they reach; every guest hit
+## goes through _fulfill_guest(), so "random" (one GameRng.EFFECTS draw per guest),
+## "remaining" and the encounter benefit_multiplier apply the same way on both.
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -22,9 +26,23 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	var use_remaining = _is_remaining_amount(skill)
 	var amount = 0 if use_remaining else resolve_int_parameter("amount", skill, 1)
 
+	var guests: Array[GuestInstance] = []
 	if is_area_target():
-		return _execute_area(context, skill, need_type, amount, use_remaining)
-	return _execute_single(context, skill, need_type, amount, use_remaining)
+		if not BoardSystem.board:
+			return SkillEffectResult.failed("No board available")
+		guests = resolve_area_guests(context, skill)
+	else:
+		var target_entity = resolve_target(context, skill)
+		if not target_entity:
+			return SkillEffectResult.failed("No valid target")
+		if not target_entity is GuestInstance:
+			return SkillEffectResult.failed("Target is not a guest")
+		guests.append(target_entity)
+
+	var result = SkillEffectResult.succeeded()
+	for guest in guests:
+		_fulfill_guest(guest, need_type, amount, use_remaining, context, skill, result)
+	return result
 
 
 func _is_remaining_amount(skill: SkillInstance) -> bool:
@@ -33,60 +51,39 @@ func _is_remaining_amount(skill: SkillInstance) -> bool:
 	return resolved is String and resolved == "remaining"
 
 
-func _execute_single(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int,
-		use_remaining: bool) -> SkillEffectResult:
-	var target_entity = resolve_target(context, skill)
-
-	if not target_entity:
-		return SkillEffectResult.failed("No valid target")
-
-	if not target_entity is GuestInstance:
-		return SkillEffectResult.failed("Target is not a guest")
-
-	var guest = target_entity as GuestInstance
-
-	# Resolve "random" to a random unfulfilled need
-	var resolved_need_type = need_type
-	if need_type == "random":
-		var unfulfilled: Array[String] = []
-		for key in guest.current_needs:
-			if guest.current_needs[key] > 0:
-				unfulfilled.append(key)
-		if unfulfilled.is_empty():
-			return SkillEffectResult.succeeded()  # No-op, not a failure
-		resolved_need_type = GameRng.pick_random(GameRng.EFFECTS, unfulfilled)
-
+func _fulfill_guest(guest: GuestInstance, need_type: String, amount: int, use_remaining: bool,
+		context: TriggerContext, skill: SkillInstance, result: SkillEffectResult) -> void:
+	## Fulfill one guest's need: resolve "random" and "remaining" for this guest,
+	## scale by the encounter benefit, then fulfill and notify. A guest with
+	## nothing to fulfill is skipped (a no-op, never a failure).
+	var resolved_need_type := _resolve_need_type(guest, need_type)
+	if resolved_need_type.is_empty():
+		return
 	var final_amount = guest.get_remaining_need(resolved_need_type) if use_remaining else amount
 	if final_amount <= 0:
-		return SkillEffectResult.succeeded()  # Nothing to fulfill
-
-	if not context.encounter_result.is_empty():
-		final_amount = int(final_amount * context.encounter_result.get("benefit_multiplier", 1.0))
+		return
+	final_amount = scale_encounter_benefit(final_amount, context)
 
 	var old_value = guest.get_remaining_need(resolved_need_type)
 	var source = skill.owner if skill else null
 	var fulfilled = BoardSystem.fulfill_and_notify(guest, resolved_need_type, final_amount, source)
-
-	var result = SkillEffectResult.succeeded()
 	if fulfilled > 0:
 		result.add_modified_target(guest)
-	result.set_value_changed(resolved_need_type, old_value, guest.get_remaining_need(resolved_need_type))
-	return result
+	# values_changed is a single-target record (one key per stat); area results
+	# report the guests hit through modified_targets only.
+	if not is_area_target():
+		result.set_value_changed(resolved_need_type, old_value, guest.get_remaining_need(resolved_need_type))
 
 
-func _execute_area(context: TriggerContext, skill: SkillInstance, need_type: String, amount: int,
-		use_remaining: bool) -> SkillEffectResult:
-	if not BoardSystem.board:
-		return SkillEffectResult.failed("No board available")
-
-	var result = SkillEffectResult.succeeded()
-	var source = skill.owner if skill else null
-	for guest in resolve_area_guests(context, skill):
-		var final_amount = guest.get_remaining_need(need_type) if use_remaining else amount
-		if final_amount <= 0:
-			continue
-		var fulfilled = BoardSystem.fulfill_and_notify(guest, need_type, final_amount, source)
-		if fulfilled > 0:
-			result.add_modified_target(guest)
-
-	return result
+func _resolve_need_type(guest: GuestInstance, need_type: String) -> String:
+	## need_type for this guest: "random" picks one of its unfulfilled needs
+	## (GameRng.EFFECTS), "" when it has none left; any other value as is.
+	if need_type != "random":
+		return need_type
+	var unfulfilled: Array[String] = []
+	for key in guest.current_needs:
+		if guest.current_needs[key] > 0:
+			unfulfilled.append(key)
+	if unfulfilled.is_empty():
+		return ""
+	return GameRng.pick_random(GameRng.EFFECTS, unfulfilled)
