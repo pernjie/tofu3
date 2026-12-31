@@ -197,14 +197,26 @@ vec3 shade_stall(vec3 N, vec3 V, vec3 key_dir, vec4 vcol, vec2 uv, vec2 uv2, vec
 		col = mix(col, e, emis);
 		recv = 1.0 - emis;
 	} else if (mat == 4.0) {
-		// diegetic pip lens: lit golden glow, or a hollow dark recess
-		float on = step(uv.x, pip_lit + 0.5);
+		// diegetic pip lens: lit golden glow, or a hollow dark recess. A model's own lenses are lit
+		// by index (UV.x <= pip_lit); the shared markers (stall_markers.gd) carry their state in
+		// UV.y: 1 lit, 2 dim (refilling while the stall restocks), 3 gold (stands for 5), 4 dark
+		float state = uv.y;
+		float on = state < 0.5 ? step(uv.x, pip_lit + 0.5) : float(state < 1.5 || (state > 2.5 && state < 3.5));
+		float dim = float(state > 1.5 && state < 2.5);
+		float gold = float(state > 2.5 && state < 3.5);
 		float face = clamp(dot(N, V), 0.0, 1.0);
 		vec3 c_on = (pip_on * (0.95 + 0.25 * smoothstep(0.55, 0.95, face)) + vec3(0.18) * edo_band(face, 0.9))
 				* mix(1.0, emissive_hdr, 0.7);
+		// gold: a deep, saturated gold, clearly warmer than a lit lens's pale white
+		c_on = mix(c_on, vec3(1.0, 0.56, 0.08) * (0.95 + 0.3 * face) * mix(1.0, emissive_hdr, 0.8), gold);
 		vec3 c_off = pip_off * (0.7 + 0.5 * lit);
+		// a shared marker's empty place: a cool near-black, so stage light never warms it toward
+		// the restock amber
+		c_off = mix(c_off, vec3(0.05, 0.05, 0.065) * (0.8 + 0.3 * lit), float(state > 3.5));
 		col = mix(c_off, c_on, on);
-		recv = 0.35 * (1.0 - on);
+		// dim: a soft amber, clearly warmer than an empty dark lens and far below a lit one
+		col = mix(col, pip_on * vec3(1.0, 0.62, 0.3) * (0.55 + 0.2 * face), dim);
+		recv = 0.35 * (1.0 - max(on, dim)) * float(state < 3.5);
 	} else if (mat == 5.0) {
 		// gold leaf / brass: toon metal glint
 		vec3 H = normalize(key_dir + V);

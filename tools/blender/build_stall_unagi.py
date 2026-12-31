@@ -1,7 +1,7 @@
 """Unagi (Product / Food) -> assets/models/stall_unagi.glb
 
-Edo kabayaki stall under the shared Food roof (stall_roofs.food_roof), the same height as every
-other stall. The counter is split: on the left, whole eels hang by the jaw from a bamboo pole
+Edo kabayaki stall, the same size as every other stall; like them it carries no roof (the game
+puts the Food roof on it, build_stall_roofs.py). The counter is split: on the left, whole eels hang by the jaw from a bamboo pole
 against the lit back wall, near-black with a white belly; on the right, small glazed fillets on
 bamboo skewers sit on a clay charcoal grill (konro), with a pot of sauce (tare) at the far left
 and a round fan (uchiwa) by the grill. Same node names as the Smelly Tofu, so StreetStall drives
@@ -42,17 +42,17 @@ from edo_geo import (  # noqa: E402
     surface,
 )
 from edo_stall_kit import PAL, pip_bar  # noqa: E402
-from stall_roofs import food_roof  # noqa: E402
+from stall_roofs import STALL_COUNTER_HW, STALL_HOOK_X  # noqa: E402
 
 # open front: the posts stand back, and the long counter and grill run out in front of them
 # every stall stands the same height (agreed 2026-12-31): the eave matches the Smelly Tofu's
 LIFT = 0.38
 POST_X, POST_ZF, POST_ZB, BEAM_Y = 1.45, 0.25, -0.86, 2.18 + LIFT
-COUNTER_TOP, COUNTER_FACE, COUNTER_BACK, COUNTER_HW = 0.8, 1.3, 0.5, 1.9
+# every stall is the same width (stall_roofs.STALL_*)
+COUNTER_TOP, COUNTER_FACE, COUNTER_BACK, COUNTER_HW = 0.8, 1.3, 0.5, STALL_COUNTER_HW
 # split counter: the eels hang on the left, the grill takes the right half
-GRILL = {"cx": 0.72, "hw": 0.66, "z": 0.94, "hd": 0.22, "top": 1.0}
-ROOF = {"hw": 2.0, "zF": 1.22, "zB": -1.3, "yE": 2.28 + LIFT}
-HOOKS = [(-1.72, 2.26 + LIFT, 1.12), (1.72, 2.26 + LIFT, 1.12)]
+GRILL = {"cx": 0.7, "hw": 0.6, "z": 0.94, "hd": 0.22, "top": 1.0}
+HOOKS = [(-STALL_HOOK_X, 2.26 + LIFT, 1.12), (STALL_HOOK_X, 2.26 + LIFT, 1.12)]
 PIP_C = (0.0, 0.5, COUNTER_FACE)
 HANG_Y, HANG_Z = 2.04 + LIFT, 0.36
 
@@ -367,7 +367,7 @@ def base():
     counter(k)
     grill(k)
     interior(k)
-    tare_pot(k, (-1.5, COUNTER_TOP + 0.07, 0.88))
+    tare_pot(k, (-1.42, COUNTER_TOP + 0.07, 0.88))
     hanging_rail(k)
     return k
 
@@ -387,7 +387,7 @@ def localised(kit, origin):
     return out
 
 
-FAN_AT = m_chain(m_translate((1.58, COUNTER_TOP + 0.07 + 0.47, 1.06)), m_rot_y(-0.35), m_rot_x(-0.45))
+FAN_AT = m_chain(m_translate((1.48, COUNTER_TOP + 0.07 + 0.47, 1.06)), m_rot_y(-0.35), m_rot_x(-0.45))
 
 
 def pip_housing(n, gold=False):
@@ -411,9 +411,9 @@ def counter_stock(level):
     n = 3 if level == "full" else 1
     for i in range(n):
         y = COUNTER_TOP + 0.07 + 0.065 + i * 0.13
-        k.box((1.62, y, 0.72), (0.2, 0.06, 0.12), col("#1f1416"), r=0.02)
-        k.box((1.62, y, 0.72), (0.205, 0.022, 0.125), PAL["lacquer"], r=0.008, ow=0.0)
-    k.box((1.62, COUNTER_TOP + 0.07 + 0.13 * n + 0.012, 0.72), (0.05, 0.012, 0.13), PAL["crimson"], r=0.006, ow=0.0)
+        k.box((1.47, y, 0.72), (0.16, 0.06, 0.12), col("#1f1416"), r=0.02)
+        k.box((1.47, y, 0.72), (0.165, 0.022, 0.125), PAL["lacquer"], r=0.008, ow=0.0)
+    k.box((1.47, COUNTER_TOP + 0.07 + 0.13 * n + 0.012, 0.72), (0.05, 0.012, 0.13), PAL["crimson"], r=0.006, ow=0.0)
     return k
 
 
@@ -423,13 +423,11 @@ def main():
     kit_object("Base", base(), root)
     housing, lenses = pip_housing(5)
     kit_object("PipHousing", housing, root)
+    # the game hides the model's pip bar and draws the shared slot markers here (stall_markers.gd)
+    empty("Anchor_Markers", (PIP_C[0], PIP_C[1], PIP_C[2] + 0.022), root)
     pips = empty("Pips", parent=root)
     for i, lens in enumerate(lenses):
         kit_object("Pip_%d" % (i + 1), lens, pips)
-    tiers = food_roof(ROOF["hw"], ROOF["zF"], ROOF["zB"], ROOF["yE"], upper=float(os.environ.get("ROOF_UPPER", "0.7")))
-    roof = empty("Roof", parent=root)
-    for t in ("T1", "T2", "T3"):
-        kit_object("Roof_" + t, tiers[t], roof)
     stock = empty("Stock", parent=root)
     kit_object("Griddle_Full", griddle("full"), stock)
     kit_object("Griddle_Half", griddle("half"), stock)
@@ -449,7 +447,6 @@ def main():
     empty("Anchor_LightHot", (GRILL["cx"], GRILL["top"] - 0.08, GRILL["z"] + 0.1), root)
     # no Anchor_Steam_*: the shared steam puffs cluttered the small fillets and drifted over the
     # eels, so this stall has no steam (StreetStall then makes none)
-    print("[unagi] roof ridge %.2f top %.2f" % (tiers["ridge_y"], tiers["top_y"]))
     export_glb(out_path("assets/models/stall_unagi.glb"))
 
 

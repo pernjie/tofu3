@@ -5,6 +5,8 @@ extends RefCounted
 ##   stalls   a stall with its own model (STALL_MODELS, by stall id) uses it; every other stall
 ##            falls back to its operation model's baseline: "product" -> Product Stall
 ##            (stall_tofu.glb), "service" and "bulk_service" -> Service Stall (stall_theatre.glb).
+##            The roof is separate and follows the stall's need, whatever body it uses
+##            (STALL_ROOFS): Hotpot is a Food stall on the service body, so it wears the Food roof.
 ##   relics   no relic models yet: a small procedural stone toro (lantern shrine) in the
 ##            stall toon finish + sumi outline, its firebox glowing warm.
 ##   guests   every guest is the Basic Spirit Guest (spirit_base.glb). Bosses are legends, not
@@ -39,6 +41,17 @@ const BEASTS: Dictionary = {
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
 const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STALL}
+## Stall roofs by need (tools/blender/build_stall_roofs.py): red Food gable, teal Joy hip, and
+## the pearl-white "wild" gable for a stall that serves any need (Paper Offerings). A new need
+## adds its roof model here. Any other
+## need falls back to Food. Every stall body is the same size, so any roof fits any body.
+const STALL_ROOFS: Dictionary = {
+	"food": preload("res://assets/models/roof_food.glb"),
+	"joy": preload("res://assets/models/roof_joy.glb"),
+	"any": preload("res://assets/models/roof_any.glb"),
+}
+## The need a look-dev stall without one wears the roof of (its kind's usual need).
+const KIND_NEEDS: Dictionary = {"tofu": "food", "theatre": "joy"}
 ## Stalls with a model of their own, by stall id. Each is built on its operation model's baseline
 ## (the same node names, so StreetStall drives it as that kind) and may add moving parts
 ## (StreetStall: Sway_N, ServeFan). coal_breath: how far its charcoal's glow slowly rises and
@@ -93,10 +106,19 @@ static func stall_model_scene(def: StallDefinition) -> PackedScene:
 	return stall_scene(stall_kind(def))
 
 
-## The StreetStall spec for a live stall: its kind, plus its own model's options.
-static func stall_spec(def: StallDefinition) -> Dictionary:
+## The StreetStall spec for a live stall: its kind, its need (for the roof), plus its own model's
+## options. need: the stall's current need, when a skill has changed it from the definition's.
+static func stall_spec(def: StallDefinition, need: String = "") -> Dictionary:
 	var own: Dictionary = STALL_MODELS.get(def.id if def else "", {})
-	return {"kind": stall_kind(def), "coal_breath": own.get("coal_breath", 0.0)}
+	var kind := stall_kind(def)
+	if need.is_empty():
+		need = def.need_type if def and not def.need_type.is_empty() else KIND_NEEDS.get(kind, "food")
+	return {"kind": kind, "need": need, "coal_breath": own.get("coal_breath", 0.0)}
+
+
+## The roof scene for a need ("food", "joy", "any"); anything else wears the Food roof.
+static func stall_roof_scene(need: String) -> PackedScene:
+	return STALL_ROOFS.get(need, STALL_ROOFS["food"])
 
 
 static func stall_scene(kind: String) -> PackedScene:

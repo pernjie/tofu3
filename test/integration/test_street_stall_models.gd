@@ -4,13 +4,14 @@ extends GutTest
 ## Stalls with a model of their own (StreetModels.STALL_MODELS): the Unagi is built on the product
 ## baseline's node names, so StreetStall drives it as a product stall, and adds moving parts: its
 ## hanging eels swing from their hooks and its fan flaps when a guest is served. It has no steam.
+## Every stall's roof follows its need, whatever body it borrows.
 
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetStall = preload("res://src/street3d/street_stall.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 
 ## Node names StreetStall needs on a product stall model.
-const PRODUCT_NODES: Array[String] = ["LanternHook_L", "LanternHook_R", "Roof_T2", "Roof_T3", "Anchor_LightMain",
+const PRODUCT_NODES: Array[String] = ["LanternHook_L", "LanternHook_R", "Anchor_LightMain",
 		"Anchor_LightHot", "Griddle_Full", "Griddle_Half", "Counter_Full", "Counter_Half"]
 
 
@@ -75,3 +76,107 @@ func test_baseline_product_stall_keeps_its_steam_and_no_serve_motion():
 	var stall := _place(_stall_def("barley_tea"))
 	assert_eq(stall.steam_anchors.size(), 3, "the Smelly Tofu baseline keeps its three steam anchors")
 	assert_false(stall.has_serve_motion(), "it has no fan to flap")
+
+
+# ---------------------------------------------------------------- roofs by need
+
+func _roof_of(stall: StreetStall) -> String:
+	var roof := stall.root.get_node("Roof") as Node3D
+	return roof.scene_file_path
+
+
+func test_the_roof_follows_the_need_not_the_body():
+	var cases := {"hotpot": "food", "paper_offerings": "any", "smelly_tofu": "food", "unagi": "food",
+		"shadow_puppets": "joy", "sumo_ring": "joy"}
+	for id: String in cases:
+		var stall := _place(_stall_def(id))
+		assert_eq(stall.need, cases[id], "%s shows its need on the roof" % id)
+		var want := StreetModels.stall_roof_scene(cases[id]).resource_path
+		assert_eq(_roof_of(stall), want, "%s wears the %s roof" % [id, cases[id]])
+		assert_eq(stall.root.find_children("Roof_T1", "", true, false).size(), 1, "%s has one roof" % id)
+	assert_eq(StreetModels.stall_kind(_stall_def("hotpot")), "theatre", "Hotpot still borrows the service body")
+
+
+func test_every_stall_in_the_data_gets_a_roof_for_its_need():
+	for base: BaseDefinition in ContentRegistry.get_all_of_type("stalls"):
+		var def := base as StallDefinition
+		assert_true(StreetModels.STALL_ROOFS.has(StreetModels.stall_spec(def)["need"]), "%s has a roof for its need" % def.id)
+
+
+func test_a_changed_need_swaps_the_roof_and_keeps_the_tier():
+	var stall := _place(_stall_def("silk_market"))
+	stall.set_tier(3)
+	stall.set_need("food")
+	assert_eq(_roof_of(stall), StreetModels.stall_roof_scene("food").resource_path, "the roof turns Food")
+	assert_eq(stall.root.find_children("Roof_T1", "", true, false).size(), 1, "the old roof is gone")
+	assert_true((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, "the new roof keeps tier 3")
+
+
+func test_roof_models_have_three_tiers():
+	for need: String in StreetModels.STALL_ROOFS:
+		var roof := StreetModels.stall_roof_scene(need).instantiate() as Node3D
+		add_child_autofree(roof)
+		for t in ["Roof_T1", "Roof_T2", "Roof_T3"]:
+			assert_not_null(roof.find_child(t), "the %s roof has %s" % [need, t])
+
+
+# ---------------------------------------------------------------- slot markers
+
+const StallMarkers = preload("res://src/street3d/stall_markers.gd")
+
+
+func test_markers_count_the_stock_against_the_usual_amount():
+	var one := StallMarkers.layout(1, 1)
+	assert_eq(one["gold"], 0)
+	assert_eq(one["units"], [StallMarkers.LIT] as Array[float], "1 of 1 shows one lit lens, not five")
+	var three_of_four := StallMarkers.layout(3, 4)
+	assert_eq(three_of_four["units"], [StallMarkers.LIT, StallMarkers.LIT, StallMarkers.LIT, StallMarkers.DARK]
+			as Array[float], "3 of 4: three lit and one empty place")
+	assert_eq(StallMarkers.layout(0, 2)["units"], [StallMarkers.DARK, StallMarkers.DARK] as Array[float])
+
+
+func test_markers_past_five_use_gold_beads_for_fives():
+	# gold beads come first in the one row
+	var seven := StallMarkers.layout(7, 1)
+	assert_eq(seven["gold"], 1, "7 is one gold bead for 5")
+	assert_eq(seven["units"], [StallMarkers.LIT, StallMarkers.LIT] as Array[float], "and two lit lenses")
+	var ten := StallMarkers.layout(10, 4)
+	assert_eq(ten["gold"], 2)
+	assert_true(ten["units"].is_empty(), "10 is two gold beads and nothing more")
+	assert_eq(StallMarkers.layout(5, 5)["gold"], 0, "exactly 5 still shows five lenses")
+	var nineteen := StallMarkers.layout(19, 4)
+	assert_eq(nineteen["gold"], 3, "19 is three gold beads")
+	assert_eq(nineteen["units"].size(), 4, "and four lenses")
+	for n in StallMarkers.MAX_EXACT + 1:
+		var l := StallMarkers.layout(n, 4)
+		var shown: int = l["gold"] * 5 + l["units"].count(StallMarkers.LIT)
+		assert_eq(shown, n, "%d shows exactly" % n)
+		assert_lte(l["gold"] + l["units"].size(), StallMarkers.ROW, "%d fits the one row" % n)
+	for n in [StallMarkers.MAX_EXACT + 1, 25, 40, 999]:
+		var more := StallMarkers.layout(n, 1)
+		assert_eq(more["gold"], StallMarkers.ROW, "%d: a full row of gold means more than 23" % n)
+		assert_true(more["units"].is_empty())
+
+
+func test_markers_refill_dimly_while_restocking():
+	var waiting := StallMarkers.layout(0, 4, 0.5)
+	assert_eq(waiting["units"], [StallMarkers.DIM, StallMarkers.DIM, StallMarkers.DARK, StallMarkers.DARK]
+			as Array[float], "half way to its restock, half its places glow dimly")
+	assert_eq(StallMarkers.layout(0, 4, 0.0)["units"].count(StallMarkers.DIM), 0, "just emptied: all dark")
+	assert_eq(StallMarkers.layout(2, 4, 0.5)["units"].count(StallMarkers.DIM), 0, "only an empty stall refills")
+
+
+func test_stall_draws_the_shared_markers_in_place_of_its_own_pips():
+	var stall := _place(_stall_def("barley_tea"))
+	assert_false((stall.root.find_child("Pips") as Node3D).visible, "the model's own lenses are hidden")
+	assert_false((stall.root.find_child("PipHousing") as Node3D).visible, "and its pip bar")
+	var markers := stall.root.find_child("Markers", true, false) as MeshInstance3D
+	assert_not_null(markers, "the shared markers sit at Anchor_Markers")
+	stall.set_state(1, 1.0, Vector3(3, 4, 0.0), 0, false)
+	var four := markers.mesh
+	assert_not_null(four)
+	stall.set_state(1, 1.0, Vector3(7, 4, 0.0), 0, false)
+	assert_ne(markers.mesh, four, "the markers rebuild when the count changes")
+	assert_true(stall.has_stock())
+	stall.set_state(1, 0.0, Vector3(0, 4, 0.0), 0, false)
+	assert_false(stall.has_stock())

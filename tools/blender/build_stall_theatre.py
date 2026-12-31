@@ -2,7 +2,8 @@
 
 Port of tofu-stall-study/src/06_stall_theatre.js: raised stage with an open
 walk-in archway (no counter), parted crimson-rose curtains with gold
-tie-backs and tassels, upturned jade-teal pavilion roof with crimson fascia.
+tie-backs and tassels. It carries no roof: the game puts the roof for each stall's need on it
+(build_stall_roofs.py, StreetStall.set_need).
 
 Run: blender --background --factory-startup --python tools/blender/build_stall_theatre.py [-- --out=PATH]
 
@@ -10,8 +11,9 @@ Node layout:
   StallTheatre
     Base                      stage, step, posts, lintel, arch valance, curtains, screen frame, booth
     Screen                    backlit parchment quad, UV 0..1 (shadow_screen.gdshader)
-    Pips/Pip_1..Pip_3         occupancy pips on the threshold (UV.x = pip index)
-    Roof/Roof_T1..Roof_T3     nested roof tiers (T1 carries the eave hooks)
+    PipHousing                the pip bar and its gold cups on the threshold (hidden in the game)
+    Pips/Pip_1..Pip_3         occupancy pips (UV.x = pip index; look-dev only, hidden in the game)
+    Anchor_Markers            front face of the pip bar: the game's shared slot markers sit here
     LanternHook_L/R           eave hook points
     Anchor_LightMain, Anchor_LightAccent, Anchor_Guest
 """
@@ -37,12 +39,13 @@ from edo_geo import (  # noqa: E402
     reset_scene,
     surface,
 )
-from edo_stall_kit import PAL, gold_curl, hip_roof, jewel_finial, pip_bar, tassel  # noqa: E402
+from edo_stall_kit import PAL, pip_bar, tassel  # noqa: E402
+from stall_roofs import HOOK_Y, STALL_HOOK_X  # noqa: E402
 
-D = {"postX": 1.38, "postZF": 0.86, "postZB": -0.98, "stageY": 0.34, "lintelY": 2.66, "screenZ": -0.34}
+D = {"postX": 1.38, "postZF": 0.86, "postZB": -0.98, "stageY": 0.34, "lintelY": 2.5, "screenZ": -0.34}
 SCREEN = {"x0": -1.16, "x1": 1.16, "y0": 0.56, "y1": 2.16}
-ROOF = {"cx": 0.0, "cz": -0.06, "ax": 1.98, "az": 1.42, "rl": 0.72, "yE": 2.76, "yR": 3.36}
-HOOKS = [(-1.66, 2.78, 1.22), (1.66, 2.78, 1.22)]
+HOOKS = [(-STALL_HOOK_X, HOOK_Y, 1.22), (STALL_HOOK_X, HOOK_Y, 1.22)]
+PIP_C = (0.0, 0.27, 1.06)
 
 
 def arch_y(x):
@@ -58,7 +61,10 @@ def base():
         k.box((i * 0.42, stage_y + 0.02, -0.06), (0.012, 0.006, 0.98), col("#a87c4c"), r=0.004, ow=0.0)
     k.box((0, 0.27, 1.0), (1.5, 0.1, 0.06), PAL["cedarMid"], r=0.025)
     k.box((0, 0.375, 1.02), (1.5, 0.014, 0.05), PAL["gold"], r=0.008, mat=MAT["gold"], ow=0.4)
-    lenses = pip_bar(k, (0, 0.27, 1.06), 3, 0.27, r_lens=0.066, bar=(0.42, 0.075, 0.02), bar_color=col("#2a1915"),
+    # the model's own pip bar, for look-dev; in the game StreetStall hides it and draws the shared
+    # markers (src/street3d/stall_markers.gd) at Anchor_Markers, its front face
+    housing = Kit()
+    lenses = pip_bar(housing, PIP_C, 3, 0.27, r_lens=0.066, bar=(0.42, 0.075, 0.02), bar_color=col("#2a1915"),
                      ring=PAL["gold"])
     k.box((0, 0.085, 1.24), (0.98, 0.085, 0.2), PAL["cedar"], r=0.03)
     for s in (-1, 1):
@@ -130,57 +136,22 @@ def base():
         k.box((s * 1.36, 1.45, -0.07), (0.035, 1.11, 0.92), PAL["crimsonDeep"], r=0.015)
         k.box((s * 1.315, 1.45, 0.1), (0.012, 0.9, 0.6), col("#9a2a3a"), r=0.006, ow=0.3)
     k.box((0, 2.5, -0.5), (1.38, 0.03, 0.55), PAL["plumDark"], r=0.01)
-    return k, lenses
-
-
-def tier1():
-    k = Kit()
-    hip_roof(k, **ROOF, sagExp=1.45, upturn=0.24, flare=0.1, pitch=0.26, tile=PAL["teal"], ridge=PAL["tealRidge"],
-             soffit=PAL["lacquer"], fascia=PAL["crimson"], stripe=PAL["jade"])
+    # eave hooks for the enhancement lanterns
     for s in (-1, 1):
-        k.box((s * 1.66, 2.78, 1.22), (0.03, 0.05, 0.03), PAL["cedarDark"], r=0.012, ow=0.5)
-        k.tube([(s * 1.66, 2.82, 0.92), (s * 1.66, 2.82, 1.22)], PAL["crimson"], rx=0.025, ry=0.025, segs=6, ow=0.5)
-    return k
+        k.box((s * STALL_HOOK_X, HOOK_Y, 1.22), (0.03, 0.05, 0.03), PAL["cedarDark"], r=0.012, ow=0.5)
+        k.tube([(s * STALL_HOOK_X, HOOK_Y + 0.04, 0.92), (s * STALL_HOOK_X, HOOK_Y + 0.04, 1.22)], PAL["crimson"], rx=0.025, ry=0.025,
+               segs=6, ow=0.5)
 
-
-def tier2():
-    k = Kit()
-    cz = ROOF["cz"]
-    k.box((0, 3.27, cz), (0.82, 0.27, 0.6), PAL["crimson"], r=0.03)
-    k.box((0, 3.42, cz), (0.835, 0.04, 0.615), PAL["jade"], r=0.015, ow=0.5)
-    k.box((0, 3.12, cz), (0.835, 0.025, 0.615), PAL["gold"], r=0.01, mat=MAT["gold"], ow=0.4)
-    hip_roof(k, cx=0, cz=cz, ax=1.06, az=0.8, rl=0.3, yE=3.52, yR=3.84, sagExp=1.4, upturn=0.15, flare=0.08, pitch=0.22,
-             discR=0.055, rollR=0.055, tile=PAL["teal"], ridge=PAL["tealRidge"], soffit=PAL["lacquer"],
-             fascia=PAL["crimson"], stripe=PAL["jade"])
-
-    def scal(x):
+    # the arch valance with gold studs over the stage front (part of the stall, not a tier: an
+    # upgrade changes only the roof)
+    def valance_y(x):
         return 2.52 - 0.07 * (abs(math.cos((x * math.pi) / 0.58)) ** 0.6)
 
-    k.add(band_extrude(lambda x: 2.79, scal, -1.74, 1.74, 128, 0.05), m_translate((0, 0, 1.0)), PAL["crimson"], ow=0.8)
-    k.box((0, 2.76, 1.03), (1.72, 0.02, 0.012), PAL["gold"], r=0.008, mat=MAT["gold"], ow=0.0)
+    k.add(band_extrude(lambda x: 2.64, valance_y, -1.74, 1.74, 128, 0.05), m_translate((0, 0, 1.0)), PAL["crimson"], ow=0.8)
+    k.box((0, 2.61, 1.03), (1.72, 0.02, 0.012), PAL["gold"], r=0.008, mat=MAT["gold"], ow=0.0)
     for i in range(-3, 4):
-        k.sphere((i * 0.58, 2.64, 1.035), 0.034, PAL["gold"], mat=MAT["gold"], ow=0.0)
-    k.tube([(-0.8, ROOF["yR"] + 0.135, cz), (0.8, ROOF["yR"] + 0.135, cz)], PAL["gold"], rx=0.03, ry=0.024, segs=8,
-           mat=MAT["gold"], ow=0.5)
-    return k
-
-
-def tier3():
-    k = Kit()
-    cz = ROOF["cz"]
-    k.box((0, 3.95, cz), (0.24, 0.1, 0.2), PAL["crimson"], r=0.03)
-    k.box((0, 4.0, cz), (0.25, 0.025, 0.21), PAL["gold"], r=0.01, mat=MAT["gold"], ow=0.4)
-    hip_roof(k, cx=0, cz=cz, ax=0.44, az=0.38, rl=0, yE=4.02, yR=4.18, sagExp=1.3, upturn=0.1, flare=0.1, pitch=0.2,
-             discR=0.048, rollR=0.045, tile=PAL["teal"], ridge=PAL["tealRidge"], soffit=PAL["lacquer"],
-             fascia=PAL["crimson"], stripe=None, tipCol=PAL["gold"], discCol=PAL["gold"], discMat=MAT["gold"])
-    jewel_finial(k, (0, 4.21, cz), 0.72)
-    for s in (-1, 1):
-        gold_curl(k, (s * 0.82, ROOF["yR"] + 0.12, cz), (s, 0, 0), 0.13)
-        gold_curl(k, (s * 0.36, 3.92, cz), (s, 0, 0), 0.09)
-    for s in (-1, 1):
-        k.box((s * 1.76, D["lintelY"], D["postZF"]), (0.05, 0.11, 0.12), PAL["gold"], r=0.02, mat=MAT["gold"])
-        k.box((s * D["postX"], 1.42, D["postZF"]), (0.115, 0.03, 0.115), PAL["gold"], r=0.015, mat=MAT["gold"])
-    return k
+        k.sphere((i * 0.58, 2.56, 1.035), 0.034, PAL["gold"], mat=MAT["gold"], ow=0.0)
+    return k, housing, lenses
 
 
 def screen_object(parent):
@@ -200,16 +171,14 @@ def screen_object(parent):
 def main():
     reset_scene()
     root = empty("StallTheatre")
-    base_kit, lenses = base()
+    base_kit, housing, lenses = base()
     kit_object("Base", base_kit, root)
+    kit_object("PipHousing", housing, root)
+    empty("Anchor_Markers", (PIP_C[0], PIP_C[1], PIP_C[2] + 0.02), root)
     screen_object(root)
     pips = empty("Pips", parent=root)
     for i, lens in enumerate(lenses):
         kit_object("Pip_%d" % (i + 1), lens, pips)
-    roof = empty("Roof", parent=root)
-    kit_object("Roof_T1", tier1(), roof)
-    kit_object("Roof_T2", tier2(), roof)
-    kit_object("Roof_T3", tier3(), roof)
     empty("LanternHook_L", HOOKS[0], root)
     empty("LanternHook_R", HOOKS[1], root)
     empty("Anchor_LightMain", (0, 1.35, 0.1), root)

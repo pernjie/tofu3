@@ -16,6 +16,7 @@ extends Node3D
 const LookdevSpirit = preload("res://src/street3d/spirit_rig.gd")
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
+const StreetModels = preload("res://src/street3d/street_models.gd")
 const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_fresh.glb"),
 	preload("res://assets/models/lantern_exotic.glb"),
@@ -203,6 +204,10 @@ func resume() -> void:
 # ---------------------------------------------------------------- setup
 
 func _setup_stall(root: Node3D, key: String, material: ShaderMaterial) -> Dictionary:
+	# the bodies carry no roof: the game puts on the roof for the stall's need
+	var roof := StreetModels.stall_roof_scene(StreetModels.KIND_NEEDS[key]).instantiate() as Node3D
+	roof.name = "Roof"
+	root.add_child(roof)
 	_mats.apply_stall(root, material, null, true)
 	var hooks: Array[Node3D] = [root.find_child("LanternHook_L") as Node3D, root.find_child("LanternHook_R") as Node3D]
 	var lantern_nodes: Array[Node3D] = []
@@ -215,7 +220,7 @@ func _setup_stall(root: Node3D, key: String, material: ShaderMaterial) -> Dictio
 	var stall := {
 		"key": key, "root": root, "x": root.position.x, "material": material,
 		"hooks": hooks, "lanterns": lantern_nodes,
-		"roofs": [root.find_child("Roof_T2") as Node3D, root.find_child("Roof_T3") as Node3D],
+		"roofs": [roof.find_child("Roof_T2") as Node3D, roof.find_child("Roof_T3") as Node3D],
 		"light_main": root.position + (root.find_child("Anchor_LightMain") as Node3D).position,
 	}
 	if key == "tofu":

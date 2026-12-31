@@ -356,14 +356,14 @@ Two independent axes, so a player reads a stall's type at a glance:
 **Product stalls** (food, or stocked joy such as trinkets):
 
 - Open front serving counter with visible goods.
-- **5 diegetic stock pips** built into the front counter apron (recessed dark-wood housings, warm lit pips for remaining stock).
+- **Stock markers** on the front counter apron: the shared slot markers count the real stock (see [Stall variant guidelines](#stall-variant-guidelines-agreed-2026-12-31), rules 7 and 8).
 - Stock also shows in the goods: full counter trays, then half, then cleared.
 - **Empty:** the counter clears, the interior dims noticeably and steam stops. "Out of stock" reads from across the street.
 
 **Service stalls** (activities guests stay for):
 
 - Open walk-in curtained archway or stage. No blocking counter.
-- **3 diegetic occupancy/duration pips** along the wooden threshold.
+- **Guest markers** on the threshold: the same shared slot markers count the guests inside against the capacity.
 - When active, the spirit guest is visibly inside. It stands inside the archway so it never covers the pips.
 - **Empty:** no guest, and the stage rests at a softer idle glow.
 
@@ -377,7 +377,7 @@ Two independent axes, so a player reads a stall's type at a glance:
 | | Smelly Tofu | Shadow Theatre |
 |---|---|---|
 | Type | Product / Food | Service / Joy |
-| Roof | Sloped indigo-tile *yatai* roof | Upturned curved pavilion roof, crimson-lacquer and jade-teal trim |
+| Roof | Sloped indigo-tile *yatai* roof (in the game since 2026-12-31: the shared roof for the stall's need) | Upturned curved pavilion roof, crimson-lacquer and jade-teal trim (likewise) |
 | Front | Open counter, noren parted to the side pillars | Parted crimson-rose and cream curtains |
 | Hero prop | Oversized charcoal wok with tofu cubes and a fan of bamboo skewers, counter trays, steam | Backlit parchment screen with animated sumi-ink qilin and spirit puppets |
 | Pips | 5 in the counter apron | 3 on the stage threshold |
@@ -406,6 +406,8 @@ Tier, stock, occupancy and enhancements are all shown on the stall itself. Zero 
 | T2 | Adds a compact second nested tier, carved fascia and gold ridge trim |
 | T3 | Adds a compact third nested pagoda-crown tier, gold finials and richer accents |
 
+Superseded in the game on 2026-12-31 by the shared roofs by need (rules 3, 6 and 11 under [Stall variant guidelines](#stall-variant-guidelines-agreed-2026-12-31)): T3 is a full third layer as wide as the second, and every stall's front eave is at 2.66, so the heights below are the study's.
+
 - **Height caps:** about **+13% at T2** and **+26% at T3** over T1, so a stall never hides the terraced rows above it.
 
 | Stall | T1 | T2 | T3 |
@@ -429,18 +431,18 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 
 1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
 2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.
-3. **The roof shows the tier, and nothing else.** One, two or three roof layers, plus gold trim, read the same way on every stall. The roof carries no vents, signs or flags. Each upper layer stands on an upper storey nearly as wide as itself, set down into the roof below, so the layers look stacked, never floating (`tools/blender/stall_roofs.py`; Food roof first).
+3. **The roof shows the tier and the need, and nothing else.** One, two or three roof layers, each as wide as the one before (T3 is a full third layer, not a small crown), plus gold trim, read the same way on every stall. The roof carries no vents, signs or flags. Each upper layer stands on an upper storey nearly as wide as itself, set down into the roof below, so the layers look stacked, never floating. The roof is its own model, chosen in the game by the stall's current need, whatever body the stall borrows (`StreetModels.STALL_ROOFS`, `StreetStall.set_need`; built by `tools/blender/build_stall_roofs.py` from `stall_roofs.py`): Hotpot borrows the service body but wears the Food roof, and Silk Market's roof changes when its need does. Nothing on a stall body may poke up through any roof: lantern hooks and front valances sit under the front eave (`stall_roofs.HOOK_Y`).
 4. **An upgrade changes only the roof.** The main item stays the same at every tier, so the stall is always recognisable.
-5. **Own outline, few shared parts.** Each stall gets its own outline and body. Only the roof tiers, the slot markers (pips) and the lantern hooks are shared, so tier, stock and enhancements read the same way everywhere and a fix to them reaches every stall.
-6. **Roof colour shows the need.** Food stalls have warm red roofs (cinnabar, persimmon, terracotta; not amber, which melts into the lantern glow), Joy stalls light blue-green roofs (teal, slate-jade, indigo), each stall in its own shade within its family. Rarity stays on card borders and guest bodies. So colour-blind players can tell them apart, the two families also differ in brightness. A second cue belongs below the eaves, never on the roof (rule 3); which cue is not agreed yet (proposed: smoke and a short noren for Food, a nobori banner for Joy). A stall that serves any need (Paper Offerings) gets a neutral dark cypress-bark roof, like a shrine's.
-7. **Restocking shows on the stall.** While a stall waits to restock, its slot markers fill up again as dim outlines, so it doesn't just look empty.
-8. **Indicators scale past their usual limits.** Slot markers and enhancement lanterns keep working when a rulebreaker breaks a limit (capacity 4 already exceeds the 3 service pips). They don't have to show an unlimited number, but they must handle it nicely.
+5. **Own outline, few shared parts.** Each stall gets its own outline and body. Only the roofs, the slot markers and the lantern hooks are shared, so tier, stock and enhancements read the same way everywhere and a fix to them reaches every stall.
+6. **Each need has its own roof colour, the same on every stall of that need.** Food is a bright vermilion red on a gable roof, Joy a teal on a hip roof, and wild (a stall that serves any need, Paper Offerings) a pale pearl white on a gable roof. Gold is for tiers only, never a need's colour. Food and Joy are about equally bright in the game's evening light (Pern Jie, 2026-12-31: the red had looked too dark next to the blue); wild is lighter. The evening light shifts colours toward blue-violet, so the model's colours are authored warmer and judged in the running game, not in Blender. A new need gets its own colour, clearly different from those in use in hue and brightness, and never amber (it melts into the lantern glow) or the night sky's indigo-violet; adding one is a palette and a line in `stall_roofs.ROOFS`, a built roof model and a line in `StreetModels.STALL_ROOFS`. Rarity stays on card borders and guest bodies. Colour-blind players: Joy also differs by roof shape and wild by brightness; Food and Joy are no longer told apart by brightness, so a second cue below the eaves is still open, never on the roof (rule 3; proposed: smoke and a short noren for Food, a nobori banner for Joy).
+7. **Slot markers count, and restocking shows on the stall.** The shared slot markers (`src/street3d/stall_markers.gd`) count the real stock or guests, one light each, against the stall's usual amount (restock amount or capacity): white for each one there, dark for each empty place. While a stall waits empty to restock, its places fill up again in dim amber, so it doesn't just look empty.
+8. **Indicators scale past their usual limits.** Past 5, a gold bead stands for 5, as on an Edo abacus (*soroban*), in one row, gold first, 7 places wide, centred on the counter or threshold: every count up to 23 shows exactly (19 is three gold beads and four lights). From 24 the whole row is 7 gold beads, meaning "more than 23", never a lower number that looks exact. Enhancement lanterns must also keep working past their limit; they don't have to show an unlimited number, but they must handle it nicely.
 9. **The Pagoda just stacks.** One full roof layer per upgrade, with no height cap, every layer as wide as the last, so it never gets gradually skinnier: a tower that looks over the top is the joke. This is a deliberate exception to the terraced street's zero-occlusion rule.
-10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, width and main item.
+10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, front and main item.
+11. **Every stall is the same width.** One counter width (half-width 1.6) and one roof width (half-width 1.9, depth 1.32 to -1.5) on the 4.3 slot, leaving a gap between neighbours for the side lanterns, which hang at the same place on every stall (`stall_roofs.STALL_*`). A stall is fitted by moving its parts, never by squashing it. This also keeps any roof fitting any body.
 
 **Proposed, to test on the first stalls:**
 
-- Slot markers count, not share: one pip per stock or guest place (today they light a share of 5 or 3). Past 5, a bigger gold pip stands for 5, as on an Edo abacus (*soroban*).
 - Past 2 enhancements, lanterns hang on a cord along the eave like a festival string of *chōchin*, showing 5 at most with a small tally knot for the rest. Each enhancement gets its own lantern colour and emblem (today the hooks always show Fresh and Exotic).
 - Every fifth Pagoda layer is gold, matching the gold pip, so a tall tower can still be counted.
 - Each stall is drawn from a real Edo source (a soba stand, an eel grill, a kamishibai stage), saying what's our invention, as for the guests and beasts.
@@ -677,11 +679,9 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 ## Open questions
 
 - **Stall size vs. terrace rules.** The revised terraces give about +19% stall size in the 3-lane view (target was 30–40%). Going further means relaxing the T3 height cap, the walkway width or the 8–14 px finial clearance.
-- **Adjacent Shadow Theatres.** At the 4.3 slot pitch, two neighbouring theatres' upturned eave tips touch (0.31 overlap). Decide whether to widen the pitch, trim the theatre eaves, or accept it.
 - **Route in real levels.** The snake route assumes one continuous path across all lanes. How it maps to the board's guest paths (`Path` / `Board`) is not designed yet.
 - Exact hex values for the environment and stall palette. Only the spirit face ink and outline colours are fixed; the stall study's palette is the working reference.
 - **Body proportion variants.** An earlier draft proposed 2–3 bases on one rig (standard; tall / stately for officials and elites; wide / chubby for guests with big needs). The locked baseline defines one compact base, so variants are undecided.
 - Expressions beyond idle, peeking and happy (e.g. hungry, sleepy, stern) are not designed yet. They must follow the locked face rules.
-- **Pip counts vs. game numbers.** The study uses a fixed 5 stock pips and 3 service pips, but stock (`restock_amount`) and capacity vary by stall and tier. Also undecided: whether service pips show occupancy, remaining duration, or both.
 - **Bulk-service stalls** (the third operation model) have no architecture yet. They probably follow the service archway, but that isn't decided.
 - **Enhancement lanterns.** The baseline shows up to 2 lanterns, but the code allows 1 enhancement per card. Emblems for enhancements other than Fresh and Exotic are not designed yet.

@@ -261,7 +261,7 @@ func add_stall(stall: StallInstance, pos: Vector2i) -> void:
 		return
 	var def := stall.definition as StallDefinition
 	var visual := StreetStall.new(StreetModels.stall_model_scene(def), _stall_root, _mats,
-			StreetModels.stall_spec(def), board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
+			StreetModels.stall_spec(def, stall.get_need_type()), board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
 	var steam: StreetFX = null
 	if not visual.steam_anchors.is_empty():
 		steam = StreetFX.new()
@@ -324,14 +324,17 @@ func _sync_stall(pos: Vector2i) -> void:
 	if stall.get_operation_model() == "product":
 		var full := maxi(stall.get_restock_amount(), 1)
 		var fill := clampf(float(stall.current_stock) / full, 0.0, 1.0)
-		var pips := 0 if stall.current_stock <= 0 else clampi(roundi(fill * 5.0), 1, 5)
-		visual.set_state(stall.current_tier, fill, pips, lanterns, false)
+		# the markers count the stock; while it waits empty, they refill dimly toward the restock
+		var refill := 0.0
+		var duration := stall.get_restock_duration()
+		if stall.current_stock <= 0 and stall.restock_cooldown > 0 and duration > 0:
+			refill = float(duration - stall.restock_cooldown) / duration
+		visual.set_state(stall.current_tier, fill, Vector3(stall.current_stock, full, refill), lanterns, false)
 	else:
-		var cap := maxi(stall.get_capacity(), 1)
 		var occupants := stall.current_occupants.size()
-		var pips := 0 if occupants <= 0 else clampi(roundi(3.0 * occupants / cap), 1, 3)
+		var markers := Vector3(occupants, stall.get_capacity(), 0.0)
 		# an empty stage rests at a softer idle glow
-		visual.set_state(stall.current_tier, 1.0 if occupants > 0 else 0.0, pips, lanterns, occupants > 0)
+		visual.set_state(stall.current_tier, 1.0 if occupants > 0 else 0.0, markers, lanterns, occupants > 0)
 
 
 # =============================================================================
@@ -710,8 +713,12 @@ func queue_stall_restocked(stall: StallInstance) -> void:
 func queue_stall_need_type_changed(stall: StallInstance, old_type: String, new_type: String) -> void:
 	var visual := get_stall_visual(stall.board_position)
 	if visual:
-		_queue_popup(visual.root.position + Vector3(0.0, MERGE_LABEL_Y - 0.6, 0.0),
-				"%s → %s" % [old_type.capitalize(), new_type.capitalize()], INFO_COLOR)
+		var world := visual.root.position + Vector3(0.0, MERGE_LABEL_Y - 0.6, 0.0)
+		# the roof changes with the need, as its label pops up
+		_queue(MethodAnimation.create(self, FEEDBACK_TIME, func(_k: float) -> void: pass, func() -> void:
+			if is_instance_valid(visual.root):
+				visual.set_need(new_type)
+			_overlay.popup(world, "%s → %s" % [old_type.capitalize(), new_type.capitalize()], INFO_COLOR)))
 
 
 func _queue_guest_popup(entity: StreetGuest, text: String, color: Color, happy: bool = false) -> void:

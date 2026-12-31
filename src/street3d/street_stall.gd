@@ -2,13 +2,18 @@ extends RefCounted
 ## One locked-baseline stall placed on the terraced street (tofu = product, theatre = service).
 ##
 ## Same diegetic state as the two-stall sandbox (stall_spirit_sandbox.gd): nested roof tiers,
-## stock / occupancy pips, counter goods, puppet-screen glow and 0-2 chochin enhancement
-## lanterns. Its warm interior and each hanging lantern are real OmniLight3Ds
+## counter goods, puppet-screen glow and 0-2 chochin enhancement lanterns. Stock / occupancy show
+## on the shared slot markers (stall_markers.gd), which count the real stock or guests; the
+## model's own pip bar is hidden. Its warm interior and each hanging lantern are real OmniLight3Ds
 ## (street_lights.gd), so their glow also falls on neighbouring stalls, the street and passing
 ## spirits. Each placed stall owns its materials so neighbouring stalls can show different states.
 ##
-## State comes either from a look-dev spec ({kind, tier, lanterns, stock: full / half /
+## State comes either from a look-dev spec ({kind, need, tier, lanterns, stock: full / half /
 ## empty}) or, in the live game, from set_state() (Street3DView maps a StallInstance).
+##
+## The roof is its own model, picked by the stall's need (StreetModels.stall_roof_scene: Food,
+## Joy or wild), not by the body, and set_need() swaps it when a skill changes the
+## need (Silk Market's Midnight shift).
 ##
 ## A stall's own model (StreetModels.STALL_MODELS) may add moving parts, found by node name:
 ## Sway_N (pivoted at a hook: hanging goods swing a little, each out of step) and ServeFan
@@ -17,6 +22,8 @@ extends RefCounted
 
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
+const StallMarkers = preload("res://src/street3d/stall_markers.gd")
+const StreetModels = preload("res://src/street3d/street_models.gd")
 ## Interior light sits just inside the front opening, so its pool spills out onto the walkway.
 const INTERIOR_FORWARD: float = 1.45
 const LANTERN_SCENES: Array[PackedScene] = [
@@ -38,10 +45,15 @@ var lane: int
 var slot: int
 var spec: Dictionary
 var tier: int = 1
+## The need the roof shows ("food", "joy" or "any").
+var need: String = ""
 ## 0..1 share of stock left (products) / of the stage in use (services).
 var fill: float = 1.0
-## Lit pips: stock (product, 0..5) or occupancy (service, 0..3).
-var pips: int = 5
+## Slot markers: stock (product) or guests inside (service), against the stall's usual amount
+## (restock amount or capacity), and 0..1 of the way to the next restock while it waits empty.
+var marker_count: int = 5
+var marker_full: int = 5
+var marker_refill: float = 0.0
 ## Enhancement lanterns hanging from the eave hooks (0..2).
 var lantern_total: int = 0
 ## A service stall shows its guest-lit stage (Street3DView puts the real guests inside).
@@ -57,7 +69,9 @@ var steam_anchors: Array[Vector3] = []
 
 var _hooks: Array[Node3D] = []
 var _lanterns: Array[Node3D] = []
+var _roof: Node3D
 var _roofs: Array[Node3D] = []
+var _mats: LookdevMaterials
 var _stock_full: Array[Node3D] = []
 var _stock_half: Array[Node3D] = []
 var _interior: OmniLight3D
@@ -68,6 +82,8 @@ var _fan: Node3D
 var _fan_rest: Basis
 var _coal_breath: float = 0.0
 var _served_at: float = -INF
+var _markers: MeshInstance3D
+var _marker_key: Array = []
 
 
 func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spec: Dictionary, lane_index: int,
@@ -97,7 +113,8 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 		lamp.position = _hooks[i].basis.inverse() * LookdevMaterials.LANTERN_DROP
 		lantern.add_child(lamp)
 		_lantern_lights.append(lamp)
-	_roofs = [root.find_child("Roof_T2") as Node3D, root.find_child("Roof_T3") as Node3D]
+	_mats = mats
+	set_need(spec.get("need", StreetModels.KIND_NEEDS.get(kind, "food")))
 	light_main = origin + (root.find_child("Anchor_LightMain") as Node3D).position
 	_interior = StreetLights.make(StreetLights.INTERIOR, Vector3.ZERO)
 	_interior.name = "InteriorLight"
@@ -115,9 +132,11 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	else:
 		light_aux = origin + (root.find_child("Anchor_LightAccent") as Node3D).position
 		guest_anchor = origin + (root.find_child("Anchor_Guest") as Node3D).position
+	_build_markers()
 	var si := maxi(STOCK.find(spec.get("stock", "full")), 0)
 	fill = [1.0, 0.5, 0.0][si]
-	pips = ([5, 3, 0] if tofu else [3, 2, 0])[si]
+	marker_full = 5 if tofu else 3
+	marker_count = ([5, 3, 0] if tofu else [3, 2, 0])[si]
 	occupied = si < 2
 	lantern_total = spec.get("lanterns", 0)
 	_coal_breath = spec.get("coal_breath", 0.0)
@@ -133,17 +152,66 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	set_tier(spec.get("tier", 1))
 
 
+## Puts the roof for a need on the stall, in place of the one it wore.
+func set_need(value: String) -> void:
+	if value == need and _roof:
+		return
+	need = value
+	if _roof:
+		root.remove_child(_roof)
+		_roof.free()
+	_roof = StreetModels.stall_roof_scene(need).instantiate() as Node3D
+	_roof.name = "Roof"
+	root.add_child(_roof)
+	_mats.apply_stall(_roof, material, null, true)
+	_roofs = [_roof.find_child("Roof_T2") as Node3D, _roof.find_child("Roof_T3") as Node3D]
+	_roofs[0].visible = tier >= 2
+	_roofs[1].visible = tier >= 3
+
+
 func set_tier(value: int) -> void:
 	tier = clampi(value, 1, 3)
 	_roofs[0].visible = tier >= 2
 	_roofs[1].visible = tier >= 3
 	levels = _target_levels()
+	_update_markers()
 
 
-## Live state: tier 1..3, fill 0..1, lit pips, lantern count, service stage in use.
-func set_state(p_tier: int, p_fill: float, p_pips: int, p_lanterns: int, p_occupied: bool) -> void:
+## The shared slot markers replace the model's own pip bar, at its Anchor_Markers.
+func _build_markers() -> void:
+	for own in ["PipHousing", "Pips"]:
+		var node := root.find_child(own) as Node3D
+		if node:
+			node.visible = false
+	var anchor := root.find_child("Anchor_Markers") as Node3D
+	if anchor == null:
+		return
+	_markers = MeshInstance3D.new()
+	_markers.name = "Markers"
+	_markers.position = anchor.position
+	_markers.material_override = material
+	_markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(_markers)
+
+
+## Rebuilds the markers' mesh when what they show changes.
+func _update_markers() -> void:
+	if _markers == null:
+		return
+	var key := [marker_count, marker_full, ceili(marker_refill * 8.0)]
+	if key == _marker_key:
+		return
+	_marker_key = key
+	_markers.mesh = StallMarkers.build(StallMarkers.layout(marker_count, marker_full, marker_refill))
+
+
+## Live state: tier 1..3, fill 0..1, slot markers (count, usual amount, restock progress), lantern
+## count, service stage in use.
+func set_state(p_tier: int, p_fill: float, markers: Vector3, p_lanterns: int, p_occupied: bool) -> void:
 	fill = clampf(p_fill, 0.0, 1.0)
-	pips = maxi(p_pips, 0)
+	marker_count = maxi(int(markers.x), 0)
+	marker_full = maxi(int(markers.y), 0)
+	marker_refill = clampf(markers.z, 0.0, 1.0)
 	lantern_total = clampi(p_lanterns, 0, 2)
 	occupied = p_occupied
 	set_tier(p_tier)
@@ -154,7 +222,7 @@ func has_guest() -> bool:
 
 
 func has_stock() -> bool:
-	return kind == "tofu" and levels["tofu_pips"] > 0
+	return kind == "tofu" and marker_count > 0
 
 
 func lantern_count() -> int:
@@ -186,12 +254,10 @@ func update(t: float, midnight: float, flick: float) -> Array:
 		var hot: Vector3 = light("tofu_hot", midnight) * (0.35 * levels["tofu_hot"] * flick * coals)
 		StreetLights.set_color(_interior, light("tofu_glow", midnight) * (1.05 * levels["tofu_interior"] * k) + hot * k)
 		material.set_shader_parameter("glow", Vector3(levels["tofu_interior"], levels["tofu_hot"] * coals, 1.0))
-		material.set_shader_parameter("pip_lit", float(levels["tofu_pips"]))
 	else:
 		var accent: Vector3 = light("theatre_accent", midnight) * (0.3 * (0.5 + 0.5 * levels["screen"]))
 		StreetLights.set_color(_interior, (light("screen_glow", midnight) * levels["screen"] + accent) * k)
 		material.set_shader_parameter("glow", Vector3(levels["screen"], 0.0, 1.0))
-		material.set_shader_parameter("pip_lit", float(levels["theatre_pips"]))
 		screen.set_shader_parameter("glow", levels["screen"])
 		screen.set_shader_parameter("show", levels["show"])
 	var lit: Array = []
@@ -249,10 +315,8 @@ func _target_levels() -> Dictionary:
 		"tofu_interior": _ramp(f, 1.0, 0.88, 0.34) + boost,
 		"tofu_hot": _ramp(f, 1.0, 0.72, 0.12),
 		"steam": _ramp(f, 1.0, 0.6, 0.0),
-		"tofu_pips": pips if kind == "tofu" else 0,
 		"screen": _ramp(f, 1.0, 0.9, 0.5) + boost * 0.6,
 		"show": 1.0 if occupied else 0.0,
-		"theatre_pips": pips if kind == "theatre" else 0,
 		"guest": 1 if occupied else 0,
 	}
 
