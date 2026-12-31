@@ -749,7 +749,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | Currencies | Guest money is per level and pays for service. Player tokens: 5 per level, +1 if no reputation lost. Reputation starts at 10; 0 loses the run | docs/game-balance.md |
 | Hand | Opening hand 3, draw 1 per turn, max 10, no reshuffle. 1 card play per turn | src/systems/deck_system.gd |
 | Card types | Stall (24), spell (4), relic (7). Relics take a permanent board slot. Rarities: common, rare, epic, legendary | data/ |
-| Stalls | Product (stock and restock, 11), service (duration and capacity, 12), bulk service (1). Tiers T1–T3, about +50% per tier on one stat. Place a copy onto a stall to upgrade it | docs/game-balance.md |
+| Stalls | Product (stock and restock, 11), service (duration and capacity, 12), bulk service (1). Tiers T1–T3, about +50% per tier on one stat. Place a copy onto a stall to upgrade it. A product stall serves the guests in front of it one at a time, each seeing the Stock the previous one left, so it serves at most its Stock per turn (plus restocks that happen meanwhile) | docs/game-balance.md |
 | Enhancements | Permanent card modifiers with an upside and downside, limit 1 per card. 2 exist | data/enhancements/ |
 | Shop | Between levels: 3 stall slots + 1 extra (spell, relic or enhancement). Rarity weights 60/30/8/2, prices 3/5/8/12 tokens with a random -2 to +1 offset. Reroll 1, 2, 4, 8… Remove a card for 2 tokens, once per visit. 5% of stalls come pre-enhanced | src/systems/shop_system.gd |
 | Heroes | Angry Bull (10 reputation, 8 tokens) and Fat Cat (10, 10). No passives or exclusive cards yet | data/heroes/ |

@@ -1170,115 +1170,133 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 
 
 func _execute_stall_entry() -> void:
-	## STALL_ENTRY: Guests enter the stall behind their walkway tile.
+	## STALL_ENTRY: Guests enter the stall behind their walkway tile, in arrival order.
+	## Service and Crowd stalls seat their entrants in one pass (seats are taken on entry);
+	## then each guest at a Stocked stall resolves on its own (_resolve_stocked_entry).
 	_set_phase(Phase.STALL_ENTRY)
 
 	if not board_system:
 		return
 
-	var entries: Array = []  # [{guest, stall}]
-	var entering_guests: Array[GuestInstance] = []  # For skip list
-
-	# FIRST PASS: Determine which guests enter which stalls (state changes only)
+	var stocked: Array = []  # [{guest, stall}] guests in front of a Stocked stall
+	var entries: Array = []  # [{guest, stall}] Service / Crowd entrants, seated
 	for guest in board_system.active_guests:
-		if guest.is_in_stall:
+		if not _may_enter_a_stall(guest):
 			continue
-		if guest.is_mythical_beast():
-			continue
-		if guest.interacted_this_turn:
-			continue
-		if not guest.can_act():
-			continue
-
-		if not guest.current_tile:
-			continue
-
 		for stall in board_system.get_stalls_behind(guest.current_tile.position):
-			# The Fee step (on_pre_fee_check) runs before affordability and before the
-			# entry refusals (on_pre_enter_stall), as the Fee was always checked first.
-			if _passes_fee_check(guest, stall, "entry"):
-				var entry_result = _resolve_pre_enter_stall(guest, stall)
-				if entry_result.get("blocked", false):
-					if board_view:
-						board_view.queue_entry_blocked(guest)
-					continue
-
-				# Update logical state
-				guest.is_in_stall = true
-				guest.current_stall = stall
-				stall.add_occupant(guest)
-
+			if stall.get_operation_model() == "product":
+				stocked.append({"guest": guest, "stall": stall})
+				break
+			if _try_enter_stall(guest, stall):
 				entries.append({"guest": guest, "stall": stall})
-				entering_guests.append(guest)
 				break
 
-	# SECOND PASS: Queue entry animations with correct slot positions
-	for entry in entries:
-		var guest = entry.guest
-		var stall = entry.stall
+	if not entries.is_empty():
+		await _seat_service_entrants(entries)
+	for candidate in stocked:
+		await _resolve_stocked_entry(candidate.guest, candidate.stall)
+
+	# Flush & sweep: play what the last entry checks queued (refusals), ascend guests
+	await flush_and_sweep()
+	_check_level_complete()
+
+
+func _may_enter_a_stall(guest: GuestInstance) -> bool:
+	## On the street on a tile, not seated, not a Beast, not stopped by an Encounter this
+	## turn, and able to act (GuestInstance.can_act). Re-checked for each Stocked entry.
+	if guest not in board_system.active_guests or guest.is_exiting:
+		return false
+	if guest.is_in_stall or guest.is_mythical_beast() or guest.interacted_this_turn:
+		return false
+	return guest.can_act() and guest.current_tile != null
+
+
+func _try_enter_stall(guest: GuestInstance, stall: StallInstance) -> bool:
+	## Entry check and, if it passes, the entry (state only, no events): the Fee step
+	## first (on_pre_fee_check), then entry refusals (on_pre_enter_stall).
+	if not _passes_fee_check(guest, stall, "entry"):
+		return false
+	if _resolve_pre_enter_stall(guest, stall).get("blocked", false):
 		if board_view:
-			# Stall slot accounts for other guests in the stall
-			board_view.queue_guest_enter_stall(guest, TileOccupancyManager.get_stall_slot(guest, stall))
+			board_view.queue_entry_blocked(guest)
+		return false
+	guest.is_in_stall = true
+	guest.current_stall = stall
+	stall.add_occupant(guest)
+	return true
 
-	# Queue repositioning for vacated path tiles and other stall occupants (skip entering guests)
+
+func _seat_service_entrants(entries: Array) -> void:
+	## Seated Service and Crowd entrants: entry animations, entry events, then each starts
+	## its service timer or Crowd wait (no serve on entry).
+	var entering_guests: Array[GuestInstance] = []
+	for entry in entries:
+		entering_guests.append(entry.guest)
+		if board_view:
+			board_view.queue_guest_enter_stall(entry.guest, TileOccupancyManager.get_stall_slot(entry.guest, entry.stall))
 	TileOccupancyManager.queue_all_repositions(entering_guests)
-
-	# Play entry animations
 	await AnimationCoordinator.play_batch()
 
-	# Emit entry events (on_enter_stall skills fire here, may queue animations)
 	for entry in entries:
 		EventBus.guest_entered_stall.emit(entry.guest, entry.stall)
-
-	# Flush entry-skill animations
 	await AnimationCoordinator.play_batch()
-
-	# Process service for all entries (state + queue fulfillment animations)
-	var service_events: Array = []
 
 	for entry in entries:
-		var guest = entry.guest
-		var stall = entry.stall
-
-		if stall.get_operation_model() == "product":
-			var service_result = _resolve_pre_serve(guest, stall)
-
-			if service_result.get("blocked", false):
-				if board_view:
-					board_view.queue_service_blocked(guest)
-				service_events.append({
-					"guest": guest,
-					"stall": stall,
-					"need_type": stall.resolve_need_type_for_guest(guest),
-					"fulfilled": 0,
-					"blocked": true
-				})
-			else:
-				var service_data = _complete_service(guest, stall, service_result)
-				service_events.append(service_data)
-
-			if guest in board_system.active_guests:
-				guest.service_turns_remaining = 1
-		elif stall.get_operation_model() == "bulk_service":
-			_handle_bulk_service_entry(guest, stall)
+		if entry.stall.get_operation_model() == "bulk_service":
+			_handle_bulk_service_entry(entry.guest, entry.stall)
 		else:
-			BoardSystem.reset_guest_service(guest)
-
-	# Play service animations
-	await AnimationCoordinator.play_batch()
-
-	# Emit service events after animations complete (a multi-hit course lands its
-	# follow-up hits here; their animations play in the flush below)
-	for event in service_events:
-		if event.get("blocked", false):
-			continue
-		_emit_serve_events(event)
-
-	# Flush & sweep: play skill-effect animations, ascend newly-satisfied guests
+			board_system.reset_guest_service(entry.guest)
 	await flush_and_sweep()
 
-	# Check level completion after ascensions
-	_check_level_complete()
+
+func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
+	## One guest at a Stocked stall, fully resolved before the next guest's entry check:
+	## entry check on the live Stock, entry, entry events, the serve and its events (and
+	## their triggers: a Peddler or Gourd restock, a Banish, clones), then flush & sweep.
+	if not _may_enter_a_stall(guest) or not _try_enter_stall(guest, stall):
+		return
+	if board_view:
+		board_view.queue_guest_enter_stall(guest, TileOccupancyManager.get_stall_slot(guest, stall))
+	var entering: Array[GuestInstance] = [guest]
+	TileOccupancyManager.queue_all_repositions(entering)
+	await AnimationCoordinator.play_batch()
+
+	EventBus.guest_entered_stall.emit(guest, stall)
+	await AnimationCoordinator.play_batch()
+
+	var event := _serve_stocked(guest, stall)
+	await AnimationCoordinator.play_batch()
+	if not event.get("blocked", false):
+		_emit_serve_events(event)  # follow-up hits of a multi-hit course land here
+	await flush_and_sweep()
+
+
+func _serve_stocked(guest: GuestInstance, stall: StallInstance) -> Dictionary:
+	## on_pre_serve, then the Fee, need and Stock (_complete_service); "blocked" if a skill
+	## blocked it or by the Stock backstop (Pern Jie, 2026-12-31): no Stock left and no
+	## Coins paid instead means no serve and no Fee. Legal, not an error. Either way the
+	## guest leaves next SERVICE_RESOLUTION.
+	var service_result = _resolve_pre_serve(guest, stall)
+	var event: Dictionary
+	if service_result.get("blocked", false) or not _has_stock_for_serve(guest, stall, service_result):
+		if board_view:
+			board_view.queue_service_blocked(guest)
+		event = {"guest": guest, "stall": stall, "fulfilled": 0, "blocked": true,
+			"need_type": stall.resolve_need_type_for_guest(guest)}
+	else:
+		event = _complete_service(guest, stall, service_result)
+	if guest in board_system.active_guests:
+		guest.service_turns_remaining = 1
+	return event
+
+
+func _has_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
+	## Stock left, or the guest will pay Coins instead (an offer the Coins left after the
+	## Fee cover, as _pay_coins_instead_of_stock settles it).
+	if stall.current_stock > 0:
+		return true
+	var coins: int = service_result.get("coins_instead_of_stock", 0)
+	return coins > 0 and guest.get_money_after_spending(stall.get_cost_to_guest()) >= coins
 
 
 func _execute_guest_spawn() -> void:

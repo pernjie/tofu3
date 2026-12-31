@@ -13,7 +13,7 @@ Each turn executes phases in this order (`TurnSystem._execute_turn_phases`):
 3. **BEAST_MOVEMENT** — Beasts move and Encounter the guests on their destination tile
 4. **GUEST_MOVEMENT** — Guests advance along paths, exit at path end
 5. **BEAST_INTERACTION** — Beasts Encounter the guests that walked onto their tile
-6. **STALL_ENTRY** — Guests enter the stall behind their walkway tile, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
+6. **STALL_ENTRY** — Guests enter the stall behind their walkway tile. Service and Crowd (bulk_service) stalls seat their entrants in one pass, then entry skills fire, Service stalls start their timers and Crowd stalls set wait timers (and may switch to SERVING once full). Then each guest at a Stocked (product) stall resolves on its own, in arrival order (`active_guests`): its entry check against the live Stock, the Fee step, entry refusals, entry, entry skills, the serve and its events, and a flush & sweep, all before the next guest's entry check (see [Stocked stalls serve one guest at a time](#stocked-stalls-serve-one-guest-at-a-time))
 7. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
 8. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
 9. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Numb on a lowered fulfillment)
@@ -32,6 +32,12 @@ One flag and one gate, so a new spawn path or a new action phase gets the rule w
 - It is left out of the Night snapshot (`NightStateSnapshot._LEFT_OUT_FIELDS`): the next turn clears it before anything reads it, so it never changes the future, and keeping it would hold the fast-forward to Dawn off for one turn after every arrival.
 
 Queued arrivals already worked this way (GUEST_SPAWN is the last phase before the player acts); the rule makes every other arrival match them.
+
+### Stocked stalls serve one guest at a time
+
+A Stocked stall's Stock is used when the guest is served, so STALL_ENTRY resolves each guest at a Stocked stall fully before the next guest's entry check there (`TurnSystem._resolve_stocked_entry`): the entry check (need, live Stock), the Fee step (`on_pre_fee_check`), entry refusals (`on_pre_enter_stall`), entry, entry skills, the serve (`on_pre_serve`, the Fee, the Stock use or Oden's extra Coin instead) and its events (Need fulfilled, follow-up hits of a multi-hit course, Served, Depleted, and every trigger they cause, such as a Peddler or Gourd restock), then a flush & sweep. Each check therefore sees the real Stock: a 1-Stock stall serves one guest of a group, Oden paying a Coin instead of Stock lets the next guest in, a restock during the phase lets later guests in, and a Sushi course uses 1 Stock per visit. Guests resolve in arrival order (`active_guests`). Service and Crowd stalls are unchanged: their limit is seats, which a guest takes on entry, so their single entry pass already sees each earlier entrant.
+
+Backstop (Pern Jie, 2026-12-31): if a Stocked serve resolves while the stall has 0 Stock and the guest is not paying Coins instead of Stock, nothing is served and no Fee is charged; the guest leaves the stall like a guest whose serve was blocked. This is a legal state, not an error. It can only happen if something between the entry check and the serve takes the stall's last Stock.
 
 ## How a Night ends
 
