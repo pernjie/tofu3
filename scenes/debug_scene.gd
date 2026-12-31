@@ -37,7 +37,7 @@ func _ready() -> void:
 		print("✓ Loaded status effect: ", status.id)
 		print("  - Effect type: ", status.effect_type)
 		print("  - Stack type: ", status.stack_type)
-		print("  - Max stacks: ", status.max_stacks)
+		print("  - Max stacks: ", status.get_max_stacks_text())
 	else:
 		print("✗ Failed to load bewitched")
 

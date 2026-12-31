@@ -5,7 +5,7 @@ extends "res://test/helpers/test_base.gd"
 ## Restock 2. "Serve: the guest gains 1 / 2 / 3 Snacking." (roasted_chestnuts_apply_snacking:
 ## on_serve, apply_status snacking "{stacks}", Beasts skipped by guest_flag_check.)
 ##
-## Snacking (guest buff, passive, stacks to 99): "Whenever this guest's Joy is fulfilled,
+## Snacking (guest buff, passive, no stack max: "max_stacks": "unlimited"): "Whenever this guest's Joy is fulfilled,
 ## they also get +1 Food per stack." Its granted skill snacking_food_on_joy is built only
 ## from shared blocks: on_need_fulfilled, need_type_check joy, amount_check > 0, then ONE
 ## fulfill_need of Food on the guest itself whose amount is the derived "{status_stacks}"
@@ -75,7 +75,7 @@ class TestRoastedChestnutsData:
 			"Whenever this guest's Joy is fulfilled, they also get +1 Food per stack.")
 		assert_eq(def.effect_type, "buff")
 		assert_eq(def.stack_type, "passive", "never expires during the Night, never spent")
-		assert_eq(def.max_stacks, 99, "no practical max")
+		assert_false(def.has_stack_limit(), "stacks with no max (\"max_stacks\": \"unlimited\")")
 		assert_eq(def.applicable_to, ["guest"] as Array[String])
 		assert_eq(def.granted_skills.map(func(e: Dictionary) -> String: return e.skill_id), [GRANTED_SKILL_ID])
 
@@ -130,6 +130,17 @@ class TestStatusStacksReference:
 		assert_eq(skill.get_parameter(SkillParams.STATUS_STACKS), 5, "read live")
 		BoardSystem.revoke_status(guest, STATUS_ID)
 		assert_eq(skill.get_granting_status_stacks(), 0, "0 once the status is gone")
+
+	func test_stacks_beyond_99():
+		## No cap: a fresh application and repeat visits both keep every stack.
+		var guest := create_guest("pilgrim")
+		register_guest(guest, Vector2i(2, 0))
+		BoardSystem.inflict_status(guest, STATUS_ID, 120)
+		assert_eq(guest.get_status(STATUS_ID).stacks, 120, "a fresh application is not capped")
+		for i in 3:
+			BoardSystem.inflict_status(guest, STATUS_ID, 30)
+		assert_eq(guest.get_status(STATUS_ID).stacks, 210, "repeat applications are not capped")
+		assert_eq(_granted_skill(guest).get_parameter(SkillParams.STATUS_STACKS), 210)
 
 	func test_unresolved_for_a_skill_no_status_granted():
 		var stall := create_stall(STALL_ID)

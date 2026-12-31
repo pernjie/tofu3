@@ -200,9 +200,9 @@ func _cmd_inspect_guest(args: Array) -> void:
 	if not guest.status_effects.is_empty():
 		_print("  Status effects:")
 		for effect in guest.status_effects:
-			_print("    %s: %d stacks (max %d, type: %s)%s" % [
+			_print("    %s: %d stacks (max %s, type: %s)%s" % [
 				effect.definition.id, effect.stacks,
-				effect.definition.max_stacks, effect.definition.stack_type,
+				effect.definition.get_max_stacks_text(), effect.definition.stack_type,
 				", skips next decay" if effect.skip_next_decay else ""])
 
 	if not guest.skill_instances.is_empty():

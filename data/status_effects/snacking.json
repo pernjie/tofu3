@@ -7,7 +7,7 @@
 
   "effect_type": "buff",
   "stack_type": "passive",
-  "max_stacks": 99,
+  "max_stacks": "unlimited",
   "initial_stacks": 1,
 
   "applicable_to": ["guest"],

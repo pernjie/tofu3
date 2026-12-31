@@ -60,7 +60,9 @@ When applied:
 
 ### Stacking
 
-Re-applying the same status effect adds stacks rather than creating a duplicate. Stacks are clamped to `max_stacks`. Stat modifiers are recalculated based on current stack count.
+Re-applying the same status effect adds stacks rather than creating a duplicate. Stacks are clamped to `max_stacks` (`StatusEffectDefinition.clamp_stacks`, on a fresh application and on every re-application). Stat modifiers are recalculated based on current stack count.
+
+**Stack cap (`max_stacks`):** a positive integer (default 1), or `"unlimited"` for a status with no cap (Snacking). `"unlimited"` loads as `StatusEffectDefinition.NO_STACK_LIMIT`; code reads the cap only through `has_stack_limit()`, `clamp_stacks()`, `can_stack()` and `get_max_stacks_text()`, never by comparing `max_stacks`. The schema accepts only these two forms.
 
 ```
 Guest has Bewitched (2 stacks)

@@ -32,9 +32,12 @@
       "description": "How stacks are consumed. time: on_turn_end_effects each TURN_END (a fresh application skips its first tick). trigger: charges, spent only by a consume_status_stacks effect in a granted skill (tools/validate_data.py requires one). passive: last until removed."
     },
     "max_stacks": {
-      "type": "integer",
-      "minimum": 1,
-      "default": 1
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "const": "unlimited" }
+      ],
+      "default": 1,
+      "description": "Stack cap: a positive integer, or \"unlimited\" for no cap (StatusEffectDefinition.NO_STACK_LIMIT)"
     },
     "initial_stacks": {
       "type": "integer",

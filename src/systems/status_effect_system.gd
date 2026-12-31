@@ -66,7 +66,7 @@ func apply_status(target: BaseInstance, status_id: String, stacks: int = 1) -> S
 	# Create new (a fresh application: time statuses skip their first decay tick)
 	var instance = StatusEffectInstance.new(status_def, target)
 	if stacks > 1:
-		instance.stacks = mini(stacks, status_def.max_stacks)
+		instance.stacks = status_def.clamp_stacks(stacks)
 	instance.skip_next_decay = status_def.stack_type == "time"
 	instance.apply_modifiers()
 	instance.grant_skills(trigger_system)

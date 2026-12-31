@@ -69,7 +69,7 @@ func _create_modifier_from_data(mod_data: Dictionary) -> StatModifier:
 
 func add_stacks(amount: int) -> void:
 	var old_stacks = stacks
-	stacks = mini(stacks + amount, definition.max_stacks if definition else 99)
+	stacks = definition.clamp_stacks(stacks + amount) if definition else mini(stacks + amount, 99)
 	if stacks != old_stacks:
 		apply_modifiers()  # Recalculate with new stack count
 

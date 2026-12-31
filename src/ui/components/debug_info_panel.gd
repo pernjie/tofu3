@@ -127,7 +127,7 @@ func _append_status_effects(lines: Array[String], instance: BaseInstance) -> voi
 		var se: StatusEffectInstance = effect
 		var def: StatusEffectDefinition = se.definition
 		var type_tag := "[%s]" % def.effect_type.to_upper()
-		var stack_info := str(se.stacks) if def.max_stacks > 1 else ""
+		var stack_info := str(se.stacks) if def.can_stack() else ""
 		var parts: Array[String] = [type_tag, def.id]
 		if not stack_info.is_empty():
 			parts.append("x%s" % stack_info)
