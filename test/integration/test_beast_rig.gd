@@ -29,8 +29,9 @@ func test_only_beasts_with_a_model_use_a_beast_body():
 	assert_not_null(StreetModels.beast_scene("qilin"), "and the Qilin")
 	assert_not_null(StreetModels.beast_scene("baku"), "and the Baku")
 	assert_not_null(StreetModels.beast_scene("hanzaki"), "and the Hanzaki")
-	var akashita := ContentRegistry.guests["akashita"] as GuestDefinition
-	assert_eq(StreetModels.guest_scene(akashita), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
+	assert_not_null(StreetModels.beast_scene("akashita"), "and the Akashita")
+	var kappa := ContentRegistry.guests["kappa"] as GuestDefinition
+	assert_eq(StreetModels.guest_scene(kappa), StreetModels.SPIRIT, "a beast without a model yet keeps the guest body")
 	assert_eq(StreetModels.guest_look(ContentRegistry.guests["tanuki"])["scale"], 1.0, "the beast body is built to size")
 
 
@@ -177,3 +178,18 @@ func test_the_hanzaki_wriggles_its_whole_hunched_body():
 	assert_true(other == null or is_zero_approx(float(other)), "other beasts don't (the shader's default is 0)")
 	assert_not_null(rig.node.find_child("Markings", true, false), "its grin, nostrils and soft round spots")
 
+
+
+func test_the_akashita_floats_and_its_cloud_billows():
+	var rig = _make_beast("akashita").spirit
+	assert_almost_eq(rig.paper.get_shader_parameter("hover"), 1.0, 0.001, "it floats instead of walking")
+	assert_almost_eq(rig.ink.get_shader_parameter("hover"), 1.0, 0.001, "and its outline floats with it")
+	assert_eq(rig.paper.get_shader_parameter("puff_count"), 14, "each billow of its cloud")
+	assert_eq(rig.ink.get_shader_parameter("puff_count"), 14, "billows its outline with it")
+	var puffs: Array = rig.paper.get_shader_parameter("puffs")
+	assert_gt(puffs[0].w, 0.1, "the billows come from the glb, with their size")
+	var other = _make_tanuki().spirit.paper.get_shader_parameter("hover")
+	assert_true(other == null or is_zero_approx(float(other)), "other beasts walk (the shader's default is 0)")
+	assert_not_null(rig.node.find_child("Markings", true, false), "its open mouth and gold horns")
+	assert_almost_eq(rig.paper.get_shader_parameter("trunk_root").y, 0.61, 0.02,
+			"its tongue flaps from its mouth, rigged like a trunk")

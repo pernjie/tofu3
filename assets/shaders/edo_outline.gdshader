@@ -67,6 +67,8 @@ uniform vec3 arm_d1 = vec3(-1.0, 0.0, 0.0);
 group_uniforms;
 
 varying float v_ink_dark;
+// A beast's soft cloud (beast_cloud) gets a thinner, pale blue-grey line.
+varying float v_cloud;
 
 float arm_cover(vec3 p, vec3 o, vec3 d) {
 	vec3 r = p - o;
@@ -78,8 +80,10 @@ float arm_cover(vec3 p, vec3 o, vec3 d) {
 
 void vertex() {
 	float ink_weight = UV2.y;
+	v_cloud = 0.0;
 	if (outline_mode == 3) {
-		ink_weight = step(0.75, COLOR.a);
+		v_cloud = beast_cloud(UV, UV2);
+		ink_weight = step(0.75, COLOR.a) * (1.0 - 0.45 * v_cloud);
 		beast_walk(VERTEX, NORMAL, UV, UV2);
 	}
 	vec3 p = VERTEX;
@@ -139,6 +143,9 @@ void vertex() {
 	// it outlines. (0.1-0.2% restores a few more lines on tiny parts but lets the hull speckle
 	// through closely stacked faces such as the theatre roof's corrugated side wings.)
 	vp.z -= 0.003 * depth;
+	// a cloud's hull sits further back, so it shows only round the outside, never as specks where
+	// one billow meets the next
+	vp.z -= 0.02 * v_cloud * depth;
 	vec4 clip = PROJECTION_MATRIX * vp;
 	if (outline_mode == 1) {
 		// Under an arm root the hull would dither through the arm: sink only its depth.
@@ -155,5 +162,6 @@ void vertex() {
 void fragment() {
 	vec3 light = mix(ink_light_dusk, ink_light_midnight, midnight_blend);
 	vec3 dark = mix(ink_dark_dusk, ink_dark_midnight, midnight_blend);
-	ALBEDO = edo_to_output(mix(light, dark, smoothstep(0.0, 1.0, v_ink_dark)));
+	vec3 ink = mix(light, dark, smoothstep(0.0, 1.0, v_ink_dark));
+	ALBEDO = edo_to_output(mix(ink, vec3(0.44, 0.48, 0.62), v_cloud));
 }

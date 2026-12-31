@@ -16,8 +16,8 @@ extends RefCounted
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
 const PAPER_SHADER: Shader = preload("res://assets/shaders/beast_paper.gdshader")
 const PIVOTS: Array[String] = ["leg_fr", "leg_fl", "leg_br", "leg_bl", "tail_root", "neck", "trunk_root"]
-## How each species' tail moves (radians), also from the extras.
-const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter", "wriggle", "wriggle_up"]
+## How each species moves (its tail, spine and float), also from the extras.
+const TAIL_MOTION: Array[String] = ["tail_sway", "tail_lift", "tail_flutter", "wriggle", "wriggle_up", "hover"]
 ## Distance (glb units, at scale 1) the beast covers in one trot cycle.
 const STRIDE: float = 0.6
 ## How quickly it eases between walking and resting (per second).
@@ -91,6 +91,14 @@ func _init(p_node: Node3D, mats: EdoMaterials, cfg: Dictionary = {}) -> void:
 	for key in TAIL_MOTION:
 		if extras.has(key):
 			_set_both(key, float(extras[key]))
+	# a cloud's billows: x, y, z, radius each
+	if extras.has("puffs"):
+		var flat: Array = extras["puffs"]
+		var puffs: Array[Vector4] = []
+		for i in range(0, flat.size() - 3, 4):
+			puffs.append(Vector4(flat[i], flat[i + 1], flat[i + 2], flat[i + 3]))
+		_set_both("puffs", puffs)
+		_set_both("puff_count", puffs.size())
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = paper
 		head_y = maxf(head_y, mesh.get_aabb().end.y * 0.82)

@@ -49,8 +49,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from edo_geo import out_path  # noqa: E402
 
-# glb = model units * SCALE (a beast stands about a guest's height, a little longer than one)
-SCALE = 0.95
+# glb = model units * SCALE (a beast stands about a guest's height, a little longer than one); a
+# species can be built bigger or smaller than that with its SIZE, and build() sets SCALE to match
+BASE_SCALE = 0.95
+SCALE = BASE_SCALE
 A = np.array
 
 
@@ -128,9 +130,26 @@ class Beast:
     def head_sdf(self, p):
         return self.head_local(p)
 
+    SIZE = 1.0                            # built this much bigger than the shared SCALE
+
+    # leave the ink out of the hollows (for a beast with deep creases or puffs), and how tight a curve
+    # still counts as one (a Laplacian below -HOLLOW_LAP gets no ink)
+    INK_HOLLOWS = False
+    HOLLOW_LAP = 7.0
+    HOLLOW_SPAN = 0.012                   # how wide a hollow is measured (glb model units)
+
     def ink_weight(self, P):
-        """The ink line's weight on the body (vertex alpha): full everywhere by default."""
-        return 1.0
+        """The ink line's weight on the body (vertex alpha). The ink is a hull pushed out along the
+        normals, and in a hollow (the Hanzaki's lip and folds, the Akashita's puffs) the two sides'
+        hulls cross into view as stray dark strokes, so a beast with INK_HOLLOWS carries none where
+        the field curves inward (a negative Laplacian)."""
+        if not self.INK_HOLLOWS:
+            return 1.0
+        e = self.HOLLOW_SPAN
+        f0 = self.sdf(P)
+        lap = sum(self.sdf(P + A(d) * e) + self.sdf(P - A(d) * e) - 2 * f0
+                  for d in ((1, 0, 0), (0, 1, 0), (0, 0, 1))) / (e * e)
+        return np.clip((lap + self.HOLLOW_LAP) / 5.0, 0.0, 1.0)
 
     def eye_points(self, fn):
         """Where each eye sits on the surface (and its normal): EYE's yaw and pitch from the head's centre."""
@@ -751,6 +770,7 @@ class Hanzaki(Beast):
     to side as it waddles."""
 
     name = "hanzaki"
+    INK_HOLLOWS = True
     TAIL_SWAY = 0.26
     TAIL_LIFT = 0.05
     WRIGGLE = 0.035
@@ -863,16 +883,6 @@ class Hanzaki(Beast):
     def core(self, p):
         return smin(self.trunk(p), self.head_sdf(p), 0.14)
 
-    def ink_weight(self, P):
-        """No ink inside the creases (the lip line, the neck, the arm pits and the flank folds): the ink
-        is a hull pushed out along the normals, and in a hollow the two sides' hulls cross into view as
-        stray dark strokes. The hollows are where the field curves inward (a negative Laplacian)."""
-        e = 0.012
-        f0 = self.sdf(P)
-        lap = sum(self.sdf(P + A(d) * e) + self.sdf(P - A(d) * e) - 2 * f0
-                  for d in ((1, 0, 0), (0, 1, 0), (0, 0, 1))) / (e * e)
-        return np.clip((lap + 7.0) / 5.0, 0.0, 1.0)
-
     def eye_points(self, fn):
         out = []
         for b in self.BROW:
@@ -942,7 +952,202 @@ class Hanzaki(Beast):
         return col
 
 
-SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku, "hanzaki": Hanzaki}
+def spiral_tube(p, c, plane, r0, r1, a0, turns, t0, t1, drift=(0, 0, 0), n=48):
+    """Distance to a tube that rolls up into a spiral: centre c, in the plane of the two vectors
+    plane = (up, out), its radius shrinking from r0 to r1 over the turns, its thickness from t0 to
+    t1, and drifting by drift as it rolls, so a coil can stand off a surface (an Edo scroll cloud's
+    curl, a ram's horn)."""
+    up, out = (A(v) / np.linalg.norm(A(v)) for v in plane)
+    d = np.full(len(p), 1e9)
+    prev = None
+    for i in range(n + 1):
+        f = i / n
+        ang = a0 + f * turns * 2 * math.pi
+        q = A(c) + (up * math.sin(ang) + out * math.cos(ang)) * (r0 + (r1 - r0) * f) + A(drift) * f
+        if prev is not None:
+            d = np.minimum(d, cone(p, prev[0], q, prev[1], t0 + (t1 - t0) * f)[0])
+        prev = (q, t0 + (t1 - t0) * f)
+    return d
+
+
+class Akashita(Beast):
+    """The akashita ("red tongue") from Toriyama Sekien's 1776 picture book: a cloud over a rice
+    field's sluice gate, drawn in the curling Edo cloud style, out of which come a mouth with a red
+    tongue and a hairy paw; the rest stays hidden. Drawn as an Edo swirl cloud that floats instead
+    of walking: a dark storm cloud of round billows, each with a pale rim and each swelling slowly on
+    its own (PUFFS, beast_billow), whose back rolls up into a fat scroll billow; and a little ram's
+    head peeking out of its front (our addition): a white face framed by cloud, the guests' eyes cut
+    fierce (EYE_LID), solid gold horns that come out from between the puffs, curl round its cheeks and
+    sweep up and out, and its long red tongue hanging from an open mouth, flapping as it floats."""
+
+    name = "akashita"
+    SIZE = 1.2                            # a low, dark cloud: a little bigger, so it isn't lost by a guest
+    HOVER = 1.0
+    INK_HOLLOWS = True
+    HOLLOW_LAP = 2.0                      # the dips between billows, measured wide, so none is left as a speck
+    HOLLOW_SPAN = 0.035
+    TAIL_SWAY = 0.0
+    TAIL_LIFT = 0.0
+    HC = A([0, 0.62, 0.24])                                      # the head's centre, sunk into the cloud's front
+    HEAD = (HC, A([0.14, 0.125, 0.125]))
+    MUZZLE = (A([0, 0.555, 0.34]), A([0.085, 0.062, 0.07]))
+    # the cloud's billows (model units): centre and radius
+    # fewer billows than a bunch has grapes, big and small, off-centre, so it reads as a cloud
+    PUFFS = [((0, 0.64, -0.08), 0.22), ((0.18, 0.58, 0.04), 0.14), ((-0.17, 0.6, 0.0), 0.15),
+             ((0.02, 0.68, -0.3), 0.17), ((0.2, 0.66, -0.2), 0.13), ((-0.19, 0.62, -0.22), 0.14),
+             ((-0.03, 0.9, -0.1), 0.15), ((0.14, 0.84, 0.03), 0.11), ((-0.15, 0.82, -0.02), 0.12),
+             ((0.11, 0.86, -0.27), 0.1), ((0, 0.47, -0.12), 0.14), ((0.24, 0.48, -0.08), 0.08),
+             ((-0.23, 0.46, -0.1), 0.09), ((0.07, 0.99, -0.04), 0.06)]
+    # the scroll curl rolling up off its back, which shows side on as it drifts down the street
+    CURLS = [((0, 0.6, -0.42), ((0, 1, 0), (0, 0, 1)), 0.16, 0.03, math.pi / 2, 1.05, 0.11, 0.05)]
+    # the horns, as a ram's grow: from the top of its head, sweeping back, then curling down and
+    # forward round where its ears would be, standing off the head as they roll
+    # rising out of the cloud on top of its head, sweeping up and back, round and down, and ending
+    # in a sharp point aimed forward beside its face
+    HORNS = [((0.165 * s, 0.665, 0.19), ((0, 1, 0), (0.2 * s, 0, 1)), 0.125, 0.07, math.pi / 2 + 0.15, 0.82,
+              0.075, 0.016, (0.17 * s, 0.16, 0.0)) for s in (1, -1)]
+    # cloud puffs framing the head, so it peeks out of the cloud instead of sitting bald on it
+    # a big brow puff jutting out over its eyes, and cloud wrapping the sides of its face
+    HEAD_PUFFS = [((0, 0.79, 0.29), 0.085), ((0.09, 0.775, 0.27), 0.07), ((-0.09, 0.775, 0.27), 0.07),
+                  ((0.155, 0.66, 0.25), 0.065), ((-0.155, 0.66, 0.25), 0.065),
+                  ((0.145, 0.55, 0.26), 0.06), ((-0.145, 0.55, 0.26), 0.06)]
+    TAIL_C = [(0, 0.6, -0.1), (0, 0.6, -0.12), (0, 0.6, -0.14), (0, 0.6, -0.16)]
+    LIMB_BLEND = (0.01, 0.01, 0.01, 0.01, 0.01)
+    PIVOTS = {"leg_fr": (0.15, 0.4, 0.2), "leg_fl": (-0.15, 0.4, 0.2), "leg_br": (0.15, 0.4, -0.2),
+              "leg_bl": (-0.15, 0.4, -0.2), "tail_root": (0.0, 0.6, -0.1), "neck": (0.0, 0.62, 0.1),
+              "trunk_root": (0.0, 0.536, 0.396)}                       # where its tongue flaps from
+    BOUNDS = ((-0.5, 0.24, -0.72), (0.5, 1.08, 0.52))
+    EYE = {"yaw": 0.0, "pitch": 0.0, "size": (0.036, 0.048)}
+    # the guests' eyes with their tops cut a little flat and slanting down toward the nose: fierce
+    EYE_LID = (0.62, 0.28)
+    NOSE_AT = A([0, 0.565, 0.47])
+    NOSE_SIZE = None
+    # its namesake: a wide open mouth (a flat D laid on the face's skin) with a long, flat red tongue
+    # coming out of the mouth's lower half, over the lip and hanging down in front of the chin: its
+    # root, lip and tip, with their thickness, and how many times wider than thick it is
+    MOUTH_AT = A([0, 0.548, 0.9])
+    TONGUE = ((0, 0.536, 0.396), (0, 0.512, 0.406), (0, 0.47, 0.4))
+    TONGUE_R = (0.012, 0.013, 0.014)
+    TONGUE_WIDE = 2.0
+    TONGUE_GRID, HORN_GRID = 0.005, 0.012                          # their meshes, finer than the body's
+
+    CLOUD_LOW, CLOUD, CLOUD_TOP = hexc("#23262f"), hexc("#323644"), hexc("#474d60")
+    # a blue-white, so that under its warm inner lamp it comes out white, not cream
+    FACE, HORN = hexc("#d4e0ff"), hexc("#ecc87f")                  # gold horns, like the Qilin's and Baku's
+    TONGUEC, MOUTH = hexc("#e2425a"), hexc("#6e2442")
+
+    def tail_radius(self, t, _k=0):
+        return 0.01 + 0 * np.asarray(t)                          # no tail: a hidden stub for the rig
+
+    def horns(self, p):
+        d = np.full(len(p), 1e9)
+        for h in self.HORNS:
+            # each coil is tipped and drifts outward as it rolls, so it stands off the cheek
+            d = np.minimum(d, spiral_tube(p, *h))
+        return d
+
+    def face(self, p):
+        return smin(ell(p, *self.HEAD), ell(p, *self.MUZZLE), 0.05)
+
+    def head_puffs(self, p):
+        d = np.full(len(p), 1e9)
+        for c, r in self.HEAD_PUFFS:
+            d = smin(d, np.linalg.norm(p - A(c), axis=1) - r, 0.015)
+        return d
+
+    def tongue_sdf(self, p):
+        """Distance to the tongue, and how far along it (0 at its root in the mouth, 1 at its tip)."""
+        q = np.array(p, float)
+        q[:, 0] /= self.TONGUE_WIDE                                # flat: wide across, thin front to back
+        (a, b, c), (ra, rb, rc) = self.TONGUE, self.TONGUE_R
+        d0, h0 = cone(q, a, b, ra, rb)
+        d1, h1 = cone(q, b, c, rb, rc)
+        d = smin(d0, d1, 0.006)
+        return d, np.where(d0 < d1, 0.35 * h0, 0.35 + 0.65 * h1)
+
+    def tongue(self, p):
+        return self.tongue_sdf(p)[0]
+
+    def head_skin(self, p):
+        """The head without its tongue and horns: what the mouth is laid on, so the tongue comes out
+        through it."""
+        # (the horns are a mesh of their own, coming out from between the puffs: see decals)
+        return smin(self.face(p), self.head_puffs(p), 0.03)
+
+    def head_local(self, p):
+        return self.head_skin(p)                       # the tongue and horns are meshes of their own
+
+    def curls(self, p):
+        d = np.full(len(p), 1e9)
+        for c in self.CURLS:
+            d = np.minimum(d, spiral_tube(p, *c))
+        return d
+
+    def trunk(self, p):
+        d = np.full(len(p), 1e9)
+        for c, r in self.PUFFS:
+            d = smin(d, np.linalg.norm(p - A(c), axis=1) - r, 0.03)               # distinct billows
+        return smin(d, self.curls(p), 0.03)
+
+    def core(self, p):
+        return smin(self.trunk(p), self.head_sdf(p), 0.04)
+
+    def limbs(self, p):
+        far = np.full(len(p), 1e9)
+        return [far] * 5
+
+    def cloudy(self, P):
+        cloud = np.minimum(self.trunk(P), self.head_puffs(P))
+        return np.clip((self.face(P) - cloud) * 150 + 0.5, 0, 1)
+
+    def rig_extra(self, P, ids, ws, uv2):
+        # the cloud gets the soft finish and the pale rim (beast_cloud)
+        uv2[:, 1] = np.where(uv2[:, 0] > 0.5, uv2[:, 1], self.cloudy(P))
+
+    def extras(self):
+        return {"puffs": [float(x) * SCALE for c, r in self.PUFFS for x in (*c, r)]}
+
+    def eye_points(self, fn):
+        return [surf(fn, A([0.058 * s, 0.63, 0.9]), A([0.0, 0.0, -1.0])) for s in (1, -1)]
+
+    def decals(self, fn):
+        # the open mouth only, laid on the face (laid over the tongue, it fought the tongue's paint)
+        mouth = open_mouth(fn, self.MOUTH_AT, A([0, 0, -1.0]), 0.04, 0.028, self.MOUTH, self.TONGUEC)[:1]
+        # the horns, a solid gold piece of their own with its own ink line, rooted inside the puffs
+        # on top of its head, so each comes out of the cloud with a clean edge (blended into the
+        # body, the puffs round their roots smeared gold and the cloud's soft edge frayed them).
+        # Rigged like the cloud they come out of, so their roots stay put in it as the head turns,
+        # but solid: no billow and no soft cloud finish
+        hv, _, ht = march(self.horns, (-0.46, 0.45, 0.0), (0.46, 1.0, 0.5), self.HORN_GRID)
+        huv, huv2 = rig_channels(self, hv)
+        huv2[:] = 0.0
+        # the tongue, a finer mesh of its own so its thin edges stay round, coming out through the
+        # mouth; it flaps like a trunk (part 8), more toward its tip, its root still in the mouth
+        tv, _, tt = march(self.tongue, (-0.07, 0.43, 0.35), (0.07, 0.56, 0.44), self.TONGUE_GRID)
+        tuv = np.tile([8 / 8.0, 1.0], (len(tv), 1))
+        tuv2 = np.stack([np.zeros(len(tv)), self.tongue_sdf(tv)[1]], 1)
+        return mouth + [("Horns", hv, ht, np.tile(self.HORN, (len(hv), 1)), 1.0, (huv, huv2)),
+                        ("Tongue", tv, tt, np.tile(self.TONGUEC, (len(tv), 1)), 1.0, (tuv, tuv2))]
+
+    def paint(self, P, eyes):
+        y = P[:, 1]
+        n = grad(self.sdf, P)
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+        k = np.clip((y - 0.4) / 0.5, 0, 1)[:, None]
+        col = self.CLOUD_LOW * (1 - k) + self.CLOUD * k
+        col = col + (self.CLOUD_TOP - col) * (np.clip(n[:, 1], 0, 1) ** 2 * np.clip((y - 0.55) / 0.3, 0, 1))[:, None]
+
+        def mix(c, w):
+            w = np.clip(w, 0, 1)[:, None]
+            col[:] = col * (1 - w) + c * w
+
+        dc = np.minimum(self.trunk(P), self.head_puffs(P))
+        mix(self.FACE, (dc - self.face(P)) * 150 + 0.5)
+        return col
+
+
+SPECIES = {"tanuki": Tanuki, "nine_tailed_fox": NineTailedFox, "qilin": Qilin, "baku": Baku, "hanzaki": Hanzaki,
+           "akashita": Akashita}
 
 
 # ---------------------------------------------------------------------------------- meshing
@@ -976,6 +1181,8 @@ def march(fn, lo, hi, h):
     xs = [lo[k] + h * np.arange(n) for k, n in enumerate((nx, ny, nz))]
     pts = np.stack([a.ravel() for a in np.meshgrid(*xs, indexing="ij")], 1)
     val = fn(pts).reshape(nx, ny, nz)
+    # a corner exactly on the surface belongs to neither side and leaves a pinhole: nudge it out
+    val = np.where(val == 0.0, 1e-7, val)
     corner = np.stack([val[i:nx - 1 + i, j:ny - 1 + j, k:nz - 1 + k] for (i, j, k) in _CUBE], -1)
     cells = np.argwhere((corner.min(-1) < 0) & (corner.max(-1) > 0))
     verts, keys, tris = [], {}, []
@@ -1028,7 +1235,10 @@ def surf(fn, origin, d):
     """The surface point along a ray from outside toward the body, and its normal."""
     d = np.asarray(d, float) / np.linalg.norm(d)
     o = np.asarray(origin, float)
-    lo, hi = 0.0, 1.5
+    # step in to the first crossing, so a ray through gaps (a cloud's billows) stops at the near side
+    ts = np.arange(0.0, 1.5, 0.004)
+    inside = np.nonzero(fn(o + d * ts[:, None]) <= 0)[0]
+    lo, hi = (ts[inside[0]] - 0.004, ts[inside[0]]) if len(inside) and inside[0] > 0 else (0.0, 1.5)
     for _ in range(50):
         m = (lo + hi) / 2
         if fn(np.array([o + d * m]))[0] > 0:
@@ -1152,16 +1362,24 @@ def _seat(fn, pts, lift):
     return on + g / np.linalg.norm(g, axis=1)[:, None] * np.asarray(lift, float).reshape(-1, 1), g
 
 
-def decal(name, fn, c, n, rx, ry, col, lift, role, eye, offset=(0.0, 0.0)):
-    """A flat oval laid on the surface (an eye or a catchlight), slightly domed like the guests'."""
+def decal(name, fn, c, n, rx, ry, col, lift, role, eye, offset=(0.0, 0.0), lid=None):
+    """A flat oval laid on the surface (an eye or a catchlight), slightly domed like the guests'.
+    lid = (height, slant, inward): an eye's top cut flat at that fraction of its height, sloping
+    down toward the nose by slant (inward is the direction of the nose along the surface)."""
     n, u, v = _frame(n)
+    if lid is not None:
+        h0, slant, inward = lid
+        sgn = 1.0 if (A(inward) @ u) > 0 else -1.0
     rings, segs = 6, 40
     pts, dome = [np.asarray(c) + u * offset[0] + v * offset[1]], [1.0]
     for i in range(1, rings + 1):
         rr = i / rings
         for j in range(segs):
             a = 2 * math.pi * j / segs
-            pts.append(pts[0] + u * math.cos(a) * rx * rr + v * math.sin(a) * ry * rr)
+            cu, cv = math.cos(a) * rx * rr, math.sin(a) * ry * rr
+            if lid is not None:
+                cv = min(cv, ry * (h0 - slant * sgn * cu / rx))
+            pts.append(pts[0] + u * cu + v * cv)
             dome.append(1 - rr * rr)
     verts, _ = _seat(fn, pts, lift + 0.003 * np.asarray(dome))
     tri = [(0, 1 + (j + 1) % segs, 1 + j) for j in range(segs)]
@@ -1351,7 +1569,9 @@ def join(objs, name):
 def build(species):
     import bpy
 
+    global SCALE
     beast = SPECIES[species]()
+    SCALE = BASE_SCALE * beast.SIZE
     fn = beast.sdf
     P, N, T = march(fn, *beast.BOUNDS, GRID_H)
     eyes = beast.eye_points(fn)
@@ -1367,6 +1587,9 @@ def build(species):
     root["tail_flutter"] = float(getattr(beast, "TAIL_FLUTTER", 0.0))
     root["wriggle"] = float(getattr(beast, "WRIGGLE", 0.0))
     root["wriggle_up"] = float(getattr(beast, "WRIGGLE_UP", 0.0))
+    root["hover"] = float(getattr(beast, "HOVER", 0.0))
+    for key, value in (beast.extras() if hasattr(beast, "extras") else {}).items():
+        root[key] = value
     uv, uv2 = rig_channels(beast, P)
     body = make_mesh("Body", P, T, beast.paint(P, eyes), beast.ink_weight(P), uv, N, root, uv2)
 
@@ -1380,14 +1603,17 @@ def build(species):
     # the guests' eyes: tall ink ovals with one catchlight toward the front and up, and happy arcs
     # in their own mesh, which BeastRig shows in their place when the beast is pleased
     ex, ey = beast.EYE["size"]
+    lid = getattr(beast, "EYE_LID", None)                        # a flatter, slanted top: a fiercer look
     eyes_parts, happy_parts = [], []
     for q, n in eyes:
         n, u, v = _frame(n)
         eye = (q, v)
         fwd = u if u[2] > 0 else -u
-        eyes_parts.append(decal("Eye", fn, q, n, ex, ey, ink, 0.002, 1, eye))
+        inward = A([-math.copysign(1.0, q[0]), 0.0, 0.0])
+        eyes_parts.append(decal("Eye", fn, q, n, ex, ey, ink, 0.002, 1, eye,
+                                lid=None if lid is None else (*lid, inward)))
         eyes_parts.append(decal("Glint", fn, q, n, ex * 0.26, ey * 0.22, np.ones(3), 0.0045, 1, eye,
-                                offset=(fwd @ u * ex * 0.34, ey * 0.42)))
+                                offset=(fwd @ u * ex * 0.34, ey * (0.42 if lid is None else 0.2))))
         happy_parts.append(arc("HappyEye", fn, q, n, ex * 1.05, ey * 0.62, ex * 0.26, ink, eye))
     # a species' own markings laid on the surface (the Baku's whorls), rigged like the body under them
     marks = []

@@ -44,6 +44,13 @@ uniform float tail_flutter = 0.0;
 uniform float wriggle = 0.0;
 // 0: the wave runs along the body (a beast on all fours); 1: up the body (one standing upright).
 uniform float wriggle_up = 0.0;
+// 1 for a beast that floats instead of walking (the Akashita's cloud): its front legs are small
+// paws that paddle the air instead of stepping, and it bobs gently instead of bouncing on its feet.
+uniform float hover = 0.0;
+// A cloud's billows (glb units: centre and radius), from the glb's extras: each swells and settles
+// at its own slow pace, so the cloud billows instead of moving as one block.
+uniform vec4 puffs[24];
+uniform int puff_count = 0;
 // Phase lag from the first tail of a fan to the last.
 const float BEAST_TAIL_WAVE = 2.6;
 // How far the head turns toward the camera at a full glance (radians).
@@ -53,6 +60,21 @@ const float BEAST_KNEE = 0.8;
 // How far a flame tip stretches and licks (glb units), and how far it streams back at a walk.
 const float BEAST_FLAME = 0.05;
 const float BEAST_FLAME_STREAM = 0.03;
+// How high a floating beast drifts above where it would stand (glb units).
+const float BEAST_FLOAT = 0.1;
+// How far a billow swells and settles (glb units).
+const float BEAST_BILLOW = 0.022;
+
+// How much a vertex is soft cloud (the Akashita's cloud and horns): UV2.y on the body, a tail or
+// the head (not on the face's ink, a mane or a trunk, which use UV2 for themselves). A cloud has no
+// lantern ribs, softer light with a pale rim where it turns away, and a thinner, pale outline.
+float beast_cloud(vec2 uv, vec2 uv2) {
+	int id = int(round(uv.x * 8.0));
+	if (id >= 7 || (id == 6 && uv2.x > 0.5)) {
+		return 0.0;
+	}
+	return clamp(uv2.y, 0.0, 1.0);
+}
 
 mat3 beast_rx(float a) { float c = cos(a), s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
 mat3 beast_ry(float a) { float c = cos(a), s = sin(a); return mat3(vec3(c, 0, -s), vec3(0, 1, 0), vec3(s, 0, c)); }
@@ -69,7 +91,7 @@ void beast_face(inout vec3 v, vec2 uv2) {
 void beast_knee(inout vec3 v, inout vec3 n, vec3 hip, float lift) {
 	vec3 knee = vec3(hip.x, hip.y * 0.5, hip.z);
 	float lower = smoothstep(knee.y + 0.05, knee.y - 0.05, v.y);
-	mat3 k = beast_rx(BEAST_KNEE * walk * max(lift, 0.0) * lower);
+	mat3 k = beast_rx(BEAST_KNEE * walk * (1.0 - hover) * max(lift, 0.0) * lower);
 	v = knee + k * (v - knee);
 	n = k * n;
 }
@@ -99,7 +121,8 @@ void beast_flame(inout vec3 v, vec2 uv2) {
 }
 
 // A trunk (8) curls more toward its tip (UV2.y, 0 at its root): it swings as the beast walks,
-// drifts at rest, and lifts with quick little twitches when it sniffs.
+// drifts at rest, and lifts with quick little twitches when it sniffs. The Akashita's tongue is
+// rigged the same way: it flaps softly as it floats, and pokes out with a wiggle when it is happy.
 void beast_trunk(inout vec3 v, inout vec3 n, vec2 uv2) {
 	float t = uv2.y;
 	float rest = 1.0 - walk;
@@ -111,13 +134,34 @@ void beast_trunk(inout vec3 v, inout vec3 n, vec2 uv2) {
 	n = r * n;
 }
 
+// Each billow swells and settles on its own slow beat. The surface moves along its normal by the
+// beats of the billows near it, averaged by nearness, so neighbouring billows blend smoothly and the
+// surface never folds over itself between them.
+void beast_billow(inout vec3 v, vec3 n, float cloud) {
+	if (puff_count == 0 || cloud <= 0.0) {
+		return;
+	}
+	float sum = 0.0;
+	float wsum = 1e-4;
+	for (int i = 0; i < puff_count; i++) {
+		vec4 p = puffs[i];
+		float w = 1.0 - smoothstep(p.w * 0.6, p.w * 1.5, length(v - p.xyz));
+		float fi = float(i);
+		sum += w * sin(idle_time * (0.55 + 0.09 * mod(fi * 7.0, 5.0)) + fi * 2.39);
+		wsum += w;
+	}
+	v += n * (sum / wsum) * BEAST_BILLOW * cloud * smoothstep(0.0, 0.3, wsum);
+}
+
 void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
+	beast_billow(v, n, beast_cloud(uv, uv2));
 	int id = int(round(uv.x * 8.0));
 	float w = clamp(uv.y, 0.0, 1.0);
 	float s = sin(stride_phase);
 	float c = cos(stride_phase);
 	float rest = 1.0 - walk;
-	float a = 0.6 * s * walk;
+	// a floating beast's paws paddle softly in turn, quicker than its drift, and keep stirring at rest
+	float a = mix(0.6 * s * walk, 0.28 * sin(2.0 * stride_phase) * walk + 0.12 * sin(idle_time * 2.3) * rest, hover);
 	vec3 piv = vec3(0.0);
 	mat3 r = mat3(1.0);
 	// each leg swings forward while its hip angle grows: cos > 0 for front right / back left
@@ -157,7 +201,11 @@ void beast_walk(inout vec3 v, inout vec3 n, vec2 uv, vec2 uv2) {
 	// a salamander's walk: the spine bends side to side in a wave running back along the body
 	float along = mix(v.z, v.y, wriggle_up);
 	v.x += wriggle * sin(stride_phase - along * 4.5) * (walk + 0.3 * rest * sin(idle_time * 0.7));
-	mat3 rock = beast_rx(0.04 * sin(2.0 * stride_phase) * walk) * beast_rz(0.03 * s * walk);
-	v = rock * v + vec3(0.0, 0.045 * walk * abs(c) + 0.008 * rest * (0.5 + 0.5 * sin(idle_time * 2.0)), 0.0);
+	mat3 rock = beast_rx(mix(0.04 * sin(2.0 * stride_phase) * walk, 0.05 * sin(stride_phase * 0.5 + 0.8) * walk + 0.03 * sin(idle_time * 0.9) * rest, hover))
+			* beast_rz(mix(0.03 * s * walk, 0.04 * sin(idle_time * 0.7), hover));
+	float step_bob = 0.045 * walk * abs(c) + 0.008 * rest * (0.5 + 0.5 * sin(idle_time * 2.0));
+	// it drifts a little above the street, rising and sinking slowly
+	float float_bob = BEAST_FLOAT + 0.035 * sin(idle_time * 1.6) + 0.015 * sin(stride_phase * 0.5) * walk;
+	v = rock * v + vec3(0.0, mix(step_bob, float_bob, hover), 0.0);
 	n = normalize(rock * n);
 }
