@@ -59,8 +59,8 @@ class TestShippedCardText:
 	func test_paper_boats_says_one_wet():
 		assert_eq(_stall("paper_boats").get_description(), "Serve: Apply 1 Wet.")
 
-	func test_spicy_skewers_says_four_tingling():
-		assert_eq(_stall("spicy_skewers").get_description(), "Serve: Apply 4 Tingling.")
+	func test_spicy_skewers_says_four_numb():
+		assert_eq(_stall("spicy_skewers").get_description(), "Serve: Apply 4 Numb.")
 
 	func test_zen_garden_bonus_by_tier():
 		var zen_garden := _stall("zen_garden")

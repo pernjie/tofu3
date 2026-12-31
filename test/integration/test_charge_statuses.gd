@@ -9,10 +9,10 @@ extends "res://test/helpers/test_base.gd"
 ##              reversed or not
 ##   Bewitched  1 per serve checked (on_pre_serve), blocked or not
 ##   Spooked    1 per Joy fulfillment it lowers
-##   Tingling   1 per Food fulfillment it lowers
+##   Numb   1 per Food fulfillment it lowers
 
 const RecordingBoardView = preload("res://test/helpers/recording_board_view.gd")
-const CHARGES: Array[String] = ["wet", "lost", "bewitched", "spooked", "tingling"]
+const CHARGES: Array[String] = ["wet", "lost", "bewitched", "spooked", "numb"]
 
 
 class TestChargeRules:
@@ -161,7 +161,7 @@ class TestChargeRules:
 		assert_eq(_pre_serve(garden).get("fulfillment_bonus", 0), 1, "garden last: still +1")
 		assert_false(guest.has_status("bewitched"), "spent after every skill on the serve fired")
 
-	# --- Spooked / Tingling ------------------------------------------------
+	# --- Spooked / Numb ------------------------------------------------
 
 	func test_spooked_spends_only_when_it_lowers_joy():
 		BoardSystem.inflict_status(guest, "spooked", 2)
@@ -181,22 +181,22 @@ class TestChargeRules:
 		BoardSystem.fulfill_guest_need(guest, "joy", 2, stall)
 		assert_eq(_stacks("spooked"), 1, "no Joy left to lower")
 
-	func test_tingling_spends_only_when_it_lowers_food():
-		BoardSystem.inflict_status(guest, "tingling", 1)
+	func test_numb_spends_only_when_it_lowers_food():
+		BoardSystem.inflict_status(guest, "numb", 1)
 		assert_eq(BoardSystem.fulfill_guest_need(guest, "joy", 1, stall), 1)
-		assert_eq(_stacks("tingling"), 1, "Joy is untouched")
+		assert_eq(_stacks("numb"), 1, "Joy is untouched")
 		assert_eq(BoardSystem.fulfill_guest_need(guest, "food", 2, stall), 1, "2 Food -1")
-		assert_false(guest.has_status("tingling"))
+		assert_false(guest.has_status("numb"))
 		assert_eq(BoardSystem.fulfill_guest_need(guest, "food", 1, stall), 1, "the next Food is full")
 
 	func test_each_lowered_fulfillment_is_one_trigger():
 		## Two Food fulfillments for one serve (Candied Fruit's finisher is a second
-		## fulfill): each one Tingling lowers spends a stack, so the badge always
+		## fulfill): each one Numb lowers spends a stack, so the badge always
 		## counts the reductions left.
-		BoardSystem.inflict_status(guest, "tingling", 2)
+		BoardSystem.inflict_status(guest, "numb", 2)
 		BoardSystem.fulfill_guest_need(guest, "food", 1, stall)
 		BoardSystem.fulfill_guest_need(guest, "food", 1, stall)
-		assert_false(guest.has_status("tingling"), "2 reductions, 2 stacks")
+		assert_false(guest.has_status("numb"), "2 reductions, 2 stacks")
 
 	# --- Events and visuals --------------------------------------------------
 
@@ -497,7 +497,7 @@ class TestChargesThroughTurns:
 		assert_eq(after_turn_end[5].stacks, 1, "served on turn 5: 1 serve checked")
 		assert_no_violations()
 
-	# --- Spooked / Tingling --------------------------------------------------
+	# --- Spooked / Numb --------------------------------------------------
 
 	func test_spooked_waits_through_food_serves_and_is_spent_by_joy():
 		watched = "spooked"
@@ -513,9 +513,9 @@ class TestChargesThroughTurns:
 		assert_eq(after_turn_end[7].stacks, 1, "one lowered Joy, one stack")
 		assert_no_violations()
 
-	func test_tingling_lowers_one_food_serve_then_is_gone():
-		watched = "tingling"
-		apply_on_turn_one = {"tingling": 1}
+	func test_numb_lowers_one_food_serve_then_is_gone():
+		watched = "numb"
+		apply_on_turn_one = {"numb": 1}
 		setup_custom_queue(["pilgrim"])
 		await place_stall("barley_tea", slot_behind_path(2))
 		await place_stall("barley_tea", slot_behind_path(3))

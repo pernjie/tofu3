@@ -419,15 +419,15 @@ class TestOdenTurns:
 		assert_false(guest_ref[0].has_status("bewitched"), "the Bewitched stack is spent")
 		assert_no_violations()
 
-	func test_tingling_lowers_food_as_usual():
+	func test_numb_lowers_food_as_usual():
 		setup_custom_queue(["hungry_traveler"])
 		oden = await place_stall("oden", slot_behind_path(1))
-		var tingle := func(turn: int) -> void:
+		var apply_numb := func(turn: int) -> void:
 			if turn == 1:
-				BoardSystem.inflict_status(BoardSystem.active_guests[0], "tingling", 1)
-		await play_turns(3, tingle)
+				BoardSystem.inflict_status(BoardSystem.active_guests[0], "numb", 1)
+		await play_turns(3, apply_numb)
 
-		assert_eq(fulfilled.get("food", 0), 1, "Serving 2 - 1 Tingling")
+		assert_eq(fulfilled.get("food", 0), 1, "Serving 2 - 1 Numb")
 		assert_eq(served[0].money_after, 1)
 		assert_eq(served[0].stock_after, 1)
 		assert_no_violations()

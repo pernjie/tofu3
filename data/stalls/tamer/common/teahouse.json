@@ -19,7 +19,7 @@
       "service_duration": 4,
       "capacity": 2,
       "skills": [
-        { "skill_id": "teahouse_grant_well_rested" },
+        { "skill_id": "teahouse_grant_refreshed" },
         { "skill_id": "teahouse_close_on_midnight" }
       ]
     },
@@ -30,7 +30,7 @@
       "service_duration": 4,
       "capacity": 3,
       "skills": [
-        { "skill_id": "teahouse_grant_well_rested" },
+        { "skill_id": "teahouse_grant_refreshed" },
         { "skill_id": "teahouse_close_on_midnight" }
       ]
     },
@@ -41,7 +41,7 @@
       "service_duration": 4,
       "capacity": 4,
       "skills": [
-        { "skill_id": "teahouse_grant_well_rested" },
+        { "skill_id": "teahouse_grant_refreshed" },
         { "skill_id": "teahouse_close_on_midnight" }
       ]
     }

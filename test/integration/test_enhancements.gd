@@ -253,14 +253,14 @@ class TestHealthyEnhancement:
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_true(guest.has_status("well_rested"),
+		assert_true(guest.has_status("refreshed"),
 			"Healthy should not remove buff statuses")
 		assert_false(guest.has_status("bewitched"),
 			"Healthy should remove the debuff")

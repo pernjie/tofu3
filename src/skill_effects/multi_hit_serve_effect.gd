@@ -12,8 +12,8 @@ extends SkillEffect
 ##   once and apply to every hit), the live Fee, the Stock use, the need type the stall
 ##   resolves for the guest, and the Serve: (on_serve) and Depleted triggers after the
 ##   last hit.
-## - Per hit: board_system.fulfill_guest_need (on_pre_fulfill: Well Rested doubles each
-##   hit, Tingling lowers each hit and spends a stack while Food remains), then, if the
+## - Per hit: board_system.fulfill_guest_need (on_pre_fulfill: Refreshed doubles each
+##   hit, Numb lowers each hit and spends a stack while Food remains), then, if the
 ##   hit fulfilled anything, guest_need_fulfilled (Need fulfilled: triggers: the Monkey
 ##   King clones, Tengu flips, the Tea Master Ascends on exactly 2) before the next hit.
 ## The first hit resolves with the Fee like any serve; the follow-up hits resolve when the

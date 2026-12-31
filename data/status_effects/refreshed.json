@@ -1,8 +1,8 @@
 {
   "$schema": "./_schema.json",
-  "id": "well_rested",
-  "display_name_key": "STATUS_WELL_RESTED_NAME",
-  "description_key": "STATUS_WELL_RESTED_DESC",
+  "id": "refreshed",
+  "display_name_key": "STATUS_REFRESHED_NAME",
+  "description_key": "STATUS_REFRESHED_DESC",
   "icon_path": "",
 
   "effect_type": "buff",
@@ -15,7 +15,7 @@
   "stat_modifiers": [],
 
   "granted_skills": [
-    { "skill_id": "well_rested_double_fulfillment" }
+    { "skill_id": "refreshed_double_fulfillment" }
   ],
 
   "on_apply_effects": [],

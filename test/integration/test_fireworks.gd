@@ -13,7 +13,7 @@ extends "res://test/helpers/test_base.gd"
 ##     on a multi-lane street, the 3 walkway tiles of the next lane behind). Beasts and
 ##     guests leaving this sweep are skipped
 ##   - each guest hit is its own fulfillment through BoardSystem.fulfill_and_notify:
-##     on_pre_fulfill per guest (Well Rested x2, Spooked -1), then its own Need fulfilled
+##     on_pre_fulfill per guest (Refreshed x2, Spooked -1), then its own Need fulfilled
 ##     (Monkey King clone, Tengu shift). Guests with no Joy left get nothing
 ##
 ## Countdown: SkillInstance.get_turns_until_trigger() (0 on a burst turn), shown on the
@@ -297,19 +297,19 @@ class TestFireworksBurst:
 			assert_eq(hits[0][2], 1, "1 Joy each")
 			assert_eq(hits[0][3], relic, "sourced to the relic")
 
-	func test_well_rested_doubles_the_hit():
+	func test_refreshed_doubles_the_hit():
 		var rested := _guest_at("playful_child", Vector2i(2, 0))
 		var plain := _guest_at("playful_child", Vector2i(4, 0))
-		BoardSystem.inflict_status(rested, "well_rested", 1)
+		BoardSystem.inflict_status(rested, "refreshed", 1)
 		_burst()
-		assert_eq(_joy(rested), 1, "Well Rested: 1 Joy x2")
+		assert_eq(_joy(rested), 1, "Refreshed: 1 Joy x2")
 		assert_eq(_hits_on(rested)[0][2], 2)
 		assert_eq(_joy(plain), 2)
 
-	func test_well_rested_overfulfills_like_any_fulfillment():
+	func test_refreshed_overfulfills_like_any_fulfillment():
 		var rested := _guest_at("playful_child", Vector2i(2, 0))
 		rested.current_needs["joy"] = 1
-		BoardSystem.inflict_status(rested, "well_rested", 1)
+		BoardSystem.inflict_status(rested, "refreshed", 1)
 		_burst()
 		assert_eq(_joy(rested), -1, "the doubled hit lands in full, as for a stall")
 

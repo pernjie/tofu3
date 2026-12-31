@@ -1,8 +1,8 @@
 {
   "$schema": "./_schema.json",
-  "id": "tingling",
-  "display_name_key": "STATUS_TINGLING_NAME",
-  "description_key": "STATUS_TINGLING_DESC",
+  "id": "numb",
+  "display_name_key": "STATUS_NUMB_NAME",
+  "description_key": "STATUS_NUMB_DESC",
   "icon_path": "",
 
   "effect_type": "debuff",
@@ -15,7 +15,7 @@
   "stat_modifiers": [],
 
   "granted_skills": [
-    { "skill_id": "tingling_reduce_food" }
+    { "skill_id": "numb_reduce_food" }
   ],
 
   "on_apply_effects": [],

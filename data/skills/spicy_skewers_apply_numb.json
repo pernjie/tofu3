@@ -1,0 +1,26 @@
+{
+  "$schema": "./_schema.json",
+  "id": "spicy_skewers_apply_numb",
+  "display_name_key": "SKILL_SPICY_SKEWERS_APPLY_NUMB_NAME",
+  "description_key": "SKILL_SPICY_SKEWERS_APPLY_NUMB_DESC",
+  "description": "Serve: Apply {stacks} Numb.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_serve",
+
+  "parameters": {
+    "stacks": {
+      "type": "int",
+      "default": 2,
+      "min": 1,
+      "max": 10
+    }
+  },
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "apply_status", "target": "guest", "status_id": "numb", "stacks": "{stacks}" }
+  ]
+}

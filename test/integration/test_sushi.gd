@@ -8,7 +8,7 @@ extends "res://test/helpers/test_base.gd"
 ## A visit is one serve and one course. Once per visit: on_pre_serve (Closed, Bewitched,
 ## Serving bonuses), the Fee 2, 1 Stock, the need type, and the Serve: and Depleted triggers
 ## after the last piece. Per piece: a separate fulfillment through
-## BoardSystem.fulfill_guest_need (on_pre_fulfill: Well Rested doubles each piece, Tingling
+## BoardSystem.fulfill_guest_need (on_pre_fulfill: Refreshed doubles each piece, Numb
 ## lowers each piece and spends a stack while Food remains) and, if it fulfilled anything,
 ## its own Need fulfilled (the Monkey King clones, Tengu flips, the Tea Master Ascends on
 ## exactly 2) before the next piece. The first piece lands with the Fee in STALL_ENTRY's
@@ -379,26 +379,26 @@ class TestSushiTurns:
 		_assert_clean()
 
 	func test_serve_triggers_fire_once_after_the_last_piece():
-		## Spicy Skewers' Serve: Apply 4 Tingling, attached to Sushi: it fires once, after
+		## Spicy Skewers' Serve: Apply 4 Numb, attached to Sushi: it fires once, after
 		## the course, so no piece of this visit is lowered.
 		## (The Samurai is status-immune, so the status tests use the Pilgrim, F2 J2, 5 Coins.)
 		spawn_setups = [{"needs": {"food": 5, "joy": 2}}]
 		setup_custom_queue(["pilgrim"])
 		await _place_at_tier(1)
-		var skill := SkillInstance.new(ContentRegistry.get_definition("skills", "spicy_skewers_apply_tingling"), sushi)
+		var skill := SkillInstance.new(ContentRegistry.get_definition("skills", "spicy_skewers_apply_numb"), sushi)
 		skill.parameter_overrides["stacks"] = 4
 		sushi.skill_instances.append(skill)
 		TriggerSystem.register_skill(skill)
 		var served_at: Array = []
 		var count_serves := func(guest, stall) -> void:
 			if stall == sushi:
-				served_at.append(guest.get_status("tingling").stacks if guest.has_status("tingling") else 0)
+				served_at.append(guest.get_status("numb").stacks if guest.has_status("numb") else 0)
 		EventBus.guest_served.connect(count_serves)
 		await play_turns(3)
 		EventBus.guest_served.disconnect(count_serves)
 		var visit := _visit("pilgrim")
-		assert_eq(visit.pieces, [1, 1, 1], "no piece lowered: Tingling lands after the course")
-		assert_eq(served_at, [4], "Served once; its Tingling lands then")
+		assert_eq(visit.pieces, [1, 1, 1], "no piece lowered: Numb lands after the course")
+		assert_eq(served_at, [4], "Served once; its Numb lands then")
 		_assert_clean()
 
 	# --- Forced course ----------------------------------------------------------
@@ -417,10 +417,10 @@ class TestSushiTurns:
 		assert_eq(visit.stock_after, 1, "a whole Stock for one Food")
 		_assert_clean()
 
-	func test_well_rested_doubles_every_piece_and_overfulfills():
-		## Well Rested (x2 per fulfillment), Food 3 and Joy 2 left at T1: 2, then 2 more on
+	func test_refreshed_doubles_every_piece_and_overfulfills():
+		## Refreshed (x2 per fulfillment), Food 3 and Joy 2 left at T1: 2, then 2 more on
 		## Food 1 (not clamped: -1); the third piece finds Food full and fulfills nothing.
-		spawn_setups = [{"needs": {"food": 3, "joy": 2}, "statuses": {"well_rested": 1}}]
+		spawn_setups = [{"needs": {"food": 3, "joy": 2}, "statuses": {"refreshed": 1}}]
 		setup_custom_queue(["pilgrim"])
 		await _place_at_tier(1)
 		await run_level()
@@ -429,8 +429,8 @@ class TestSushiTurns:
 		assert_eq(visit.food_after, -1, "needs are not clamped")
 		_assert_clean()
 
-	func test_well_rested_doubles_a_long_course():
-		spawn_setups = [{"needs": {"food": 12, "joy": 2}, "statuses": {"well_rested": 1}}]
+	func test_refreshed_doubles_a_long_course():
+		spawn_setups = [{"needs": {"food": 12, "joy": 2}, "statuses": {"refreshed": 1}}]
 		setup_custom_queue(["pilgrim"])
 		await _place_at_tier(3)
 		await run_level()
@@ -439,28 +439,28 @@ class TestSushiTurns:
 		assert_eq(visit.food_after, 2)
 		_assert_clean()
 
-	func test_tingling_lowers_each_piece_and_spends_a_stack_per_piece():
-		## 2 Tingling, Food 6 at T1: pieces 1 and 2 are lowered to 0 (2 stacks spent), the
+	func test_numb_lowers_each_piece_and_spends_a_stack_per_piece():
+		## 2 Numb, Food 6 at T1: pieces 1 and 2 are lowered to 0 (2 stacks spent), the
 		## third fulfills 1.
-		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"tingling": 2}}]
+		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"numb": 2}}]
 		setup_custom_queue(["pilgrim"])
 		await _place_at_tier(1)
 		await run_level()
 		var visit := _visit("pilgrim")
 		assert_eq(visit.pieces, [1], "two pieces lowered to 0, one fulfills 1")
 		assert_eq(visit.food_after, 5)
-		assert_false(visit.guest.has_status("tingling"), "both stacks spent")
+		assert_false(visit.guest.has_status("numb"), "both stacks spent")
 		_assert_clean()
 
-	func test_tingling_spends_one_stack_per_piece_not_per_visit():
-		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"tingling": 4}}]
+	func test_numb_spends_one_stack_per_piece_not_per_visit():
+		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"numb": 4}}]
 		setup_custom_queue(["pilgrim"])
 		await _place_at_tier(1)
 		await play_turns(3)
 		var visit := _visit("pilgrim")
 		assert_eq(visit.pieces, [], "all three pieces lowered to 0")
 		assert_eq(visit.food_after, 6)
-		assert_eq(visit.guest.get_status("tingling").stacks, 1, "4 - 3: one stack per piece")
+		assert_eq(visit.guest.get_status("numb").stacks, 1, "4 - 3: one stack per piece")
 		_assert_clean()
 
 	func test_bewitched_is_checked_once_and_zeroes_every_piece():
@@ -488,9 +488,9 @@ class TestSushiTurns:
 	# --- Stopping mid-course ---------------------------------------------------
 
 	func test_stops_when_the_guest_ascends_mid_course():
-		## Tea Master F3 J3, 3 Coins, Well Rested at T1: the first piece fulfills exactly 2,
+		## Tea Master F3 J3, 3 Coins, Refreshed at T1: the first piece fulfills exactly 2,
 		## so Perfectionist Ascends him (force_ascend) and no further piece lands.
-		spawn_setups = [{"statuses": {"well_rested": 1}}]
+		spawn_setups = [{"statuses": {"refreshed": 1}}]
 		setup_custom_queue(["tea_master"])
 		await _place_at_tier(1)
 		await run_level()

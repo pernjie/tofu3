@@ -14,7 +14,7 @@ Each turn executes phases in this order:
 4. **STALL_ENTRY** — Guests enter adjacent stalls, entry skills fire, then product stalls serve immediately; bulk_service stalls set wait timers and may transition to SERVING if capacity fills
 5. **GUEST_SPAWN** — Next guest spawns from queue; after midnight, next beast spawns from beast queue
 6. **PLAYER_ACTION** — Wait for player input (place cards, etc.)
-7. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Tingling on a lowered fulfillment)
+7. **TURN_END** — Fire `on_turn_end` skills, tick `time` status effects (stack decay, expiration; a freshly applied time status skips its first tick), update skill states. Charge (`trigger`) statuses, which is every shipped guest debuff, never tick here: they spend stacks when their skill fires (Wet on a blocked entry in STALL_ENTRY, Lost on a movement check in GUEST_MOVEMENT, Bewitched on a serve, Spooked / Numb on a lowered fulfillment)
 
 After the player action completes, the turn ends and the next turn begins automatically.
 

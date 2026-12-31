@@ -9,8 +9,8 @@ extends GutTest
 
 const CSV_PATH := "res://locales/en.csv"
 
-## [content type, id, expected display name] for every renamed entity, and new entities
-## whose names come from a CSV row (Noble, Taster).
+## [content type, id, expected display name] for every renamed entity, and entities whose
+## names come from a CSV row (Noble, Taster, the statuses that once used the id fallback).
 const RENAMED: Array = [
 	["stalls", "mooncakes", "Mooncakes"],
 	["stalls", "pickles", "Pickles"],
@@ -65,7 +65,14 @@ const RENAMED: Array = [
 	["status_effects", "moonlit_1", "Moonlit"],
 	["status_effects", "moonlit_2", "Moonlit"],
 	["status_effects", "moonlit_3", "Moonlit"],
-	["status_effects", "lucky_frog_buff", "Lucky Frog"],
+	["status_effects", "prosperous", "Prosperous"],
+	["status_effects", "numb", "Numb"],
+	["status_effects", "refreshed", "Refreshed"],
+	["status_effects", "closed", "Closed"],
+	["status_effects", "lost", "Lost"],
+	["status_effects", "smelly", "Smelly"],
+	["status_effects", "spooked", "Spooked"],
+	["status_effects", "wet", "Wet"],
 ]
 
 ## Entities with no CSV row: their names still come from the id fallback.
@@ -79,9 +86,6 @@ const UNRENAMED: Array = [
 	["guests", "ninja", "Ninja"],
 	["guests", "spider_lady", "Spider Lady"],
 	["guests", "monkey_king", "Monkey King"],
-	["status_effects", "wet", "Wet"],
-	["status_effects", "well_rested", "Well Rested"],
-	["status_effects", "smelly", "Smelly"],
 ]
 
 ## Entity types whose ids must match their display names.
@@ -90,8 +94,8 @@ const NAMED_TYPES: Array[String] = [
 ]
 
 ## Ids that intentionally differ from their display name: tiered status ids share one name
-## (Moonlit), and the Lucky Frog status shares its name with the relic that applies it.
-const ID_NAME_EXCEPTIONS: Array[String] = ["moonlit_1", "moonlit_2", "moonlit_3", "lucky_frog_buff"]
+## (Moonlit).
+const ID_NAME_EXCEPTIONS: Array[String] = ["moonlit_1", "moonlit_2", "moonlit_3"]
 
 ## Naming standard (docs/archetypes-and-themes.md): stalls name the food or activity and drop
 ## structure words. A place word stays only inside an everyday phrase (Teahouse, Sumo Ring).
@@ -108,7 +112,9 @@ const RETIRED_NAMES: Array[String] = [
 ]
 
 ## Old status names that shipped card text must no longer use.
-const RETIRED_STATUS_NAMES: Array[String] = ["Charmed", "Spirit Attuned", "Gilded Burden", "Lucky Frog Buff"]
+const RETIRED_STATUS_NAMES: Array[String] = [
+	"Charmed", "Spirit Attuned", "Gilded Burden", "Lucky Frog Buff", "Tingling", "Well Rested",
+]
 
 
 func _def(type_name: String, id: String) -> BaseDefinition:

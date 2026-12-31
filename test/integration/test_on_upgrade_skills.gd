@@ -17,8 +17,8 @@ class TestLuckyFrogUpgradeBonus:
 		fire("on_upgrade", TriggerContext.create("on_upgrade") \
 			.with_stall(stall).with_source(stall).with_amount(2))
 
-		assert_true(stall.has_status("lucky_frog_buff"),
-			"Stall should have lucky_frog_buff after upgrade")
+		assert_true(stall.has_status("prosperous"),
+			"Stall should have prosperous after upgrade")
 		assert_eq(stall.get_value(), value_before + 1,
 			"Stall value should increase by 1")
 
@@ -33,13 +33,13 @@ class TestLuckyFrogUpgradeBonus:
 		# First upgrade — should apply buff
 		fire("on_upgrade", TriggerContext.create("on_upgrade") \
 			.with_stall(stall_a).with_source(stall_a).with_amount(2))
-		assert_true(stall_a.has_status("lucky_frog_buff"),
+		assert_true(stall_a.has_status("prosperous"),
 			"First upgraded stall should have buff")
 
 		# Second upgrade — should NOT apply buff
 		fire("on_upgrade", TriggerContext.create("on_upgrade") \
 			.with_stall(stall_b).with_source(stall_b).with_amount(2))
-		assert_false(stall_b.has_status("lucky_frog_buff"),
+		assert_false(stall_b.has_status("prosperous"),
 			"Second upgraded stall should NOT have buff")
 
 	func test_skill_state_tracks_fire_count():
@@ -64,5 +64,5 @@ class TestLuckyFrogUpgradeBonus:
 		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 
-		assert_false(stall.has_status("lucky_frog_buff"),
+		assert_false(stall.has_status("prosperous"),
 			"Stall should not have buff without upgrade")

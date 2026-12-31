@@ -121,12 +121,12 @@ class TestBakuEncounter:
 		register_guest(baku, Vector2i(2, 0))
 		register_guest(target, Vector2i(2, 0))
 		BoardSystem.inflict_status(target, "bewitched", 2)
-		BoardSystem.inflict_status(target, "tingling", 2)
+		BoardSystem.inflict_status(target, "numb", 2)
 
 		_encounter(baku, target)
 
 		var remaining := 0
-		for status_id in ["bewitched", "tingling"]:
+		for status_id in ["bewitched", "numb"]:
 			if target.has_status(status_id):
 				remaining += 1
 		assert_eq(remaining, 1, "Exactly 1 existing debuff removed")

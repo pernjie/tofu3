@@ -297,10 +297,10 @@ class TestServingFromCoins:
 			assert_eq(_serve(), [3, 4, 7][tier - 1] + 2, "T%d: 1 + 6 / divisor, +2 Moonlit" % tier)
 
 	func test_lucky_frog_adds_on_top():
-		BoardSystem.inflict_status(portraits, "lucky_frog_buff", 1)
+		BoardSystem.inflict_status(portraits, "prosperous", 1)
 		assert_eq(portraits.get_value(), 2)
 		guest.current_money = 7
-		assert_eq(_serve(), 1 + 2 + 1, "T1, 6 left: 1 + 2, +1 Lucky Frog")
+		assert_eq(_serve(), 1 + 2 + 1, "T1, 6 left: 1 + 2, +1 Prosperous")
 
 	func test_smelly_lowers_only_the_base():
 		_at_tier(3)
@@ -351,16 +351,16 @@ class TestServingFromCoins:
 		assert_eq(guest.current_money, 8)
 		assert_eq(guest.get_remaining_need("joy"), JOY_NEED)
 
-	func test_well_rested_doubles_base_and_bonus():
+	func test_refreshed_doubles_base_and_bonus():
 		_at_tier(2)
 		guest.current_money = 5
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 		assert_eq(_serve(), (1 + 2) * 2, "(1 + 4 / 2) x 2")
 
-	func test_well_rested_then_spooked():
+	func test_refreshed_then_spooked():
 		_at_tier(2)
 		guest.current_money = 5
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 		BoardSystem.inflict_status(guest, "spooked", 1)
 		assert_eq(_serve(), (1 + 2) * 2 - 1, "doubles first, Spooked -1 after")
 

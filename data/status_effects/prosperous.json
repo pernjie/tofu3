@@ -1,8 +1,8 @@
 {
   "$schema": "./_schema.json",
-  "id": "lucky_frog_buff",
-  "display_name_key": "STATUS_LUCKY_FROG_BUFF_NAME",
-  "description_key": "STATUS_LUCKY_FROG_BUFF_DESC",
+  "id": "prosperous",
+  "display_name_key": "STATUS_PROSPEROUS_NAME",
+  "description_key": "STATUS_PROSPEROUS_DESC",
   "icon_path": "",
 
   "effect_type": "buff",

@@ -69,26 +69,26 @@ class TestZenGardenDebuffBonus:
 			"No bonus without debuff")
 
 
-class TestTeahouseGrantWellRested:
+class TestTeahouseGrantRefreshed:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_grants_well_rested_on_serve():
+	func test_grants_refreshed_on_serve():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
-		assert_false(guest.has_status("well_rested"),
-			"Guest should not have well_rested before service")
+		assert_false(guest.has_status("refreshed"),
+			"Guest should not have refreshed before service")
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_true(guest.has_status("well_rested"),
-			"Guest should have well_rested after being served at rest house")
+		assert_true(guest.has_status("refreshed"),
+			"Guest should have refreshed after being served at rest house")
 
-	func test_well_rested_is_permanent():
+	func test_refreshed_is_permanent():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("teahouse")
 		register_guest(guest, Vector2i(2, 0))
@@ -98,10 +98,10 @@ class TestTeahouseGrantWellRested:
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		var status = guest.get_status("well_rested")
-		assert_not_null(status, "well_rested status should exist")
+		var status = guest.get_status("refreshed")
+		assert_not_null(status, "refreshed status should exist")
 		assert_eq(status.definition.stack_type, "passive",
-			"well_rested should be a passive (permanent) status")
+			"refreshed should be a passive (permanent) status")
 
 
 class TestClosedBlockService:
@@ -158,10 +158,10 @@ class TestPaperBoatsApplyWet:
 		assert_eq(wet.stacks, 1, "Wet should have 1 stack at T1")
 
 
-class TestSpicySkewersApplyTingling:
+class TestSpicySkewersApplyNumb:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_applies_tingling_on_serve():
+	func test_applies_numb_on_serve():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("spicy_skewers")
 		register_guest(guest, Vector2i(2, 0))
@@ -171,10 +171,10 @@ class TestSpicySkewersApplyTingling:
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_true(guest.has_status("tingling"),
-			"Spicy Skewers should apply tingling on serve")
-		assert_eq(guest.get_status("tingling").stacks, 4,
-			"Should apply 4 stacks of tingling")
+		assert_true(guest.has_status("numb"),
+			"Spicy Skewers should apply numb on serve")
+		assert_eq(guest.get_status("numb").stacks, 4,
+			"Should apply 4 stacks of numb")
 
 
 class TestPufferfishBanishOnDeplete:
@@ -275,14 +275,14 @@ class TestFootbathCleanse:
 		var stall = create_stall("footbath")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 		BoardSystem.inflict_status(guest, "bewitched", 1)
 
 		fire_for("on_serve", TriggerContext.create("on_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
 			.with_target(guest), [guest, stall])
 
-		assert_true(guest.has_status("well_rested"),
+		assert_true(guest.has_status("refreshed"),
 			"Fish spa should not remove buff statuses")
 		assert_false(guest.has_status("bewitched"),
 			"Fish spa should still remove debuffs")

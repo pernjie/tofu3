@@ -212,7 +212,7 @@ func _serve_follow_up_hits(event: Dictionary) -> void:
 	## fulfillment of the serve's Serving (event.hit_value: the stall's Serving plus its
 	## on_pre_serve bonuses, times the serve's multiplier, decided once) for the need type
 	## resolved once for the visit, through board_system.fulfill_guest_need (on_pre_fulfill:
-	## Well Rested, Tingling), and emits its own Need fulfilled right away, so its
+	## Refreshed, Numb), and emits its own Need fulfilled right away, so its
 	## on_need_fulfilled triggers (Monkey King, Tengu, Tea Master) land before the next hit.
 	## The Fee, Stock and Serve: triggers are not repeated. The course is forced: a hit on a
 	## full need fulfills nothing and emits nothing. It stops once the guest can't take

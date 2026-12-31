@@ -9,10 +9,10 @@ extends SkillEffect
 ##   service_result.fulfillment_bonus += floor(remaining_coins / coins_per_bonus) * bonus
 ##
 ## It adds to fulfillment_bonus, so it stacks additively with the stall's own Serving
-## (Moonlit, Lucky Frog and the other value modifiers) and with every other on_pre_serve
+## (Moonlit, Prosperous and the other value modifiers) and with every other on_pre_serve
 ## bonus. TurnSystem applies the serve's fulfillment_multiplier to the total, so a
 ## Bewitched serve that fulfills nothing also gets no Coin bonus. on_pre_fulfill
-## modifiers (Well Rested's x2, Spooked's -1) then apply to the total too.
+## modifiers (Refreshed's x2, Spooked's -1) then apply to the total too.
 ##
 ## Fee timing: use on on_pre_serve. Nothing has been charged yet: no stall charges its
 ## Fee on entry (StallInstance.can_serve_guest only checks the guest can afford it), and

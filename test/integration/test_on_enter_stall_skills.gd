@@ -333,9 +333,9 @@ class TestTasterServingOneOnly:
 		var taster = _taster()
 		var tea = create_stall("barley_tea")
 		register_stall(tea, Vector2i(2, 1))
-		BoardSystem.inflict_status(tea, "lucky_frog_buff", 1)
-		assert_true(_blocked(taster, tea), "Lucky Frog lifts 1 to 2")
-		BoardSystem.revoke_status(tea, "lucky_frog_buff")
+		BoardSystem.inflict_status(tea, "prosperous", 1)
+		assert_true(_blocked(taster, tea), "Prosperous lifts 1 to 2")
+		BoardSystem.revoke_status(tea, "prosperous")
 		assert_false(_blocked(taster, tea), "checked live: back to 1, the Taster enters again")
 
 	func test_mooncakes_lock_out_at_midnight():
@@ -347,13 +347,13 @@ class TestTasterServingOneOnly:
 		assert_eq(mooncakes.get_value(), 2, "Midnight doubles Mooncakes' Serving")
 		assert_true(_blocked(taster, mooncakes), "Serving 2 after Midnight")
 
-	func test_well_rested_and_zen_garden_bonuses_do_not_change_serving():
+	func test_refreshed_and_zen_garden_bonuses_do_not_change_serving():
 		# Fulfillment bonuses act after entry; the stall's Serving stays 1.
 		var taster = _taster()
-		BoardSystem.inflict_status(taster, "well_rested", 1)
-		BoardSystem.inflict_status(taster, "tingling", 2)
+		BoardSystem.inflict_status(taster, "refreshed", 1)
+		BoardSystem.inflict_status(taster, "numb", 2)
 		assert_false(_blocked(taster, create_stall("zen_garden")), "Zen Garden is Serving 1")
-		assert_false(_blocked(taster, create_stall("barley_tea")), "Well Rested doesn't change Serving")
+		assert_false(_blocked(taster, create_stall("barley_tea")), "Refreshed doesn't change Serving")
 
 	func test_spells_and_beasts_still_fulfill_the_taster():
 		var taster = _taster()

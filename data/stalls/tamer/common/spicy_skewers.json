@@ -19,7 +19,7 @@
       "restock_amount": 2,
       "restock_duration": 3,
       "skills": [
-        { "skill_id": "spicy_skewers_apply_tingling", "parameters": { "stacks": 4 } }
+        { "skill_id": "spicy_skewers_apply_numb", "parameters": { "stacks": 4 } }
       ]
     },
     {
@@ -29,7 +29,7 @@
       "restock_amount": 2,
       "restock_duration": 2,
       "skills": [
-        { "skill_id": "spicy_skewers_apply_tingling", "parameters": { "stacks": 4 } }
+        { "skill_id": "spicy_skewers_apply_numb", "parameters": { "stacks": 4 } }
       ]
     },
     {
@@ -39,7 +39,7 @@
       "restock_amount": 2,
       "restock_duration": 1,
       "skills": [
-        { "skill_id": "spicy_skewers_apply_tingling", "parameters": { "stacks": 4 } }
+        { "skill_id": "spicy_skewers_apply_numb", "parameters": { "stacks": 4 } }
       ]
     }
   ],

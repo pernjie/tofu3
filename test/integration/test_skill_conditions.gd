@@ -272,8 +272,8 @@ class TestStallStatCheck:
 	func test_value_follows_modifiers():
 		var tea = create_stall("barley_tea")
 		register_stall(tea, Vector2i(2, 1))
-		BoardSystem.inflict_status(tea, "lucky_frog_buff", 1)
-		assert_eq(tea.get_value(), 2, "Lucky Frog lifts Serving to 2")
+		BoardSystem.inflict_status(tea, "prosperous", 1)
+		assert_eq(tea.get_value(), 2, "Prosperous lifts Serving to 2")
 		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": 2}))
 
 	func test_parameter_reference_resolves():

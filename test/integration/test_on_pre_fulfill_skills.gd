@@ -2,17 +2,17 @@
 extends "res://test/helpers/test_base.gd"
 
 
-class TestWellRestedDoubleFulfillment:
+class TestRefreshedDoubleFulfillment:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_doubles_fulfillment_for_well_rested_guest():
+	func test_doubles_fulfillment_for_refreshed_guest():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
-		# Grant well_rested status
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		# Grant refreshed status
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("food").with_amount(2) \
@@ -20,14 +20,14 @@ class TestWellRestedDoubleFulfillment:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_multiplier"], 2.0,
-			"Well rested should double fulfillment multiplier")
+			"Refreshed should double fulfillment multiplier")
 
-	func test_no_multiplier_without_well_rested():
+	func test_no_multiplier_without_refreshed():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
-		# No well_rested status
+		# No refreshed status
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("food").with_amount(2) \
@@ -35,15 +35,15 @@ class TestWellRestedDoubleFulfillment:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_multiplier"], 1.0,
-			"Fulfillment multiplier should be unchanged without well_rested")
+			"Fulfillment multiplier should be unchanged without refreshed")
 
-	func test_well_rested_doubles_joy_fulfillment_too():
+	func test_refreshed_doubles_joy_fulfillment_too():
 		var guest = create_guest("hungry_traveler")
 		var stall = create_stall("stone_stacking")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
-		BoardSystem.inflict_status(guest, "well_rested", 1)
+		BoardSystem.inflict_status(guest, "refreshed", 1)
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("joy").with_amount(2) \
@@ -51,7 +51,7 @@ class TestWellRestedDoubleFulfillment:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_multiplier"], 2.0,
-			"Well rested should double joy fulfillment too")
+			"Refreshed should double joy fulfillment too")
 
 
 class TestSpookedReduceJoy:
@@ -105,13 +105,13 @@ class TestSpookedReduceJoy:
 			"Joy fulfillment should be unchanged without spooked")
 
 
-class TestTinglingReduceFood:
+class TestNumbReduceFood:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_reduces_food_fulfillment_for_tingling_guest():
+	func test_reduces_food_fulfillment_for_numb_guest():
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		BoardSystem.inflict_status(guest, "tingling", 3)
+		BoardSystem.inflict_status(guest, "numb", 3)
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("food").with_amount(2) \
@@ -119,12 +119,12 @@ class TestTinglingReduceFood:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_bonus"], -1,
-			"Tingling should reduce food fulfillment by 1")
+			"Numb should reduce food fulfillment by 1")
 
-	func test_tingling_does_not_reduce_joy_fulfillment():
+	func test_numb_does_not_reduce_joy_fulfillment():
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		BoardSystem.inflict_status(guest, "tingling", 3)
+		BoardSystem.inflict_status(guest, "numb", 3)
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("joy").with_amount(2) \
@@ -132,12 +132,12 @@ class TestTinglingReduceFood:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_bonus"], 0,
-			"Tingling should not affect joy fulfillment")
+			"Numb should not affect joy fulfillment")
 
-	func test_no_reduction_without_tingling():
+	func test_no_reduction_without_numb():
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		# No tingling applied
+		# No numb applied
 
 		var context = TriggerContext.create("on_pre_fulfill") \
 			.with_guest(guest).with_need_type("food").with_amount(2) \
@@ -145,7 +145,7 @@ class TestTinglingReduceFood:
 		fire_for("on_pre_fulfill", context, [guest])
 
 		assert_eq(context.fulfillment_result["fulfillment_bonus"], 0,
-			"Without tingling, food fulfillment should not be reduced")
+			"Without numb, food fulfillment should not be reduced")
 
 
 class TestFulfillGuestNeedIntegration:
@@ -154,19 +154,19 @@ class TestFulfillGuestNeedIntegration:
 	func test_fulfill_guest_need_applies_pre_fulfill_modifiers():
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		BoardSystem.inflict_status(guest, "tingling", 3)
+		BoardSystem.inflict_status(guest, "numb", 3)
 
 		# Directly call fulfill_guest_need — it should fire on_pre_fulfill internally
 		var fulfilled = BoardSystem.fulfill_guest_need(guest, "food", 2)
 
-		# With tingling (-1 bonus), fulfilling 2 food should become 1
+		# With numb (-1 bonus), fulfilling 2 food should become 1
 		assert_eq(fulfilled, 1,
-			"fulfill_guest_need should apply tingling reduction (2 - 1 = 1)")
+			"fulfill_guest_need should apply numb reduction (2 - 1 = 1)")
 
 	func test_fulfill_guest_need_floors_at_zero():
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
-		BoardSystem.inflict_status(guest, "tingling", 3)
+		BoardSystem.inflict_status(guest, "numb", 3)
 
 		# Fulfilling 1 food with -1 bonus should floor at 0, not go negative
 		var fulfilled = BoardSystem.fulfill_guest_need(guest, "food", 1)
@@ -179,10 +179,10 @@ class TestFulfillGuestNeedIntegration:
 		var stall = create_stall("barley_tea")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
-		BoardSystem.inflict_status(guest, "tingling", 3)
+		BoardSystem.inflict_status(guest, "numb", 3)
 
 		# Pass stall as source — trigger should still fire on guest's skills
 		var fulfilled = BoardSystem.fulfill_guest_need(guest, "food", 2, stall)
 
 		assert_eq(fulfilled, 1,
-			"Tingling reduction should work when source is provided")
+			"Numb reduction should work when source is provided")

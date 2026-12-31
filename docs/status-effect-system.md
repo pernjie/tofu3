@@ -73,7 +73,7 @@ Adding stacks to an existing status never re-arms its fresh-application grace (b
 
 ### Trigger-consumed charges (`stack_type: "trigger"`)
 
-**Every shipped guest debuff (Wet, Lost, Bewitched, Spooked, Tingling) is a charge since 2026-12-28: its badge is "how many more times this triggers".** A charge never ticks at TURN_END; it persists across turns, empty tiles and stall visits until its granted skill fires, and each firing spends stacks.
+**Every shipped guest debuff (Wet, Lost, Bewitched, Spooked, Numb) is a charge since 2026-12-28: its badge is "how many more times this triggers".** A charge never ticks at TURN_END; it persists across turns, empty tiles and stall visits until its granted skill fires, and each firing spends stacks.
 
 The mechanism is data-driven and works on any trigger type:
 
@@ -101,9 +101,9 @@ What one trigger is, per debuff:
 | Lost | per movement check (`on_pre_move`), reversed or not | `on_pre_move` fires once per guest per GUEST_MOVEMENT, before `advance_guest_on_path` moves the whole `movement_speed`. One movement = one turn's walk: a Ninja (speed 2) risks both tiles on one roll and spends 1 stack. Not checked while in a stall, or on a turn the guest was Encountered (it doesn't move). Beasts never fire `on_pre_move` |
 | Bewitched | per serve checked (`on_pre_serve`), blocked or not | `on_pre_serve` fires once per serve for every operation model: Stocked stalls on entry, Service and Crowd stalls when the service completes (not on entry) |
 | Spooked | per Joy fulfillment it lowers (`on_pre_fulfill`) | `on_pre_fulfill` runs for every fulfillment (stall serves, spells, Encounter boons, Cat's Ascend). Spent only when there is Joy to lower: amount > 0 and the guest still needs Joy (a Bewitched-zeroed serve or a full Joy need spends nothing) |
-| Tingling | per Food fulfillment it lowers | Same rule for Food |
+| Numb | per Food fulfillment it lowers | Same rule for Food |
 
-A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Tingling. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Tingling has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
+A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Numb. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Numb has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
 
 ### Turn Ticking
 
@@ -260,7 +260,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 | Type | Behavior |
 |------|----------|
 | `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
-| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Tingling. |
+| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb. |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)). |
 
 ## Example: Bewitched
@@ -290,16 +290,16 @@ ChanceBlockFulfillmentEffect (GDScript)
 5. After the trigger resolves, `consume_status_stacks` spends 1 stack, hit or miss
 6. At 0 stacks: Bewitched removed, `bewitched_block_fulfillment` unregistered
 
-## Example: Tingling
+## Example: Numb
 
-Tingling is a debuff charge: each Food fulfillment it lowers by 1 spends 1 stack.
+Numb is a debuff charge: each Food fulfillment it lowers by 1 spends 1 stack.
 
 **Data flow:**
 ```
-tingling.json (status effect, stack_type "trigger")
-  -> granted_skills: ["tingling_reduce_food"]
+numb.json (status effect, stack_type "trigger")
+  -> granted_skills: ["numb_reduce_food"]
 
-tingling_reduce_food.json (skill)
+numb_reduce_food.json (skill)
   -> trigger_type: "on_pre_fulfill"
   -> conditions: [need_type_check food, amount_check > 0, need_threshold food > 0]
   -> effects: [{ type: "modify_fulfillment", bonus: "{bonus}" },  (bonus defaults to -1)
@@ -310,12 +310,12 @@ ModifyFulfillmentEffect (GDScript)
 ```
 
 **Lifecycle:**
-1. Spicy Skewers serves a guest, `on_serve` fires `spicy_skewers_apply_tingling`
-2. `ApplyStatusEffect` applies Tingling to the guest, granting `tingling_reduce_food` skill
+1. Spicy Skewers serves a guest, `on_serve` fires `spicy_skewers_apply_numb`
+2. `ApplyStatusEffect` applies Numb to the guest, granting `numb_reduce_food` skill
 3. Guest visits another food stall, `fulfill_guest_need()` fires `on_pre_fulfill`
 4. `need_type_check` condition passes (need_type == "food"), `modify_fulfillment` applies -1 bonus
 5. Guest receives 1 less food fulfillment from the service; after the trigger, 1 stack is spent
 6. Food from other sources (a second fulfillment, an Encounter boon) is another trigger while stacks remain
-7. At 0 stacks: Tingling removed, `tingling_reduce_food` skill unregistered
+7. At 0 stacks: Numb removed, `numb_reduce_food` skill unregistered
 
-**Key difference from Bewitched:** Bewitched uses `on_pre_serve` (stall-service-specific interception). Tingling uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.
+**Key difference from Bewitched:** Bewitched uses `on_pre_serve` (stall-service-specific interception). Numb uses `on_pre_fulfill` (universal fulfillment interception) — it affects food from any source, not just stalls.

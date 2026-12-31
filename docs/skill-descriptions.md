@@ -42,9 +42,9 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 ## Conventions
 
-1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Tingling`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Tingling" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
+1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Numb`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Numb" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
    - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum); `per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}` reads "per 3 remaining Coins" at T1 and "per 1 remaining Coin" at T3 (Portraits). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `{coins} extra Coin` (Oden), `+{coins} Coin` (Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
-2. **Capitalize** status effect and need type names: `Tingling`, `Food`, `Joy`
+2. **Capitalize** status effect and need type names: `Numb`, `Food`, `Joy`
 3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
 4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.` Who is left out reads the same way: `Beasts only.` (Parade Offering), `Not summons.` (Beckoning Cat)
 5. **No flavor** — just mechanics
@@ -61,8 +61,8 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 | Skill ID | Description |
 |----------|-------------|
-| `spicy_skewers_apply_tingling` | `Serve: Apply {stacks} Tingling.` |
-| `teahouse_grant_well_rested` | `Serve: Apply Well Rested.` |
+| `spicy_skewers_apply_numb` | `Serve: Apply {stacks} Numb.` |
+| `teahouse_grant_refreshed` | `Serve: Apply Refreshed.` |
 | `spirit_medium_apply_trance` | `Serve: Apply Trance.` |
 | `ghost_stories_apply_spooked` | `Serve: Apply 4 Spooked.` |
 | `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
@@ -125,9 +125,9 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `wet_block_entry` | `Block entry, then spend 1 Wet (kept if something else also blocked it).` |
 | `trance_block_entry` | `Block entry.` |
 | `trance_double_encounter` | `Double encounter benefits.` |
-| `tingling_reduce_food` | `Food fulfillment -1, then spend 1 Tingling.` |
+| `numb_reduce_food` | `Food fulfillment -1, then spend 1 Numb.` |
 | `spooked_reduce_joy` | `Joy fulfillment -1, then spend 1 Spooked.` |
-| `well_rested_double_fulfillment` | `Double fulfillment.` |
+| `refreshed_double_fulfillment` | `Double fulfillment.` |
 | `restock_on_deplete` | `Serve: Restock stall. If stock is empty.` |
 
 ### Relic Skills
@@ -138,7 +138,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `vine_basket_draw` | `First Restock each turn: Draw 1 card. Any stall.` |
 | `weavers_shuttle_bonus_action` | `Turn 1: +1 card play.` |
 | `vine_basket_reset` | _(internal bookkeeping — no description)_ |
-| `lucky_frog_upgrade_bonus` | `Upgrade: Apply Lucky Frog (+1 Serving) to the stall. Once per Night. Any stall.` |
+| `lucky_frog_upgrade_bonus` | `Upgrade: Apply Prosperous (+1 Serving) to the stall. Once per Night. Any stall.` |
 | `parade_scroll_discover` | `Play: Choose a beast from a selection of 3.` |
 | `parade_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
 | `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |

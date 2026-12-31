@@ -164,7 +164,7 @@ Guests have two core needs, food and joy, plus statuses that change how needs ar
 | Other | Wet | Skips the next stall it would enter; 1 stack per stall skipped (a charge) | Yes |
 | Other | Healthy, queasy, unwinding | Applied by enhancements (effects to define) | Idea |
 
-Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, well rested, tingling, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
+Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, refreshed, numb, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
 
 ### Stall enhancements
 
@@ -261,7 +261,7 @@ Beasts
 
 Midnight
 
-- Rest house: gives well rested, closes at midnight
+- Rest house: applies Refreshed, closes at midnight
 - Gain value after midnight: mooncake, new enhancements
 - Relics: lower the core-guest queue threshold so midnight comes earlier; scale off midnight relics
 - Units that interact: partygoers
@@ -809,7 +809,7 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 | Economical | Price -1, guests queasy | Value -1, price -1 | data/enhancements/economical.json | Update design |
 | Healthy | Price +1, guests gain healthy | Price +1, removes 1 debuff on serve; plan says any stall, code is product only | data/enhancements/healthy.json | Update design |
 | Red bean | Big value with a downside | Value 1; restock spawns a guest with 3 bewitched | red_bean.json | Update design |
-| Rest pods / rest house | Delay until midnight | Gives well rested; closes at midnight | teahouse.json | Update design |
+| Rest pods / rest house | Delay until midnight | Applies Refreshed; closes at midnight | teahouse.json | Update design |
 | Shadow puppets | Lock value when placed | Value = average of adjacent stalls each turn | shadow_puppets.json | Update design |
 | Gourd | Stall that restocks an adjacent stall | Relic: double restock once per level | data/relics/gourd.json | Update design |
 | Bull starting deck | Upgrade + discard, discover a monster, magic house | 3 warm water, 3 stone stacking, forge ahead, beast call | tamer.json | Update design |
@@ -902,8 +902,8 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Charmed | Built | data/status_effects/bewitched.json | 25% chance to block fulfilment |
 | Spooked | Built | data/status_effects/spooked.json | Design updated to match code |
 | Wet | Built | data/status_effects/wet.json | Design updated to match code |
-| Numb | Partial | data/status_effects/tingling.json | Tingling: -1 food fulfilment |
-| Unwinding | Partial | data/status_effects/well_rested.json | Closest: well rested doubles fulfilment |
+| Numb | Partial | data/status_effects/numb.json | Numb: -1 food fulfilment |
+| Unwinding | Partial | data/status_effects/refreshed.json | Closest: refreshed doubles fulfilment |
 | Healthy | Partial | data/skills/healthy_cleanse.json | Cleanse skill, not a status |
 | Cursed | Partial | data/status_effects/high_hopes.json | Only gilded burden has the curse tag |
 | Hungry, savoring, bored, excited, divine shield, uptight, queasy, stun, poisoned | Not started | — | — |
@@ -963,7 +963,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Item | Type | What it does | Where |
 | --- | --- | --- | --- |
 | Smelly Tofu (`smelly_tofu`) | Stall, common, food | Aura: smelly (-1 value) on nearby stalls | data/stalls/tamer/common/ |
-| Spicy Skewers (`spicy_skewers`) | Stall, common, food | Serve: 2 tingling | data/stalls/tamer/common/ |
+| Spicy Skewers (`spicy_skewers`) | Stall, common, food | Serve: 2 numb | data/stalls/tamer/common/ |
 | Pickles (`pickles`) | Stall, common, food | Restock: adds a Kappa to the beast queue | data/stalls/tamer/common/ |
 | Candied Fruit (`candied_fruit`) | Stall, epic, food | Fulfils the rest of food if 50% or more is done | data/stalls/tamer/epic/ |
 | Moon Terrace (`moon_terrace`) | Stall, epic, joy | After midnight: moonlit aura on nearby stalls | data/stalls/tamer/epic/ |
@@ -985,8 +985,8 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Lost | Status | 25% chance to walk backwards (Tanuki) | data/status_effects/ |
 | High Hopes (`high_hopes`) | Status | -1 reputation per stack on descend (Qilin) | data/status_effects/ |
 | Trance (`trance`) | Status | Blocks stall entry; doubles beast benefits | data/status_effects/ |
-| Well rested | Status | Double fulfilment (Teahouse) | data/status_effects/ |
-| Tingling | Status | -1 food fulfilment | data/status_effects/ |
+| Refreshed | Status | Double fulfilment (Teahouse) | data/status_effects/ |
+| Numb | Status | -1 food fulfilment | data/status_effects/ |
 | Closed | Stall status | Blocks service and entry | data/status_effects/ |
 | Smelly | Stall status | -1 value | data/status_effects/ |
 | Moonlit 1–3 | Stall status | +1 to +3 value | data/status_effects/ |

@@ -40,9 +40,9 @@ func test_closed_description_keeps_its_comma():
 func test_status_descriptions_explain_their_mechanics():
 	var expected := {
 		"trance": "Can't enter stalls. Encounter boons x2.",
-		"well_rested": "Fulfillment x2.",
+		"refreshed": "Fulfillment x2.",
 		"high_hopes": "Drifted back: -1 Reputation per stack.",
-		"lucky_frog_buff": "+1 Serving.",
+		"prosperous": "+1 Serving.",
 		"moonlit_1": "+1/+2/+3 Serving, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Serving, by Moon Terrace tier.",
 	}
@@ -54,14 +54,14 @@ func test_status_descriptions_explain_their_mechanics():
 func test_cards_that_apply_a_status_show_its_tooltip_row():
 	var cases := {
 		"spirit_medium": "Trance",
-		"teahouse": "Well Rested",
+		"teahouse": "Refreshed",
 		"paper_boats": "Wet",
 		"red_bean": "Bewitched",
 		"moon_terrace": "Moonlit",
 		"smelly_tofu": "Smelly",
 		"ghost_stories": "Spooked",
-		"spicy_skewers": "Tingling",
-		"lucky_frog": "Lucky Frog",
+		"spicy_skewers": "Numb",
+		"lucky_frog": "Prosperous",
 	}
 	for card_id: String in cases:
 		var rows := HanafudaCardAdapter.tooltip_rows(_card(card_id))
@@ -73,9 +73,9 @@ func test_cards_that_apply_a_status_show_its_tooltip_row():
 		assert_eq(_headers(rows).count(status_name), 1, "%s shows %s once" % [card_id, status_name])
 
 
-func test_teahouse_shows_well_rested_and_closed():
+func test_teahouse_shows_refreshed_and_closed():
 	var headers := _headers(HanafudaCardAdapter.tooltip_rows(_card("teahouse")))
-	assert_has(headers, "Well Rested")
+	assert_has(headers, "Refreshed")
 	assert_has(headers, "Closed")
 
 
@@ -95,11 +95,11 @@ func test_active_status_rows_show_stacks_and_description():
 	var guest = create_guest("hungry_traveler")
 	register_guest(guest, Vector2i(2, 0))
 	BoardSystem.inflict_status(guest, "bewitched", 3)
-	BoardSystem.inflict_status(guest, "well_rested", 1)
+	BoardSystem.inflict_status(guest, "refreshed", 1)
 	var rows := HanafudaCardAdapter.active_status_rows(guest)
 	assert_eq(rows.size(), 2)
 	assert_eq(rows[0][0], "Bewitched 3")
-	assert_eq(rows[1][0], "Well Rested")
+	assert_eq(rows[1][0], "Refreshed")
 	assert_eq(rows[1][1], "Fulfillment x2.")
 
 

@@ -282,7 +282,7 @@ test/
     test_on_need_fulfilled_skills.gd # on_need_fulfilled triggers
     test_on_restock_skills.gd       # on_restock triggers (relic skills)
     test_status_effects.gd          # Status application, stacking, granted skills
-    test_charge_statuses.gd         # Trigger-consumed charges (Wet, Lost, Bewitched, Spooked, Tingling)
+    test_charge_statuses.gd         # Trigger-consumed charges (Wet, Lost, Bewitched, Spooked, Numb)
     test_time_status_decay.gd       # Time-status decay + fresh-application grace (test-only status)
     test_skill_conditions.gd        # Condition evaluation in isolation
 ```
