@@ -422,6 +422,27 @@ class TestSpellDefinitionFilters:
 		register_stall(stall, Vector2i(1, 1))
 		assert_false(spell_def.is_valid_stall_target(stall))
 
+	func test_stall_filter_need_type_follows_override():
+		# The filter reads the live need type (StallInstance.get_need_type), so a
+		# need-type shift (e.g. Silk Market's Midnight shift) counts.
+		var joy_spell = _create_spell_def({"target_filter": {"need_type": "joy"}})
+		var food_spell = _create_spell_def({"target_filter": {"need_type": "food"}})
+		var stall = create_stall("barley_tea")  # food stall
+		register_stall(stall, Vector2i(1, 1))
+		stall.need_type_override = "joy"
+		assert_true(joy_spell.is_valid_stall_target(stall), "a food stall now serving Joy is a Joy target")
+		assert_false(food_spell.is_valid_stall_target(stall), "and no longer a Food target")
+
+	func test_stall_filter_need_type_override_via_effect():
+		var joy_spell = _create_spell_def({"target_filter": {"need_type": "joy"}})
+		var stall = create_stall("barley_tea")
+		register_stall(stall, Vector2i(1, 1))
+		var skill = SkillInstance.new(ContentRegistry.get_definition("skills", "silk_market_midnight_shift"), stall)
+		ChangeStallNeedTypeEffect.new({"type": "change_stall_need_type", "need_type": "joy"}).execute(
+			TriggerContext.create("on_midnight"), skill)
+		assert_eq(stall.get_need_type(), "joy")
+		assert_true(joy_spell.is_valid_stall_target(stall))
+
 	func test_stall_filter_operation_model_matches():
 		var spell_def = _create_spell_def({"target_filter": {"operation_model": "product"}})
 		var stall = create_stall("barley_tea")  # product stall

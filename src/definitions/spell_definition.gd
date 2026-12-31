@@ -37,12 +37,14 @@ static func from_dict(data: Dictionary) -> SpellDefinition:
 
 
 func is_valid_stall_target(stall: StallInstance) -> bool:
-	## Check if a stall passes this spell's target_filter.
+	## Check if a stall passes this spell's target_filter. Reads the stall's live
+	## getters, never its definition, so runtime overrides count (a need-type shift
+	## such as Silk Market's Midnight shift sets need_type_override).
 	if target_filter.is_empty():
 		return true
-	if target_filter.has("need_type") and stall.definition.need_type != target_filter["need_type"]:
+	if target_filter.has("need_type") and stall.get_need_type() != target_filter["need_type"]:
 		return false
-	if target_filter.has("operation_model") and stall.definition.operation_model != target_filter["operation_model"]:
+	if target_filter.has("operation_model") and stall.get_operation_model() != target_filter["operation_model"]:
 		return false
 	if target_filter.has("has_tag") and target_filter["has_tag"] not in stall.definition.tags:
 		return false

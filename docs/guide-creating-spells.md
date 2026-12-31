@@ -62,7 +62,7 @@ Create `data/spells/<id>.json`:
 | `card_type` | Yes | Always `"spell"` |
 | `hero_id` | No | Empty string for neutral spells, hero ID for hero-specific |
 | `target_type` | Yes | `"none"`, `"tile"`, `"stall"`, or `"guest"` |
-| `target_filter` | No | Upfront validation dict — narrows which targets are valid |
+| `target_filter` | No | Upfront validation dict — narrows which targets are valid. Stall filters read the stall's live state (`need_type` is `StallInstance.get_need_type()`, so a need-type shift counts) |
 | `effects` | Yes | Array of effect dicts, executed in order on cast |
 | `tags` | No | Freeform tags for filtering and game logic |
 
