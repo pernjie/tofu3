@@ -1,0 +1,70 @@
+extends Control
+
+## A shop Enhancement offering on the Hanafuda 5:8 grid: the same thick sumi-lacquer wrap as a
+## card around a midnight-indigo plate with a rarity-coloured hairline, an "Enhancement"
+## kicker, the name as a single shrink-to-fit serif title, the woodblock rule, the effect text
+## and which stalls it applies to. Not a card (it is applied to one), so it has no art field.
+
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
+const RARITY_COLORS: Dictionary = {
+	"common": Color("b9aa95"),
+	"rare": Color("6f9be0"),
+	"epic": Color("b07ad8"),
+	"legendary": Color("f0c454"),
+}
+const BODY_SIZE: float = 13.0
+const BODY_MIN: float = 8.5
+const BODY_LINES: int = 6
+
+var enhancement: EnhancementDefinition = null:
+	set(value):
+		enhancement = value
+		queue_redraw()
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+## "(Product only)" style line, or "" when the enhancement fits any stall.
+static func applies_text(def: EnhancementDefinition) -> String:
+	var models: Array = def.applicable_to.get("operation_models", [])
+	if models.is_empty():
+		return ""
+	var names: Array[String] = []
+	for model: Variant in models:
+		names.append(str(model).capitalize())
+	return String(TranslationServer.translate("UI_SHOP_APPLIES_TO")).format({"models": " / ".join(names)})
+
+
+func _draw() -> void:
+	if enhancement == null or size.x < 24.0:
+		return
+	var s := size.x / Style.DESIGN_W
+	var outer := Rect2(Vector2.ZERO, size)
+	var hair: Color = RARITY_COLORS.get(enhancement.rarity, RARITY_COLORS["common"])
+	Style.draw_cartouche(self, outer, Style.RADIUS * s, Style.SUMI, Style.SUMI, Color(0, 0, 0, 0), 1.0, 0.1, 0.0)
+	var plate := outer.grow(-Style.WRAP * s)
+	draw_rect(plate, Style.MIDNIGHT)
+	draw_rect(plate, hair, false, maxf(Style.HAIR * s, 1.0))
+	var cx := size.x * 0.5
+	Style.draw_centered(self, "caps", tr("UI_SHOP_ENHANCEMENT"), Vector2(cx, 30.0 * s), roundi(9.5 * s), hair)
+	var title_size := 18.0 * s
+	var tw := Style.text_width("title", enhancement.get_display_name(), roundi(title_size))
+	if tw > 120.0 * s:
+		title_size = maxf(title_size * 120.0 * s / tw, 9.0 * s)
+	Style.draw_centered(self, "title", enhancement.get_display_name(), Vector2(cx, 56.0 * s), roundi(title_size),
+			Style.CHAMPAGNE)
+	var rule := Color(Style.CHAMPAGNE, 0.5)
+	draw_line(Vector2(20.0, 70.0) * s, Vector2(130.0, 70.0) * s, rule, maxf(0.9 * s, 0.8), true)
+	draw_line(Vector2(24.0, 72.4) * s, Vector2(126.0, 72.4) * s, Color(rule, 0.34), maxf(0.55 * s, 0.5), true)
+	var runs: Array = [[enhancement.get_description().replace("\n", " "), "body"]]
+	var body := BODY_SIZE
+	while body > BODY_MIN and Style.wrap_runs(runs, 118.0 * s, roundi(body * s)).size() > BODY_LINES:
+		body -= 0.5
+	Style.draw_runs(self, runs, cx, 130.0 * s, 118.0 * s, roundi(body * s), 15.5 * s * body / BODY_SIZE, Style.CREAM)
+	var applies := applies_text(enhancement)
+	if not applies.is_empty():
+		Style.draw_centered(self, "body", applies, Vector2(cx, 212.0 * s), roundi(10.0 * s),
+				Color(Style.CREAM, 0.6))

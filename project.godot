@@ -25,6 +25,8 @@ TurnSystem="*res://src/systems/turn_system.gd"
 GameManager="*res://src/autoload/game_manager.gd"
 AnimationCoordinator="*res://src/autoload/animation_coordinator.gd"
 TileOccupancyManager="*res://src/autoload/tile_occupancy_manager.gd"
+SettingsStore="*res://src/systems/settings_store.gd"
+ScreenRouter="*res://src/ui/routing/screen_router.gd"
 LevelFlowManager="*res://src/autoload/level_flow_manager.gd"
 
 [display]

@@ -668,8 +668,12 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - Unplayable cards dim and lose their lantern rim.
   - The [End gong](#end-gong-locked) shows the turn state; the Deck shows the live draw pile.
 - **Top HUD (`src/ui/hanafuda/hanafuda_top_hud.gd`, `HUD/TopHud` in `game.tscn`).** The [floating Top HUD](#floating-top-hud-locked), fed by `game.gd` from `GameManager`, `BoardSystem.guest_queue`, `TurnSystem.get_night_progress()` and `RunProgression.get_night_number()`.
+- **Menu screens (`src/ui/screens/`, 2D, procedural).** Every screen sits on `ScreenRouter.create_backdrop(mood)` (the painted street until a 3D provider is registered) and builds its buttons, labels and panels with `OverlayTheme`:
+  - **Title:** the dusk street under the curved-eave entrance archway (title on its plaque, two hanging lanterns); Start / Settings / Quit stacked in the archway's opening, below the lanterns.
+  - **Hero Select:** dusk, no archway; lacquer hero cards (amber border when selected) over an indigo details panel.
+  - **Between-Night Hub (interlude):** dawn; floating top-bar pieces (Dawn tag + Night stamp, Jade charm, Boss pill, Guests / Deck / Remove Card / Menu), the Hero Station alcove upper-left (`HeroStationSlot`), the woven indigo merchant's cloth bottom-centre with the offerings face-up as Tall Hanafuda cards, and the Next Night gong bottom-right (the End gong with its own face word, lit and breathing).
+  - **Run End:** one screen; a win is a golden sunrise with subtle fireworks and a lacquer-indigo panel ("Dawn Breaks"), a loss or abandoned run the dim ink-wash backdrop with a slate washi panel and sumi-ink header ("Night Falls" / "Run Abandoned"). Summary only, no score.
 - **Not yet designed (placeholders).** These keep their current look:
-  - Title, Shop, Victory and Game Over screens
   - the Hero portrait medallion (the Top HUD keeps its space)
   - card 2D art windows
   - custom relic, beast and per-stall meshes

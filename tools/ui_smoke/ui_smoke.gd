@@ -13,9 +13,12 @@ extends RefCounted
 ##   tooltip stack, tier preview, click-to-place a stall (End gong lights up), end
 ##   turn, drag-to-place a stall, spirits walking and being served, beast_call choice
 ##   overlay, guest queue overlay (Tab opens, the Arriving badge closes), debug console)
-##   -> console "win" each level -> Interlude day 2 ... -> Victory screen
-##   -> Return -> Start -> Hero Select -> Begin with the default hero (a Hustler run, same seed)
-##   -> Interlude -> Game -> End Turn until reputation runs out -> Game Over screen -> Return -> Start
+##   -> console "win" each level -> Interlude day 2 ... -> Run End (win)
+##   -> Title -> Start -> Hero Select -> Begin with the default hero (a Hustler run, same seed)
+##   -> Interlude -> Game -> End Turn until reputation runs out -> Run End (loss) -> Title -> Start
+##
+## The interlude is the Dawn Hub: its Continue control is the Next Night gong
+## (interlude.continue_button) and its shop offerings are ShopSlots on the merchant's cloth.
 
 const ErrorCounter = preload("res://tools/sim/error_counter.gd")
 const UiRobot = preload("res://tools/ui_smoke/ui_robot.gd")
@@ -25,8 +28,8 @@ const START_SCENE: String = "res://src/ui/screens/start/start_screen.tscn"
 const HERO_SELECT_SCENE: String = "res://src/ui/screens/hero_select/hero_select_screen.tscn"
 const INTERLUDE_SCENE: String = "res://src/ui/screens/interlude/interlude_screen.tscn"
 const GAME_SCENE: String = "res://scenes/game.tscn"
-const VICTORY_SCENE: String = "res://src/ui/screens/victory/victory_screen.tscn"
-const GAME_OVER_SCENE: String = "res://src/ui/screens/game_over/game_over_screen.tscn"
+const RUN_END_SCENE: String = "res://src/ui/screens/run_end/run_end_screen.tscn"
+const RUN_END_SPARKLES_SCRIPT: String = "res://src/ui/screens/run_end/run_end_sparkles.gd"
 const DISCOVER_OVERLAY_SCRIPT: String = "res://src/ui/overlays/discover_overlay.gd"
 const TIER_PREVIEW_SCRIPT: String = "res://src/ui/overlays/tier_preview_overlay.gd"
 
@@ -82,6 +85,9 @@ func main(tree: SceneTree, args: PackedStringArray) -> int:
 		run_seed, abs_dir, RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_video_adapter_name()])
 	LevelFlowManager.default_run_seed = run_seed
+	# Screen transitions run instantly so every capture shows a settled screen (the
+	# mid-transition frames come from ScreenTransitionOverlay.set_preview_progress instead).
+	ScreenRouter.force_instant = true
 
 	var scenario: Array[Array] = [
 		["start screen", _step_start_screen],
@@ -95,9 +101,9 @@ func main(tree: SceneTree, args: PackedStringArray) -> int:
 		["beast choice overlay", _step_beast_choice],
 		["guest queue overlay", _step_guest_queue],
 		["win levels via debug console", _step_win_run],
-		["victory screen", _step_victory],
+		["run end (win)", _step_run_end_win],
 		["defeat run", _step_defeat_run],
-		["game over screen", _step_game_over],
+		["run end (loss)", _step_run_end_loss],
 	]
 	total_steps = scenario.size()
 	for entry in scenario:
@@ -115,6 +121,7 @@ func main(tree: SceneTree, args: PackedStringArray) -> int:
 			break
 
 	LevelFlowManager.default_run_seed = null
+	ScreenRouter.force_instant = false
 	AnimationCoordinator.skip_animations = false
 	OS.remove_logger(errors)
 	return _report(abs_dir)
@@ -129,7 +136,7 @@ func _step_start_screen() -> void:
 	var start := await robot.wait_for_scene(START_SCENE, "start screen")
 	if start == null:
 		return
-	if await robot.screenshot("start_screen"):
+	if await _menu_shot("start_screen"):
 		screens_covered.append("Start screen")
 
 
@@ -139,7 +146,7 @@ func _step_hero_selection() -> void:
 	var hero_select := await _open_hero_select("Start button")
 	if hero_select == null:
 		return
-	if not await robot.screenshot("hero_select_default"):
+	if not await _menu_shot("hero_select_default"):
 		return
 	var tamer: Button = hero_select.hero_buttons.get(FIRST_RUN_HERO)
 	if not await robot.click_control(tamer, "%s hero button" % FIRST_RUN_HERO):
@@ -148,7 +155,7 @@ func _step_hero_selection() -> void:
 		robot.fail("clicking %s selected '%s' (details: %s)" % [
 			FIRST_RUN_HERO, hero_select.selected_hero_id, hero_select.name_label.text])
 		return
-	if not await robot.screenshot("hero_select_tamer"):
+	if not await _menu_shot("hero_select_tamer"):
 		return
 	screens_covered.append("Hero selection")
 	await _begin_run(hero_select, FIRST_RUN_HERO)
@@ -188,7 +195,7 @@ func _step_interlude() -> void:
 	if interlude == null or interlude.scene_file_path != INTERLUDE_SCENE:
 		robot.fail("expected the interlude after Hero Select")
 		return
-	if not await robot.screenshot("interlude_shop_day1"):
+	if not await _menu_shot("interlude_shop_day1"):
 		return
 	screens_covered.append("Interlude shop")
 
@@ -196,7 +203,7 @@ func _step_interlude() -> void:
 	if not await _check_boss_pill(interlude.boss_badge, func() -> Array: return interlude.get_boss_tooltip_rows(),
 			"interlude"):
 		return
-	if not await robot.screenshot("interlude_boss_tooltip", false):
+	if not await _menu_shot("interlude_boss_tooltip", false):
 		return
 	screens_covered.append("Boss preview (shop)")
 	robot.park_mouse()
@@ -206,7 +213,7 @@ func _step_interlude() -> void:
 		return
 	if not await robot.wait_until(func() -> bool: return interlude.deck_popup.visible, "deck popup"):
 		return
-	if not await robot.screenshot("interlude_deck_view"):
+	if not await _menu_shot("interlude_deck_view"):
 		return
 	if not await robot.click_control(interlude.close_deck_button, "Close deck button"):
 		return
@@ -216,7 +223,7 @@ func _step_interlude() -> void:
 		return
 	if not await robot.wait_until(func() -> bool: return interlude.guest_popup.visible, "guest popup"):
 		return
-	if not await robot.screenshot("interlude_guest_preview"):
+	if not await _menu_shot("interlude_guest_preview"):
 		return
 	if not await robot.click_control(interlude.close_guests_button, "Close guests button"):
 		return
@@ -234,7 +241,7 @@ func _step_interlude() -> void:
 		robot.fail("clicking an affordable shop slot did not buy a card (tokens %d -> %d)" % [
 			tokens_before, GameManager.tokens])
 		return
-	await robot.screenshot("interlude_after_purchase")
+	await _menu_shot("interlude_after_purchase")
 
 
 func _step_game_board() -> void:
@@ -591,30 +598,34 @@ func _step_win_run() -> void:
 		if level == 0 and not await robot.screenshot("game_debug_console"):
 			return
 		await robot.press_key(KEY_ENTER)
-		var next := await _wait_for_any_scene([INTERLUDE_SCENE, VICTORY_SCENE], "level %d result" % (level + 1))
+		var next := await _wait_for_any_scene([INTERLUDE_SCENE, RUN_END_SCENE], "level %d result" % (level + 1))
 		if next == null:
 			return
-		if next.scene_file_path == VICTORY_SCENE:
+		if next.scene_file_path == RUN_END_SCENE:
 			return
-		if level == 0 and not await robot.screenshot("interlude_shop_day2"):
+		if level == 0 and not await _menu_shot("interlude_shop_day2"):
 			return
 		if not await robot.click_control(next.continue_button, "Continue button"):
 			return
 		if await _wait_for_player_turn("level %d board" % (level + 2)) == null:
 			return
-	robot.fail("no Victory screen after %d levels" % MAX_LEVELS)
+	robot.fail("no Run End screen after %d levels" % MAX_LEVELS)
 
 
-func _step_victory() -> void:
-	var victory := await robot.wait_for_scene(VICTORY_SCENE, "victory screen")
-	if victory == null:
+func _step_run_end_win() -> void:
+	var run_end := await robot.wait_for_scene(RUN_END_SCENE, "run end screen (win)")
+	if run_end == null:
 		return
-	if not await robot.screenshot("victory_screen"):
+	if not run_end.is_win() or LevelFlowManager.run_stats.nights_survived < 1:
+		robot.fail("expected a winning Run End, got outcome '%s' (%s)" % [
+			run_end.outcome, LevelFlowManager.run_stats.to_dict()])
 		return
-	screens_covered.append("Victory screen")
-	if not await robot.click_control(victory.return_button, "Return button (victory)"):
+	if not await _menu_shot("run_end_win"):
 		return
-	await robot.wait_for_scene(START_SCENE, "start screen after Victory")
+	screens_covered.append("Run End (win)")
+	if not await robot.click_control(run_end.title_button, "Title button (run end win)"):
+		return
+	await robot.wait_for_scene(START_SCENE, "start screen after the winning Run End")
 
 
 func _step_defeat_run() -> void:
@@ -629,16 +640,15 @@ func _step_defeat_run() -> void:
 		return
 	var skip_toggled := false
 	for i in MAX_TURNS_TO_DEFEAT:
-		var scene := await _wait_for_any_scene([INTERLUDE_SCENE, GAME_SCENE, GAME_OVER_SCENE, VICTORY_SCENE],
+		var scene := await _wait_for_any_scene([INTERLUDE_SCENE, GAME_SCENE, RUN_END_SCENE],
 				"next screen of the defeat run")
 		if scene == null:
 			return
 		match scene.scene_file_path:
-			GAME_OVER_SCENE:
+			RUN_END_SCENE:
+				if scene.is_win():
+					robot.fail("defeat run reached a winning Run End without playing a card")
 				AnimationCoordinator.skip_animations = false
-				return
-			VICTORY_SCENE:
-				robot.fail("defeat run reached the Victory screen without playing a card")
 				return
 			INTERLUDE_SCENE:
 				if not await robot.click_control(scene.continue_button, "Continue button (defeat run)"):
@@ -648,7 +658,7 @@ func _step_defeat_run() -> void:
 				if not await _end_turn_in_defeat_run(scene, skip_toggled):
 					return
 				skip_toggled = true
-	robot.fail("no Game Over screen after %d End Turn/Continue presses" % MAX_TURNS_TO_DEFEAT)
+	robot.fail("no Run End screen after %d End Turn/Continue presses" % MAX_TURNS_TO_DEFEAT)
 
 
 func _end_turn_in_defeat_run(game: Node, skip_toggled: bool) -> bool:
@@ -679,21 +689,44 @@ func _end_turn_in_defeat_run(game: Node, skip_toggled: bool) -> bool:
 		"turn %d to end" % turn)
 
 
-func _step_game_over() -> void:
-	var game_over := await robot.wait_for_scene(GAME_OVER_SCENE, "game over screen")
-	if game_over == null:
+func _step_run_end_loss() -> void:
+	var run_end := await robot.wait_for_scene(RUN_END_SCENE, "run end screen (loss)")
+	if run_end == null:
 		return
-	if not await robot.screenshot("game_over_screen"):
+	if run_end.is_win() or run_end.outcome != RunStats.OUTCOME_LOSS:
+		robot.fail("expected a lost Run End, got outcome '%s'" % run_end.outcome)
 		return
-	screens_covered.append("Game Over screen")
-	if not await robot.click_control(game_over.return_button, "Return button (game over)"):
+	if not await _menu_shot("run_end_loss"):
 		return
-	await robot.wait_for_scene(START_SCENE, "start screen after Game Over")
+	screens_covered.append("Run End (loss)")
+	if not await robot.click_control(run_end.title_button, "Title button (run end loss)"):
+		return
+	await robot.wait_for_scene(START_SCENE, "start screen after the lost Run End")
 
 
 # =============================================================================
 # Helpers
 # =============================================================================
+
+func _menu_shot(shot_name: String, park: bool = true) -> bool:
+	## Screenshot a menu screen (Title, Hero Select, Hub, Run End) with its animation clocks
+	## frozen (backdrop lantern flicker, the Hub gong's breathing, the Run End fireworks), so
+	## these captures stay reproducible for a seed.
+	var scene := robot.tree.current_scene
+	if scene:
+		for node in scene.find_children("*", "", true, false):
+			if node is PaintedStreetBackdrop:
+				(node as PaintedStreetBackdrop).animate = false
+				(node as PaintedStreetBackdrop).set_clock(0.0)
+			elif node.get_script() == Gong:
+				node.snap()
+				node.set_clock(0.0)
+				node.set_process(false)
+			elif node.get_script() != null and (node.get_script() as Script).resource_path == RUN_END_SPARKLES_SCRIPT:
+				node.animate = false
+				node.set_clock(1.2)
+	return await robot.screenshot(shot_name, park)
+
 
 func _wait_for_player_turn(what: String) -> Node:
 	## Wait for the game scene and for its session to accept a card play.

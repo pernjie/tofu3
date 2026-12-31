@@ -494,6 +494,7 @@ func _toggle_guest_queue_overlay() -> void:
 		return
 
 	_queue_overlay = Panel.new()
+	_queue_overlay.add_to_group(PauseGate.MODAL_GROUP)
 	_queue_overlay.set_anchors_preset(Control.PRESET_CENTER)
 	_queue_overlay.offset_left = -512
 	_queue_overlay.offset_top = -288

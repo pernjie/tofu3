@@ -11,6 +11,11 @@ var _card_display_scene: PackedScene = preload("res://src/ui/components/card_dis
 @onready var options_container: HBoxContainer = $CenterContainer/VBoxContainer/OptionsContainer
 
 
+func _init() -> void:
+	# A pending choice owns Esc: the pause menu stays shut while it's up.
+	add_to_group(PauseGate.MODAL_GROUP)
+
+
 func setup(prompt: String, options: Array[Dictionary]) -> void:
 	## Configure the overlay with a prompt and options.
 	## Each option dict must have "data" as a CardInstance or GuestDefinition.

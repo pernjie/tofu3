@@ -1,19 +1,20 @@
 # Shop System
 
-The shop appears during interlude screens between levels. Players spend tokens to buy cards, reroll offerings, or remove cards from their deck.
+The shop appears in the Between-Night Hub (the interlude screen, set at Dawn) between levels. Players spend Jade to buy cards, reroll offerings, or remove cards from their deck.
 
 ## Architecture
 
 ```
-InterludeScreen (Control)
+InterludeScreen (Control, the Dawn Hub)
 ├── creates ShopSystem (RefCounted, ephemeral)
-├── creates ShopPanel (VBoxContainer, UI component)
-└── manages popups (DeckPopup, RemoveCardPopup, GuestPopup)
+├── MerchantCloth (src/ui/hub/merchant_cloth.gd) holds the ShopPanel (VBoxContainer, UI component)
+├── top bar: Remove Card button (opens RemoveCardPopup), Deck / Guests buttons
+└── manages popups (DeckPopup, RemoveCardPopup, GuestPopup, EnhancementPopup)
 ```
 
 - **ShopSystem** (`src/systems/shop_system.gd`) - Pure logic, no UI. Created fresh each interlude visit and garbage collected when the screen closes.
-- **ShopPanel** (`src/ui/components/shop_panel.gd`) - Builds all shop UI programmatically (no `.tscn`). Displays card offerings, buy/reroll buttons, and the remove card button.
-- **InterludeScreen** (`src/ui/screens/interlude/interlude_screen.gd` + `.tscn`) - Owns the ShopSystem, ShopPanel, and overlay popups (deck view, guest preview, card removal picker).
+- **ShopPanel** (`src/ui/components/shop_panel.gd`) - Builds the offerings programmatically (no `.tscn`): one `ShopSlot` per offering (a Tall Hanafuda card via `HanafudaCardAdapter`, or an Enhancement tile, with a Jade price tag) and the Reroll button on the cloth's edge.
+- **InterludeScreen** (`src/ui/screens/interlude/interlude_screen.gd` + `.tscn`) - Owns the ShopSystem, ShopPanel, the top bar's Remove Card button and the overlay popups (deck view, guest preview, card removal picker, enhancement target).
 
 ## Lifecycle
 
@@ -22,7 +23,7 @@ InterludeScreen (Control)
 3. ShopSystem builds the card pool from ContentRegistry and generates 3 random offerings
 4. InterludeScreen creates a `ShopPanel` and passes the ShopSystem to it
 5. Player interacts (buy, reroll, remove card, view deck/guests)
-6. Player clicks Continue, interlude emits `continue_pressed`, LevelFlowManager loads the next level
+6. Player strikes the Next Night gong, interlude emits `continue_pressed`, LevelFlowManager loads the next level
 7. ShopSystem is garbage collected (RefCounted, no persistent state)
 
 All shop state resets each interlude. Reroll cost escalation, removal usage, and slot state do not carry between visits.
@@ -90,45 +91,35 @@ Effective price = base + `price_offset` (from `PRICE_OFFSETS: [-2, -1, -1, 0, 0,
 
 - Cost: `REMOVE_CARD_COST = 2` tokens
 - Once per interlude visit (`_card_removed` flag)
-- Clicking the circular button opens a RemoveCardPopup showing the full deck
+- The top bar's **Remove Card · 2 Jade** button opens a RemoveCardPopup showing the full deck
 - Player picks a card; it is erased from `GameManager.current_run.deck` and set to `Location.REMOVED`
-- Remove button transitions to "Sold" state (same visual pattern as purchased card slots)
+- The button then reads **Card Removed** and stays disabled for the visit
 
 ## UI Layout
 
-ShopPanel builds this structure programmatically:
+ShopPanel (on the Hub's merchant's cloth) builds this structure programmatically:
 
 ```
 VBoxContainer (ShopPanel)
-├── HBoxContainer (slots_row, centered, 24px separation)
-│   ├── VBoxContainer (Slot 0)
-│   │   ├── CardUI (140x200, greyed out when sold)
-│   │   ├── Label (price, e.g. "3 tokens")
-│   │   └── Button ("Buy")
-│   ├── VBoxContainer (Slot 1)
-│   │   └── [same structure]
-│   ├── VBoxContainer (Slot 2)
-│   │   └── [same structure]
-│   └── VBoxContainer (remove_slot)
-│       ├── Button (80x80, circular styling) or "Sold" Label
-│       └── Label ("2 tokens")
-└── CenterContainer
-    └── Button ("Reroll - N tokens")
+├── HBoxContainer (Offerings, centered, 24px separation)
+│   ├── ShopSlot 0..2 (stall offerings)
+│   │   ├── CardHolder (120x192): HanafudaCard (or EnhancementTile) + SoldStamp
+│   │   ├── PriceTag (Hanafuda jade charm with the Price)
+│   │   └── StatusLabel ("Choosing…" while an Enhancement waits for its target)
+│   ├── spacer (double gap)
+│   └── ShopSlot 3 (spell / relic / enhancement, when offered)
+└── Button ("Reroll · N Jade", on the cloth's lower edge)
 ```
 
-The remove button uses `StyleBoxFlat` with 40px corner radius for a circular appearance, with distinct colors for normal/hover/pressed/disabled states.
+Click a slot to buy, right-click for the full card / tier preview. Hovering lifts and warms the card and the Hub shows its keyword stack (`HanafudaCardAdapter.tooltip_rows`).
 
 ## Sold State Pattern
 
-**Card slots** remain visible when purchased but are greyed out to preserve layout:
-- Card display stays visible with `modulate = Color(0.4, 0.4, 0.4, 0.5)`
-- Buy button hidden, price label cleared
+Card slots remain in place when purchased to preserve the layout:
+- A tilted vermilion **Sold** hanko stamp covers the card, which dims to `SOLD_MODULATE`
+- The price tag hides
 - `mouse_filter = MOUSE_FILTER_IGNORE` prevents interaction
 - Sold state tracked in `ShopSystem._sold_indices` (card stays in `_offerings`)
-
-**Remove button** follows the original pattern:
-- Circular button freed and replaced with centered "Sold" label
-- Price label cleared
 
 ## Token Flow
 
@@ -141,16 +132,19 @@ All token spending goes through `GameManager.spend_tokens(amount)`:
 
 | Signal | Source | Purpose |
 |--------|--------|---------|
-| `EventBus.tokens_changed` | GameManager | ShopPanel updates affordability, InterludeScreen updates token display |
+| `EventBus.tokens_changed` | GameManager | ShopPanel updates affordability, InterludeScreen updates the Jade charm and Remove Card |
 | `EventBus.card_purchased` | ShopSystem | Notification that a card was bought |
-| `ShopPanel.remove_card_requested` | ShopPanel | Tells InterludeScreen to open the removal popup |
+| `ShopPanel.offering_hover_changed` | ShopPanel | InterludeScreen shows / hides the hovered offering's keyword stack |
+| `ShopPanel.enhancement_buy_requested` | ShopPanel | InterludeScreen opens the enhancement target popup |
 
 ## Key Files
 
 | File | Role |
 |------|------|
 | `src/systems/shop_system.gd` | Shop logic (pool, offerings, purchase, reroll, removal) |
-| `src/ui/components/shop_panel.gd` | Shop UI (programmatic, no tscn) |
+| `src/ui/components/shop_panel.gd` | Shop offerings + Reroll (programmatic, no tscn) |
+| `src/ui/components/shop_slot.gd` | One offering: Hanafuda card / Enhancement tile, price tag, Sold stamp |
+| `src/ui/hub/merchant_cloth.gd` | The procedural cloth the offerings lie on |
 | `src/ui/screens/interlude/interlude_screen.gd` | Interlude controller, popup management |
 | `src/ui/screens/interlude/interlude_screen.tscn` | Scene layout (popups defined here) |
 | `src/autoload/game_manager.gd` | Token state, persistent run deck |

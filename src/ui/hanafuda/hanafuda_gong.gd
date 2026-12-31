@@ -12,6 +12,8 @@ extends Control
 ##               disc sways gently on its ropes
 ## Hover warms a lantern halo behind the disc; a click swings it and sends ripple rings out.
 ## The gong always emits `pressed`; the game decides whether the turn may end.
+## `face_text` is the word on the disc ("End" in the Night; the Hub's Next Night gong sets its
+## own): it shrinks to fit the disc and breaks onto one line per word when it is too wide.
 
 signal pressed
 
@@ -42,7 +44,16 @@ const BLEND_RATE: float = 7.0
 const BREATH_SPEED: float = 2.6
 const SWAY_SPEED: float = 1.5
 const SWAY_ANGLE: float = 0.04
+const FACE_SIZE: int = 22
+const FACE_MIN: int = 13
+## Widest a face line may be (inside the disc's inner ring).
+const FACE_MAX_W: float = 72.0
 
+## The word(s) on the disc.
+var face_text: String = "End":
+	set(value):
+		face_text = value
+		queue_redraw()
 ## Read-only: set through set_turn_state().
 var plays_left: int = 1
 var can_act: bool = true
@@ -97,6 +108,12 @@ func snap() -> void:
 	_glow = 1.0 if state == State.NO_PLAYS else 0.0
 	_sway = 1.0 if state == State.RESOLVING else 0.0
 	_update_processing()
+	queue_redraw()
+
+
+## Fixes the pulse / sway clock (reproducible screenshots; pair with set_process(false)).
+func set_clock(seconds: float) -> void:
+	_clock = seconds
 	queue_redraw()
 
 
@@ -241,7 +258,23 @@ func _draw_disc(c: Vector2, breath: float) -> void:
 	draw_arc(c, 31.0, PI * 1.12, PI * 1.88, 24, Color(1.0, 0.92, 0.72, 0.5 * (1.0 - _tone.y)), 1.2, true)
 	draw_arc(c, 31.0, PI * 0.12, PI * 0.88, 24, Color(0.3, 0.16, 0.06, 0.55), 1.2, true)
 	_draw_rim_glow(c, breath)
-	Style.draw_centered(self, "display", "End", c + Vector2(0.0, -1.0), 22, _toned(TEXT_INK))
+	_draw_face(c + Vector2(0.0, -1.0))
+
+
+## face_text in crisp Fraunces: one line when it fits, else one line per word, shrunk to fit.
+func _draw_face(c: Vector2) -> void:
+	var lines: PackedStringArray = [face_text]
+	if Style.text_width("display", face_text, FACE_SIZE) > FACE_MAX_W and face_text.contains(" "):
+		lines = face_text.split(" ", false)
+	var font_size := FACE_SIZE
+	for line in lines:
+		var w := Style.text_width("display", line, font_size)
+		if w > FACE_MAX_W:
+			font_size = maxi(FACE_MIN, floori(font_size * FACE_MAX_W / w))
+	var line_h := font_size * 1.05
+	var top := c.y - (lines.size() - 1) * line_h * 0.5
+	for i in lines.size():
+		Style.draw_centered(self, "display", lines[i], Vector2(c.x, top + i * line_h), font_size, _toned(TEXT_INK))
 
 
 ## NO_PLAYS: a lantern-gold rim with a vermilion edge, breathing with the halo.
