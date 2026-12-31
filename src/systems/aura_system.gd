@@ -17,9 +17,22 @@ extends Node
 ##   exclude_self (bool): Whether source is excluded (default true)
 ##   midnight_only (bool): If true, aura is dormant until midnight fires (default false)
 
-# Tracks which targets each aura source has actively applied statuses to.
+# Tracks which targets each aura source holds a status on (per-source tracking).
 # Key: source entity instance_id (String)
-# Value: Array of AuraRecord dicts
+# Value: Array of AuraRecord dicts:
+#   source: BaseInstance, skill: SkillInstance (the aura skill)
+#   status_id: String, the status this record applied ("" until first applied).
+#     Kept on the record, not re-read from the skill, because a stall upgrade
+#     carries the skill instance over with the new tier's parameters (Moon
+#     Terrace: moonlit_1 -> moonlit_2); releasing must name what was applied
+#   targets: Array[BaseInstance] this record currently holds status_id on
+#
+# A target keeps an aura status while any record holds it (_is_held): a source
+# leaving, losing range or switching status releases only its own hold, and
+# the status is revoked when the last hold goes. Holds don't add stacks of
+# their own: each new hold applies the status once (inflict_status, as any
+# application), so overlapping identical auras stack only as far as the
+# status's max_stacks allows (every aura status today is max 1: no stacking).
 var _active_auras: Dictionary = {}
 
 signal aura_tiles_changed
@@ -116,6 +129,7 @@ func register_aura(source: BaseInstance, skill: SkillInstance) -> void:
 	var record = {
 		"source": source,
 		"skill": skill,
+		"status_id": "",  # the status this record holds on its targets
 		"targets": []  # Array[BaseInstance] currently affected
 	}
 	_active_auras[source_id].append(record)
@@ -181,6 +195,12 @@ func _recalculate_aura(record: Dictionary) -> void:
 	if not status_id:
 		push_warning("AuraSystem: aura skill %s has no status_effect_id" % skill.definition.id)
 		return
+	if status_id != record.status_id:
+		# The aura now applies a different status (a merged Moon Terrace's next
+		# Moonlit): release every hold on the old one, then apply afresh.
+		_remove_all_aura_statuses(record)
+		record.status_id = status_id
+		old_targets = []
 	var exclude_self = skill.get_parameter("exclude_self")
 	if exclude_self == null:
 		exclude_self = true
@@ -203,10 +223,10 @@ func _recalculate_aura(record: Dictionary) -> void:
 				continue
 			new_targets.append(guest)
 
-	# Diff: remove status from entities no longer in range
+	# Diff: release this aura's hold on entities no longer in range
 	for old_target in old_targets:
 		if old_target not in new_targets:
-			board_system.revoke_status(old_target, status_id)
+			_release_hold(record, old_target)
 
 	# Diff: apply status to new entities in range
 	var confirmed_targets: Array = []
@@ -298,13 +318,28 @@ func _get_source_cell(entity: BaseInstance) -> Vector2i:
 
 
 func _remove_all_aura_statuses(record: Dictionary) -> void:
-	## Remove all statuses this aura has applied to its targets.
-	var status_id = record.skill.get_parameter("status_effect_id")
-	if not status_id:
-		return
-	for target in record.targets:
-		board_system.revoke_status(target, status_id)
+	## Release every hold this aura has on its targets (see _release_hold).
+	for target in record.targets.duplicate():
+		_release_hold(record, target)
 	record.targets.clear()
+
+
+func _release_hold(record: Dictionary, target: BaseInstance) -> void:
+	## Drop this record's hold on target; revoke the status only if no other
+	## aura record still holds the same status on it.
+	record.targets.erase(target)
+	if record.status_id.is_empty() or _is_held(target, record.status_id):
+		return
+	board_system.revoke_status(target, record.status_id)
+
+
+func _is_held(target: BaseInstance, status_id: String) -> bool:
+	## True when any aura record (any source) holds status_id on target.
+	for source_id in _active_auras:
+		for record in _active_auras[source_id]:
+			if record.status_id == status_id and target in record.targets:
+				return true
+	return false
 
 
 # =============================================================================

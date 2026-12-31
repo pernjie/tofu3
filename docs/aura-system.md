@@ -64,9 +64,16 @@ Each registered aura creates a record tracking source, skill, and current target
 Recalculation diffs current targets against entities now in range:
 
 1. Find all valid targets within `range` of the source's cell (`Board.is_in_range`; the overlay uses `Board.get_positions_in_range`)
-2. **Lost targets** (were in range, now aren't): revoke the status effect
+2. **Lost targets** (were in range, now aren't): release this aura's hold on the target (below)
 3. **New targets** (weren't in range, now are): apply the status effect
 4. **Blocked targets** (application failed, e.g. immunity): not tracked, retried on next recalc
+5. **Status switched** (the skill's `status_effect_id` changed, e.g. a Moon Terrace merged from T1 to T2 keeps its skill instance with the new tier's `moonlit_2`): release every hold on the old status, then apply the new one to every target
+
+### Per-source holds (overlapping auras)
+
+Each aura record remembers the status it applied (`status_id`) and the targets it holds it on. A target keeps an aura status while **any** aura record still holds that status on it: a source leaving the board, losing range or switching status releases only its own hold, and the status is revoked when the last hold goes (`AuraSystem._release_hold` / `_is_held`). So two Smelly Tofus around one stall keep it Smelly until both are gone, and merging one of two Moon Terraces leaves the other's Moonlit in place.
+
+Holds add no stacks of their own: each new hold applies the status once, as any application does, so overlapping identical auras stack only as far as the status's `max_stacks` allows (every aura status today is max 1, so they don't stack). Sources are keyed by instance, so two copies of the same card (or relic) are two independent holds.
 
 Recalculation is triggered by board state changes:
 - Entity placed, moved, or removed
