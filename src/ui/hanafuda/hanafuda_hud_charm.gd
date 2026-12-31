@@ -6,8 +6,6 @@ extends Control
 ##   reputation  glowing vermilion shrine lantern; flash() flickers it when Reputation drops
 ##   jade        carved deep-green jade teardrop (player currency)
 ##   arriving    miniature spirit (guests still to come); `clickable` makes it a button
-##   midnight    silver crescent moon (guests still to arrive before Midnight); the Top HUD
-##               shows it only while it adds information (see hanafuda_top_hud.gd)
 ##
 ## The charm sizes itself (custom_minimum_size) to fit its number. Hovering emits
 ## hover_changed so the Top HUD can show its Hanafuda tooltip stack; clicking a clickable
@@ -119,8 +117,6 @@ func _draw() -> void:
 			Icons.jade_tablet(self, icon_c, h / 16.0)
 		"arriving":
 			Icons.spirit(self, icon_c + Vector2(0.0, -0.04 * h), h / 13.5)
-		"midnight":
-			Icons.crescent_moon(self, icon_c, h / 13.5)
 	_draw_number(str(value), NUMBER_INK.lerp(Color("ffb59a"), flash), size.x)
 
 

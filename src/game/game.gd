@@ -81,6 +81,7 @@ func _connect_signals() -> void:
 	hand_display.end_turn_pressed.connect(_on_end_turn_pressed)
 	top_hud.arriving_pressed.connect(_toggle_guest_queue_overlay)
 	top_hud.boss_pressed.connect(_on_boss_badge_pressed)
+	top_hud.menu_pressed.connect(ScreenRouter.open_pause_menu)
 	hand_display.card_clicked.connect(_on_card_clicked)
 	hand_display.card_drag_started.connect(_on_card_drag_started)
 	hand_display.card_drag_moved.connect(_on_card_drag_moved)

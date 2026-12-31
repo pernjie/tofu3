@@ -562,7 +562,7 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
   - `hanafuda_tooltip_stack.gd`
   - `hanafuda_deck_stack.gd`
   - `hanafuda_gong.gd`
-  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`, `hanafuda_night_stamp.gd`: the live game's floating Top HUD
+  - `hanafuda_top_hud.gd`, `hanafuda_hud_charm.gd`: the live game's floating Top HUD (with `TimeOfDayDial` and `SystemMenuButton` from `src/ui/components/`)
 - Sandbox-only scripts (`src/art_test/`):
   - `hanafuda_drag_overlay.gd`
   - `hanafuda_anatomy.gd`
@@ -592,22 +592,15 @@ Locked on 2026-12-26. No full-width backing strip: separate lacquer pieces float
 - **Top-left: charms.** Icon plus a crisp Fraunces number, no text labels. A small left reserve (72 px at 720p) is kept for a future Hero portrait medallion.
   - **Reputation:** a glowing vermilion shrine lantern (chochin) with lacquer caps and a cream crest. It flickers and the tag pulses vermilion when Reputation drops.
   - **Jade:** a carved deep-green jade teardrop with a bevel, cord hole and highlight: non-round and cool, unmistakable next to the round bronze guest Coins.
-- **Top-centre: one compact row**, every tag centred on the charms' midline, so the sky above and around it stays open. It never shows the same number twice and never a lone moon icon:
-
-  | When | Row |
-  |---|---|
-  | Dusk, countdown = Arriving (the default) | `[Night 1] [spirit 6]` |
-  | Dusk, countdown ≠ Arriving (Midnight Bell, non-core guests queued) | `[Night 1] [spirit 6] [crescent 3]` |
-  | At / after Midnight | `[full moon Night 1] [spirit 5]` |
-
-  - The **Night N** stamp. At Dusk a warm vermilion woodblock stamp. At Midnight it eases into a luminous midnight-indigo plaque with a silver-gold rim, a faint warm halo and a glowing Full Moon emblem left of "Night N". On `EventBus.midnight_reached` the halo pulses once, in step with the street's midnight shift. A new night snaps it back to vermilion.
+- **Top-centre: one compact row**, every piece centred on the charms' midline, so the sky above and around it stays open: `[time-of-day dial · Night 1 / 5 to Midnight] [spirit 6]`.
+  - The **time-of-day dial** (`TimeOfDayDial`, `src/ui/components/time_of_day_dial.gd`): a small bronze-rimmed lacquer dial whose upper half is the night sky, dusk (vermilion, a sinking sun) at the left, Midnight (a full moon) at the top, dawn (a rising sun) at the right, with ticks and a cinnabar seal carrying the night number. A gold pointer sweeps from dusk to dawn and leaves a gold trace behind it; beside the dial, **Night N** over a small caption (**N to Midnight**, then **Midnight**).
+  - The pointer is driven by `NightProgress.night_fraction()`: core arrivals carry it from dusk to Midnight (straight up exactly when the Midnight rule fires), then the core guests still left carry it on to dawn. It eases between positions; on `EventBus.midnight_reached` the dial pulses once, in step with the street's midnight shift. A new night snaps it back to dusk.
+  - The caption's count is `TurnSystem.get_night_progress().guests_until_midnight()`: the core guests still queued minus the midnight threshold, `floor(initial core guests × midnight_threshold_fraction)`, from the same counts as the midnight rule. The arrival that brings it to 0 is the one that fires Midnight, so it never reads 0. The Midnight Bell's earlier threshold is set at level start, so its count starts at the early number (3 of 6).
   - The **Arriving** badge: a miniature spirit plus the guests still queued (`BoardSystem.guest_queue`). Clicking it toggles the guest queue overlay (also Tab).
-  - The **Midnight countdown**: a charm like Reputation / Jade with a clean silver crescent and the guests still to arrive before Midnight. It shows only when that number differs from the one the Arriving badge displays. By default every queued guest is core and the threshold is 0, so the two match and it stays hidden. It fades and slides in and out, and the row eases to stay centred, including when the stamp widens for the moon.
-  - **The countdown never reads 0.** It is `TurnSystem.get_night_progress().guests_until_midnight()` (`NightProgress`): the core guests still queued minus the midnight threshold, `floor(initial core guests × midnight_threshold_fraction)`, from the same counts as the midnight rule. The arrival that brings it to 0 is the one that fires Midnight, so the countdown leaves the row and the stamp turns moonlit instead. The Midnight Bell's earlier threshold is set at level start, so its countdown starts at the early number (3 of 6).
-  - No permanent Turn counter: hovering the stamp (or the countdown, when shown) shows **Night N · Turn N**, the exact guests until Midnight (or **Midnight active**) and what Midnight does.
-  - The stamp-borne Midnight replaced a standalone Midnight badge (crescent, then a square Full Moon seal), which repeated the Arriving number and left an orphaned icon after Midnight. That badge had replaced the Dusk → Midnight → Dawn Moon Arc.
-- **Top-right:** open sky. No phase label.
-- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the stamp and the badges take the mouse; everything else lets clicks through.
+  - No permanent Turn counter: hovering the dial shows **Night N · Turn N**, the exact guests until Midnight (or **Midnight active**) and what Midnight does.
+  - The dial replaced the Night N stamp (moonlit at Midnight) and its crescent countdown charm, which had replaced a standalone Midnight badge and, before it, the Dusk → Midnight → Dawn Moon Arc. The same dial marks the Hub's Dawn and sweeps across the Dawn and Hub → Night transitions.
+- **Top-right:** the boss pill (the act's boss and its Night), then the **gear** (`SystemMenuButton`): neutral, non-diegetic slate system UI that opens the pause menu (Esc does too). The Hub has the same gear in the same corner.
+- **Hover:** every piece shows the Hanafuda keyword-stack tooltip below it. Only the charms, the dial, the badges and the gear take the mouse; everything else lets clicks through.
 - **Safe band:** the pieces fit a 56 px band (720 px reference, `SAFE_HEIGHT`), which the Fit Safe Board camera keeps clear of stalls and spirits. The sky behind it stays visible.
 
 ### Layout requirements
@@ -671,8 +664,8 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 - **Menu screens (`src/ui/screens/`, 2D, procedural).** Every screen sits on `ScreenRouter.create_backdrop(mood)` (the painted street until a 3D provider is registered) and builds its buttons, labels and panels with `OverlayTheme`:
   - **Title:** the dusk street under the curved-eave entrance archway (title on its plaque, two hanging lanterns); Start / Settings / Quit stacked in the archway's opening, below the lanterns.
   - **Hero Select:** dusk, no archway; lacquer hero cards (amber border when selected) over an indigo details panel.
-  - **Between-Night Hub (interlude):** dawn; floating top-bar pieces (Dawn tag + Night stamp, Jade charm, Boss pill, Guests / Deck / Remove Card / Menu), the Hero Station alcove upper-left (`HeroStationSlot`), the woven indigo merchant's cloth bottom-centre with the offerings face-up as Tall Hanafuda cards, and the Next Night gong bottom-right (the End gong with its own face word, lit and breathing).
-  - **Run End:** one screen; a win is a golden sunrise with subtle fireworks and a lacquer-indigo panel ("Dawn Breaks"), a loss or abandoned run the dim ink-wash backdrop with a slate washi panel and sumi-ink header ("Night Falls" / "Run Abandoned"). Summary only, no score.
+  - **Between-Night Hub (interlude):** dawn, the street behind softened by a dark halo under the cloth; floating top-bar pieces (the time-of-day dial at dawn with **Dawn** / **Next: Night N**, Jade charm, Guests, gear); the Hero Station alcove upper-left (`HeroStationSlot`, hidden when the hero has no registered station); the woven indigo merchant's cloth bottom-centre with the offerings face-up as Tall Hanafuda cards (full face, effect text included), each with a small carved jade seal for its Jade price on the top-left corner, and a round Reroll token with its own jade seal pinned to the cloth's top-right corner; the deck stack bottom-left (live count; click for the deck view, which renders the deck as Tall Hanafuda cards and holds Remove Card); and the Next Night gong bottom-right (the End gong with a blank face, lit and breathing, "Next Night" on hover). The Guests popup lists the coming guests with the act's boss last, framed in crimson and gold.
+  - **Run End:** one screen; a win is a golden sunrise with subtle fireworks, a loss or abandoned run the dim ink-wash backdrop. The summary sits on a `WashiPanel` (`src/ui/overlays/washi_panel.gd`): fibred washi paper in a lacquer frame (vermilion with gold trim for a win, sumi-indigo with pewter trim otherwise) with sumi-ink text ("Dawn Breaks" / "Night Falls" / "Run Abandoned"). Summary only, no score.
 - **Not yet designed (placeholders).** These keep their current look:
   - the Hero portrait medallion (the Top HUD keeps its space)
   - card 2D art windows

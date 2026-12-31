@@ -2,9 +2,11 @@ extends GutTest
 
 ## The screen flow end to end on the real autoloads (LevelFlowManager, ScreenRouter) with
 ## instant transitions: Title -> Hero Select -> Hub -> Night -> Hub -> ... -> Run End (win),
-## a Night lost to Run End (loss), and Abandon Run from the pause menu. Also the Hub's Hero
-## Station slot, a custom backdrop provider reaching every menu screen, and the Run End
-## screen's two moods from RunStats data.
+## a Night lost to Run End (loss), and Abandon Run (confirmed) from the pause menu. Also the
+## Hub's pieces (Dawn dial, shop cards with Price seals, Reroll token, deck view with Remove
+## Card, Guests view with the boss last, the corner gear, the Hero Station hidden when empty),
+## a custom backdrop provider reaching every menu screen, and the Run End screen's two moods
+## from RunStats data.
 
 const TITLE_SCENE: String = "res://src/ui/screens/start/start_screen.tscn"
 const HERO_SCENE: String = "res://src/ui/screens/hero_select/hero_select_screen.tscn"
@@ -12,6 +14,9 @@ const HUB_SCENE: String = "res://src/ui/screens/interlude/interlude_screen.tscn"
 const NIGHT_SCENE: String = "res://scenes/game.tscn"
 const RUN_END_SCENE: String = "res://src/ui/screens/run_end/run_end_screen.tscn"
 const FLOW_SCENES: Array[String] = [TITLE_SCENE, HERO_SCENE, HUB_SCENE, NIGHT_SCENE, RUN_END_SCENE]
+const BossBadge = preload("res://src/ui/hanafuda/hanafuda_boss_badge.gd")
+const SoldStamp = preload("res://src/ui/components/shop_sold_stamp.gd")
+const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const MAX_FRAMES: int = 900
 ## Nights in standard_run, plus slack (bounds the win loop).
 const MAX_NIGHTS: int = 10
@@ -125,6 +130,9 @@ func test_abandon_run_from_the_pause_menu() -> void:
 	assert_true(gate.can_open(), "Esc may pause a Night")
 	gate.open()
 	gate.pause_overlay.abandon_button.pressed.emit()
+	assert_true(gate.is_open(), "Abandon Run asks first")
+	assert_eq(ScreenRouter.current_screen, &"night", "nothing ends until it is confirmed")
+	gate.pause_overlay.abandon_confirm.confirm_button.pressed.emit()
 	assert_false(gate.is_open(), "the menu closes before the run ends")
 	var run_end: Control = await _await_scene(RUN_END_SCENE)
 	if run_end == null:
@@ -134,11 +142,19 @@ func test_abandon_run_from_the_pause_menu() -> void:
 	assert_eq(run_end.backdrop.get_mood(), ScreenBackdropProvider.MOOD_RUN_END_LOSS)
 
 
-func test_hub_menu_button_opens_the_pause_menu() -> void:
+func test_hub_and_night_corner_gears_open_the_pause_menu() -> void:
 	LevelFlowManager.start_new_run("tamer")
 	var hub: Control = await _await_scene(HUB_SCENE)
-	hub.pause_button.pressed.emit()
+	assert_true(hub.menu_button is SystemMenuButton)
+	hub.menu_button.pressed.emit()
 	assert_true(ScreenRouter.pause_gate.is_open())
+	ScreenRouter.pause_gate.close()
+	hub.continue_button.pressed.emit()
+	var game: Node = await _await_night()
+	if game == null:
+		return
+	game.top_hud.get_menu_button().pressed.emit()
+	assert_true(ScreenRouter.pause_gate.is_open(), "the Night's corner gear opens the same menu")
 
 
 # =============================================================================
@@ -179,24 +195,158 @@ func test_registered_station_mounts_in_the_hub() -> void:
 	assert_true(plain.hero_station.is_empty())
 
 
+func test_hero_station_is_hidden_when_the_hero_has_none() -> void:
+	for hero_id: String in ["tamer", "hustler"]:
+		var hub := _make_hub(hero_id)
+		assert_true(hub.hero_station.is_empty())
+		assert_false(hub.hero_station.visible, "%s has no station: no empty alcove" % hero_id)
+	HeroStationSlot.register_station(&"tamer", _station_scene())
+	var with_station := _make_hub("tamer")
+	assert_true(with_station.hero_station.visible, "a registered station shows")
+
+
 func test_hub_lays_out_offerings_as_hanafuda_cards() -> void:
 	var hub := _make_hub("tamer")
-	assert_eq(hub.title_label.text, "Dawn")
-	assert_eq(hub.night_stamp.night, RunProgression.get_night_number(GameManager.current_run))
+	var night := RunProgression.get_night_number(GameManager.current_run)
+	assert_eq(hub.dawn_dial.title_text, "Dawn", "the Dawn dial replaces the text tag")
+	assert_eq(hub.dawn_dial.get_phase(), TimeOfDayDial.Phase.DAWN)
+	assert_eq(hub.dawn_dial.get_night_number(), night)
+	assert_eq(hub.dawn_dial.caption_text, "Next: Night %d" % night)
 	assert_eq(hub.jade_charm.value, GameManager.tokens)
-	assert_eq(hub.continue_button.face_text, "Next Night")
-	assert_true(hub.remove_card_button.text.begins_with("Remove Card"))
+	assert_eq(hub.continue_button.face_text, "", "the Next Night gong has a blank face")
+	assert_eq(hub.continue_button.hover_label, "Next Night", "and names itself on hover")
+	assert_eq(hub.continue_button.state, hub.continue_button.State.NO_PLAYS, "lit and breathing")
+	assert_eq(hub.deck_stack.count, GameManager.current_run.deck.size(), "the deck icon shows the card count")
+	assert_null(hub.find_child("BossBadge", true, false), "no boss pill in the Hub's top bar")
 	var cards := 0
-	for slot: ShopSlot in hub._shop_panel.get_slots():
+	for slot: ShopSlot in hub.get_shop_panel().get_slots():
 		if slot.get_card():
 			cards += 1
-			assert_eq(slot.get_node("CardHolder/Card").card["name"], slot.get_card().definition.get_display_name())
+			var face: Dictionary = slot.get_node("CardHolder/Card").card
+			assert_eq(face["name"], slot.get_card().definition.get_display_name())
+			assert_eq(face["text"], slot.get_card().definition.get_description().replace("\n", " "),
+					"the full effect text, like the hand's cards")
+			assert_eq(slot.get_node("CardHolder/Card").size, ShopSlot.CARD_SIZE)
+			assert_true(slot.get_price_seal().visible, "a jade Price seal on the card's corner")
+			assert_gt(slot.get_price_seal().value, 0)
 	assert_gt(cards, 0, "the stall offerings are face-up Tall Hanafuda cards")
-	var first: ShopSlot = hub._shop_panel.get_slots()[0]
+	var first: ShopSlot = hub.get_shop_panel().get_slots()[0]
 	first.mouse_entered.emit()
 	assert_false(hub.get_card_tooltip_rows().is_empty(), "hovering an offering shows its keyword stack")
 	first.mouse_exited.emit()
 	assert_true(hub.get_card_tooltip_rows().is_empty())
+
+
+func test_reroll_is_a_token_on_the_cloth_corner() -> void:
+	var hub := _make_hub("hustler")
+	var reroll: ShopRerollButton = hub.get_shop_panel().reroll_button
+	assert_true(hub.merchant_cloth.is_ancestor_of(reroll), "pinned to the merchant's cloth")
+	assert_false(hub.get_shop_panel().is_ancestor_of(reroll), "not a row under the cards")
+	await wait_physics_frames(2)
+	var cloth: Rect2 = hub.merchant_cloth.get_global_rect()
+	var token: Rect2 = reroll.get_global_rect()
+	assert_almost_eq(token.get_center().x, cloth.end.x - MerchantCloth.CORNER_INSET, 1.0, "on the right edge")
+	assert_almost_eq(token.get_center().y, cloth.position.y + MerchantCloth.CORNER_INSET, 1.0, "on the top edge")
+	assert_eq(reroll.text, "", "an icon, no label")
+	assert_eq(reroll.tooltip_text, "Reroll · %d Jade" % reroll.get_price())
+	GameManager.tokens = 0
+	EventBus.tokens_changed.emit(1, 0)
+	assert_true(reroll.disabled, "can't pay: disabled")
+
+
+func test_sold_stamp_sits_on_the_art_not_the_name() -> void:
+	var hub := _make_hub("hustler")
+	GameManager.tokens = 99
+	var slot: ShopSlot = hub.get_shop_panel().get_slots()[0]
+	slot.buy_pressed.emit()
+	assert_true(slot.get_sold_stamp().visible)
+	assert_false(slot.get_price_seal().visible, "no Price once sold")
+	# The tilted seal's half height: half its rotated width and height, projected on y.
+	var seal := Vector2(ShopSlot.CARD_SIZE.x * 0.78, ShopSlot.CARD_SIZE.x * 0.34)
+	var half_h := (seal.x * sin(absf(SoldStamp.TILT)) + seal.y * cos(SoldStamp.TILT)) * 0.5
+	var stamp_bottom: float = slot.get_sold_stamp().center_y + half_h
+	assert_lt(stamp_bottom, Style.ART_BOTTOM, "the stamp stays on the art field, clear of the name below it")
+
+
+func test_deck_view_shows_hanafuda_cards_and_removes_a_card() -> void:
+	var hub := _make_hub("tamer")
+	GameManager.tokens = ShopSystem.REMOVE_CARD_COST + 1
+	EventBus.tokens_changed.emit(0, GameManager.tokens)
+	var size_before: int = hub.deck.size()
+	hub.deck_stack.pressed.emit()
+	var view: HubDeckView = hub.deck_view
+	assert_true(view.visible, "the deck icon opens the deck view")
+	assert_eq(view.get_card_views().size(), size_before)
+	for card_view: Control in view.get_card_views():
+		assert_false((card_view.get("card") as Dictionary).is_empty(), "every card is a Tall Hanafuda card")
+	assert_true(view.remove_card_button.visible, "Remove Card lives in the deck view")
+	assert_eq(view.remove_card_button.text, "Remove Card · %d Jade" % ShopSystem.REMOVE_CARD_COST)
+	assert_false(view.remove_card_button.disabled)
+	view.remove_card_button.pressed.emit()
+	assert_true(view.is_choosing_removal())
+	assert_eq(view.title_label.text, "Remove a Card (%d Jade)" % ShopSystem.REMOVE_CARD_COST)
+	view.cancel_remove_button.pressed.emit()
+	assert_false(view.is_choosing_removal(), "Cancel backs out without paying")
+	assert_eq(GameManager.tokens, ShopSystem.REMOVE_CARD_COST + 1)
+	view.remove_card_button.pressed.emit()
+	var victim: CardInstance = view.get_shown_cards()[0]
+	assert_true(view.choose_card(victim))
+	assert_eq(GameManager.tokens, 1, "paid %d Jade" % ShopSystem.REMOVE_CARD_COST)
+	assert_eq(hub.deck.size(), size_before - 1)
+	assert_false(victim in GameManager.current_run.deck)
+	assert_eq(victim.location, CardInstance.Location.REMOVED)
+	assert_eq(hub.deck_stack.count, size_before - 1, "the deck icon's count follows")
+	assert_eq(view.get_card_views().size(), size_before - 1)
+	assert_true(view.remove_card_button.disabled, "once per Hub")
+	assert_eq(view.remove_card_button.text, "Card Removed")
+	view.remove_card_button.pressed.emit()
+	assert_false(view.is_choosing_removal())
+	view.close_button.pressed.emit()
+	assert_false(view.visible)
+
+
+func test_deck_view_remove_card_is_disabled_without_the_jade() -> void:
+	var hub := _make_hub("tamer")
+	GameManager.tokens = ShopSystem.REMOVE_CARD_COST - 1
+	hub.open_deck_view()
+	assert_true(hub.deck_view.remove_card_button.disabled)
+	hub.deck_view.begin_remove()
+	assert_false(hub.deck_view.is_choosing_removal(), "can't pay: no choosing")
+	GameManager.tokens = ShopSystem.REMOVE_CARD_COST
+	EventBus.tokens_changed.emit(ShopSystem.REMOVE_CARD_COST - 1, GameManager.tokens)
+	assert_false(hub.deck_view.remove_card_button.disabled, "Jade earned: enabled again")
+
+
+func test_guests_view_lists_the_act_boss_last_in_its_frame() -> void:
+	var hub := _make_hub("tamer")
+	var run: GameManager.RunState = GameManager.current_run
+	var boss := RunProgression.get_act_boss(run)
+	assert_not_null(boss)
+	hub.view_guests_button.pressed.emit()
+	var view: HubGuestView = hub.guest_view
+	assert_true(view.visible)
+	var entries := view.flow.get_children()
+	assert_eq(entries.back(), view.boss_entry, "the boss is the last entry")
+	assert_eq(entries.size(), HubGuestView.regular_guests(hub.guest_preview, boss).size() + 1)
+	var kicker: Label = view.boss_entry.find_child("Kicker", true, false)
+	assert_eq(kicker.text, "NIGHT %d BOSS" % RunProgression.get_act_boss_night(run))
+	var frame := view.boss_entry.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(frame.border_color, HubGuestView.BOSS_RIM, "a gold boss frame")
+	assert_eq(frame.bg_color, HubGuestView.BOSS_FILL, "on crimson lacquer")
+	view.boss_entry.mouse_entered.emit()
+	assert_eq(view.get_boss_tooltip_rows(), BossBadge.tooltip_rows(boss, RunProgression.get_act_boss_night(run)),
+			"the boss pill's needs and ability")
+	view.boss_entry.mouse_exited.emit()
+	assert_true(view.get_boss_tooltip_rows().is_empty())
+	view.close_button.pressed.emit()
+	assert_false(view.visible)
+
+
+func test_guests_view_never_lists_the_boss_twice() -> void:
+	var boss: GuestDefinition = ContentRegistry.get_definition("guests", "tengu")
+	var other: GuestDefinition = ContentRegistry.get_definition("guests", "hungry_traveler")
+	assert_eq(HubGuestView.regular_guests([other, boss], boss), [other], "on its own Night the boss is the boss entry")
+	assert_eq(HubGuestView.regular_guests([other], null), [other])
 
 
 func test_custom_backdrop_provider_reaches_every_menu_screen() -> void:
@@ -243,6 +393,11 @@ func test_run_end_win_mood_shows_the_run_summary() -> void:
 	assert_eq(screen.deck_flow.get_child_count(), 2, "one chip per card")
 	var chip_text: String = (screen.deck_flow.get_child(0).find_children("*", "Label", true, false)[0] as Label).text
 	assert_eq(chip_text, "Barley Tea ×3")
+	assert_eq(screen.panel.get_trim_color(), WashiPanel.LOOKS[&"win"]["trim"], "gold trim on a win")
+	var paper: Color = screen.panel.get_paper_color()
+	assert_gt(_contrast(paper, screen.header_label.get_theme_color("font_color")), 4.5)
+	for label: Label in screen.value_labels.values():
+		assert_gt(_contrast(paper, label.get_theme_color("font_color")), 4.5)
 
 
 func test_run_end_loss_and_abandoned_moods() -> void:
@@ -256,6 +411,12 @@ func test_run_end_loss_and_abandoned_moods() -> void:
 	assert_null(loss.sparkles, "no fireworks on a loss")
 	assert_eq(loss.value_labels["UI_RUN_END_BEST_STALL"].text, "—")
 	assert_eq(loss.deck_title_label.text, "Final Deck (0 cards)")
+	assert_true(loss.panel is WashiPanel, "ink on washi paper in a lacquer frame")
+	assert_eq(loss.panel.get_trim_color(), WashiPanel.LOOKS[&"loss"]["trim"])
+	var paper: Color = loss.panel.get_paper_color()
+	assert_gt(_contrast(paper, loss.header_label.get_theme_color("font_color")), 7.0, "the header reads on the paper")
+	for label: Label in loss.value_labels.values():
+		assert_gt(_contrast(paper, label.get_theme_color("font_color")), 4.5, "values read on the paper")
 	var abandoned := _make_run_end(_stats(RunStats.OUTCOME_ABANDONED), [])
 	assert_eq(abandoned.header_label.text, "Run Abandoned")
 	assert_eq(abandoned.backdrop.get_mood(), ScreenBackdropProvider.MOOD_RUN_END_LOSS)
@@ -331,6 +492,18 @@ func _stats(outcome: StringName) -> RunStats:
 	stats.best_stall_serves = 12
 	stats.finish(outcome)
 	return stats
+
+
+## WCAG contrast ratio between two colours (relative luminance of the linearised sRGB).
+func _contrast(a: Color, b: Color) -> float:
+	var la := _relative_luminance(a) + 0.05
+	var lb := _relative_luminance(b) + 0.05
+	return maxf(la, lb) / minf(la, lb)
+
+
+func _relative_luminance(c: Color) -> float:
+	var lin := c.srgb_to_linear()
+	return 0.2126 * lin.r + 0.7152 * lin.g + 0.0722 * lin.b
 
 
 func _station_scene() -> PackedScene:

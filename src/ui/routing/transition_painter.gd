@@ -19,8 +19,12 @@ const DUSK_INDIGO: Color = Color("1f1a3a")
 const DAWN_LAVENDER: Color = Color("cdb8d6")
 const DAWN_PEACH: Color = Color("f6cba8")
 const NOREN: Color = Color("3b4472")
+const NOREN_FOLD: Color = Color("2f3862")
+const NOREN_LIGHT: Color = Color("4a5488")
 const NOREN_HEM: Color = Color("27305a")
 const NOREN_CREST: Color = Color("e9ddc6")
+const NOREN_ROD: Color = Color("2a1a12")
+const NOREN_ROD_LIGHT: Color = Color("6a4128")
 const BRONZE: Color = Color("e7b866")
 const LANTERN_GLOW: Color = Color("ffb45a")
 const SUNRISE: Color = Color("ffc56e")
@@ -32,6 +36,12 @@ const FIREWORKS: int = 6
 const SPARKS: int = 16
 const NOREN_STRIPS: int = 5
 const NOREN_CREST_STRIP: int = 2
+## Slit between two noren panels, as a fraction of the screen width.
+const NOREN_SLIT: float = 0.006
+## How far the curtain travels past the screen edge (its trailing hem must clear it too).
+const NOREN_TRAVEL: float = 1.2
+## The time-of-day dial shown over the Dawn and Hub -> Night transitions (radius / height).
+const DIAL_RADIUS: float = 0.11
 
 
 static func paint(ci: CanvasItem, kind: int, progress: float, size: Vector2) -> void:
@@ -92,7 +102,7 @@ static func _paint_archway_glide(ci: CanvasItem, p: float, size: Vector2) -> voi
 		_fill_outside(ci, size, opening, Color(DUSK_INDIGO, 0.55 + 0.45 * smoothstep(0.0, 0.8, q)))
 		PaperLantern.draw_glow_rect(ci, opening.grow(h * 0.1 * s), Color(LANTERN_GLOW, 0.2 + 0.4 * q))
 		ci.draw_rect(opening, Color(DUSK_INDIGO, smoothstep(0.55, 1.0, q)))
-		_archway_frame(ci, centre, half, h * s, 1.0 - smoothstep(0.6, 1.0, q))
+		_archway_frame(ci, centre, half, h * s, 1.0 - smoothstep(0.45, 0.9, q))
 	else:
 		var r := reveal_phase(p)
 		var centre := size * 0.5
@@ -105,14 +115,18 @@ static func _paint_archway_glide(ci: CanvasItem, p: float, size: Vector2) -> voi
 
 
 ## Timber posts, lintel, upturned roof and two lanterns round an opening (`unit` = scaled h).
-static func _archway_frame(ci: CanvasItem, centre: Vector2, half: Vector2, unit: float, lantern_alpha: float) -> void:
-	var timber := Color("1a1226")
+## The whole frame fades with `alpha` as it swells past the camera, so its posts never linger
+## as flat bands at the screen edges.
+static func _archway_frame(ci: CanvasItem, centre: Vector2, half: Vector2, unit: float, alpha: float) -> void:
+	if alpha <= 0.001:
+		return
+	var timber := Color("1a1226", alpha)
 	var post_w := unit * 0.04
 	var top := centre.y - half.y
 	for side: float in [-1.0, 1.0]:
 		var x := centre.x + side * (half.x + post_w * 0.5)
 		ci.draw_rect(Rect2(x - post_w * 0.5, top - unit * 0.08, post_w, half.y * 2.0 + unit * 0.2), timber)
-		PaperLantern.draw_lantern(ci, Vector2(centre.x + side * half.x * 0.6, top), unit * 0.08, 1.0, lantern_alpha)
+		PaperLantern.draw_lantern(ci, Vector2(centre.x + side * half.x * 0.6, top), unit * 0.08, 1.0, alpha)
 	var beam_half := half.x + post_w * 2.5
 	ci.draw_rect(Rect2(centre.x - beam_half, top - unit * 0.07, beam_half * 2.0, unit * 0.045), timber)
 	var eave_y := top - unit * 0.085
@@ -120,7 +134,7 @@ static func _archway_frame(ci: CanvasItem, centre: Vector2, half: Vector2, unit:
 	ci.draw_colored_polygon(PackedVector2Array([
 		Vector2(centre.x - roof_half, eave_y - unit * 0.05), Vector2(centre.x - beam_half * 0.7, eave_y - unit * 0.1),
 		Vector2(centre.x + beam_half * 0.7, eave_y - unit * 0.1), Vector2(centre.x + roof_half, eave_y - unit * 0.05),
-		Vector2(centre.x + beam_half, eave_y), Vector2(centre.x - beam_half, eave_y)]), Color("161229"))
+		Vector2(centre.x + beam_half, eave_y), Vector2(centre.x - beam_half, eave_y)]), Color("161229", alpha))
 
 
 ## Gong strike: bronze ripples, night falls (HUB: from the top down) and lanterns light one
@@ -139,10 +153,13 @@ static func _paint_gong_lanterns(ci: CanvasItem, p: float, size: Vector2, sky_fr
 		var r := reveal_phase(p)
 		_fill(ci, size, Color(NIGHT, 1.0 - smoothstep(0.0, 0.9, r)))
 		_lantern_row(ci, size, 1.0, -h * 0.1 * r, 1.0 - smoothstep(0.2, 1.0, r))
+	if sky_from_top:
+		# The day passes on the dial: Dawn, round through noon, to Dusk.
+		_dial(ci, size, p, 1.0 + smoothstep(0.08, 0.7, p))
 
 
-## Dawn: a pale lavender-peach wash rises, the lantern glow fades, a noren cloth slides across
-## the swap and off again.
+## Dawn: a pale lavender-peach wash rises, the lantern glow fades, a noren curtain slides in
+## across the swap and off again, and the time-of-day dial's pointer reaches Dawn.
 static func _paint_dawn(ci: CanvasItem, p: float, size: Vector2) -> void:
 	if p < SWAP:
 		var q := cover_phase(p)
@@ -153,6 +170,7 @@ static func _paint_dawn(ci: CanvasItem, p: float, size: Vector2) -> void:
 		var r := reveal_phase(p)
 		_dawn_wash(ci, size, 1.0, 1.0 - smoothstep(0.25, 1.0, r))
 		_noren(ci, size, -smoothstep(0.0, 0.65, r))
+	_dial(ci, size, p, lerpf(0.72, 1.0, smoothstep(0.1, 0.6, p)))
 
 
 ## Lanterns gutter and flicker out, a sumi ink wash closes in, then lifts slowly.
@@ -298,24 +316,73 @@ static func _dawn_wash(ci: CanvasItem, size: Vector2, amount: float, alpha: floa
 			Color(1.0, 0.92, 0.8, 0.5 * alpha))
 
 
-## Noren curtain strips; offset 1 = fully off to the right, 0 = covering, -1 = off to the left.
-## Each strip lags a little behind its neighbour, like cloth.
+## The noren: NOREN_STRIPS cloth panels hanging side by side from one wooden rod, with narrow
+## slits between them. `offset` 1 = fully off to the right, 0 = covering, -1 = off to the
+## left. The curtain moves as one piece (the rod carries every panel, so nothing detaches);
+## while it slides, each panel's hem trails behind the rod like dragged cloth, a little more
+## for some panels than others, and settles straight when it covers the screen.
 static func _noren(ci: CanvasItem, size: Vector2, offset: float) -> void:
-	var strips := NOREN_STRIPS
-	var sw := size.x / float(strips)
+	var travel := clampf(offset, -1.0, 1.0)
+	if absf(travel) >= 1.0:
+		return
 	var h := size.y
-	for i in strips:
-		var lag := (float(i) / float(strips - 1) - 0.5) * 0.18 * signf(offset)
-		var o := clampf(offset * 1.1 + lag, -1.0, 1.0)
-		if absf(o) >= 1.0:
-			continue
-		var x := float(i) * sw + o * size.x * 1.05
-		ci.draw_rect(Rect2(x - 1.0, 0.0, sw + 2.0, h), NOREN)
-		ci.draw_rect(Rect2(x - 1.0, h * 0.9, sw + 2.0, h * 0.1), NOREN_HEM)
-		ci.draw_line(Vector2(x, 0.0), Vector2(x, h), Color(NOREN_HEM, 0.8), maxf(1.0, h * 0.004), true)
-		if i == NOREN_CREST_STRIP:
-			ci.draw_arc(Vector2(x + sw * 0.5, h * 0.42), h * 0.08, 0.0, TAU, 48, NOREN_CREST, maxf(2.0, h * 0.01), true)
-	ci.draw_rect(Rect2(offset * 1.1 * size.x * 1.05 - size.x * 0.02, 0.0, size.x * 1.04, h * 0.03), Color("1c1422"))
+	var left := travel * size.x * NOREN_TRAVEL
+	var slit := size.x * NOREN_SLIT
+	var pitch := size.x / float(NOREN_STRIPS)
+	var rod_y := h * 0.025
+	# The curtain always slides right to left, so the hems trail to the right; most at
+	# mid-slide, none while it covers the screen.
+	var drag := size.x * 0.07 * sin(absf(travel) * PI)
+	for i in NOREN_STRIPS:
+		var x0 := left + float(i) * pitch + (slit * 0.5 if i > 0 else -2.0)
+		var x1 := left + float(i + 1) * pitch - (slit * 0.5 if i < NOREN_STRIPS - 1 else -2.0)
+		var trail := drag * (0.75 + 0.5 * _hash(i, 31))
+		_noren_panel(ci, x0, x1, rod_y, h, trail, i == NOREN_CREST_STRIP)
+	_noren_rod(ci, left - size.x * 0.01, left + size.x * 1.01, rod_y, h)
+
+
+## One cloth panel from the rod (y `top`) to below the screen; `trail` shifts its hem sideways.
+static func _noren_panel(ci: CanvasItem, x0: float, x1: float, top: float, h: float, trail: float,
+		crest: bool) -> void:
+	var bottom := h + 2.0
+	var hem := h * 0.9
+	var w := x1 - x0
+	var at := func(u: float, y: float) -> Vector2:
+		var k := (y - top) / (bottom - top)
+		return Vector2(x0 + u * w + trail * k * k, y)
+	ci.draw_colored_polygon(PackedVector2Array([at.call(0.0, top), at.call(1.0, top), at.call(1.0, bottom),
+			at.call(0.0, bottom)]), NOREN)
+	# Soft vertical folds: a lit crest and a shaded trough per panel.
+	for fold: Array in [[0.18, 0.34, NOREN_LIGHT], [0.62, 0.8, NOREN_FOLD]]:
+		ci.draw_colored_polygon(PackedVector2Array([at.call(fold[0], top), at.call(fold[1], top),
+				at.call(fold[1], bottom), at.call(fold[0], bottom)]), Color(fold[2], 0.55))
+	ci.draw_colored_polygon(PackedVector2Array([at.call(0.0, hem), at.call(1.0, hem), at.call(1.0, bottom),
+			at.call(0.0, bottom)]), NOREN_HEM)
+	ci.draw_line(at.call(0.0, top), at.call(0.0, bottom), Color(NOREN_HEM, 0.9), maxf(1.0, h * 0.003), true)
+	ci.draw_line(at.call(1.0, top), at.call(1.0, bottom), Color(NOREN_HEM, 0.9), maxf(1.0, h * 0.003), true)
+	if crest:
+		# High on the panel, clear of the time-of-day dial drawn mid-screen over the Dawn noren.
+		var c: Vector2 = at.call(0.5, h * 0.2)
+		ci.draw_arc(c, h * 0.06, 0.0, TAU, 48, NOREN_CREST, maxf(2.0, h * 0.008), true)
+		ci.draw_circle(c, h * 0.018, NOREN_CREST, true, -1.0, true)
+
+
+## The wooden rod the panels hang from, with a highlight and round end caps.
+static func _noren_rod(ci: CanvasItem, x0: float, x1: float, y: float, h: float) -> void:
+	var r := h * 0.014
+	ci.draw_rect(Rect2(x0, 0.0, x1 - x0, y + r), Color(NOREN_HEM, 0.95))
+	ci.draw_rect(Rect2(x0, y - r, x1 - x0, r * 2.0), NOREN_ROD)
+	ci.draw_line(Vector2(x0, y - r * 0.4), Vector2(x1, y - r * 0.4), Color(NOREN_ROD_LIGHT, 0.8), maxf(1.0, r * 0.4),
+			true)
+	for x: float in [x0, x1]:
+		ci.draw_circle(Vector2(x, y), r * 1.5, NOREN_ROD, true, -1.0, true)
+
+
+## The time-of-day dial in the middle of the screen at pointer `hand` (TimeOfDayDial's full
+## turn), fading in through the cover and out through the reveal.
+static func _dial(ci: CanvasItem, size: Vector2, p: float, hand: float) -> void:
+	var alpha := smoothstep(0.08, 0.4, p) * (1.0 - smoothstep(0.62, 0.9, p))
+	TimeOfDayDial.paint_dial(ci, size * 0.5, size.y * DIAL_RADIUS, hand, 0, alpha)
 
 
 static func _fireworks(ci: CanvasItem, size: Vector2, p: float) -> void:

@@ -7,8 +7,9 @@ extends RefCounted
 ## buttons/cards/tiles, key presses) and screenshots each key screen:
 ##
 ##   Start screen -> Start -> Hero Select (Hustler listed first and selected; pick the Tamer,
-##   whose starting Beast Call the beast choice step needs) -> Begin -> Interlude shop (Boss
-##   preview pill + tooltip, deck view, guest preview, buy a card)
+##   whose starting Beast Call the beast choice step needs) -> Begin -> Interlude shop (Next
+##   Night gong hover, deck view + Remove Card mode, guests view with the boss entry + tooltip,
+##   corner gear -> pause menu -> Abandon Run question -> Esc, buy a card)
 ##   -> Continue -> Game board (Top HUD values + charm and Boss pill tooltips, hover a card: keyword
 ##   tooltip stack, tier preview, click-to-place a stall (End gong lights up), end
 ##   turn, drag-to-place a stall, spirits walking and being served, beast_call choice
@@ -199,33 +200,55 @@ func _step_interlude() -> void:
 		return
 	screens_covered.append("Interlude shop")
 
-	# Boss preview pill: the act's pre-rolled boss from Night 1, with its hover tooltip.
-	if not await _check_boss_pill(interlude.boss_badge, func() -> Array: return interlude.get_boss_tooltip_rows(),
-			"interlude"):
+	# Next Night gong: blank face, "Next Night" tag on hover.
+	robot.move_mouse(interlude.continue_button.get_global_rect().get_center())
+	if not await robot.wait_until(func() -> bool: return interlude.continue_button.hover > 0.99, "Next Night gong hover"):
 		return
-	if not await _menu_shot("interlude_boss_tooltip", false):
+	if not await _menu_shot("interlude_gong_hover", false):
 		return
-	screens_covered.append("Boss preview (shop)")
 	robot.park_mouse()
 
-	# Deck view popup
-	if not await robot.click_control(interlude.view_deck_button, "View Deck button"):
+	# Deck view: the deck-stack icon opens Tall Hanafuda cards; Remove Card lives there.
+	if not await robot.click_control(interlude.deck_stack, "deck icon"):
 		return
-	if not await robot.wait_until(func() -> bool: return interlude.deck_popup.visible, "deck popup"):
+	var deck_view: HubDeckView = interlude.deck_view
+	if not await robot.wait_until(func() -> bool: return deck_view.visible, "deck view"):
+		return
+	if deck_view.get_card_views().size() != GameManager.current_run.deck.size():
+		robot.fail("deck view shows %d cards, the deck has %d" % [deck_view.get_card_views().size(),
+				GameManager.current_run.deck.size()])
 		return
 	if not await _menu_shot("interlude_deck_view"):
 		return
-	if not await robot.click_control(interlude.close_deck_button, "Close deck button"):
+	if not deck_view.remove_card_button.disabled:
+		if not await robot.click_control(deck_view.remove_card_button, "Remove Card button"):
+			return
+		if not await robot.wait_until(func() -> bool: return deck_view.is_choosing_removal(), "choosing a card to remove"):
+			return
+		if not await _menu_shot("interlude_deck_remove_card"):
+			return
+		if not await robot.click_control(deck_view.cancel_remove_button, "Cancel remove button"):
+			return
+	if not await robot.click_control(deck_view.close_button, "Close deck button"):
 		return
 
-	# Upcoming guests popup
+	# Upcoming guests: the act's boss is the last entry, in its boss frame, with its tooltip.
 	if not await robot.click_control(interlude.view_guests_button, "View Guests button"):
 		return
-	if not await robot.wait_until(func() -> bool: return interlude.guest_popup.visible, "guest popup"):
+	var guest_view: HubGuestView = interlude.guest_view
+	if not await robot.wait_until(func() -> bool: return guest_view.visible, "guests view"):
 		return
-	if not await _menu_shot("interlude_guest_preview"):
+	if not await _check_boss_entry(guest_view):
 		return
-	if not await robot.click_control(interlude.close_guests_button, "Close guests button"):
+	if not await _menu_shot("interlude_guest_preview_boss", false):
+		return
+	screens_covered.append("Boss preview (Hub guests)")
+	robot.park_mouse()
+	if not await robot.click_control(guest_view.close_button, "Close guests button"):
+		return
+
+	# The corner gear opens the pause menu; Abandon Run asks first and Esc backs out.
+	if not await _check_menu_gear(interlude.menu_button, "hub"):
 		return
 
 	# Buy the first affordable offering by clicking its shop slot.
@@ -339,15 +362,14 @@ func _check_top_hud(game: Node) -> bool:
 		"Reputation": [hud.get_reputation_control().value, GameManager.reputation],
 		"Jade": [hud.get_jade_control().value, GameManager.tokens],
 		"Arriving": [hud.get_arriving_control().value, BoardSystem.guest_queue.size()],
-		"Night": [hud.get_night_stamp().night, RunProgression.get_night_number(GameManager.current_run)],
+		"Night": [hud.get_dial().get_night_number(), RunProgression.get_night_number(GameManager.current_run)],
 	}
-	# Centre row: the crescent countdown only when it differs from Arriving; Midnight lives in the stamp.
+	# The time-of-day dial: its pointer from the night progress, its caption the Midnight countdown.
 	var progress: NightProgress = TurnSystem.get_night_progress()
 	var until := progress.guests_until_midnight()
-	checks["Midnight countdown shown"] = [hud.is_countdown_shown(), until > 0 and until != BoardSystem.guest_queue.size()]
-	checks["Moonlit stamp"] = [hud.get_night_stamp().is_midnight(), progress.is_midnight()]
-	if hud.is_countdown_shown():
-		checks["Midnight countdown"] = [hud.get_midnight_badge().value, until]
+	checks["Dial phase"] = [hud.get_dial().get_phase() == TimeOfDayDial.Phase.DUSK, not progress.is_midnight()]
+	checks["Dial caption"] = [hud.get_dial().caption_text,
+			"Midnight" if progress.is_midnight() else "%d to Midnight" % until]
 	for what: String in checks:
 		var pair: Array = checks[what]
 		if pair[0] != pair[1]:
@@ -357,9 +379,9 @@ func _check_top_hud(game: Node) -> bool:
 	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
 			and hud.get_tooltip_rows()[0][0] == "Reputation", "Reputation charm tooltip"):
 		return false
-	robot.move_mouse(hud.get_night_stamp().get_global_rect().get_center())
+	robot.move_mouse(hud.get_dial().get_global_rect().get_center())
 	if not await robot.wait_until(func() -> bool: return not hud.get_tooltip_rows().is_empty() \
-			and hud.get_tooltip_rows()[0][0].begins_with("Night "), "Night stamp tooltip"):
+			and hud.get_tooltip_rows()[0][0].begins_with("Night "), "time-of-day dial tooltip"):
 		return false
 	if not await _check_boss_pill(hud.get_boss_badge(), func() -> Array: return hud.get_tooltip_rows(), "Top HUD"):
 		return false
@@ -367,7 +389,48 @@ func _check_top_hud(game: Node) -> bool:
 		return false
 	screens_covered.append("Boss preview (HUD)")
 	robot.park_mouse()
-	return await robot.wait_until(func() -> bool: return hud.get_tooltip_rows().is_empty(), "HUD tooltip to hide")
+	if not await robot.wait_until(func() -> bool: return hud.get_tooltip_rows().is_empty(), "HUD tooltip to hide"):
+		return false
+	return await _check_menu_gear(hud.get_menu_button(), "night")
+
+
+func _check_boss_entry(view: HubGuestView) -> bool:
+	## The Guests view ends with the run's act boss; hovering it shows the boss tooltip.
+	var boss := RunProgression.get_act_boss(GameManager.current_run)
+	if boss == null or view.boss_entry == null or view.flow.get_children().back() != view.boss_entry:
+		robot.fail("the Guests view does not end with the act boss")
+		return false
+	robot.move_mouse(view.boss_entry.get_global_rect().get_center())
+	return await robot.wait_until(func() -> bool:
+		var rows: Array = view.get_boss_tooltip_rows()
+		return not rows.is_empty() and (rows[0][0] as String).begins_with(boss.get_display_name()),
+		"Guests view boss tooltip")
+
+
+func _check_menu_gear(gear: Control, where: String) -> bool:
+	## Click the corner gear: the pause menu opens; Abandon Run shows its question, Esc
+	## cancels the question (the menu stays), Esc again closes the menu.
+	var gate: PauseGate = ScreenRouter.pause_gate
+	if not await robot.click_control(gear, "%s menu gear" % where):
+		return false
+	if not await robot.wait_until(func() -> bool: return gate.is_open(), "%s pause menu" % where):
+		return false
+	if not await robot.screenshot("%s_pause_menu" % where):
+		return false
+	var overlay: PauseOverlay = gate.pause_overlay
+	if not await robot.click_control(overlay.abandon_button, "Abandon Run button"):
+		return false
+	if not await robot.wait_until(func() -> bool: return gate.is_open() and overlay.is_abandon_confirm_open(),
+			"Abandon Run confirmation"):
+		return false
+	if not await robot.screenshot("%s_abandon_confirm" % where):
+		return false
+	await robot.press_key(KEY_ESCAPE)
+	if not await robot.wait_until(func() -> bool: return gate.is_open() and not overlay.is_abandon_confirm_open(),
+			"Esc to cancel the confirmation"):
+		return false
+	await robot.press_key(KEY_ESCAPE)
+	return await robot.wait_until(func() -> bool: return not gate.is_open(), "Esc to close the pause menu")
 
 
 func _check_boss_pill(pill: Control, tooltip_rows: Callable, where: String) -> bool:

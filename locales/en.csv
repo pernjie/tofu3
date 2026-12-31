@@ -98,6 +98,18 @@ UI_PAUSE_RESUME,Resume
 UI_PAUSE_SETTINGS,Settings
 UI_PAUSE_ABANDON,Abandon Run
 UI_PAUSE_QUIT,Quit
+UI_MENU_BUTTON_TOOLTIP,Menu (Esc)
+UI_ABANDON_CONFIRM_TITLE,Abandon this run?
+UI_ABANDON_CONFIRM_BODY,The run ends here and can't be resumed.
+UI_CONFIRM_CANCEL,Cancel
+UI_HUD_NIGHT,Night {night}
+UI_HUD_NIGHT_TURN,Night {night} · Turn {turn}
+UI_HUD_TO_MIDNIGHT,{count} to Midnight
+UI_HUD_GUEST_UNTIL_MIDNIGHT,{count} guest until Midnight
+UI_HUD_GUESTS_UNTIL_MIDNIGHT,{count} guests until Midnight
+UI_HUD_MIDNIGHT,Midnight
+UI_HUD_MIDNIGHT_ACTIVE,Midnight active
+UI_HUD_MIDNIGHT_LINE,Midnight effects trigger; the Parade's Beasts arrive each turn.
 UI_SETTINGS_TITLE,Settings
 UI_SETTINGS_MASTER_VOLUME,Master Volume
 UI_SETTINGS_MUSIC_VOLUME,Music Volume
@@ -115,11 +127,11 @@ UI_TITLE_SETTINGS,Settings
 UI_TITLE_QUIT,Quit
 UI_HUB_DAWN,Dawn
 UI_HUB_NEXT_NIGHT,Next Night
+UI_HUB_NEXT_NIGHT_NUMBER,Next: Night {night}
 UI_HUB_VIEW_GUESTS,Guests
 UI_HUB_VIEW_DECK,Deck
 UI_HUB_REMOVE_CARD,Remove Card · {price} Jade
 UI_HUB_CARD_REMOVED,Card Removed
-UI_HUB_MENU,Menu
 UI_HUB_HERO_STATION,Hero Station
 UI_HUB_GUESTS_TITLE,Upcoming Guests ({count})
 UI_HUB_DECK_TITLE,Your Deck ({count} cards)

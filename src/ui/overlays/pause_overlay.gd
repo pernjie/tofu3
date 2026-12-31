@@ -1,10 +1,12 @@
 class_name PauseOverlay
 extends Control
 
-## Pause menu (opened by PauseGate on Esc during a Night or in the Hub): Resume, Settings,
-## Abandon Run, Quit on a Hanafuda lacquer panel over a night tint. Settings opens a
-## SettingsOverlay on top; Esc closes the top-most of the two. The overlay only emits
-## requests; PauseGate / LevelFlowManager act on them. Runs while the tree is paused.
+## Pause menu (opened by PauseGate on Esc, or the corner gear, during a Night or in the Hub):
+## Resume, Settings, Abandon Run, Quit on a Hanafuda lacquer panel over a night tint. Settings
+## opens a SettingsOverlay on top; Abandon Run first asks for confirmation (a ConfirmDialog:
+## Abandon Run / Cancel). Esc closes the top-most of the three, so it cancels the question
+## rather than closing the menu. The overlay only emits requests; PauseGate /
+## LevelFlowManager act on them. Runs while the tree is paused.
 
 signal resume_pressed
 signal abandon_pressed
@@ -15,6 +17,8 @@ var settings_button: Button
 var abandon_button: Button
 var quit_button: Button
 var settings_overlay: SettingsOverlay = null
+## The Abandon Run question while it is up.
+var abandon_confirm: ConfirmDialog = null
 ## Store the Settings overlay edits (null = the SettingsStore autoload).
 var settings_store: Node = null
 
@@ -44,7 +48,7 @@ func _init() -> void:
 	quit_button = _add_button(column, "QuitButton", "UI_PAUSE_QUIT", OverlayTheme.ButtonKind.CRIMSON)
 	resume_button.pressed.connect(func() -> void: resume_pressed.emit())
 	settings_button.pressed.connect(open_settings)
-	abandon_button.pressed.connect(func() -> void: abandon_pressed.emit())
+	abandon_button.pressed.connect(confirm_abandon)
 	quit_button.pressed.connect(func() -> void: quit_pressed.emit())
 
 
@@ -65,17 +69,48 @@ func is_settings_open() -> bool:
 	return settings_overlay != null
 
 
+## Asks "Abandon this run?"; confirming emits abandon_pressed, cancelling returns to the menu.
+func confirm_abandon() -> void:
+	if abandon_confirm != null:
+		return
+	abandon_confirm = ConfirmDialog.new()
+	abandon_confirm.setup(tr("UI_ABANDON_CONFIRM_TITLE"), tr("UI_ABANDON_CONFIRM_BODY"), tr("UI_PAUSE_ABANDON"),
+			tr("UI_CONFIRM_CANCEL"))
+	abandon_confirm.confirmed.connect(_on_abandon_confirmed)
+	abandon_confirm.cancelled.connect(_on_abandon_cancelled)
+	add_child(abandon_confirm)
+
+
+func is_abandon_confirm_open() -> bool:
+	return abandon_confirm != null
+
+
 func _input(event: InputEvent) -> void:
-	# The settings overlay is a later child, so it sees Esc first and closes itself.
-	if event.is_action_pressed("ui_cancel") and not event.is_echo() and settings_overlay == null:
-		resume_pressed.emit()
+	# The settings overlay and the Abandon question are later children, so they see Esc first.
+	if event.is_action_pressed("ui_cancel") and not event.is_echo() and settings_overlay == null \
+			and abandon_confirm == null:
+		# Handled first: resuming takes the menu out of the tree (no viewport after), and an
+		# unhandled Esc would reach PauseGate and open the menu again.
 		get_viewport().set_input_as_handled()
+		resume_pressed.emit()
 
 
-## Deferred focus that tolerates the menu closing in the same frame it opened.
-static func _focus(control: Control) -> void:
-	if is_instance_valid(control) and control.is_inside_tree():
-		control.grab_focus()
+## Deferred focus that tolerates the control being freed before the call runs (a menu or
+## dialog closed in the same frame it opened), so the argument stays untyped.
+static func _focus(control: Variant) -> void:
+	if is_instance_valid(control) and control is Control and (control as Control).is_inside_tree():
+		(control as Control).grab_focus()
+
+
+func _on_abandon_confirmed() -> void:
+	abandon_confirm = null
+	abandon_pressed.emit()
+
+
+func _on_abandon_cancelled() -> void:
+	abandon_confirm = null
+	if is_inside_tree():
+		abandon_button.grab_focus()
 
 
 func _on_settings_closed() -> void:

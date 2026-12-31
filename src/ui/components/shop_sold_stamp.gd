@@ -1,7 +1,8 @@
 extends Control
 
 ## The "Sold" hanko stamp pressed over a bought shop card: a tilted vermilion double-ruled
-## seal with the word in crisp Fraunces, slightly translucent so the card still shows.
+## seal with the word in crisp Fraunces, slightly translucent so the card still shows. It is
+## centred on `center_y` (the slot puts it on the art field, so the card's name stays clear).
 
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const INK: Color = Color(0.82, 0.2, 0.14, 0.92)
@@ -11,6 +12,11 @@ var text: String = "":
 	set(value):
 		text = value
 		queue_redraw()
+## Vertical centre of the stamp in px from the top (< 0 = the middle of the control).
+var center_y: float = -1.0:
+	set(value):
+		center_y = value
+		queue_redraw()
 
 
 func _init() -> void:
@@ -19,7 +25,7 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	var c := size * 0.5
+	var c := Vector2(size.x * 0.5, center_y if center_y >= 0.0 else size.y * 0.5)
 	var seal := Vector2(size.x * 0.78, size.x * 0.34)
 	draw_set_transform(c, TILT, Vector2.ONE)
 	var rect := Rect2(-seal * 0.5, seal)

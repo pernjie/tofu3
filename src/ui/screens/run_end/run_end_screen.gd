@@ -4,10 +4,11 @@ extends Control
 ## Abandon Run here), in two moods driven by the run's RunStats outcome:
 ##
 ##   win                 "Dawn Breaks": the golden sunrise backdrop (run_end_win) with subtle
-##                       fireworks, a lacquer-indigo panel with amber / jade accents
+##                       fireworks; warm washi paper in a vermilion lacquer frame with gold
+##                       trim (WashiPanel), vermilion-ink header, sumi text, jade accent
 ##   loss / abandoned    "Night Falls" / "Run Abandoned": the dim ink-wash backdrop
-##                       (run_end_loss), a slate washi panel with sumi-ink text and muted
-##                       crimson accents
+##                       (run_end_loss); paper in a sumi-indigo lacquer frame with pewter
+##                       trim, everything in sumi ink, so it reads clearly on the dark street
 ##
 ## The summary (no score) comes from LevelFlowManager.run_stats and the run's deck: Nights
 ## Reached and Hosted, Jade Earned, Guests Ascended and Drifted Back, the Best Stall, and the
@@ -23,17 +24,15 @@ const HEADER_KEYS: Dictionary = {
 	RunStats.OUTCOME_LOSS: "UI_RUN_END_LOSS",
 	RunStats.OUTCOME_ABANDONED: "UI_RUN_END_ABANDONED",
 }
-## Per mood: panel fill / border, header ink, row label / value ink, accent (jade on a win).
+## Per mood: the WashiPanel look, header ink, row label / value ink, accent (Jade Earned).
 const MOODS: Dictionary = {
 	&"win": {
-		"fill": Color(0.106, 0.082, 0.188, 0.94), "border": Color("e09a3a"), "header": Color("f0d28c"),
-		"label": Color("eedfc4"), "value": Color("f0d28c"), "accent": Color("7fd1ae"),
-		"rule": Color(0.94, 0.82, 0.55, 0.45),
+		"look": &"win", "header": Color("8f2216"), "label": Color("3a2c2a"), "value": Color("171014"),
+		"accent": Color("23684f"), "rule": Color(0.56, 0.2, 0.12, 0.55),
 	},
 	&"loss": {
-		"fill": Color(0.6, 0.58, 0.55, 0.95), "border": Color("7a2e2e"), "header": Color("171014"),
-		"label": Color("2e2a33"), "value": Color("171014"), "accent": Color("171014"),
-		"rule": Color(0.09, 0.06, 0.08, 0.4),
+		"look": &"loss", "header": Color("171014"), "label": Color("3a3440"), "value": Color("171014"),
+		"accent": Color("23684f"), "rule": Color(0.09, 0.06, 0.08, 0.45),
 	},
 }
 const RARITY_COLORS: Dictionary = {
@@ -50,6 +49,8 @@ var outcome: StringName = RunStats.OUTCOME_LOSS
 
 var backdrop: ScreenBackdropProvider
 var sparkles: Control = null
+## The washi-and-lacquer summary panel.
+var panel: WashiPanel
 var header_label: Label
 var deck_title_label: Label
 var deck_flow: HFlowContainer
@@ -148,15 +149,15 @@ func _build_panel(mood: Dictionary) -> void:
 	center.name = "Center"
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := PanelContainer.new()
+	panel = WashiPanel.new()
 	panel.name = "Panel"
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	panel.add_theme_stylebox_override("panel", OverlayTheme.tinted_panel_style(mood["fill"], mood["border"], 3, 28.0))
+	panel.set_look(mood["look"])
 	center.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	panel.add_child(column)
-	header_label = OverlayTheme.make_label(tr(HEADER_KEYS[outcome]), "display", 46, mood["header"])
+	header_label = OverlayTheme.make_label(tr(HEADER_KEYS[outcome]), "display", 44, mood["header"])
 	header_label.name = "HeaderLabel"
 	header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(header_label)

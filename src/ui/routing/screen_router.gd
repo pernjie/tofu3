@@ -164,6 +164,14 @@ static func is_skip_event(event: InputEvent) -> bool:
 	return event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
 
 
+## Opens the pause menu (the corner gear, SystemMenuButton) when Esc could: true if it opened.
+func open_pause_menu() -> bool:
+	if pause_gate == null or not pause_gate.can_open():
+		return false
+	pause_gate.open()
+	return true
+
+
 # =============================================================================
 # Backdrops
 # =============================================================================

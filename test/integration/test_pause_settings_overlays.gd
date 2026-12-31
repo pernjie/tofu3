@@ -68,12 +68,59 @@ func test_abandon_and_quit_are_requests() -> void:
 	watch_signals(gate)
 	gate.open()
 	gate.pause_overlay.abandon_button.pressed.emit()
+	assert_signal_not_emitted(gate, "abandon_requested", "Abandon Run asks first")
+	gate.pause_overlay.abandon_confirm.confirm_button.pressed.emit()
 	assert_signal_emitted(gate, "abandon_requested")
 	assert_false(gate.is_open())
 	gate.open()
 	gate.pause_overlay.quit_button.pressed.emit()
 	assert_signal_emitted(gate, "quit_requested")
 	assert_false(gate.is_open())
+
+
+func test_abandon_confirmation_cancel_and_esc_keep_the_menu_open() -> void:
+	router.set_current_screen(&"hub")
+	watch_signals(gate)
+	gate.open()
+	var pause := gate.pause_overlay
+	pause.abandon_button.pressed.emit()
+	assert_true(pause.is_abandon_confirm_open())
+	var dialog: ConfirmDialog = pause.abandon_confirm
+	assert_eq(dialog.title_label.text, "Abandon this run?")
+	assert_eq(dialog.confirm_button.text, "Abandon Run")
+	assert_eq(dialog.cancel_button.text, "Cancel")
+	dialog.cancel_button.pressed.emit()
+	assert_false(pause.is_abandon_confirm_open(), "Cancel closes the question")
+	assert_true(gate.is_open(), "and leaves the pause menu up")
+	assert_signal_not_emitted(gate, "abandon_requested")
+	pause.abandon_button.pressed.emit()
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	pause.abandon_confirm._input(esc)
+	assert_false(pause.is_abandon_confirm_open(), "Esc cancels the question")
+	assert_true(gate.is_open(), "Esc on the question never closes the pause menu")
+	await wait_physics_frames(1)
+	pause.abandon_button.pressed.emit()
+	pause.abandon_button.pressed.emit()
+	assert_eq(pause.get_children().filter(func(n: Node) -> bool: return n is ConfirmDialog).size(), 1,
+			"one question at a time")
+	pause.abandon_confirm.cancel()
+	assert_signal_not_emitted(gate, "abandon_requested")
+
+
+func test_menu_button_opens_the_pause_menu_like_esc() -> void:
+	router.set_current_screen(&"title")
+	assert_false(router.open_pause_menu(), "no pause menu on the Title")
+	router.set_current_screen(&"night")
+	var gear := SystemMenuButton.new()
+	add_child_autofree(gear)
+	gear.pressed.connect(router.open_pause_menu)
+	gear.pressed.emit()
+	assert_true(gate.is_open())
+	assert_false(router.open_pause_menu(), "already open")
+	assert_eq(gear.tooltip_text, "Menu (Esc)")
+	assert_eq(gear.focus_mode, Control.FOCUS_NONE, "system UI never steals keyboard focus")
 
 
 func test_settings_overlay_writes_the_store() -> void:

@@ -98,6 +98,33 @@ func test_engine_apply_is_safe() -> void:
 		assert_false(Settings.apply_fullscreen(true), "headless never touches the window")
 
 
+func test_music_and_sfx_buses_exist_and_send_to_master() -> void:
+	for bus: String in ["Music", "SFX"]:
+		var index := AudioServer.get_bus_index(bus)
+		assert_gt(index, 0, "default_bus_layout.tres has a %s bus" % bus)
+		assert_eq(AudioServer.get_bus_send(index), &"Master", "%s sends to Master" % bus)
+
+
+func test_volume_settings_drive_their_buses() -> void:
+	var music := AudioServer.get_bus_index("Music")
+	var sfx := AudioServer.get_bus_index("SFX")
+	var before := [AudioServer.get_bus_volume_db(music), AudioServer.get_bus_volume_db(sfx),
+			AudioServer.is_bus_mute(music), AudioServer.is_bus_mute(sfx)]
+	var store := _make()
+	store.music_volume = 0.5
+	assert_almost_eq(AudioServer.get_bus_volume_db(music), linear_to_db(0.5), 0.01, "Music slider -> Music bus")
+	store.sfx_volume = 0.25
+	assert_almost_eq(AudioServer.get_bus_volume_db(sfx), linear_to_db(0.25), 0.01, "SFX slider -> SFX bus")
+	assert_almost_eq(AudioServer.get_bus_volume_db(music), linear_to_db(0.5), 0.01, "each slider its own bus")
+	store.sfx_volume = 0.0
+	assert_true(AudioServer.is_bus_mute(sfx), "0 mutes the bus")
+	assert_false(AudioServer.is_bus_mute(music))
+	AudioServer.set_bus_volume_db(music, before[0])
+	AudioServer.set_bus_volume_db(sfx, before[1])
+	AudioServer.set_bus_mute(music, before[2])
+	AudioServer.set_bus_mute(sfx, before[3])
+
+
 func test_scaled_duration() -> void:
 	var store := _make()
 	store.transition_speed = 2.0

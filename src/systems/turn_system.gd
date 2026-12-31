@@ -61,6 +61,8 @@ func get_night_progress() -> NightProgress:
 	progress.core_queued = _core_guests_in_queue()
 	progress.midnight_threshold = _midnight_threshold_count()
 	progress.after_midnight = _midnight_emitted
+	progress.core_total = _initial_core_guest_count
+	progress.core_left = _core_guests_left()
 	return progress
 
 

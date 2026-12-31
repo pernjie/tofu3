@@ -11,8 +11,10 @@ extends Node
 ##   store.config_path = "user://test_settings.cfg"
 ##   add_child(store)   # loads (defaults if the file is missing) and applies
 ##
-## Applying is safe everywhere: a bus that doesn't exist (the project ships no Music / SFX
-## buses yet) is skipped, and the window mode is left alone under the headless display.
+## Volumes drive the audio buses in res://default_bus_layout.tres: Master, and Music and SFX
+## (both sending to Master), so music and sound effects play on their own bus. Applying is
+## safe everywhere: a bus that doesn't exist is skipped, and the window mode is left alone
+## under the headless display.
 
 signal settings_changed(key: StringName, value: Variant)
 

@@ -2,9 +2,11 @@ class_name ShopPanel
 extends VBoxContainer
 
 ## The shop's offerings laid face-up on the Hub's merchant's cloth: the stall offerings, then
-## (after a wider gap) the extra spell / relic / enhancement slot, and the Reroll button on the
-## cloth's lower edge. Buying, rerolling and pricing are ShopSystem's; this only shows them.
-## Card removal lives in the Hub's top bar (it acts on the deck, not on an offering).
+## (after a wider gap) the extra spell / relic / enhancement slot, each with its jade Price
+## seal, and the compact Reroll token (ShopRerollButton) under the row, which a host may move
+## (the Hub pins it to the cloth's corner, MerchantCloth.pin_to_corner). Buying, rerolling
+## and pricing are ShopSystem's; this only shows them. Card removal lives in the Hub's deck
+## view (it acts on the deck, not on an offering).
 
 signal enhancement_buy_requested(slot_index: int)
 ## A slot's card / tile was hovered or left (the Hub shows its keyword stack).
@@ -12,7 +14,7 @@ signal offering_hover_changed(slot: ShopSlot, hovered: bool)
 
 const SLOT_GAP: int = 24
 
-var reroll_button: Button
+var reroll_button: ShopRerollButton
 
 var _shop_system: ShopSystem
 var _shop_slots: Array[ShopSlot] = []
@@ -48,9 +50,8 @@ func _build_ui() -> void:
 	_extra_slot = _make_slot(ShopSystem.NUM_STALL_OFFERINGS)
 	slots_row.add_child(_extra_slot)
 
-	reroll_button = OverlayTheme.make_button("RerollButton", "", OverlayTheme.ButtonKind.LACQUER, Vector2(180.0, 38.0))
+	reroll_button = ShopRerollButton.new()
 	reroll_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	reroll_button.add_theme_font_size_override("font_size", 16)
 	reroll_button.pressed.connect(_on_reroll_pressed)
 	add_child(reroll_button)
 
@@ -96,8 +97,7 @@ func _refresh() -> void:
 func _update_reroll_button() -> void:
 	if _shop_system.has_offerings():
 		reroll_button.visible = true
-		reroll_button.text = tr("UI_SHOP_REROLL").format({"price": _shop_system.get_reroll_cost()})
-		reroll_button.disabled = not _shop_system.can_afford_reroll()
+		reroll_button.set_price(_shop_system.get_reroll_cost(), _shop_system.can_afford_reroll())
 	else:
 		reroll_button.visible = false
 

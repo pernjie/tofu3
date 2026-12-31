@@ -12,8 +12,10 @@ extends Control
 ##               disc sways gently on its ropes
 ## Hover warms a lantern halo behind the disc; a click swings it and sends ripple rings out.
 ## The gong always emits `pressed`; the game decides whether the turn may end.
-## `face_text` is the word on the disc ("End" in the Night; the Hub's Next Night gong sets its
-## own): it shrinks to fit the disc and breaks onto one line per word when it is too wide.
+## `face_text` is the word on the disc ("End" in the Night): it shrinks to fit the disc and
+## breaks onto one line per word when it is too wide. The Hub's Next Night gong leaves its face
+## blank, stays lit and breathing, and names itself with `hover_label`: a small lacquer tag
+## that fades in above the stand while the gong is hovered.
 
 signal pressed
 
@@ -53,6 +55,11 @@ const FACE_MAX_W: float = 72.0
 var face_text: String = "End":
 	set(value):
 		face_text = value
+		queue_redraw()
+## Shown on a tag above the stand while hovered ("" = none).
+var hover_label: String = "":
+	set(value):
+		hover_label = value
 		queue_redraw()
 ## Read-only: set through set_turn_state().
 var plays_left: int = 1
@@ -175,6 +182,22 @@ func _draw() -> void:
 			var k := clampf(strike_t * 1.4 - i * 0.22, 0.0, 1.0)
 			if k > 0.0 and k < 1.0:
 				draw_circle(disc_c, DISC_R + k * 40.0, Color(1.0, 0.82, 0.5, (1.0 - k) * 0.6), false, 2.0, true)
+	_draw_hover_label(cx)
+
+
+## The hover tag above the stand's beam: dark lacquer, bronze hairline, the label in Fraunces.
+func _draw_hover_label(cx: float) -> void:
+	if hover_label.is_empty() or hover <= 0.01:
+		return
+	var font_size := 17
+	var w := Style.text_width("display", hover_label, font_size) + 26.0
+	var tag := Rect2(cx - w * 0.5, -30.0, w, 28.0)
+	var a := hover
+	draw_colored_polygon(Style.chamfer_points(Rect2(tag.position + Vector2(0.0, 2.0), tag.size), 4.0),
+			Color(0.0, 0.0, 0.0, 0.3 * a))
+	Style.draw_cartouche(self, tag, 4.0, Color(0.098, 0.071, 0.094, 0.92 * a), Color(Style.SUMI, a),
+			Color(Style.ANTIQUE_BRONZE, a), 1.5, 1.0, 2.6)
+	Style.draw_centered(self, "display", hover_label, tag.get_center(), font_size, Color(Style.CHAMPAGNE, a))
 
 
 ## Applies the state's tone (desaturate, then darken) to a palette colour.

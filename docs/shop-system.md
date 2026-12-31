@@ -8,13 +8,14 @@ The shop appears in the Between-Night Hub (the interlude screen, set at Dawn) be
 InterludeScreen (Control, the Dawn Hub)
 ├── creates ShopSystem (RefCounted, ephemeral)
 ├── MerchantCloth (src/ui/hub/merchant_cloth.gd) holds the ShopPanel (VBoxContainer, UI component)
-├── top bar: Remove Card button (opens RemoveCardPopup), Deck / Guests buttons
-└── manages popups (DeckPopup, RemoveCardPopup, GuestPopup, EnhancementPopup)
+├── DeckStack (bottom-left deck icon with the live count) opens HubDeckView (src/ui/hub/hub_deck_view.gd), which holds Remove Card
+├── top bar: Guests button (opens HubGuestView, the act's boss last) and the gear (pause menu)
+└── manages popups (HubDeckView, HubGuestView, EnhancementPopup)
 ```
 
 - **ShopSystem** (`src/systems/shop_system.gd`) - Pure logic, no UI. Created fresh each interlude visit and garbage collected when the screen closes.
-- **ShopPanel** (`src/ui/components/shop_panel.gd`) - Builds the offerings programmatically (no `.tscn`): one `ShopSlot` per offering (a Tall Hanafuda card via `HanafudaCardAdapter`, or an Enhancement tile, with a Jade price tag) and the Reroll button on the cloth's edge.
-- **InterludeScreen** (`src/ui/screens/interlude/interlude_screen.gd` + `.tscn`) - Owns the ShopSystem, ShopPanel, the top bar's Remove Card button and the overlay popups (deck view, guest preview, card removal picker, enhancement target).
+- **ShopPanel** (`src/ui/components/shop_panel.gd`) - Builds the offerings programmatically (no `.tscn`): one `ShopSlot` per offering (a Tall Hanafuda card via `HanafudaCardAdapter`, or an Enhancement tile, with a small `JadePriceSeal` on its top-left corner) and the `ShopRerollButton` (a round arrow token with its own jade seal; the Hub pins it to the cloth's top-right corner with `MerchantCloth.pin_to_corner`).
+- **InterludeScreen** (`src/ui/screens/interlude/interlude_screen.gd` + `.tscn`) - Owns the ShopSystem, ShopPanel, the deck stack and the overlay popups (deck view with card removal, guest preview, enhancement target).
 
 ## Lifecycle
 
@@ -91,8 +92,8 @@ Effective price = base + `price_offset` (from `PRICE_OFFSETS: [-2, -1, -1, 0, 0,
 
 - Cost: `REMOVE_CARD_COST = 2` tokens
 - Once per interlude visit (`_card_removed` flag)
-- The top bar's **Remove Card · 2 Jade** button opens a RemoveCardPopup showing the full deck
-- Player picks a card; it is erased from `GameManager.current_run.deck` and set to `Location.REMOVED`
+- The deck view (click the Hub's deck stack) has a **Remove Card · 2 Jade** button (disabled without the Jade); it switches the view to "Remove a Card (2 Jade)" with Cancel
+- Player clicks a card; it is erased from `GameManager.current_run.deck` and set to `Location.REMOVED`
 - The button then reads **Card Removed** and stays disabled for the visit
 
 ## UI Layout
@@ -103,12 +104,12 @@ ShopPanel (on the Hub's merchant's cloth) builds this structure programmatically
 VBoxContainer (ShopPanel)
 ├── HBoxContainer (Offerings, centered, 24px separation)
 │   ├── ShopSlot 0..2 (stall offerings)
-│   │   ├── CardHolder (120x192): HanafudaCard (or EnhancementTile) + SoldStamp
-│   │   ├── PriceTag (Hanafuda jade charm with the Price)
+│   │   ├── CardHolder (150x240, full face incl. effect text): HanafudaCard (or EnhancementTile) + SoldStamp (on the art field, clear of the name)
+│   │   ├── JadePriceSeal (the Price, top-left corner; grey stone when unaffordable)
 │   │   └── StatusLabel ("Choosing…" while an Enhancement waits for its target)
 │   ├── spacer (double gap)
 │   └── ShopSlot 3 (spell / relic / enhancement, when offered)
-└── Button ("Reroll · N Jade", on the cloth's lower edge)
+└── ShopRerollButton (round arrow token + jade seal with the cost, tooltip "Reroll · N Jade"; pinned to the cloth's corner by the Hub)
 ```
 
 Click a slot to buy, right-click for the full card / tier preview. Hovering lifts and warms the card and the Hub shows its keyword stack (`HanafudaCardAdapter.tooltip_rows`).
@@ -116,8 +117,8 @@ Click a slot to buy, right-click for the full card / tier preview. Hovering lift
 ## Sold State Pattern
 
 Card slots remain in place when purchased to preserve the layout:
-- A tilted vermilion **Sold** hanko stamp covers the card, which dims to `SOLD_MODULATE`
-- The price tag hides
+- A tilted vermilion **Sold** hanko stamp lands on the card's art field (the name stays readable), and the card dims to `SOLD_MODULATE`
+- The price seal hides
 - `mouse_filter = MOUSE_FILTER_IGNORE` prevents interaction
 - Sold state tracked in `ShopSystem._sold_indices` (card stays in `_offerings`)
 
@@ -132,7 +133,7 @@ All token spending goes through `GameManager.spend_tokens(amount)`:
 
 | Signal | Source | Purpose |
 |--------|--------|---------|
-| `EventBus.tokens_changed` | GameManager | ShopPanel updates affordability, InterludeScreen updates the Jade charm and Remove Card |
+| `EventBus.tokens_changed` | GameManager | ShopPanel updates affordability, InterludeScreen updates the Jade charm and the deck view's Remove Card |
 | `EventBus.card_purchased` | ShopSystem | Notification that a card was bought |
 | `ShopPanel.offering_hover_changed` | ShopPanel | InterludeScreen shows / hides the hovered offering's keyword stack |
 | `ShopPanel.enhancement_buy_requested` | ShopPanel | InterludeScreen opens the enhancement target popup |
@@ -143,8 +144,10 @@ All token spending goes through `GameManager.spend_tokens(amount)`:
 |------|------|
 | `src/systems/shop_system.gd` | Shop logic (pool, offerings, purchase, reroll, removal) |
 | `src/ui/components/shop_panel.gd` | Shop offerings + Reroll (programmatic, no tscn) |
-| `src/ui/components/shop_slot.gd` | One offering: Hanafuda card / Enhancement tile, price tag, Sold stamp |
+| `src/ui/components/shop_slot.gd` | One offering: Hanafuda card / Enhancement tile, jade price seal, Sold stamp |
 | `src/ui/hub/merchant_cloth.gd` | The procedural cloth the offerings lie on |
+| `src/ui/hub/hub_deck_view.gd`, `hub_guest_view.gd`, `hub_popup.gd` | The Hub's deck view (with Remove Card) and guests view (boss last), on a shared popup base |
+| `src/ui/components/jade_price_seal.gd`, `shop_reroll_button.gd` | Price seal and Reroll token |
 | `src/ui/screens/interlude/interlude_screen.gd` | Interlude controller, popup management |
 | `src/ui/screens/interlude/interlude_screen.tscn` | Scene layout (popups defined here) |
 | `src/autoload/game_manager.gd` | Token state, persistent run deck |

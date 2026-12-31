@@ -3,6 +3,10 @@ extends Control
 ##
 ## Three fanned hanafuda backs (sumi lacquer, cinnabar hairline, bronze-gold mon) bound by a
 ## washi paper slip with a red-and-gold mizuhiki cord. The slip carries the pile count.
+## With `clickable` (the Hub's deck icon) it takes a pointing-hand cursor and a click emits
+## `pressed`.
+
+signal pressed
 
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const BACK_SIZE: Vector2 = Vector2(74.0, 118.4)
@@ -16,6 +20,10 @@ var count: int = 14:
 	set(value):
 		count = value
 		queue_redraw()
+var clickable: bool = false:
+	set(value):
+		clickable = value
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if value else Control.CURSOR_ARROW
 var hover: float = 0.0:
 	set(value):
 		if not is_equal_approx(hover, value):
@@ -28,6 +36,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_entered.connect(func() -> void: _hover_to(1.0))
 	mouse_exited.connect(func() -> void: _hover_to(0.0))
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if clickable and mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		pressed.emit()
+		accept_event()
 
 
 func _hover_to(target: float) -> void:
