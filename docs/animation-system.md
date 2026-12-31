@@ -151,9 +151,15 @@ The view turns slots into positions.
 - `get_path_slot(guest, tile_pos) -> GuestSlot` - The guest's slot among the guests on a path tile
 - `get_stall_slot(guest, stall) -> GuestSlot` - The guest's slot among a stall's occupants
 
-**2D layout (BoardVisual.path_slot_offsets / stall_slot_offsets):**
-- Path tiles: Centered rows (guests arranged in a compact grid)
-- Stalls: Horizontal row (guests spread left-to-right)
+**2D layout (BoardVisual.slot_offsets / slot_scale), one rule for both anchors:**
+- Path tiles: centred rows in a compact near-square grid, 32 px apart (`SLOT_SPACING`)
+- Stalls: one horizontal row while it fits (up to 5); larger crowds use the path grid
+- Any count fits: once a crowd would spread past `SLOT_SPAN` (128 px: more than 5 per
+  row/column, i.e. over 25 guests), the longest line splits the tile into equal cells
+  (`TILE_SIZE / n`, e.g. 30 guests: 6x6 at 24 px) and tokens shrink to fill one cell
+  (`slot_scale` = spacing / `SLOT_SPACING`, 0.75), so whole tokens stay inside the tile.
+  Guest move/enter/reposition/spawn animations tween the entity's `scale` to its slot's
+  scale, so tokens return to full size when the crowd thins or the guest moves on
 
 **Important:** Pass `get_path_slot()` / `get_stall_slot()` as the target of move/spawn/entry calls, then pass those guests to `queue_all_repositions(skip_guests)` to avoid conflicting animations.
 

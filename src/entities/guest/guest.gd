@@ -15,33 +15,23 @@ const SPRITE_SIZE := 32  # Match the ColorRect size
 
 # Track original path tile for returning from stall
 var last_path_position: Vector2 = Vector2.ZERO
+## Size of the token in its latest queued slot (BoardVisual.slot_scale): 1.0
+## normally, smaller in a crowd packed tighter than full spacing. The
+## entity's `scale` animates to it; spawn/descend effects are relative to it.
+var token_scale: float = 1.0
 
 # =============================================================================
 # Animation Factory Methods
 # =============================================================================
 
-func create_move_animation(to_pos: Vector2) -> QueuedAnimation:
-	## Create a movement animation to a world position.
-	var anim = TweenAnimation.new()
-	anim.target = self
-	anim.property = "position"
-	anim.final_value = to_pos
-	anim.duration = 0.3
-	anim.ease_type = Tween.EASE_OUT
-	anim.trans_type = Tween.TRANS_QUAD
-	return anim
+func create_move_animation(to_pos: Vector2, p_token_scale: float = 1.0) -> QueuedAnimation:
+	## Create a movement animation to a world position (and the slot's token scale).
+	return _slot_animation(to_pos, p_token_scale, 0.3)
 
 
-func create_enter_stall_animation(stall_pos: Vector2) -> QueuedAnimation:
-	## Create animation for entering a stall.
-	var anim = TweenAnimation.new()
-	anim.target = self
-	anim.property = "position"
-	anim.final_value = stall_pos
-	anim.duration = 0.2
-	anim.ease_type = Tween.EASE_OUT
-	anim.trans_type = Tween.TRANS_QUAD
-	return anim
+func create_enter_stall_animation(stall_pos: Vector2, p_token_scale: float = 1.0) -> QueuedAnimation:
+	## Create animation for entering a stall (to the slot's token scale).
+	return _slot_animation(stall_pos, p_token_scale, 0.2)
 
 
 func create_exit_stall_animation() -> QueuedAnimation:
@@ -56,16 +46,33 @@ func create_exit_stall_animation() -> QueuedAnimation:
 	return anim
 
 
-func create_reposition_animation(to_pos: Vector2) -> QueuedAnimation:
-	## Create animation for within-tile repositioning.
-	var anim = TweenAnimation.new()
-	anim.target = self
-	anim.property = "position"
-	anim.final_value = to_pos
-	anim.duration = 0.15
-	anim.ease_type = Tween.EASE_OUT
-	anim.trans_type = Tween.TRANS_QUAD
-	return anim
+func create_reposition_animation(to_pos: Vector2, p_token_scale: float = 1.0) -> QueuedAnimation:
+	## Create animation for within-tile repositioning (to the slot's token scale).
+	return _slot_animation(to_pos, p_token_scale, 0.15)
+
+
+func _slot_animation(to_pos: Vector2, p_token_scale: float, duration: float) -> QueuedAnimation:
+	## Move to a slot while resizing the token to that slot's scale.
+	token_scale = p_token_scale
+	var move_anim = TweenAnimation.new()
+	move_anim.target = self
+	move_anim.property = "position"
+	move_anim.final_value = to_pos
+	move_anim.duration = duration
+	move_anim.ease_type = Tween.EASE_OUT
+	move_anim.trans_type = Tween.TRANS_QUAD
+
+	var scale_anim = TweenAnimation.new()
+	scale_anim.target = self
+	scale_anim.property = "scale"
+	scale_anim.final_value = Vector2.ONE * p_token_scale
+	scale_anim.duration = duration
+	scale_anim.ease_type = Tween.EASE_OUT
+	scale_anim.trans_type = Tween.TRANS_QUAD
+
+	var group = ParallelAnimationGroup.new()
+	group.add(move_anim).add(scale_anim)
+	return group
 
 
 func create_ascend_animation() -> ParallelAnimationGroup:
@@ -104,7 +111,7 @@ func create_descend_animation() -> ParallelAnimationGroup:
 	var scale_anim = TweenAnimation.new()
 	scale_anim.target = self
 	scale_anim.property = "scale"
-	scale_anim.final_value = Vector2(0.4, 0.4)
+	scale_anim.final_value = Vector2.ONE * 0.4 * token_scale
 	scale_anim.duration = 0.5
 	scale_anim.ease_type = Tween.EASE_IN
 	scale_anim.trans_type = Tween.TRANS_QUAD
@@ -154,19 +161,21 @@ func create_banish_animation() -> ParallelAnimationGroup:
 	return group
 
 
-func create_spawn_animation(target_pos: Vector2) -> ParallelAnimationGroup:
+func create_spawn_animation(target_pos: Vector2, p_token_scale: float = 1.0) -> ParallelAnimationGroup:
 	## Create spawn animations (scale up + fade in with bounce).
-	## Sets initial state (small, invisible) and animates to full size at target.
+	## Sets initial state (small, invisible) and animates to the slot's token
+	## scale at target.
 
 	# Set initial state: at target position, small and invisible
+	token_scale = p_token_scale
 	position = target_pos
-	scale = Vector2(0.3, 0.3)
+	scale = Vector2.ONE * 0.3 * p_token_scale
 	modulate.a = 0.0
 
 	var scale_anim = TweenAnimation.new()
 	scale_anim.target = self
 	scale_anim.property = "scale"
-	scale_anim.final_value = Vector2(1.0, 1.0)
+	scale_anim.final_value = Vector2.ONE * p_token_scale
 	scale_anim.duration = 0.4
 	scale_anim.ease_type = Tween.EASE_OUT
 	scale_anim.trans_type = Tween.TRANS_BACK  # Slight overshoot for bounce

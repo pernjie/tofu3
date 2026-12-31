@@ -9,9 +9,13 @@ extends BoardView
 ## the bottom, on a terrace band.
 
 const TILE_SIZE := 144
-## Gap between guests sharing a path tile (grid) or a stall (one row), px.
-const PATH_SLOT_SPACING := 32.0
-const STALL_SLOT_SPACING := 32.0
+## Gap between guests sharing a path tile or a stall (centre to centre), px.
+const SLOT_SPACING := 32.0
+## Widest a crowd may spread at full spacing (centre to centre, each axis):
+## 128 px, 5 guests per row/column, every slot SLOT_SPACING / 4 inside the tile.
+## Larger crowds split the tile into equal cells instead, with tokens shrunk to
+## fill one cell each (slot_scale), so whole tokens stay inside the tile.
+const SLOT_SPAN := TILE_SIZE - SLOT_SPACING / 2.0
 const AURA_PASSIVE_FILL := Color(0.4, 0.2, 0.6, 0.15)
 const AURA_PASSIVE_BORDER := Color(0.5, 0.3, 0.7, 0.3)
 const AURA_SELECTED_FILL := Color(0.4, 0.2, 0.6, 0.4)
@@ -182,7 +186,7 @@ func _queue(anim: QueuedAnimation) -> void:
 func queue_guest_spawn(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity:
-		_queue(entity.create_spawn_animation(slot_position(slot)))
+		_queue(entity.create_spawn_animation(slot_position(slot), slot_scale(slot)))
 
 
 func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:
@@ -190,19 +194,19 @@ func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:
 	if entity:
 		var pos := slot_position(slot)
 		entity.update_last_path_position(pos)
-		_queue(entity.create_move_animation(pos))
+		_queue(entity.create_move_animation(pos, slot_scale(slot)))
 
 
 func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity:
-		_queue(entity.create_enter_stall_animation(slot_position(slot)))
+		_queue(entity.create_enter_stall_animation(slot_position(slot), slot_scale(slot)))
 
 
 func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void:
 	var entity := get_guest_entity(guest)
 	if entity:
-		_queue(entity.create_reposition_animation(slot_position(slot)))
+		_queue(entity.create_reposition_animation(slot_position(slot), slot_scale(slot)))
 
 
 func queue_guest_ascend(guest: GuestInstance) -> void:
@@ -345,76 +349,82 @@ static func tile_center_offset() -> Vector2:
 
 
 static func slot_position(slot: GuestSlot) -> Vector2:
-	## Canvas position of a guest slot: a grid on path tiles, a row in stalls.
-	var offsets: Array[Vector2]
-	if slot.anchor == GuestSlot.Anchor.STALL:
-		offsets = stall_slot_offsets(slot.count)
-	else:
-		offsets = path_slot_offsets(slot.count)
+	## Canvas position of a guest slot (see slot_offsets); non-occupants and
+	## out-of-range indices stand at the tile centre.
+	var offsets := slot_offsets(slot.anchor, slot.count)
 	var offset := tile_center_offset()
 	if slot.index >= 0 and slot.index < offsets.size():
 		offset = offsets[slot.index]
 	return tile_origin(slot.tile) + offset
 
 
-static func path_slot_offsets(count: int) -> Array[Vector2]:
-	## Offsets within a tile for `count` guests: centred rows, middle rows fuller.
-	if count == 0:
-		return []
-	if count == 1:
-		return [tile_center_offset()]
+static func slot_scale(slot: GuestSlot) -> float:
+	## Token scale for a guest in this slot: 1.0 unless its crowd had to be
+	## packed tighter than SLOT_SPACING to fit the tile (see slot_offsets).
+	if slot.index < 0 or slot.count <= 1:
+		return 1.0
+	return slot_spacing(slot.anchor, slot.count) / SLOT_SPACING
 
+
+static func slot_offsets(anchor: GuestSlot.Anchor, count: int) -> Array[Vector2]:
+	## Offsets within a tile for `count` guests sharing it, one rule for path
+	## tiles and stalls: centred rows (slot_rows) slot_spacing apart.
 	var slots: Array[Vector2] = []
-	var rows = _get_row_distribution(count)
-	var num_rows = rows.size()
-	var total_height = (num_rows - 1) * PATH_SLOT_SPACING
-	var start_y = (TILE_SIZE - total_height) / 2.0
-
-	for row_idx in num_rows:
-		var guests_in_row = rows[row_idx]
-		var row_width = (guests_in_row - 1) * PATH_SLOT_SPACING
-		var start_x = (TILE_SIZE - row_width) / 2.0
-		var y = start_y + row_idx * PATH_SLOT_SPACING
-
-		for col in guests_in_row:
-			var x = start_x + col * PATH_SLOT_SPACING
-			slots.append(Vector2(x, y))
-
+	if count <= 0:
+		return slots
+	var rows := slot_rows(anchor, count)
+	var spacing := _rows_spacing(rows)
+	var start_y := (TILE_SIZE - (rows.size() - 1) * spacing) / 2.0
+	for row_idx in rows.size():
+		var start_x := (TILE_SIZE - (rows[row_idx] - 1) * spacing) / 2.0
+		var y := start_y + row_idx * spacing
+		for col in rows[row_idx]:
+			slots.append(Vector2(start_x + col * spacing, y))
 	return slots
 
 
-static func stall_slot_offsets(count: int) -> Array[Vector2]:
-	## Offsets within a stall tile for `count` occupants: one centred row.
-	if count == 0:
-		return []
-	if count == 1:
-		return [tile_center_offset()]
-
-	var slots: Array[Vector2] = []
-	var row_width = (count - 1) * STALL_SLOT_SPACING
-	var start_x = (TILE_SIZE - row_width) / 2.0
-	var y = TILE_SIZE / 2.0
-
-	for i in count:
-		slots.append(Vector2(start_x + i * STALL_SLOT_SPACING, y))
-
-	return slots
+static func slot_rows(anchor: GuestSlot.Anchor, count: int) -> Array[int]:
+	## Guests per row, top to bottom. Stalls queue in one row while it fits at
+	## full spacing; path tiles, and stalls past that, use the near-square grid.
+	if anchor == GuestSlot.Anchor.STALL and _span(count) <= SLOT_SPAN:
+		return [count] as Array[int]
+	return _grid_rows(count)
 
 
-static func _get_row_distribution(count: int) -> Array[int]:
-	var num_rows = ceili(sqrt(float(count)))
+static func slot_spacing(anchor: GuestSlot.Anchor, count: int) -> float:
+	## Distance between neighbouring slot centres (see _rows_spacing).
+	return _rows_spacing(slot_rows(anchor, count))
+
+
+static func _rows_spacing(rows: Array[int]) -> float:
+	## SLOT_SPACING while the longest line (the widest row, or the column of
+	## rows) spans at most SLOT_SPAN. Past that, each guest of that line gets an
+	## equal TILE_SIZE / line cell: a token is SLOT_SPACING wide at full size
+	## (GuestEntity.SPRITE_SIZE), so at slot_scale it fills its cell exactly and
+	## the whole crowd's tokens fit inside the tile.
+	var line := rows.size()
+	for guests_in_row in rows:
+		line = maxi(line, guests_in_row)
+	if _span(line) <= SLOT_SPAN:
+		return SLOT_SPACING
+	return TILE_SIZE / float(line)
+
+
+static func _span(guests_in_line: int) -> float:
+	## Width of a line of guests at full spacing (centre to centre).
+	return maxi(guests_in_line - 1, 0) * SLOT_SPACING
+
+
+static func _grid_rows(count: int) -> Array[int]:
+	## ceil(sqrt(count)) rows, spread evenly, extras going to the middle rows.
+	var num_rows := ceili(sqrt(float(count)))
 	var rows: Array[int] = []
 	rows.resize(num_rows)
+	rows.fill(count / num_rows)
 
-	var base_per_row = count / num_rows
-	var extras = count % num_rows
-
-	for i in num_rows:
-		rows[i] = base_per_row
-
-	var middle = num_rows / 2
-	for i in extras:
-		var offset = (i + 1) / 2
+	var middle := num_rows / 2
+	for i in count % num_rows:
+		var offset := (i + 1) / 2
 		var target_row: int
 		if i % 2 == 0:
 			target_row = mini(middle + offset, num_rows - 1)
