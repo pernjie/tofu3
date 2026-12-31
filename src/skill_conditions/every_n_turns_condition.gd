@@ -33,6 +33,12 @@ func get_period(skill: SkillInstance) -> int:
 	return maxi(resolve_int_parameter("period", skill, 1), 1)
 
 
+func get_turn_signature(skill: SkillInstance, turn: int) -> Variant:
+	## Firing turns repeat every period, so turns in the same phase (turn modulo period)
+	## see the same firing turns from then on.
+	return posmod(turn, get_period(skill))
+
+
 static func turns_until(period: int, turn: int) -> int:
 	## Turns from `turn` to the next turn that is a multiple of `period`
 	## (0 when `turn` is one). Before the Night's first turn (turn 0) the next

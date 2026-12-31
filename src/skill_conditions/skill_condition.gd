@@ -36,6 +36,24 @@ func get_turns_until_met(_skill: SkillInstance) -> int:
 	return -1
 
 
+func get_turn_signature(_skill: SkillInstance, _turn: int) -> Variant:
+	## For conditions that read the Night's turn number: a value such that two turns with
+	## equal signatures see this condition give the same result on every later turn (turn
+	## + k for both). null for every other condition (it never reads the turn number).
+	## NightStateSnapshot records it at the end of each turn, so the fast-forward to Dawn
+	## only matches two turns whose future turn checks agree. A condition that reads the
+	## turn must override this, or a repeat could skip a turn-dependent event.
+	return null
+
+
+static func turn_threshold_signature(turn: int, threshold: int) -> Variant:
+	## The turn signature of a comparison of the turn number with a fixed threshold (equal,
+	## less, greater, at most, at least): on every turn after `threshold` it gives the same
+	## result for good, so from `turn` >= threshold on it is settled ("settled"). Before
+	## that the turn itself is returned, which no other turn shares.
+	return "settled" if turn >= threshold else turn
+
+
 # =============================================================================
 # Parameters: thin delegates to SkillParams (the one resolver)
 # =============================================================================

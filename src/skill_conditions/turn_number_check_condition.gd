@@ -10,6 +10,10 @@ extends SkillCondition
 ##   value: int or "{parameter_name}"
 
 
+func get_turn_signature(skill: SkillInstance, turn: int) -> Variant:
+	return turn_threshold_signature(turn, resolve_int_parameter("value", skill, 1))
+
+
 func evaluate(_context: TriggerContext, skill: SkillInstance) -> bool:
 	var target_value = resolve_int_parameter("value", skill, 1)
 	var operator = condition_data.get("operator", "eq")

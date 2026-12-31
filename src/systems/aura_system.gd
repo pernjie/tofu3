@@ -111,6 +111,21 @@ static func get_aura_range(skill: SkillInstance) -> int:
 	return AreaOfEffect.get_range(base_range, skill)
 
 
+func get_state_snapshot() -> Array:
+	## The aura state that carries between turns, for NightStateSnapshot: whether
+	## Midnight-only auras woke, and every record's holds (source id, aura skill id, the
+	## status it holds, target ids), in registration order.
+	var holds: Array = []
+	for source_id in _active_auras:
+		for record in _active_auras[source_id]:
+			var target_ids: Array = []
+			for target in record.targets:
+				target_ids.append(target.instance_id)
+			var skill: SkillInstance = record.skill
+			holds.append([source_id, skill.definition.id if skill.definition else "", record.status_id, target_ids])
+	return [_midnight_reached, holds]
+
+
 func has_aura(source: BaseInstance) -> bool:
 	## Returns true if the given entity is an active aura source.
 	return _active_auras.has(source.instance_id)

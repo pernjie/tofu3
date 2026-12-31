@@ -10,6 +10,16 @@ extends SkillCondition
 ##   value: int or "{parameter_name}"
 
 
+func get_turn_signature(skill: SkillInstance, turn: int) -> Variant:
+	## On on_turn_start / on_turn_end, context.amount is the Night's turn number
+	## (TriggerSystem._on_turn_started / _on_turn_ended), so the check reads the turn.
+	if not skill.definition:
+		return null
+	if skill.definition.trigger_type not in [SkillTriggers.ON_TURN_START, SkillTriggers.ON_TURN_END]:
+		return null
+	return turn_threshold_signature(turn, resolve_int_parameter("value", skill, 0))
+
+
 func evaluate(context: TriggerContext, skill: SkillInstance) -> bool:
 	var threshold = resolve_int_parameter("value", skill, 0)
 	var comparison = condition_data.get("comparison", "equal")

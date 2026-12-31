@@ -744,7 +744,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | Level | A weighted guest group (5–6 guests) spawns one per turn; the level ends when no core guests remain, or at Dawn | data/levels/ |
 | Turn | 7 phases: turn start (cooldowns, restock), service, guest movement, stall entry, guest spawn, player action, turn end | docs/game-loop.md |
 | Midnight | Fires once, when the core-guest queue reaches a threshold (default: all spawned). After it, 1 mythical beast spawns per turn | src/systems/turn_system.gd |
-| Dawn | The engine ends a Night early: every guest still on the street drifts back (normal Reputation loss), nothing more arrives, then the Night resolves as usual. Only as a backstop: a Night that reaches 40 turns (an error; Nights take 11–15) | docs/game-loop.md |
+| Dawn | The engine ends a Night early: every guest still on the street drifts back (normal Reputation loss), nothing more arrives, then the Night resolves as usual. When nothing is left to arrive and the street repeats an earlier turn's state (fast-forward: it can never change again), or as a backstop when a Night reaches 40 turns (an error; Nights take 11–15) | docs/game-loop.md |
 | Needs | Food and joy; beasts use interact. All fulfilled = ascend (no reward). Reaching the path end = descend, -1 reputation | docs/game-loop.md |
 | Currencies | Guest money is per level and pays for service. Player tokens: 5 per level, +1 if no reputation lost. Reputation starts at 10; 0 loses the run | docs/game-balance.md |
 | Hand | Opening hand 3, draw 1 per turn, max 10, no reshuffle. 1 card play per turn | src/systems/deck_system.gd |

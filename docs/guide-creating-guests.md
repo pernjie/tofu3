@@ -200,6 +200,8 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `turn_number_check` | The Night's current turn number vs a value (Weaver's Shuttle: turn 1) | `operator` (`eq`, `lt`, `gt`, `lte`, `gte`), `value` |
 | `after_midnight` | Midnight has struck this Night | — |
 
+Conditions that read the Night's turn number (`every_n_turns`, `turn_number_check`, `amount_check` on `on_turn_start` / `on_turn_end`) also give a turn signature (`SkillCondition.get_turn_signature`), which the fast-forward to Dawn compares so it never skips a turn-dependent event (see [game-loop.md](game-loop.md#fast-forward-to-dawn)). A new condition that reads the turn number must implement it.
+
 All conditions support `comparison` operators: `equal`, `less_than`, `greater_than`, `less_or_equal`, `greater_or_equal`.
 
 Numeric values can be parameter references: `"value": "{my_param}"`.

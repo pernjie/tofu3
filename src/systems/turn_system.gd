@@ -19,7 +19,9 @@ enum Phase {
 
 ## Why Dawn came early (EventBus.dawn_reached). NONE: it didn't; play on. TURN_CAP: the
 ## Night reached its hard turn cap (max_turns_per_night, a bug if it ever happens).
-enum DawnReason { NONE = -1, TURN_CAP }
+## REPEATED_STATE: nothing is left to arrive and the street is back in a state it was in
+## earlier this Night, so nothing can ever change again (fast-forward; normal play).
+enum DawnReason { NONE = -1, TURN_CAP, REPEATED_STATE }
 
 const BULK_WAIT_DURATION: int = 3
 ## The hard turn cap per Night, engine-wide: the last-resort backstop against a Night
@@ -45,6 +47,8 @@ var _initial_core_guest_count: int = 0
 ## The Night's turn cap: MAX_TURNS_PER_NIGHT. Only tests lower it (and restore it);
 ## start_level() leaves it alone.
 var max_turns_per_night: int = MAX_TURNS_PER_NIGHT
+# End-of-turn snapshots for the fast-forward to Dawn (_is_night_stuck); reset each Night.
+var _night_watch := NightLoopDetector.new()
 # Incremented by start_level(); a turn coroutine started for an earlier level
 # stops at its next phase boundary instead of running on the new level.
 var _level_epoch: int = 0
@@ -450,6 +454,7 @@ func start_level() -> void:
 	_midnight_emitted = false
 	midnight_threshold_fraction = 0.0
 	_initial_core_guest_count = 0
+	_night_watch.reset()
 	if board_system:
 		for guest_def in board_system.guest_queue:
 			if guest_def.is_core_guest:
@@ -515,12 +520,12 @@ func _execute_turn_phases(epoch: int) -> void:
 
 func _continue_after_player_action() -> void:
 	## Continue turn after player finishes their action: TURN_END, then Dawn if the Night
-	## must end now (_get_dawn_reason), else the next turn.
+	## must end now (_check_dawn), else the next turn.
 	_active_turn_coroutines += 1
 	var epoch := _level_epoch
 	await _execute_turn_end()
 	if is_running and epoch == _level_epoch:
-		var dawn := _get_dawn_reason()
+		var dawn := _check_dawn()
 		if dawn != DawnReason.NONE:
 			await _bring_dawn(dawn)
 	_active_turn_coroutines -= 1
@@ -1329,57 +1334,6 @@ func _resolve_night() -> void:
 		EventBus.level_won.emit()
 
 
-# =============================================================================
-# Dawn
-# =============================================================================
-
-func _get_dawn_reason() -> DawnReason:
-	## Whether the Night must end at the end of this turn (DawnReason.NONE: play on).
-	## Checked after TURN_END, before the next turn starts.
-	if current_turn >= max_turns_per_night:
-		return DawnReason.TURN_CAP
-	return DawnReason.NONE
-
-
-func _bring_dawn(reason: DawnReason) -> void:
-	## Dawn: the Night ends now. Nothing more arrives (both queues are emptied: queued
-	## guests never came, so they cost nothing), every guest still on the street drifts
-	## back through the normal exit path (_drift_back_everyone: the same Reputation loss
-	## as reaching the exit unfulfilled), then the Night resolves as usual
-	## (_resolve_night: won if Reputation is left; a loss already ended it).
-	if reason == DawnReason.TURN_CAP:
-		push_error("TurnSystem: the Night reached the %d-turn cap; Dawn sends %d guests home" % [
-			max_turns_per_night, board_system.get_present_guests().size() if board_system else 0])
-	EventBus.dawn_reached.emit(reason)
-	if board_system:
-		board_system.guest_queue.clear()
-		board_system.beast_queue.clear()
-		await _drift_back_everyone()
-	if is_running:
-		_resolve_night()
-
-
-func _drift_back_everyone() -> void:
-	## Send every guest still on the street home, as if each had reached the exit: it
-	## Ascends if fulfilled, else drifts back (_handle_guest_exit, then _finish_guest_exit
-	## once the animations played), seated guests included (remove_guest frees the seat).
-	## Repeats for guests that arrive meanwhile, up to DAWN_MAX_DRIFT_PASSES passes.
-	for _pass in DAWN_MAX_DRIFT_PASSES:
-		var leaving: Array[GuestInstance] = board_system.get_present_guests()
-		if leaving.is_empty() or not is_running:
-			return
-		for guest in leaving:
-			_handle_guest_exit(guest)
-		await AnimationCoordinator.play_batch()
-		for guest in leaving:
-			if guest in board_system.active_guests:
-				_finish_guest_exit(guest)
-		await flush_and_sweep()
-	if is_running and not board_system.get_present_guests().is_empty():
-		push_error("TurnSystem: guests kept arriving at Dawn after %d passes; the Night ends anyway"
-			% DAWN_MAX_DRIFT_PASSES)
-
-
 func _has_core_guests_remaining() -> bool:
 	## Returns true if any core guests are still in the spawn queue or on the board.
 	return _core_guests_left() > 0
@@ -1411,3 +1365,83 @@ func _core_guests_left() -> int:
 	return count
 
 
+# =============================================================================
+# Dawn
+# =============================================================================
+
+func has_pending_arrivals() -> bool:
+	## Whether a guest may still arrive this Night on its own: one is still queued, the
+	## Parade (beast queue) still has a Beast, or Midnight has yet to strike (it starts
+	## the Parade, and skills react to it). Arrivals that skills cause (summons, clones,
+	## an early pull from the queue) are not pending: they follow from the street's state.
+	if not board_system:
+		return false
+	return not board_system.guest_queue.is_empty() or not board_system.beast_queue.is_empty() \
+		or not _midnight_emitted
+
+
+func _check_dawn() -> DawnReason:
+	## Whether the Night must end at the end of this turn (DawnReason.NONE: play on).
+	## Checked once per turn, after TURN_END and before the next turn starts; it records
+	## the turn's state for the fast-forward (_is_night_stuck).
+	if current_turn >= max_turns_per_night:
+		return DawnReason.TURN_CAP
+	if _is_night_stuck():
+		return DawnReason.REPEATED_STATE
+	return DawnReason.NONE
+
+
+func _is_night_stuck() -> bool:
+	## The fast-forward to Dawn: once nothing more can arrive (has_pending_arrivals) and a
+	## core guest still holds the Night open, the end-of-turn state (NightStateSnapshot) is
+	## compared with this Night's earlier ones (NightLoopDetector). A repeat means the
+	## street replays the same turns forever (no plays, no dice in between), so Dawn comes
+	## now instead of at the turn cap. Normal play, so only a note is logged.
+	if not board_system or has_pending_arrivals() or not _has_core_guests_remaining():
+		_night_watch.reset()
+		return false
+	var earlier_turn := _night_watch.observe(board_system, current_turn)
+	if earlier_turn < 0:
+		return false
+	print("TurnSystem: Dawn after turn %d: the street repeats turn %d and nothing is left to arrive" % [
+		current_turn, earlier_turn])
+	return true
+
+
+func _bring_dawn(reason: DawnReason) -> void:
+	## Dawn: the Night ends now. Nothing more arrives (both queues are emptied: queued
+	## guests never came, so they cost nothing), every guest still on the street drifts
+	## back through the normal exit path (_drift_back_everyone: the same Reputation loss
+	## as reaching the exit unfulfilled), then the Night resolves as usual
+	## (_resolve_night: won if Reputation is left; a loss already ended it).
+	if reason == DawnReason.TURN_CAP:
+		push_error("TurnSystem: the Night reached the %d-turn cap; Dawn comes with %d guest(s) on the street" % [
+			max_turns_per_night, board_system.get_present_guests().size() if board_system else 0])
+	EventBus.dawn_reached.emit(reason)
+	if board_system:
+		board_system.guest_queue.clear()
+		board_system.beast_queue.clear()
+		await _drift_back_everyone()
+	if is_running:
+		_resolve_night()
+
+
+func _drift_back_everyone() -> void:
+	## Send every guest still on the street home, as if each had reached the exit: it
+	## Ascends if fulfilled, else drifts back (_handle_guest_exit, then _finish_guest_exit
+	## once the animations played), seated guests included (remove_guest frees the seat).
+	## Repeats for guests that arrive meanwhile, up to DAWN_MAX_DRIFT_PASSES passes.
+	for _pass in DAWN_MAX_DRIFT_PASSES:
+		var leaving: Array[GuestInstance] = board_system.get_present_guests()
+		if leaving.is_empty() or not is_running:
+			return
+		for guest in leaving:
+			_handle_guest_exit(guest)
+		await AnimationCoordinator.play_batch()
+		for guest in leaving:
+			if guest in board_system.active_guests:
+				_finish_guest_exit(guest)
+		await flush_and_sweep()
+	if is_running and not board_system.get_present_guests().is_empty():
+		push_error("TurnSystem: guests kept arriving at Dawn after %d passes; the Night ends anyway"
+			% DAWN_MAX_DRIFT_PASSES)
