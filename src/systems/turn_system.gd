@@ -17,18 +17,13 @@ enum Phase {
 	TURN_END
 }
 
-## Why Dawn came early (EventBus.dawn_reached). NONE: it didn't; play on. TURN_CAP: the
-## Night reached its hard turn cap (max_turns_per_night, a bug if it ever happens).
-## REPEATED_STATE: nothing is left to arrive and the street is back in a state it was in
-## earlier this Night, so nothing can ever change again (fast-forward; normal play).
+## Why Dawn came early (EventBus.dawn_reached; decided by DawnCutoff). NONE: it didn't;
+## play on. TURN_CAP: the Night ran its hard turn cap past Midnight (a bug if it ever
+## happens). REPEATED_STATE: nothing is left to arrive and the street is back in a state
+## it was in earlier this Night, so nothing can ever change again (fast-forward).
 enum DawnReason { NONE = -1, TURN_CAP, REPEATED_STATE }
 
 const BULK_WAIT_DURATION: int = 3
-## The hard turn cap per Night, engine-wide: the last-resort backstop against a Night
-## that never ends. Nights normally take 11 to 15 turns. If a Night reaches this many
-## turns, Dawn comes at the end of the last one (_bring_dawn) and an error is logged so
-## the simulator flags the run: only a bug should ever get here.
-const MAX_TURNS_PER_NIGHT: int = 40
 ## Dawn drifts back every guest on the street in passes: a guest that arrives while the
 ## others leave (an on_descended summon) leaves in the next pass. More passes than this
 ## means arrivals keep coming; Dawn then logs an error and ends the Night anyway.
@@ -44,11 +39,9 @@ var _level_complete_emitted: bool = false
 var _midnight_emitted: bool = false
 var midnight_threshold_fraction: float = 0.0
 var _initial_core_guest_count: int = 0
-## The Night's turn cap: MAX_TURNS_PER_NIGHT. Only tests lower it (and restore it);
-## start_level() leaves it alone.
-var max_turns_per_night: int = MAX_TURNS_PER_NIGHT
-# End-of-turn snapshots for the fast-forward to Dawn (_is_night_stuck); reset each Night.
-var _night_watch := NightLoopDetector.new()
+## When the Night must end early at Dawn: the turn cap after Midnight and the
+## fast-forward (_check_dawn). Reset each Night; tests lower its cap through it.
+var dawn_cutoff := DawnCutoff.new()
 # Incremented by start_level(); a turn coroutine started for an earlier level
 # stops at its next phase boundary instead of running on the new level.
 var _level_epoch: int = 0
@@ -452,9 +445,9 @@ func start_level() -> void:
 	waiting_for_player = false
 	_level_complete_emitted = false
 	_midnight_emitted = false
+	dawn_cutoff.reset()
 	midnight_threshold_fraction = 0.0
 	_initial_core_guest_count = 0
-	_night_watch.reset()
 	if board_system:
 		for guest_def in board_system.guest_queue:
 			if guest_def.is_core_guest:
@@ -805,15 +798,20 @@ func _handle_guest_ascension(guest: GuestInstance) -> void:
 func _handle_guest_descent(guest: GuestInstance) -> void:
 	## Handle a guest leaving unsatisfied (reached path end without fulfilling needs).
 	## Called after animations complete.
-	if guest.is_core_guest():
-		GameManager.record_guest_descended()
-
 	EventBus.guest_descended.emit(guest)
-
+	if guest.is_core_guest():
+		_charge_drift_back()
 	if board_system:
-		if guest.is_core_guest():
-			board_system.add_reputation(-1)
 		board_system.remove_guest(guest)
+
+
+func _charge_drift_back() -> void:
+	## What a core guest drifting back costs, on the street or still queued at Dawn: -1
+	## Reputation, counted in the run's stats. A guest's on_descended penalties (High
+	## Hopes) come on top, through guest_descended.
+	GameManager.record_guest_descended()
+	if board_system:
+		board_system.add_reputation(-1)
 
 
 func _handle_guest_banishment(guest: GuestInstance) -> void:
@@ -1322,6 +1320,7 @@ func _execute_guest_spawn() -> void:
 	# Check for midnight: core guests depleted past threshold
 	if not _midnight_emitted and _core_guests_in_queue() <= _midnight_threshold_count():
 		_midnight_emitted = true
+		dawn_cutoff.record_midnight(current_turn)
 		EventBus.midnight_reached.emit()
 		await flush_and_sweep()
 
@@ -1424,48 +1423,48 @@ func has_pending_arrivals() -> bool:
 
 func _check_dawn() -> DawnReason:
 	## Whether the Night must end at the end of this turn (DawnReason.NONE: play on).
-	## Checked once per turn, after TURN_END and before the next turn starts; it records
-	## the turn's state for the fast-forward (_is_night_stuck).
-	if current_turn >= max_turns_per_night:
+	## Checked once per turn, after TURN_END and before the next turn starts (DawnCutoff:
+	## the turn cap after Midnight, then the fast-forward, which records the turn's state
+	## once no guest can arrive on its own and a core guest still holds the Night open).
+	if dawn_cutoff.is_turn_cap_reached(current_turn):
 		return DawnReason.TURN_CAP
-	if _is_night_stuck():
-		return DawnReason.REPEATED_STATE
-	return DawnReason.NONE
-
-
-func _is_night_stuck() -> bool:
-	## The fast-forward to Dawn: once nothing more can arrive (has_pending_arrivals) and a
-	## core guest still holds the Night open, the end-of-turn state (NightStateSnapshot) is
-	## compared with this Night's earlier ones (NightLoopDetector). A repeat means the
-	## street replays the same turns forever (no plays, no dice in between), so Dawn comes
-	## now instead of at the turn cap. Normal play, so only a note is logged.
-	if not board_system or has_pending_arrivals() or not _has_core_guests_remaining():
-		_night_watch.reset()
-		return false
-	var earlier_turn := _night_watch.observe(board_system, current_turn)
+	var nothing_to_arrive := board_system != null and not has_pending_arrivals() \
+		and _has_core_guests_remaining()
+	var earlier_turn := dawn_cutoff.find_repeated_turn(board_system, current_turn, nothing_to_arrive)
 	if earlier_turn < 0:
-		return false
+		return DawnReason.NONE
 	print("TurnSystem: Dawn after turn %d: the street repeats turn %d and nothing is left to arrive" % [
 		current_turn, earlier_turn])
-	return true
+	return DawnReason.REPEATED_STATE
 
 
 func _bring_dawn(reason: DawnReason) -> void:
-	## Dawn: the Night ends now. Nothing more arrives (both queues are emptied: queued
-	## guests never came, so they cost nothing), every guest still on the street drifts
+	## Dawn: the Night ends now. Nothing more arrives: the guests still queued drift back
+	## where they wait (_drift_back_queued), then every guest still on the street drifts
 	## back through the normal exit path (_drift_back_everyone: the same Reputation loss
 	## as reaching the exit unfulfilled), then the Night resolves as usual
 	## (_resolve_night: won if Reputation is left; a loss already ended it).
 	if reason == DawnReason.TURN_CAP:
-		push_error("TurnSystem: the Night reached the %d-turn cap; Dawn comes with %d guest(s) on the street" % [
-			max_turns_per_night, board_system.get_present_guests().size() if board_system else 0])
+		push_error("TurnSystem: %d turns past Midnight, the turn cap; Dawn comes with %d guest(s) on the street" % [
+			dawn_cutoff.max_turns_after_midnight, board_system.get_present_guests().size() if board_system else 0])
 	EventBus.dawn_reached.emit(reason)
 	if board_system:
-		board_system.guest_queue.clear()
-		board_system.beast_queue.clear()
+		_drift_back_queued()
 		await _drift_back_everyone()
 	if is_running:
 		_resolve_night()
+
+
+func _drift_back_queued() -> void:
+	## Empty both queues at Dawn. Each core guest still queued drifts back at the same cost
+	## as one on the street (_charge_drift_back); Beasts in the Parade cost nothing, as on
+	## the street (not core guests). Never arrived, so no on_descended skill fires. Only the
+	## turn cap finds anyone queued: the fast-forward waits for empty queues.
+	for guest_def in board_system.guest_queue + board_system.beast_queue:
+		if guest_def.is_core_guest:
+			_charge_drift_back()
+	board_system.guest_queue.clear()
+	board_system.beast_queue.clear()
 
 
 func _drift_back_everyone() -> void:

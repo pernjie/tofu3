@@ -5,8 +5,9 @@ extends "res://test/helpers/test_base.gd"
 ## drifts back through the normal exit path (the normal Reputation loss), nothing more
 ## arrives, then the Night resolves as usual (won while Reputation lasts).
 ##
-## The hard turn cap (TurnSystem.MAX_TURNS_PER_NIGHT, lowered here through
-## max_turns_per_night) is the last-resort backstop and logs an error.
+## The hard turn cap after Midnight (DawnCutoff.MAX_TURNS_AFTER_MIDNIGHT, lowered here
+## through TurnSystem.dawn_cutoff.max_turns_after_midnight) is the last-resort backstop
+## and logs an error.
 ##
 ## Turn timing (turn_test_base): the queue's next guest spawns at route index 0 at the
 ## end of every turn and walks 1 tile a turn; the exit is route index 7.
@@ -18,20 +19,28 @@ class DawnTestBase:
 	var dawns: Array = []  # [{reason, turn, present}]
 	## Guests (by spawn order, non-summoned) that stand still: movement speed set to 0.
 	var stuck_spawns: Array[int] = []
+	## Midnight threshold fraction set at level start (start_level() resets it to 0).
+	var midnight_threshold: float = 0.0
 	var _spawned: int = 0
 
 	func before_each():
 		super.before_each()
 		dawns.clear()
 		stuck_spawns.clear()
+		midnight_threshold = 0.0
 		_spawned = 0
 		EventBus.dawn_reached.connect(_on_dawn)
 		EventBus.guest_spawned.connect(_on_spawned)
+		EventBus.level_started.connect(_on_level_started)
 
 	func after_each():
 		EventBus.dawn_reached.disconnect(_on_dawn)
 		EventBus.guest_spawned.disconnect(_on_spawned)
+		EventBus.level_started.disconnect(_on_level_started)
 		await super.after_each()
+
+	func _on_level_started() -> void:
+		TurnSystem.midnight_threshold_fraction = midnight_threshold
 
 	func _on_dawn(reason: int) -> void:
 		dawns.append({"reason": reason, "turn": TurnSystem.current_turn,
@@ -51,37 +60,74 @@ class DawnTestBase:
 
 
 class TestTurnCap:
-	## The Night reaches max_turns_per_night: Dawn at the end of that turn, with an error.
+	## The Night runs max_turns_after_midnight turns past the turn Midnight struck on: Dawn
+	## at the end of that turn, with an error. With the default Midnight threshold (0),
+	## Midnight strikes on the turn the last queued guest arrives.
 	extends DawnTestBase
 
-	func test_dawn_at_the_cap_drifts_everyone_back_and_logs_an_error():
-		## Cap 3, five guests queued: at the end of turn 3 three are on the street (all
-		## stuck at the entry) and two are still queued. Dawn: the three drift back (-1
-		## Reputation each), the two never arrive, and the Night is won on 7 Reputation.
-		TurnSystem.max_turns_per_night = 3
-		stuck_spawns = [0, 1, 2, 3, 4]
-		setup_custom_queue(["hungry_traveler", "hungry_traveler", "hungry_traveler",
-			"hungry_traveler", "hungry_traveler"])
+	func test_the_cap_counts_turns_from_midnight():
+		## Cap 3, nine stuck guests (one arrives each turn), Midnight threshold 0.5 (4):
+		## Midnight strikes on turn 5, so Dawn comes at the end of turn 8, not turn 3. A
+		## guest is still queued, so the fast-forward never steps in. All nine drift back
+		## (-1 each) and the Night is won on 1 Reputation.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 3
+		midnight_threshold = 0.5
+		var queue: Array = []
+		for i in 9:
+			queue.append("hungry_traveler")
+			stuck_spawns.append(i)
+		setup_custom_queue(queue)
 		var rep_before := GameManager.reputation
 		await run_level()
-		assert_push_error("3-turn cap")
+		assert_push_error("3 turns past Midnight, the turn cap")
+		assert_eq(TurnSystem.dawn_cutoff.midnight_turn, 5, "Midnight with four still queued")
 		assert_eq(dawns.size(), 1, "one Dawn")
 		assert_eq(dawns[0].reason, TurnSystem.DawnReason.TURN_CAP)
-		assert_eq(dawns[0].turn, 3, "at the end of the capped turn")
-		assert_eq(dawns[0].present, 3, "three guests on the street")
-		assert_eq(turns_played, 3, "no turn 4")
-		assert_eq(checker.core_descended_count(), 3, "all three drifted back")
-		assert_eq(GameManager.reputation, rep_before - 3, "the normal Reputation loss, once each")
-		assert_eq(BoardSystem.guest_queue.size(), 0, "the queued guests never arrive")
+		assert_eq(dawns[0].turn, 8, "3 turns after Midnight's")
+		assert_eq(dawns[0].present, 8, "eight guests on the street")
+		assert_eq(dawns[0].queued, 1, "one still queued")
+		assert_eq(turns_played, 8, "no turn 9")
+		assert_eq(GameManager.reputation, rep_before - 9, "the normal Reputation loss, once each")
 		assert_eq(BoardSystem.active_guests.size(), 0, "the street is empty")
 		assert_eq(checker.level_won_count, 1, "the Night resolves as usual: won")
 		assert_false(TurnSystem.is_running)
 		assert_no_violations()
 
+	func test_queued_guests_drift_back_at_the_normal_cost():
+		## Eight stuck guests, Midnight threshold 0.5 (4): Midnight strikes on turn 4 with
+		## four still queued. Cap 2: Dawn at the end of turn 6 with six on the street and
+		## two queued. The queued two never arrive but cost 1 Reputation each, like the six
+		## on the street: -8, won on 2.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 2
+		midnight_threshold = 0.5
+		var queue: Array = []
+		for i in 8:
+			queue.append("hungry_traveler")
+			stuck_spawns.append(i)
+		setup_custom_queue(queue)
+		var rep_before := GameManager.reputation
+		var descended_before: int = GameManager.run_stats.guests_descended
+		await run_level()
+		assert_push_error("turn cap")
+		assert_eq(TurnSystem.dawn_cutoff.midnight_turn, 4)
+		assert_eq(dawns[0].reason, TurnSystem.DawnReason.TURN_CAP)
+		assert_eq(dawns[0].turn, 6)
+		assert_eq(dawns[0].present, 6, "six on the street")
+		assert_eq(dawns[0].queued, 2, "two still queued")
+		assert_eq(checker.core_descended_count(), 6, "the six on the street drifted back")
+		assert_eq(checker.queued_core_drifted_back, 2, "the two queued drifted back too")
+		assert_eq(GameManager.run_stats.guests_descended - descended_before, 8, "all eight counted")
+		assert_eq(GameManager.reputation, rep_before - 8, "1 Reputation each, queued or not")
+		assert_eq(BoardSystem.guest_queue.size(), 0, "the queued guests never arrive")
+		assert_eq(checker.level_won_count, 1)
+		assert_no_violations()
+
 	func test_dawn_frees_seated_guests():
 		## A guest seated mid-round at a Service stall (Stone Stacking: Free, 3 turns) when
-		## Dawn comes drifts back too, and its seat is freed.
-		TurnSystem.max_turns_per_night = 3
+		## Dawn comes drifts back too, and its seat is freed. Threshold 0.75 (3 of 4):
+		## Midnight on turn 1, so cap 2 brings Dawn at the end of turn 3.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 2
+		midnight_threshold = 0.75
 		setup_custom_queue(["playful_child", "playful_child", "playful_child", "playful_child"])
 		var stall := await place_stall("stone_stacking", slot_behind_path(1))
 		var seated: Array = []
@@ -91,6 +137,7 @@ class TestTurnCap:
 		await run_level()
 		EventBus.dawn_reached.disconnect(on_dawn)
 		assert_push_error("turn cap")
+		assert_eq(dawns[0].turn, 3)
 		assert_eq(seated.size(), 1, "a guest was mid-round at Dawn")
 		assert_eq(stall.current_occupants, [], "its seat is free")
 		assert_true(seated[0] in checker.descended, "it drifted back")
@@ -98,30 +145,33 @@ class TestTurnCap:
 		assert_eq(checker.level_won_count, 1)
 		assert_no_violations()
 
-	func test_beasts_drift_back_at_no_reputation_cost():
-		## Cap 3: the stuck guest arrives on turn 1, then Midnight sends the Parade's two
-		## Kappas from the exit on turns 1 and 2. At Dawn only the core guest costs
-		## Reputation.
-		TurnSystem.max_turns_per_night = 3
+	func test_beasts_drift_back_at_no_reputation_cost_queued_or_not():
+		## Cap 2: the stuck guest arrives on turn 1 and Midnight strikes; the Parade's four
+		## Kappas leave the exit on turns 1, 2 and 3, so one is still queued at Dawn (end of
+		## turn 3). Only the core guest costs Reputation.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 2
 		stuck_spawns = [0]
 		setup_custom_queue(["hungry_traveler"])
 		var kappa: GuestDefinition = ContentRegistry.get_definition("guests", "kappa")
-		BoardSystem.beast_queue.append(kappa)
-		BoardSystem.beast_queue.append(kappa)
+		for i in 4:
+			BoardSystem.beast_queue.append(kappa)
 		var rep_before := GameManager.reputation
 		await run_level()
 		assert_push_error("turn cap")
-		assert_eq(dawns[0].present, 3, "the guest and two Kappas")
-		assert_eq(checker.descended.size(), 3, "all three drifted back")
+		assert_eq(dawns[0].present, 4, "the guest and three Kappas")
+		assert_eq(dawns[0].queued, 1, "one Kappa still in the Parade")
+		assert_eq(checker.descended.size(), 4, "all four on the street drifted back")
 		assert_eq(checker.core_descended_count(), 1)
 		assert_eq(GameManager.reputation, rep_before - 1, "Beasts cost no Reputation")
+		assert_eq(BoardSystem.beast_queue.size(), 0, "the queued Kappa never arrives")
 		assert_eq(checker.level_won_count, 1)
 		assert_no_violations()
 
 	func test_high_hopes_adds_its_penalty_at_dawn():
 		## Dawn uses the normal drift-back path, so on_descended skills fire: a guest with
-		## High Hopes (2 stacks) costs 1 + 2 Reputation.
-		TurnSystem.max_turns_per_night = 2
+		## High Hopes (2 stacks) costs 1 + 2 Reputation. Midnight on turn 1 (its arrival),
+		## cap 1: Dawn at the end of turn 2, before the fast-forward could match turn 1.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 1
 		stuck_spawns = [0]
 		setup_custom_queue(["hungry_traveler"])
 		var hopes := func(guest) -> void:
@@ -133,18 +183,22 @@ class TestTurnCap:
 		await run_level()
 		EventBus.guest_spawned.disconnect(hopes)
 		assert_push_error("turn cap")
+		assert_eq(dawns[0].turn, 2)
 		assert_eq(checker.core_descended_count(), 1)
 		assert_eq(GameManager.reputation, rep_before - 3, "-1 for drifting back, -2 for High Hopes")
 		assert_no_violations()
 
 	func test_dawn_can_lose_the_night():
 		## 2 Reputation, three guests on the street at Dawn: the losses end the Night lost.
-		TurnSystem.max_turns_per_night = 3
+		## Threshold 1.0: Midnight on turn 1, so cap 2 brings Dawn at the end of turn 3.
+		TurnSystem.dawn_cutoff.max_turns_after_midnight = 2
+		midnight_threshold = 1.0
 		stuck_spawns = [0, 1, 2]
 		setup_custom_queue(["hungry_traveler", "hungry_traveler", "hungry_traveler"])
 		GameManager.reputation = 2
 		await run_level()
 		assert_push_error("turn cap")
+		assert_eq(dawns[0].turn, 3)
 		assert_eq(GameManager.reputation, 0)
 		assert_eq(checker.level_lost_count, 1, "lost")
 		assert_eq(checker.level_won_count, 0, "not won as well")
@@ -157,14 +211,26 @@ class TestTurnCap:
 		await run_level()
 		assert_eq(dawns, [], "no Dawn")
 		assert_eq(checker.level_won_count, 1)
-		assert_lt(turns_played, TurnSystem.MAX_TURNS_PER_NIGHT)
+		assert_lt(turns_played, DawnCutoff.MAX_TURNS_AFTER_MIDNIGHT)
 		assert_push_error_count(0)
 		assert_no_violations()
 
 	func test_the_cap_is_one_engine_wide_constant():
-		assert_eq(TurnSystem.MAX_TURNS_PER_NIGHT, 40)
-		assert_eq(TurnSystem.max_turns_per_night, TurnSystem.MAX_TURNS_PER_NIGHT,
+		assert_eq(DawnCutoff.MAX_TURNS_AFTER_MIDNIGHT, 40)
+		assert_eq(TurnSystem.dawn_cutoff.max_turns_after_midnight, DawnCutoff.MAX_TURNS_AFTER_MIDNIGHT,
 			"each test starts on the real cap")
+
+	func test_no_cap_before_midnight_and_each_night_resets_it():
+		var cutoff := DawnCutoff.new()
+		cutoff.max_turns_after_midnight = 2
+		assert_false(cutoff.is_turn_cap_reached(100), "no cap before Midnight")
+		cutoff.record_midnight(5)
+		assert_false(cutoff.is_turn_cap_reached(6))
+		assert_true(cutoff.is_turn_cap_reached(7), "2 turns after Midnight's")
+		cutoff.reset()
+		assert_eq(cutoff.midnight_turn, -1, "a new Night: Midnight still to come")
+		assert_false(cutoff.is_turn_cap_reached(7))
+		assert_eq(cutoff.max_turns_after_midnight, 2, "reset() keeps the cap")
 
 
 class TestTriggerRecursionCap:
@@ -284,12 +350,12 @@ class TestFastForward:
 		stuck_spawns = [0]
 		setup_custom_queue(["hungry_traveler"])
 		await run_level()
-		assert_gt(TurnSystem._night_watch.get_snapshot_count(), 0, "snapshots of the stuck Night")
+		assert_gt(TurnSystem.dawn_cutoff.get_snapshot_count(), 0, "snapshots of the stuck Night")
 		checker.detach()
 		checker = InvariantChecker.new()
 		setup_custom_queue(["hungry_traveler"])
 		await play_turns(1)
-		assert_eq(TurnSystem._night_watch.get_snapshot_count(), 0, "start_level() reset them")
+		assert_eq(TurnSystem.dawn_cutoff.get_snapshot_count(), 0, "start_level() reset them")
 		assert_no_violations()
 
 	func test_pending_arrivals():

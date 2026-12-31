@@ -4,9 +4,9 @@ extends RefCounted
 
 ## Detects a Night that can never change again, for TurnSystem's fast-forward to Dawn.
 ##
-## TurnSystem calls observe() at the end of every turn once nothing more can arrive (see
-## TurnSystem.has_pending_arrivals) and reset() at the start of each Night and whenever
-## arrivals are pending again. observe() takes the turn's NightStateSnapshot and returns
+## DawnCutoff (for TurnSystem._check_dawn) calls observe() at the end of every turn once
+## nothing more can arrive (see TurnSystem.has_pending_arrivals) and reset() at the start
+## of each Night and whenever arrivals are pending again. observe() takes the turn's NightStateSnapshot and returns
 ## the earlier turn of this Night that had the very same snapshot, if any.
 ##
 ## Why a repeat proves the Night is stuck: the snapshot holds everything that carries from

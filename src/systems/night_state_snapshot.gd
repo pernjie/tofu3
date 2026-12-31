@@ -35,6 +35,8 @@ extends RefCounted
 ##
 ## Left out, on purpose:
 ##   - The turn number itself (TurnSystem.current_turn): only the turn signatures above.
+##     Likewise the turn Midnight struck on (DawnCutoff.midnight_turn): only the turn cap
+##     reads it, and it no longer changes once snapshots are compared (after Midnight).
 ##   - Instance fields in _LEFT_OUT_FIELDS: per-turn flags that the next turn clears before
 ##     anything reads them, so they never change the future. GuestInstance.arrived_this_turn
 ##     (the arrival rule) is cleared first thing in the next turn (TurnSystem._settle_arrivals);

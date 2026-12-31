@@ -25,8 +25,8 @@ extends RefCounted
 const MAX_REPORTED_VIOLATIONS: int = 25
 
 ## Strict economy: no skill in the scenario changes reputation, tokens or
-## guest money except by the base rules (core descent = -1 reputation,
-## service costs money). Disable for scenarios with qilin, gilded burden,
+## guest money except by the base rules (core descent = -1 reputation, also for a core
+## guest still queued at Dawn; service costs money). Disable for scenarios with qilin, gilded burden,
 ## grant_tokens, steal_money, spread_money (Red Envelope) or give_money (Money Toad,
 ## Festival Drum, Beckoning Cat) effects.
 var strict_reputation: bool = true
@@ -43,6 +43,9 @@ var start_ascended_stat: int = 0
 var spawned: Array[GuestInstance] = []
 var ascended: Array[GuestInstance] = []
 var descended: Array[GuestInstance] = []
+## Core guests still queued when Dawn came: they drift back without arriving (counted at
+## EventBus.dawn_reached, which fires before TurnSystem empties the queues).
+var queued_core_drifted_back: int = 0
 var banished: Array[GuestInstance] = []
 var spawn_money: Dictionary = {}  # GuestInstance -> int (money when first seen)
 var phase_log: Array[String] = []
@@ -76,6 +79,7 @@ func attach() -> void:
 	EventBus.level_won.connect(_on_level_won)
 	EventBus.level_lost.connect(_on_level_lost)
 	EventBus.midnight_reached.connect(_on_midnight_reached)
+	EventBus.dawn_reached.connect(_on_dawn_reached)
 	_attached = true
 
 
@@ -90,6 +94,7 @@ func detach() -> void:
 	EventBus.level_won.disconnect(_on_level_won)
 	EventBus.level_lost.disconnect(_on_level_lost)
 	EventBus.midnight_reached.disconnect(_on_midnight_reached)
+	EventBus.dawn_reached.disconnect(_on_dawn_reached)
 	_attached = false
 
 
@@ -349,7 +354,7 @@ func _check_distinct_slots(label: String, where: String, pos: Vector2i, guests: 
 func _check_economy(label: String) -> void:
 	if GameManager.reputation < 0:
 		add_violation(label, "reputation is negative (%d)" % GameManager.reputation)
-	var core_desc := core_descended_count()
+	var core_desc := core_descended_count() + queued_core_drifted_back
 	if strict_reputation:
 		var expected := maxi(start_reputation - core_desc, 0)
 		if GameManager.reputation != expected:
@@ -426,6 +431,12 @@ func _on_level_lost() -> void:
 
 func _on_midnight_reached() -> void:
 	midnight_count += 1
+
+
+func _on_dawn_reached(_reason: int) -> void:
+	for guest_def in BoardSystem.guest_queue:
+		if guest_def.is_core_guest:
+			queued_core_drifted_back += 1
 
 
 # =============================================================================

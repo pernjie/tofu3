@@ -18,7 +18,7 @@ func before_each():
 	# stall placed after Midnight fires its Midnight: skills (catch-up).
 	TurnSystem._midnight_emitted = false
 	# Tests that lower the Night's turn cap must not leak it.
-	TurnSystem.max_turns_per_night = TurnSystem.MAX_TURNS_PER_NIGHT
+	TurnSystem.dawn_cutoff.max_turns_after_midnight = DawnCutoff.MAX_TURNS_AFTER_MIDNIGHT
 
 	# Direct state reset — no start_run() needed
 	GameManager.tokens = 100
