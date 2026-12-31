@@ -259,11 +259,11 @@ func add_stall(stall: StallInstance, pos: Vector2i) -> void:
 	if _stalls.has(pos):
 		refresh(stall)
 		return
-	var kind := StreetModels.stall_kind(stall.definition as StallDefinition)
-	var visual := StreetStall.new(StreetModels.stall_scene(kind), _stall_root, _mats, {"kind": kind},
-			board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
+	var def := stall.definition as StallDefinition
+	var visual := StreetStall.new(StreetModels.stall_model_scene(def), _stall_root, _mats,
+			StreetModels.stall_spec(def), board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
 	var steam: StreetFX = null
-	if kind == "tofu":
+	if not visual.steam_anchors.is_empty():
 		steam = StreetFX.new()
 		steam.name = "Steam_%d_%d" % [pos.x, pos.y]
 		_stall_root.add_child(steam)
@@ -639,6 +639,12 @@ func queue_need_fulfilled(guest: GuestInstance, amount: int, need_type: String) 
 		return
 	var color := FOOD_COLOR if need_type == "food" else (JOY_COLOR if need_type == "joy" else INFO_COLOR)
 	_queue_guest_popup(entity, "+%d %s" % [amount, need_type.capitalize()], color, true)
+	# the stall serving the guest reacts too (a model with moving parts, e.g. the Unagi's fan)
+	var stall := guest.current_stall as StallInstance if guest.is_in_stall else null
+	var visual := get_stall_visual(stall.board_position) if stall else null
+	if visual and visual.has_serve_motion():
+		_queue(MethodAnimation.create(self, FEEDBACK_TIME, func(_k: float) -> void: pass,
+				func() -> void: visual.serve(clock)))
 
 
 func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void:

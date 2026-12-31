@@ -78,7 +78,7 @@ func update_steam(t: float, anchors: Array[Vector3], level: float, shown: bool) 
 		return
 	for i in anchors.size():
 		_steam.set_instance_transform(i, Transform3D(Basis.IDENTITY, anchors[i]))
-	_steam.visible_instance_count = 3 if level > 0.75 else 2
+	_steam.visible_instance_count = mini(3 if level > 0.75 else 2, anchors.size())
 	_steam_material.set_shader_parameter("anim_time", t)
 	_steam_material.set_shader_parameter("strength", minf(1.0, level * 1.1))
 

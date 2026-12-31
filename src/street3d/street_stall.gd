@@ -9,6 +9,11 @@ extends RefCounted
 ##
 ## State comes either from a look-dev spec ({kind, tier, lanterns, stock: full / half /
 ## empty}) or, in the live game, from set_state() (Street3DView maps a StallInstance).
+##
+## A stall's own model (StreetModels.STALL_MODELS) may add moving parts, found by node name:
+## Sway_N (pivoted at a hook: hanging goods swing a little, each out of step) and ServeFan
+## (pivoted on its handle: flaps a few times when a guest is served, serve()). Its spec's
+## coal_breath lets the charcoal's glow rise and fall slowly.
 
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
@@ -19,6 +24,14 @@ const LANTERN_SCENES: Array[PackedScene] = [
 	preload("res://assets/models/lantern_exotic.glb"),
 ]
 const STOCK: Array[String] = ["full", "half", "empty"]
+## Hanging goods: a limp swing from the hook (radians, side to side / front to back).
+const SWAY_SIDE: float = 0.015
+const SWAY_FRONT: float = 0.012
+## A serve: the fan's flaps (radians, count, seconds) and how much brighter the coals glow.
+const SERVE_FLAP: float = 0.45
+const SERVE_FLAPS: float = 3.0
+const SERVE_TIME: float = 0.9
+const SERVE_FLARE: float = 0.6
 
 var kind: String
 var lane: int
@@ -49,6 +62,12 @@ var _stock_full: Array[Node3D] = []
 var _stock_half: Array[Node3D] = []
 var _interior: OmniLight3D
 var _lantern_lights: Array[OmniLight3D] = []
+var _sway: Array[Node3D] = []
+var _sway_rest: Array[Basis] = []
+var _fan: Node3D
+var _fan_rest: Basis
+var _coal_breath: float = 0.0
+var _served_at: float = -INF
 
 
 func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spec: Dictionary, lane_index: int,
@@ -88,8 +107,11 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 		light_aux = origin + (root.find_child("Anchor_LightHot") as Node3D).position
 		_stock_full = [root.find_child("Griddle_Full") as Node3D, root.find_child("Counter_Full") as Node3D]
 		_stock_half = [root.find_child("Griddle_Half") as Node3D, root.find_child("Counter_Half") as Node3D]
+		# a model may have fewer steam anchors, or none (no steam)
 		for i in 3:
-			steam_anchors.append(origin + (root.find_child("Anchor_Steam_%d" % (i + 1)) as Node3D).position)
+			var anchor := root.find_child("Anchor_Steam_%d" % (i + 1)) as Node3D
+			if anchor:
+				steam_anchors.append(origin + anchor.position)
 	else:
 		light_aux = origin + (root.find_child("Anchor_LightAccent") as Node3D).position
 		guest_anchor = origin + (root.find_child("Anchor_Guest") as Node3D).position
@@ -98,6 +120,16 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	pips = ([5, 3, 0] if tofu else [3, 2, 0])[si]
 	occupied = si < 2
 	lantern_total = spec.get("lanterns", 0)
+	_coal_breath = spec.get("coal_breath", 0.0)
+	var i := 1
+	while root.find_child("Sway_%d" % i):
+		var part := root.find_child("Sway_%d" % i) as Node3D
+		_sway.append(part)
+		_sway_rest.append(part.basis)
+		i += 1
+	_fan = root.find_child("ServeFan") as Node3D
+	if _fan:
+		_fan_rest = _fan.basis
 	set_tier(spec.get("tier", 1))
 
 
@@ -129,6 +161,16 @@ func lantern_count() -> int:
 	return lantern_total
 
 
+## Whether a serve shows on this stall (it has a fan to flap).
+func has_serve_motion() -> bool:
+	return _fan != null
+
+
+## A guest was just served here (clock time): the fan flaps and the coals flare.
+func serve(t: float) -> void:
+	_served_at = t
+
+
 ## Pushes glow / pips / light energies; returns the lit lanterns as [[world pos, Color], ...].
 func update(t: float, midnight: float, flick: float) -> Array:
 	for node in _stock_full:
@@ -136,11 +178,14 @@ func update(t: float, midnight: float, flick: float) -> Array:
 	for node in _stock_half:
 		node.visible = fill > 0.0 and fill <= 0.75
 	var k: float = light("stall_light", midnight)
+	_animate_parts(t)
 	if kind == "tofu":
-		# the interior glow, with the charcoal's flicker riding on it
-		var hot: Vector3 = light("tofu_hot", midnight) * (0.35 * levels["tofu_hot"] * flick)
+		# the interior glow, with the charcoal's flicker riding on it; a model's coals may also
+		# breathe slowly and flare when a guest is served
+		var coals := 1.0 + _coal_breath * sin(t * 1.1 + root.position.x) + SERVE_FLARE * _serve_left(t)
+		var hot: Vector3 = light("tofu_hot", midnight) * (0.35 * levels["tofu_hot"] * flick * coals)
 		StreetLights.set_color(_interior, light("tofu_glow", midnight) * (1.05 * levels["tofu_interior"] * k) + hot * k)
-		material.set_shader_parameter("glow", Vector3(levels["tofu_interior"], levels["tofu_hot"], 1.0))
+		material.set_shader_parameter("glow", Vector3(levels["tofu_interior"], levels["tofu_hot"] * coals, 1.0))
 		material.set_shader_parameter("pip_lit", float(levels["tofu_pips"]))
 	else:
 		var accent: Vector3 = light("theatre_accent", midnight) * (0.3 * (0.5 + 0.5 * levels["screen"]))
@@ -161,6 +206,24 @@ func update(t: float, midnight: float, flick: float) -> Array:
 			StreetLights.set_color(_lantern_lights[i], c * (0.7 * k * flick))
 			lit.append([p, Color(c.x, c.y, c.z)])
 	return lit
+
+
+## Moving parts: hanging goods swing, each a little out of step; the fan flaps after a serve.
+func _animate_parts(t: float) -> void:
+	for i in _sway.size():
+		var phase := i * 1.7 + root.position.x
+		var side := SWAY_SIDE * sin(t * 0.9 + phase) + 0.3 * SWAY_SIDE * sin(t * 2.1 + 2.0 * phase)
+		var front := SWAY_FRONT * sin(t * 0.7 + phase * 1.3)
+		_sway[i].basis = _sway_rest[i] * Basis(Vector3.BACK, side) * Basis(Vector3.RIGHT, front)
+	if _fan:
+		var left := _serve_left(t)
+		var flap := SERVE_FLAP * left * sin((1.0 - left) * SERVE_FLAPS * TAU)
+		_fan.basis = _fan_rest * Basis(Vector3.UP, flap)
+
+
+## 1 just after a serve, falling to 0 over SERVE_TIME.
+func _serve_left(t: float) -> float:
+	return clampf(1.0 - (t - _served_at) / SERVE_TIME, 0.0, 1.0)
 
 
 ## Warm spill this stall throws on the street: [colour (already x strength), strength].

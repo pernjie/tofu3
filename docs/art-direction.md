@@ -425,17 +425,18 @@ Tier, stock, occupancy and enhancements are all shown on the stall itself. Zero 
 
 ### Stall variant guidelines (agreed 2026-12-31)
 
-All stalls share two bodies today (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
+Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
 
 1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
 2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.
-3. **The roof shows the tier.** One, two or three roof layers, plus gold trim, read the same way on every stall.
+3. **The roof shows the tier, and nothing else.** One, two or three roof layers, plus gold trim, read the same way on every stall. The roof carries no vents, signs or flags. Each upper layer stands on an upper storey nearly as wide as itself, set down into the roof below, so the layers look stacked, never floating (`tools/blender/stall_roofs.py`; Food roof first).
 4. **An upgrade changes only the roof.** The main item stays the same at every tier, so the stall is always recognisable.
 5. **Own outline, few shared parts.** Each stall gets its own outline and body. Only the roof tiers, the slot markers (pips) and the lantern hooks are shared, so tier, stock and enhancements read the same way everywhere and a fix to them reaches every stall.
-6. **Roof colour shows the need.** Food stalls have warm red roofs (cinnabar, persimmon, terracotta; not amber, which melts into the lantern glow), Joy stalls light blue-green roofs (teal, slate-jade, indigo), each stall in its own shade within its family. Rarity stays on card borders and guest bodies. So colour-blind players can tell them apart, the two families also differ in brightness, and the ridge carries a cue: a small steam vent for Food, a festival flag for Joy. A stall that serves any need (Paper Offerings) gets a neutral dark cypress-bark roof, like a shrine's.
+6. **Roof colour shows the need.** Food stalls have warm red roofs (cinnabar, persimmon, terracotta; not amber, which melts into the lantern glow), Joy stalls light blue-green roofs (teal, slate-jade, indigo), each stall in its own shade within its family. Rarity stays on card borders and guest bodies. So colour-blind players can tell them apart, the two families also differ in brightness. A second cue belongs below the eaves, never on the roof (rule 3); which cue is not agreed yet (proposed: smoke and a short noren for Food, a nobori banner for Joy). A stall that serves any need (Paper Offerings) gets a neutral dark cypress-bark roof, like a shrine's.
 7. **Restocking shows on the stall.** While a stall waits to restock, its slot markers fill up again as dim outlines, so it doesn't just look empty.
 8. **Indicators scale past their usual limits.** Slot markers and enhancement lanterns keep working when a rulebreaker breaks a limit (capacity 4 already exceeds the 3 service pips). They don't have to show an unlimited number, but they must handle it nicely.
 9. **The Pagoda just stacks.** One full roof layer per upgrade, with no height cap, every layer as wide as the last, so it never gets gradually skinnier: a tower that looks over the top is the joke. This is a deliberate exception to the terraced street's zero-occlusion rule.
+10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, width and main item.
 
 **Proposed, to test on the first stalls:**
 
@@ -651,7 +652,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 
   Valid targets come from `GameSession.get_targets`.
 - **Fallbacks (`src/street3d/street_models.gd`).** One lookup covers content without its own model:
-  - stalls map by `operation_model` (`product` → Product Stall, `service` / `bulk_service` → Service Stall)
+  - stalls with a model of their own use it (`STALL_MODELS`, by stall id: the Unagi); the rest map by `operation_model` (`product` → Product Stall, `service` / `bulk_service` → Service Stall)
   - bosses are legends on the boss body (`boss_base.glb`), larger and in their own body colour (`BOSS_COLORS`); beasts are tinted, larger Basic Spirits
   - guest props come from `assets/models/guest_props.json` (see [Guest props](#guest-props-variant-rules)); guests without an entry are the plain spirit
   - relics share a procedural stone tōrō
@@ -669,7 +670,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 - **Not yet designed (placeholders).** These keep their current look:
   - the Hero portrait medallion (the Top HUD keeps its space)
   - card 2D art windows
-  - custom relic, beast and per-stall meshes
+  - custom relic meshes, and per-stall meshes for every stall but the Unagi
   - guest props for every guest but the Samurai
   - enhancement emblems other than Fresh / Exotic (they fall back to Fresh)
 

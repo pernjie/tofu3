@@ -2,9 +2,9 @@ extends RefCounted
 ## The one lookup from game definitions to 3D street visuals (Street3DView), so undesigned
 ## content falls back cleanly in a single place:
 ##
-##   stalls   operation_model "product" -> Product Stall (stall_tofu.glb), "service" and
-##            "bulk_service" -> Service Stall (stall_theatre.glb). Per-stall models are not
-##            designed yet; every stall of a model shares its baseline.
+##   stalls   a stall with its own model (STALL_MODELS, by stall id) uses it; every other stall
+##            falls back to its operation model's baseline: "product" -> Product Stall
+##            (stall_tofu.glb), "service" and "bulk_service" -> Service Stall (stall_theatre.glb).
 ##   relics   no relic models yet: a small procedural stone toro (lantern shrine) in the
 ##            stall toon finish + sumi outline, its firebox glowing warm.
 ##   guests   every guest is the Basic Spirit Guest (spirit_base.glb). Bosses are legends, not
@@ -39,6 +39,13 @@ const BEASTS: Dictionary = {
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
 const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STALL}
+## Stalls with a model of their own, by stall id. Each is built on its operation model's baseline
+## (the same node names, so StreetStall drives it as that kind) and may add moving parts
+## (StreetStall: Sway_N, ServeFan). coal_breath: how far its charcoal's glow slowly rises and
+## falls (0 = steady, as on the baseline).
+const STALL_MODELS: Dictionary = {
+	"unagi": {"scene": preload("res://assets/models/stall_unagi.glb"), "kind": "tofu", "coal_breath": 0.15},
+}
 ## Spirit looks: scale and body gradient (top, mid, bottom); empty colours = baseline palette.
 const GUEST_LOOKS: Dictionary = {
 	"guest": {"scale": 1.0, "colors": []},
@@ -72,7 +79,24 @@ static var _relic_mesh: ArrayMesh
 
 
 static func stall_kind(def: StallDefinition) -> String:
+	var own: Dictionary = STALL_MODELS.get(def.id if def else "", {})
+	if not own.is_empty():
+		return own["kind"]
 	return STALL_KINDS.get(def.operation_model if def else "", "tofu")
+
+
+## The scene a stall is built from: its own model, or its kind's baseline.
+static func stall_model_scene(def: StallDefinition) -> PackedScene:
+	var own: Dictionary = STALL_MODELS.get(def.id if def else "", {})
+	if not own.is_empty():
+		return own["scene"]
+	return stall_scene(stall_kind(def))
+
+
+## The StreetStall spec for a live stall: its kind, plus its own model's options.
+static func stall_spec(def: StallDefinition) -> Dictionary:
+	var own: Dictionary = STALL_MODELS.get(def.id if def else "", {})
+	return {"kind": stall_kind(def), "coal_breath": own.get("coal_breath", 0.0)}
 
 
 static func stall_scene(kind: String) -> PackedScene:
