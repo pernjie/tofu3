@@ -42,6 +42,15 @@ const NOREN_SLIT: float = 0.006
 const NOREN_TRAVEL: float = 1.2
 ## The time-of-day dial shown over the Dawn and Hub -> Night transitions (radius / height).
 const DIAL_RADIUS: float = 0.11
+## The Dawn wash's wavy top: crest height (fraction of the screen height) and segments.
+const DAWN_WAVE: float = 0.02
+const DAWN_WAVE_STEPS: int = 24
+## _ring's segments: at most RING_SEGMENTS, never with chords shorter than RING_MIN_CHORD
+## pixels (sub-pixel quads at screen coordinates are too thin for the triangulator). A ring
+## too small for RING_MIN_SEGMENTS of them (under 2 px in radius) isn't drawn.
+const RING_SEGMENTS: int = 72
+const RING_MIN_SEGMENTS: int = 6
+const RING_MIN_CHORD: float = 2.0
 
 
 static func paint(ci: CanvasItem, kind: int, progress: float, size: Vector2) -> void:
@@ -227,7 +236,9 @@ static func _fill_outside(ci: CanvasItem, size: Vector2, hole: Rect2, color: Col
 static func _ring(ci: CanvasItem, centre: Vector2, r_in: float, r_out: float, color: Color) -> void:
 	if color.a <= 0.001 or r_out <= r_in:
 		return
-	var segments := 72
+	var segments := mini(RING_SEGMENTS, floori(TAU * r_out / RING_MIN_CHORD))
+	if segments < RING_MIN_SEGMENTS:
+		return
 	for i in segments:
 		var a0 := TAU * float(i) / float(segments)
 		var a1 := TAU * float(i + 1) / float(segments)
@@ -299,21 +310,31 @@ static func _dawn_wash(ci: CanvasItem, size: Vector2, amount: float, alpha: floa
 	if amount <= 0.001 or alpha <= 0.001:
 		return
 	var h := size.y
-	var top_y := h - h * amount * 1.15
-	var pts := PackedVector2Array()
+	var pts := dawn_wash_outline(size, amount)
 	var cols := PackedColorArray()
-	var steps := 24
-	for i in steps + 1:
-		var x := size.x * float(i) / float(steps)
-		pts.append(Vector2(x, top_y + sin(float(i) * 0.9) * h * 0.02))
-		cols.append(Color(DAWN_LAVENDER, alpha))
-	pts.append(Vector2(size.x, h))
-	cols.append(Color(DAWN_PEACH, alpha))
-	pts.append(Vector2(0.0, h))
-	cols.append(Color(DAWN_PEACH, alpha))
+	cols.resize(pts.size())
+	cols.fill(Color(DAWN_LAVENDER, alpha))
+	# The last two points are the base corners.
+	cols[pts.size() - 1] = Color(DAWN_PEACH, alpha)
+	cols[pts.size() - 2] = Color(DAWN_PEACH, alpha)
 	ci.draw_polygon(pts, cols)
 	PaperLantern.draw_glow_rect(ci, Rect2(size.x * 0.2, h * 0.55, size.x * 0.6, h * 0.6),
 			Color(1.0, 0.92, 0.8, 0.5 * alpha))
+
+
+## The Dawn wash's outline at `amount` (> 0): the wavy top left to right, then the base's
+## right and left corners. The base sits one crest below the screen's bottom edge, so even
+## a barely risen wash's troughs stay above it and the outline never crosses itself.
+static func dawn_wash_outline(size: Vector2, amount: float) -> PackedVector2Array:
+	var h := size.y
+	var top_y := h - h * amount * 1.15
+	var wave := h * DAWN_WAVE
+	var pts := PackedVector2Array()
+	for i in DAWN_WAVE_STEPS + 1:
+		pts.append(Vector2(size.x * float(i) / float(DAWN_WAVE_STEPS), top_y + sin(float(i) * 0.9) * wave))
+	pts.append(Vector2(size.x, h + wave))
+	pts.append(Vector2(0.0, h + wave))
+	return pts
 
 
 ## The noren: NOREN_STRIPS cloth panels hanging side by side from one wooden rod, with narrow
