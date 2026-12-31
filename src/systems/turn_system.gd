@@ -228,21 +228,23 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 	}
 
 
-func _emit_serve_events(event: Dictionary) -> void:
+func _emit_serve_events(event: Dictionary) -> int:
 	## Emit one settled (not blocked) serve's events, in order: the first hit's Need
 	## fulfilled, the follow-up hits of a multi-hit course (_serve_follow_up_hits, each with
 	## its own Need fulfilled), then Served once and, on a Stocked serve that used the last
 	## Stock, Depleted once. Shared by Stocked serves (STALL_ENTRY) and Service / Crowd
 	## serves (SERVICE_RESOLUTION Phase 2), while the guest is still in the stall.
+	## Returns what the whole serve fulfilled: the first hit plus every follow-up hit.
 	if event.fulfilled > 0:
 		EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
-	_serve_follow_up_hits(event)
+	var fulfilled: int = event.fulfilled + _serve_follow_up_hits(event)
 	EventBus.guest_served.emit(event.guest, event.stall)
 	if event.get("stall_depleted", false):
 		EventBus.stall_depleted.emit(event.stall)
+	return fulfilled
 
 
-func _serve_follow_up_hits(event: Dictionary) -> void:
+func _serve_follow_up_hits(event: Dictionary) -> int:
 	## Land hits 2..N of a multi-hit serve (service_result.hits, multi_hit_serve: Sushi).
 	## The first hit resolved with the Fee and the Stock use; each follow-up hit is a separate
 	## fulfillment of the serve's Serving (event.hit_value: the stall's Serving plus its
@@ -252,15 +254,18 @@ func _serve_follow_up_hits(event: Dictionary) -> void:
 	## on_need_fulfilled triggers (Monkey King, Tengu, Tea Master) land before the next hit.
 	## The Fee, Stock and Serve: triggers are not repeated. The course is forced: a hit on a
 	## full need fulfills nothing and emits nothing. It stops once the guest can't take
-	## another hit (_can_take_next_hit).
+	## another hit (_can_take_next_hit). Returns what the follow-up hits fulfilled in total.
 	var guest: GuestInstance = event.guest
 	var stall: StallInstance = event.stall
+	var total: int = 0
 	for _hit in range(1, event.get("hits", 1)):
 		if not _can_take_next_hit(guest, stall):
-			return
+			break
 		var fulfilled = board_system.fulfill_guest_need(guest, event.need_type, event.hit_value, stall)
 		if fulfilled > 0:
+			total += fulfilled
 			EventBus.guest_need_fulfilled.emit(guest, event.need_type, fulfilled, stall)
+	return total
 
 
 func _can_take_next_hit(guest: GuestInstance, stall: StallInstance) -> bool:
@@ -277,16 +282,23 @@ func _can_take_next_hit(guest: GuestInstance, stall: StallInstance) -> bool:
 	return guest.is_in_stall and guest.current_stall == stall
 
 
-func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
+func _starts_another_round(guest: GuestInstance, stall: StallInstance, round_fulfilled: int) -> bool:
 	## Whether a guest whose serve offered another round (service_result.repeat_service,
 	## Hotpot) stays seated for it. Runs after the round fulfilled the need, charged the
 	## live Fee and fired its Serve: / Need fulfilled: triggers; the caller has already
 	## skipped guests who are Ascending, Banished or off the street. The guest stays only
-	## if it is still seated in this Service stall, the stall can still serve it
+	## if the round that just finished fulfilled something (round_fulfilled: what its serve
+	## actually fulfilled, after on_pre_fulfill and every hit, from _emit_serve_events), it
+	## is still seated in this Service stall, the stall can still serve it
 	## (StallInstance.can_serve_guest: the stall's need is unmet, the live Fee is
 	## affordable, a seat: the guest keeps their own) and the stall is not Closed. The
-	## Fee step fires on_pre_fee_check first (_passes_fee_check "another_round"), so a
-	## Money Toad can top up a guest 1 Coin short for every round.
+	## Fee step fires on_pre_fee_check last (_passes_fee_check "another_round"), so a
+	## Money Toad can top up a guest 1 Coin short for every round that will start.
+	##
+	## A round that fulfilled nothing never repeats (Pern Jie, 2026-12-31): a Serving-0
+	## round (a Hotpot beside Smelly Tofu, Bewitched, Numb) would otherwise repeat the
+	## same empty round forever for a guest who can always pay (a Free stall, a Money Toad
+	## top-up), holding the seat and the Night open. The guest leaves as usual instead.
 	##
 	## Entry refusals (on_pre_enter_stall: Wet, Trance, a Noble at a Free stall, the
 	## Taster's Serving check) are not re-run: the guest is already seated and is not
@@ -294,6 +306,8 @@ func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
 	## 2026-12-29). Closed is kept because it also blocks the serve itself
 	## (closed_block_service): another round there would only hold the seat for a serve
 	## that fulfills nothing. The new round is not a new entry: no Enter: triggers fire.
+	if round_fulfilled <= 0:
+		return false
 	if stall.get_operation_model() != "service":
 		return false
 	if not guest.is_in_stall or guest.current_stall != stall or guest.is_exiting:
@@ -568,7 +582,9 @@ func _execute_service_resolution() -> void:
 		var is_service = op_model == "service" \
 				or (op_model == "bulk_service" and stall.bulk_phase == StallInstance.BulkPhase.SERVING)
 		var completed_guests: Array[GuestInstance] = []
-		var repeat_offers: Dictionary = {}  # GuestInstance -> true: the serve offered another round
+		# GuestInstance -> its serve event, when the serve offered another round; Phase 2
+		# records what the serve fulfilled on it ("round_fulfilled"), read in Phase 3.
+		var repeat_offers: Dictionary = {}
 
 		for guest in stall.current_occupants:
 			guest.service_turns_remaining -= 1
@@ -578,7 +594,7 @@ func _execute_service_resolution() -> void:
 					var event = _resolve_service_for_guest(guest, stall)
 					service_events.append(event)
 					if event.get("repeat_service", false):
-						repeat_offers[guest] = true
+						repeat_offers[guest] = event
 				completed_guests.append(guest)
 			elif is_service:
 				service_events.append({
@@ -592,7 +608,7 @@ func _execute_service_resolution() -> void:
 
 		for guest in completed_guests:
 			completed_by_stall.append({"guest": guest, "stall": stall,
-				"repeat_service": repeat_offers.has(guest)})
+				"repeat_offer": repeat_offers.get(guest, {})})
 
 		# Collect bulk_serve data for completed bulk_service stalls
 		if is_service and not completed_guests.is_empty() and op_model == "bulk_service":
@@ -606,7 +622,7 @@ func _execute_service_resolution() -> void:
 		elif event.get("blocked", false):
 			pass  # Blocked service — no events emitted
 		else:
-			_emit_serve_events(event)
+			event["round_fulfilled"] = _emit_serve_events(event)
 
 	# Phase 2b: Fire on_bulk_serve for completed bulk_service stalls
 	for bulk_event in bulk_serve_events:
@@ -621,8 +637,9 @@ func _execute_service_resolution() -> void:
 		_refresh_stall_entity(bulk_event.stall)
 
 	# Phase 3: Remove completed/timed-out guests from stall. A guest whose serve offered
-	# another round (repeat_service) and can still be served here stays seated
-	# and starts a full new round instead; it first ticks in next turn's SERVICE_RESOLUTION.
+	# another round (repeat_service), fulfilled something and can still be served here
+	# stays seated and starts a full new round instead; it first ticks in next turn's
+	# SERVICE_RESOLUTION.
 	var exiting_guests: Array[GuestInstance] = []
 	var exit_events: Array = []
 
@@ -633,7 +650,8 @@ func _execute_service_resolution() -> void:
 			continue
 		if guest not in board_system.active_guests:
 			continue
-		if entry.repeat_service and _starts_another_round(guest, stall):
+		var offer: Dictionary = entry.repeat_offer
+		if not offer.is_empty() and _starts_another_round(guest, stall, offer.get("round_fulfilled", 0)):
 			board_system.reset_guest_service(guest)
 			if board_view:
 				board_view.queue_service_tick(guest, guest.service_turns_remaining)

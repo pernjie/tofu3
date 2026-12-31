@@ -3,8 +3,8 @@ class_name RepeatServiceEffect
 extends SkillEffect
 
 ## Offers the served guest another round at this Service stall once this serve is done
-## (Hotpot: "Serve: If the guest still needs Food and can pay the Fee, they start another
-## round.").
+## (Hotpot: "Serve: If the guest still needs Food, can pay the Fee, and this round fed them,
+## they start another round.").
 ##
 ## Use on on_pre_serve. The effect only records the offer in
 ## context.service_result["repeat_service"]; the guest has not been fulfilled or charged
@@ -13,7 +13,10 @@ extends SkillEffect
 ## and fired its Serve: / Need fulfilled: triggers (_execute_service_resolution, Phase 3):
 ## the guest stays seated and starts a fresh round (full service duration, Elder's
 ## multiplier included) only if they are still on the street and not Ascending or
-## Banished, the stall can still serve them (TurnSystem._starts_another_round:
+## Banished, the round fulfilled something (its serve's actual fulfillment, after
+## on_pre_fulfill: a Serving-0, Bewitched or Numb round fulfills 0 and never repeats, so
+## an always-affordable empty round can't hold the seat forever), the stall can still
+## serve them (TurnSystem._starts_another_round:
 ## StallInstance.can_serve_guest for the need, the live Fee and a seat, which the guest
 ## keeps) and the stall is not Closed. Entry refusals (on_pre_enter_stall: Wet, Trance, a
 ## Noble at a Free stall, the Taster) are not re-run, since the guest is not entering.

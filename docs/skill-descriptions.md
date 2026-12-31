@@ -74,7 +74,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
 | `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
 | `portraits_coin_scaling` | `Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
-| `hotpot_another_round` | `Serve: If the guest still needs Food and can pay the Fee, they start another round.` |
+| `hotpot_another_round` | `Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.` |
 | `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Serving each.` |
 | `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |

@@ -440,24 +440,35 @@ class TestMoneyToadAnotherRound:
 		place_toad(Vector2i(3, 1))
 		hotpot = place("hotpot", Vector2i(2, 1))
 
+	## The round that just finished fed the guest (Serving 2), unless a test says otherwise.
+	const FED: int = 2
+
 	func test_a_broke_seated_guest_gets_1_coin_for_another_round():
 		var guest := guest_at(Vector2i(2, 0), 0)
 		seat(guest, hotpot)
-		assert_true(TurnSystem._starts_another_round(guest, hotpot))
+		assert_true(TurnSystem._starts_another_round(guest, hotpot, FED))
 		assert_eq(guest.current_money, 1)
+
+	func test_no_coin_after_a_round_that_fed_nothing():
+		## A round that fulfilled nothing never repeats, and the Fee step is never reached,
+		## so the toad gives nothing for a round that will not start.
+		var guest := guest_at(Vector2i(2, 0), 0)
+		seat(guest, hotpot)
+		assert_false(TurnSystem._starts_another_round(guest, hotpot, 0))
+		assert_eq(guest.current_money, 0)
 
 	func test_no_coin_once_food_is_full():
 		var guest := guest_at(Vector2i(2, 0), 0, "samurai")
 		guest.current_needs["food"] = 0
 		seat(guest, hotpot)
-		assert_false(TurnSystem._starts_another_round(guest, hotpot), "Joy remains, but Hotpot serves Food")
+		assert_false(TurnSystem._starts_another_round(guest, hotpot, FED), "Joy remains, but Hotpot serves Food")
 		assert_eq(guest.current_money, 0)
 
 	func test_no_coin_at_a_closed_hotpot():
 		var guest := guest_at(Vector2i(2, 0), 0)
 		seat(guest, hotpot)
 		BoardSystem.inflict_status(hotpot, "closed", 1)
-		assert_false(TurnSystem._starts_another_round(guest, hotpot))
+		assert_false(TurnSystem._starts_another_round(guest, hotpot, FED))
 		assert_eq(guest.current_money, 0)
 
 

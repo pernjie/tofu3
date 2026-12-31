@@ -2,7 +2,7 @@
 extends "res://test/helpers/test_base.gd"
 
 ## Hotpot (Hustler Rare Service Food stall): Fee 1 · Serving 2 · 2 turns · Capacity 1 / 2 / 3.
-## "Serve: If the guest still needs Food and can pay the Fee, they start another round."
+## "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round."
 ## (hotpot_another_round: on_pre_serve, the generic repeat_service effect; no engine code
 ## names the stall.)
 ##
@@ -21,7 +21,8 @@ extends "res://test/helpers/test_base.gd"
 
 const STALL_ID: String = "hotpot"
 const SKILL_ID: String = "hotpot_another_round"
-const CARD_TEXT: String = "Serve: If the guest still needs Food and can pay the Fee, they start another round."
+const CARD_TEXT: String = \
+		"Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 
@@ -206,7 +207,6 @@ class TestHotpotTurns:
 		clones.clear()
 		max_occupants = 0
 		coins_of_others_at_ascend.clear()
-		on_hotpot_serve = Callable()
 		_coins_before_serve.clear()
 		_fulfilled.clear()
 		EventBus.guest_spawned.connect(_on_spawned)
@@ -382,6 +382,84 @@ class TestHotpotTurns:
 		await run_level()
 		assert_eq(_turns_of("hungry_traveler"), [4])
 		assert_eq(exits.get(_guest("hungry_traveler"), -1), 4)
+		_assert_clean()
+
+	# --- A round that fed nothing (Pern Jie, 2026-12-31) ----------------------
+
+	func _set_serving(serving: int) -> void:
+		## Pin the Hotpot's Serving with a modifier (Serving 2 + delta).
+		hotpot.modifier_stack.add_modifier(
+			StatModifier.new("value", StatModifier.Operation.ADD, serving - hotpot.get_value()))
+		assert_eq(hotpot.get_value(), serving)
+
+	func test_a_serving_0_guest_leaves_after_one_round():
+		## Serving 0: the round fulfills nothing, so it never repeats, even though the
+		## Samurai still needs Food 4 and could pay five more Fees.
+		setup_custom_queue(["samurai"])
+		await _place_at_tier(1)
+		_set_serving(0)
+		await run_level()
+		assert_eq(_turns_of("samurai"), [4], "one empty round, no other")
+		assert_eq(_serves_of("samurai")[0].fulfilled, 0)
+		assert_eq(_serves_of("samurai")[0].coins_after, 5, "the round still paid its Fee")
+		var samurai := _guest("samurai")
+		assert_eq(entries.get(samurai, 0), 1)
+		assert_eq(exits.get(samurai, -1), 4, "leaves when the empty round ends")
+		assert_eq(samurai.get_remaining_need("food"), 4, "still hungry")
+		_assert_left_cleanly(samurai)
+		_assert_clean()
+
+	func test_a_free_serving_0_hotpot_no_longer_holds_a_guest_forever():
+		## The soft-lock: a Free, Serving-0 Hotpot. Every empty round was affordable, so the
+		## guest used to sit in it forever and the Night never ended. Now the guest leaves
+		## after one round, walks on and drifts back at the exit: the Night ends normally.
+		setup_custom_queue(["samurai"])
+		await _place_at_tier(1)
+		_set_serving(0)
+		hotpot.modifier_stack.add_modifier(StatModifier.new("cost_to_guest", StatModifier.Operation.SET, 0))
+		var rep_before := GameManager.reputation
+		await run_level()
+		var samurai := _guest("samurai")
+		assert_eq(serves.size(), 1, "one round: %s" % [serves])
+		assert_eq(samurai.current_money, 6, "Free")
+		assert_eq(exits.get(samurai, -1), 4)
+		assert_true(checker.is_level_ended(), "the Night ended")
+		assert_eq(checker.core_descended_count(), 1, "the Samurai drifted back at the exit")
+		assert_eq(GameManager.reputation, rep_before - 1, "the normal Reputation loss")
+		assert_lt(turns_played, 15, "a normal-length Night, not a turn cap")
+		assert_eq(hotpot.current_occupants, [], "no seat leaks at the end")
+		assert_no_violations()
+
+	func test_the_round_counts_what_it_actually_fulfilled():
+		## Serving 1 on a Numb guest: Numb lowers the fulfillment to 0 (on_pre_fulfill), so
+		## the round fed nothing and does not repeat, though the stall's Serving is above 0.
+		## (Hungry Traveler given F4 and 5 Coins: the Samurai would block the debuff.)
+		spawn_setups = [{"needs": {"food": 4}, "money": 5}]
+		setup_custom_queue(["hungry_traveler"])
+		await _place_at_tier(1)
+		_set_serving(1)
+		var numb_on_entry := func(guest, stall) -> void:
+			if stall == hotpot:
+				BoardSystem.inflict_status(guest, "numb", 3)
+		EventBus.guest_entered_stall.connect(numb_on_entry)
+		await run_level()
+		EventBus.guest_entered_stall.disconnect(numb_on_entry)
+		assert_eq(_turns_of("hungry_traveler"), [4], "the Numb round fed nothing: no other round")
+		assert_eq(_serves_of("hungry_traveler")[0].fulfilled, 0)
+		var traveler := _guest("hungry_traveler")
+		assert_eq(traveler.get_remaining_need("food"), 4)
+		assert_eq(exits.get(traveler, -1), 4)
+		_assert_clean()
+
+	func test_a_round_that_fed_starts_another_one_at_serving_1():
+		## Control: Serving 1 with nothing lowering it feeds 1 a round, so the rounds go on
+		## until Food 4 is full (four rounds, Fee 1 each).
+		setup_custom_queue(["samurai"])
+		await _place_at_tier(1)
+		_set_serving(1)
+		await run_level()
+		assert_eq(_turns_of("samurai"), [4, 6, 8, 10])
+		assert_eq(_serves_of("samurai").map(func(s): return s.fulfilled), [1, 1, 1, 1])
 		_assert_clean()
 
 	func test_stops_when_food_is_full_but_joy_remains():

@@ -322,7 +322,7 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 ```json
 {
   "id": "hotpot_another_round",
-  "description": "Serve: If the guest still needs Food and can pay the Fee, they start another round.",
+  "description": "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "parameters": {},
@@ -332,7 +332,7 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 }
 ```
 
-`repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
+`repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the round fulfilled something (its serve's actual fulfillment after `on_pre_fulfill` and every hit; a round that fulfilled 0, such as Serving 0 beside Smelly Tofu, Bewitched or Numb, never repeats, so an always-affordable empty round can't hold the seat and the Night forever; Pern Jie 2026-12-31), the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
 
 **Example — a multi-hit serve (Sushi, `sushi_course`):**
 ```json
