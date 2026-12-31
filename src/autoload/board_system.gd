@@ -288,10 +288,7 @@ func banish_guest(guest: GuestInstance) -> bool:
 
 	# Fire pre-banish trigger to allow interception
 	if trigger_system:
-		var pre_context = TriggerContext.create(SkillTriggers.ON_PRE_BANISH)
-		pre_context.with_guest(guest)
-		pre_context.with_source(guest)
-		pre_context.with_banish_result()
+		var pre_context = TriggerContext.for_pre_banish(guest)
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_BANISH, pre_context, [guest])
 
 		if pre_context.banish_result.get(InterceptResult.BLOCKED, false):
@@ -535,14 +532,7 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
 	## Returns the amount actually fulfilled.
 
 	# Fire on_pre_fulfill triggers
-	var context = TriggerContext.create(SkillTriggers.ON_PRE_FULFILL)
-	context.with_guest(guest)
-	context.with_need_type(need_type)
-	context.with_amount(amount)
-	context.with_target(guest)
-	context.with_fulfillment_result()
-	if source:
-		context.with_source(source)
+	var context = TriggerContext.for_pre_fulfill(guest, need_type, amount, source)
 
 	var entities: Array[BaseInstance] = [guest]
 	if source and source != guest:
@@ -665,12 +655,7 @@ func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) ->
 	# Fire pre-status trigger to allow interception
 	var status_def = ContentRegistry.get_definition("status_effects", status_id)
 	if status_def and trigger_system:
-		var pre_context = TriggerContext.create(SkillTriggers.ON_PRE_STATUS)
-		pre_context.with_target(target)
-		if target is GuestInstance:
-			pre_context.with_guest(target)
-		pre_context.with_extra("status_definition", status_def)
-		pre_context.with_status_result()
+		var pre_context = TriggerContext.for_pre_status(target, status_def)
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_STATUS, pre_context, [target])
 
 		if pre_context.status_result.get(InterceptResult.BLOCKED, false):

@@ -47,6 +47,99 @@ static func for_spell_cast(spell_def: SpellDefinition, target_tile: Tile,
 	return ctx
 
 
+# --- Interception ("pre-hook") contexts ---
+# One builder per on_pre_* hook: the fields each hook's effects read, and its
+# result dictionary seeded with the defaults (see the with_*_result() seeders).
+# Callers still fire the trigger and read the result themselves.
+
+
+static func for_pre_serve(p_guest: GuestInstance, p_stall: StallInstance) -> TriggerContext:
+	## on_pre_serve (TurnSystem._resolve_pre_serve): `guest` is served by `stall`.
+	## guest/source/target = the guest, stall = the stall; service_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_SERVE)
+	ctx.with_guest(p_guest)
+	ctx.with_stall(p_stall)
+	ctx.with_source(p_guest)
+	ctx.with_target(p_guest)
+	ctx.with_service_result()
+	return ctx
+
+
+static func for_pre_move(p_guest: GuestInstance) -> TriggerContext:
+	## on_pre_move (TurnSystem._resolve_pre_move): `guest` is about to walk.
+	## guest/source/target = the guest; movement_result seeded (direction 1).
+	var ctx = create(SkillTriggers.ON_PRE_MOVE)
+	ctx.with_guest(p_guest)
+	ctx.with_source(p_guest)
+	ctx.with_target(p_guest)
+	ctx.with_movement_result()
+	return ctx
+
+
+static func for_pre_encounter(p_beast: GuestInstance, p_guest: GuestInstance) -> TriggerContext:
+	## on_pre_encounter (TurnSystem._resolve_pre_encounter): `beast` Encounters `guest`.
+	## source = the Beast, guest/target = the Encountered guest; encounter_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_ENCOUNTER)
+	ctx.with_guest(p_guest)
+	ctx.with_source(p_beast)
+	ctx.with_target(p_guest)
+	ctx.with_encounter_result()
+	return ctx
+
+
+static func for_pre_enter_stall(p_guest: GuestInstance, p_stall: StallInstance) -> TriggerContext:
+	## on_pre_enter_stall (TurnSystem._resolve_pre_enter_stall): `guest` is about to
+	## enter `stall`. guest/source/target = the guest, stall = the stall; entry_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_ENTER_STALL)
+	ctx.with_guest(p_guest)
+	ctx.with_stall(p_stall)
+	ctx.with_source(p_guest)
+	ctx.with_target(p_guest)
+	ctx.with_entry_result()
+	return ctx
+
+
+static func for_pre_banish(p_guest: GuestInstance) -> TriggerContext:
+	## on_pre_banish (BoardSystem.banish_guest): `guest` is about to be Banished.
+	## guest/source = the guest (target stays null); banish_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_BANISH)
+	ctx.with_guest(p_guest)
+	ctx.with_source(p_guest)
+	ctx.with_banish_result()
+	return ctx
+
+
+static func for_pre_fulfill(p_guest: GuestInstance, p_need_type: String, p_amount: int,
+		p_source: BaseInstance) -> TriggerContext:
+	## on_pre_fulfill (BoardSystem.fulfill_guest_need): `amount` of `guest`'s
+	## `need_type` is about to be fulfilled by `source` (null if unknown).
+	## guest/target = the guest, source = `source` (stays null when null),
+	## need_type and amount set; fulfillment_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_FULFILL)
+	ctx.with_guest(p_guest)
+	ctx.with_need_type(p_need_type)
+	ctx.with_amount(p_amount)
+	ctx.with_target(p_guest)
+	ctx.with_fulfillment_result()
+	if p_source:
+		ctx.with_source(p_source)
+	return ctx
+
+
+static func for_pre_status(p_target: BaseInstance,
+		p_status_def: StatusEffectDefinition) -> TriggerContext:
+	## on_pre_status (BoardSystem.inflict_status): `status_def` is about to be applied
+	## to `target`. target = the target, guest = the target only if it is a guest,
+	## extra "status_definition" = the status; status_result seeded.
+	var ctx = create(SkillTriggers.ON_PRE_STATUS)
+	ctx.with_target(p_target)
+	if p_target is GuestInstance:
+		ctx.with_guest(p_target)
+	ctx.with_extra("status_definition", p_status_def)
+	ctx.with_status_result()
+	return ctx
+
+
 func with_source(p_source: BaseInstance) -> TriggerContext:
 	source = p_source
 	return self

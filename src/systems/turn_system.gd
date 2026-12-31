@@ -103,12 +103,7 @@ func set_trigger_system(system) -> void:
 func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_serve triggers and return the full service_result dictionary.
 	## Callers check service_result.get("blocked", false) and apply fulfillment modifiers.
-	var context = TriggerContext.create(SkillTriggers.ON_PRE_SERVE)
-	context.with_guest(guest)
-	context.with_stall(stall)
-	context.with_source(guest)
-	context.with_target(guest)
-	context.with_service_result()
+	var context = TriggerContext.for_pre_serve(guest, stall)
 
 	if trigger_system:
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_SERVE, context, [guest, stall])
@@ -127,11 +122,7 @@ func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary) -
 func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
 	## Fire on_pre_move triggers and return the movement_result dictionary.
 	## Callers read movement_result.get("direction", 1) for movement direction.
-	var context = TriggerContext.create(SkillTriggers.ON_PRE_MOVE)
-	context.with_guest(guest)
-	context.with_source(guest)
-	context.with_target(guest)
-	context.with_movement_result()
+	var context = TriggerContext.for_pre_move(guest)
 
 	if trigger_system:
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_MOVE, context, [guest])
@@ -142,11 +133,7 @@ func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
 func _resolve_pre_encounter(beast: GuestInstance, guest: GuestInstance) -> Dictionary:
 	## Fire on_pre_encounter triggers and return the encounter_result dictionary.
 	## Callers check encounter_result.get("blocked", false) and read benefit_multiplier.
-	var context = TriggerContext.create(SkillTriggers.ON_PRE_ENCOUNTER)
-	context.with_guest(guest)
-	context.with_source(beast)
-	context.with_target(guest)
-	context.with_encounter_result()
+	var context = TriggerContext.for_pre_encounter(beast, guest)
 
 	if trigger_system:
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_ENCOUNTER, context, [guest])
@@ -157,12 +144,7 @@ func _resolve_pre_encounter(beast: GuestInstance, guest: GuestInstance) -> Dicti
 func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_enter_stall triggers and return the entry_result dictionary.
 	## Callers check entry_result.get("blocked", false).
-	var context = TriggerContext.create(SkillTriggers.ON_PRE_ENTER_STALL)
-	context.with_guest(guest)
-	context.with_stall(stall)
-	context.with_source(guest)
-	context.with_target(guest)
-	context.with_entry_result()
+	var context = TriggerContext.for_pre_enter_stall(guest, stall)
 
 	if trigger_system:
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_ENTER_STALL, context, [guest, stall])
