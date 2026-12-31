@@ -10,6 +10,9 @@ extends HubPopup
 ##
 ## Clicking a guest zooms in on it with its info panel; Esc backs out of the zoom first, then
 ## closes the view (on_cancel), and never reaches the pause menu (HubPopup is a modal).
+##
+## The Hub prepares the lineup once (prepare_guests) and prewarms it while the player shops, so
+## opening shows it at once; reopening with the same bag keeps the row as built.
 
 ## The view's size: as much of the Hub as the lineup can use, the top bar's edges still showing.
 const VIEW_SIZE: Vector2 = Vector2(1180.0, 640.0)
@@ -41,13 +44,24 @@ func _ready() -> void:
 ## `guests`: the coming Night's preview (GuestDefinitions, RunProgression.get_guest_preview);
 ## `boss` / `boss_night`: the act's boss and its Night; `night`: the Night coming next.
 func open_guests(guests: Array, boss: GuestDefinition, boss_night: int, night: int) -> void:
+	prepare_guests(guests, boss, boss_night, night)
+	open()
+
+
+## Sets up the lineup for this bag without opening the view (its 3D row is built when shown or
+## prewarmed; the same bag again keeps the row as built).
+func prepare_guests(guests: Array, boss: GuestDefinition, boss_night: int, night: int) -> void:
 	_night = night
 	var entries := GuestLineupData.for_night(guests, boss, night, boss_night)
 	title_label.text = tr("UI_HUB_GUESTS_TITLE").format({"count": GuestLineupData.total_count(entries)})
 	subtitle_label.text = tr("UI_HUB_GUESTS_SUBTITLE").format({"night": night}) if night > 0 else ""
 	subtitle_label.visible = night > 0
-	open()
 	lineup.set_entries(entries, boss_night)
+
+
+## Builds and warms the lineup's 3D stage offscreen while the view is closed.
+func prewarm() -> void:
+	lineup.prewarm()
 
 
 func get_entries() -> Array[GuestLineupEntry]:

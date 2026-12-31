@@ -69,8 +69,7 @@ func purchase_card(slot_index: int) -> bool:
 	if not GameManager.spend_tokens(price):
 		return false
 
-	offering.card.location = CardInstance.Location.DECK
-	GameManager.current_run.deck.append(offering.card)
+	GameManager.current_run.add_card(offering.card)
 	_sold_indices.append(slot_index)
 	EventBus.card_purchased.emit(offering.card)
 	return true
@@ -179,8 +178,7 @@ func remove_card(card: CardInstance) -> bool:
 		return false
 	if not GameManager.spend_tokens(REMOVE_CARD_COST):
 		return false
-	GameManager.current_run.deck.erase(card)
-	card.location = CardInstance.Location.REMOVED
+	GameManager.current_run.remove_card(card)
 	_card_removed = true
 	return true
 

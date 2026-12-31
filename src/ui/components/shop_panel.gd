@@ -9,6 +9,9 @@ extends VBoxContainer
 ## view (it acts on the deck, not on an offering).
 
 signal enhancement_buy_requested(slot_index: int)
+## A card offering was bought (it is in the deck now): `slot` still shows it, Sold (the Hub flies
+## a copy of it into the deck icon from there).
+signal card_bought(slot: ShopSlot, card: CardInstance)
 ## A slot's card / tile was hovered or left (the Hub shows its keyword stack).
 signal offering_hover_changed(slot: ShopSlot, hovered: bool)
 
@@ -122,6 +125,7 @@ func _on_buy_pressed(slot_index: int) -> void:
 		return
 	if _shop_system.purchase_card(slot_index):
 		_refresh()
+		card_bought.emit(_shop_slots[slot_index], offering.card)
 
 
 func refresh() -> void:

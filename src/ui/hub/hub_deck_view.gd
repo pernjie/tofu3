@@ -10,7 +10,7 @@ extends HubPopup
 ## and a click removes that one (ShopSystem.remove_card) and returns to the plain view. Cancel
 ## or Esc backs out of choosing without paying. Without a ShopSystem the action is hidden.
 
-## A card was removed from the deck (the Hub refreshes its deck count).
+## A card was removed from the deck (the deck itself reports it: EventBus.deck_changed).
 signal card_removed(card: CardInstance)
 
 const HanafudaCard = preload("res://src/ui/hanafuda/hanafuda_card.gd")

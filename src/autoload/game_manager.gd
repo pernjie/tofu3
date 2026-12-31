@@ -27,6 +27,8 @@ class RunState:
 	var current_act: int = 1
 	var current_level_index: int = 0
 	var is_boss_level: bool = false
+	## The run's persistent deck. Change it only through add_card / add_cards / remove_card, which
+	## emit EventBus.deck_changed (views of the deck never refresh it by hand).
 	var deck: Array[CardInstance] = []
 	var relics_on_board: Dictionary = {}  # Vector2i -> { "definition": RelicDefinition, "persistent_state": Dictionary }
 	## Guest group / boss chosen for the upcoming level (RunProgression.prepare_level):
@@ -63,6 +65,30 @@ class RunState:
 
 	func is_final_boss() -> bool:
 		return is_boss_level and current_act >= run_definition.get_total_acts()
+
+	## Puts `card` in the persistent deck (location DECK) and emits EventBus.deck_changed.
+	func add_card(card: CardInstance) -> void:
+		var cards: Array[CardInstance] = [card]
+		add_cards(cards)
+
+	## Puts every card in the persistent deck (location DECK), emitting EventBus.deck_changed once.
+	func add_cards(cards: Array[CardInstance]) -> void:
+		if cards.is_empty():
+			return
+		for card in cards:
+			card.location = CardInstance.Location.DECK
+			deck.append(card)
+		EventBus.deck_changed.emit(deck)
+
+	## Takes `card` out of the persistent deck for good (location REMOVED) and emits
+	## EventBus.deck_changed. False (and no signal) when the card isn't in the deck.
+	func remove_card(card: CardInstance) -> bool:
+		if not card in deck:
+			return false
+		deck.erase(card)
+		card.location = CardInstance.Location.REMOVED
+		EventBus.deck_changed.emit(deck)
+		return true
 
 	func owns_card(card_id: String) -> bool:
 		## Whether the player owns a card with this id: in the run's deck (draw
@@ -114,7 +140,7 @@ func start_run(hero_id: String, run_id: String = "standard_run") -> void:
 	print("GameManager: Started run with hero '%s' (Tokens: %d, Reputation: %d)" % [hero_id, tokens, reputation])
 
 	# Initialize persistent deck from hero's starting deck
-	current_run.deck = []
+	var starting: Array[CardInstance] = []
 	for entry in current_hero.starting_deck:
 		var card_id: String = entry.get("card_id", "")
 		var count: int = entry.get("count", 1)
@@ -122,11 +148,10 @@ func start_run(hero_id: String, run_id: String = "standard_run") -> void:
 		var card_def = ContentRegistry.get_card_definition(card_id)
 		if card_def:
 			for i in count:
-				var instance = CardInstance.new(card_def)
-				instance.location = CardInstance.Location.DECK
-				current_run.deck.append(instance)
+				starting.append(CardInstance.new(card_def))
 		else:
 			push_warning("GameManager: Card not found for deck: " + card_id)
+	current_run.add_cards(starting)
 
 	print("GameManager: Initialized persistent deck with %d cards" % current_run.deck.size())
 

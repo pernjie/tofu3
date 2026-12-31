@@ -89,13 +89,20 @@ func _ready() -> void:
 # API
 # =============================================================================
 
-## Shows these entries (in order). `boss_night` (> 0) words a boss's info panel line.
+## Shows these entries (in order). `boss_night` (> 0) words a boss's info panel line. The same
+## entries as on show only reset the view to the whole row (the stage and strips are kept).
 func set_entries(entries: Array[GuestLineupEntry], boss_night: int = 0) -> void:
-	_entries = entries.duplicate()
+	var same := GuestLineupData.same_entries(entries, _entries) and _strips.size() == _entries.size()
 	_boss_night = boss_night
 	_selected = -1
 	_hovered = -1
 	info_panel.visible = false
+	if same:
+		stage.set_entries(_entries)
+		_name_tag.visible = false
+		_update_hint()
+		return
+	_entries = entries.duplicate()
 	for strip in _strips:
 		strip.get_parent().remove_child(strip)
 		strip.free()
@@ -113,6 +120,12 @@ func set_entries(entries: Array[GuestLineupEntry], boss_night: int = 0) -> void:
 
 func get_entries() -> Array[GuestLineupEntry]:
 	return _entries
+
+
+## Builds and warms the 3D stage offscreen while this view is hidden (GuestLineupStage.prewarm),
+## so its first show is quick.
+func prewarm() -> void:
+	stage.prewarm()
 
 
 func get_strip(index: int) -> GuestLineupStrip:

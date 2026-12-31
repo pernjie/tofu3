@@ -16,13 +16,17 @@ extends Control
 ##                the Reroll token pinned to the cloth's corner; a soft shade under the cloth
 ##                dims the street so the cards pop
 ##   Deck         the deck-stack icon (bottom-left, like the Night's draw pile) with the card
-##                count; it opens the deck view (HubDeckView), where Remove Card lives
+##                count, kept by EventBus.deck_changed; it opens the deck view (HubDeckView),
+##                where Remove Card lives. A bought card flies from its offering into it
+##                (CardFlightLayer), which bumps as the card lands
 ##   Gong         the Next Night gong (bottom-right): lit and breathing, blank-faced, "Next
 ##                Night" on hover; striking it continues to the next Night
 ##
 ## The deck view, the upcoming guests (HubGuestView: the Night's bag as a 3D guest lineup, the
 ## act's boss at its end on the Night it arrives) and enhancement targets open as popups over
-## the Hub.
+## the Hub. The Guests view is built once per Hub, as soon as the Hub is set up, and its 3D
+## stage warms up offscreen while the player shops (GuestLineupStage.prewarm), so opening it
+## shows the lineup at once.
 
 signal continue_pressed
 
@@ -59,6 +63,8 @@ var guest_view: HubGuestView
 var boss_notice: KosatsuBoard
 var guest_info: GuestInfoModal
 var _shop_panel: ShopPanel
+## Bought cards flying into the deck icon (over the cloth and the icon, under the popups).
+var card_flights: CardFlightLayer
 var _continue_sent: bool = false
 
 @onready var top_row: HBoxContainer = $TopBar/TopRow
@@ -86,6 +92,7 @@ func _ready() -> void:
 	move_child(backdrop, 0)
 	_build_top_bar()
 	_build_boss_notice()
+	_build_card_flights()
 	_build_popups()
 	continue_button.face_text = ""
 	continue_button.hover_label = tr("UI_HUB_NEXT_NIGHT")
@@ -99,6 +106,7 @@ func _ready() -> void:
 	cancel_enhancement_button.pressed.connect(_on_cancel_enhancement_pressed)
 
 	EventBus.tokens_changed.connect(_on_tokens_changed)
+	EventBus.deck_changed.connect(_on_deck_changed)
 	EventBus.tier_preview_requested.connect(_on_tier_preview_requested)
 	EventBus.card_preview_requested.connect(_on_card_preview_requested)
 	EventBus.unit_preview_requested.connect(_on_unit_preview_requested)
@@ -130,6 +138,7 @@ func set_boss_preview(boss: GuestDefinition, night: int) -> void:
 	_boss_night = night
 	if is_node_ready():
 		_update_boss_notice()
+		_prepare_guest_view()
 
 
 func _apply_setup() -> void:
@@ -139,6 +148,7 @@ func _apply_setup() -> void:
 	if _shop_system and _shop_panel == null:
 		_setup_shop_panel()
 	_mount_hero_station()
+	_prepare_guest_view()
 
 
 # =============================================================================
@@ -188,9 +198,14 @@ func _build_boss_notice() -> void:
 	move_child(boss_notice, hero_station.get_index() + 1)
 
 
+func _build_card_flights() -> void:
+	card_flights = CardFlightLayer.new()
+	add_child(card_flights)
+	move_child(card_flights, continue_button.get_index() + 1)
+
+
 func _build_popups() -> void:
 	deck_view = HubDeckView.new()
-	deck_view.card_removed.connect(func(_card: CardInstance) -> void: _update_deck_count())
 	add_child(deck_view)
 	guest_view = HubGuestView.new()
 	add_child(guest_view)
@@ -242,6 +257,7 @@ func _setup_shop_panel() -> void:
 	_shop_panel.setup(_shop_system)
 	merchant_cloth.pin_to_corner(_shop_panel.reroll_button)
 	_shop_panel.enhancement_buy_requested.connect(_on_enhancement_buy_requested)
+	_shop_panel.card_bought.connect(_on_card_bought)
 	_shop_panel.offering_hover_changed.connect(_on_offering_hover)
 
 
@@ -260,6 +276,25 @@ func open_deck_view() -> void:
 
 func open_guest_view() -> void:
 	guest_view.open_guests(guest_preview, _boss_def, _boss_night, get_next_night())
+
+
+## Sets up the coming Night's lineup ahead of the first open (re-run when the boss preview
+## arrives after setup(); unchanged entries are kept as built) and warms its 3D stage offscreen
+## once the Hub is on screen.
+func _prepare_guest_view() -> void:
+	if guest_view == null or next_level_id == "":
+		return
+	guest_view.prepare_guests(guest_preview, _boss_def, _boss_night, get_next_night())
+	if ScreenRouter.is_transitioning():
+		# not while the screen transition into the Hub plays: it would stutter
+		if not ScreenRouter.transition_finished.is_connected(_on_transition_finished):
+			ScreenRouter.transition_finished.connect(_on_transition_finished, CONNECT_ONE_SHOT)
+	else:
+		guest_view.prewarm()
+
+
+func _on_transition_finished(_kind: int, _to_screen: StringName) -> void:
+	guest_view.prewarm()
 
 
 ## The kōsatsu was clicked: the boss's info panel, on its own (no 3D lineup).
@@ -353,6 +388,16 @@ func _on_continue_pressed() -> void:
 	continue_pressed.emit()
 
 
+## The deck icon follows the run's deck (bought, removed, any other source).
+func _on_deck_changed(_deck: Array[CardInstance]) -> void:
+	_update_deck_count()
+
+
+## A bought card flies from its offering into the deck icon (the count ticks up as it lands).
+func _on_card_bought(slot: ShopSlot, card: CardInstance) -> void:
+	card_flights.fly_card(card, slot.get_card_global_rect(), deck_stack)
+
+
 func _on_tokens_changed(_old_value: int, _new_value: int) -> void:
 	_update_token_display()
 	deck_view.refresh_actions()
@@ -379,6 +424,10 @@ func _on_unit_preview_requested(guest_def: GuestDefinition) -> void:
 func _exit_tree() -> void:
 	if EventBus.tokens_changed.is_connected(_on_tokens_changed):
 		EventBus.tokens_changed.disconnect(_on_tokens_changed)
+	if EventBus.deck_changed.is_connected(_on_deck_changed):
+		EventBus.deck_changed.disconnect(_on_deck_changed)
+	if ScreenRouter.transition_finished.is_connected(_on_transition_finished):
+		ScreenRouter.transition_finished.disconnect(_on_transition_finished)
 	if EventBus.tier_preview_requested.is_connected(_on_tier_preview_requested):
 		EventBus.tier_preview_requested.disconnect(_on_tier_preview_requested)
 	if EventBus.card_preview_requested.is_connected(_on_card_preview_requested):

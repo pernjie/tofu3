@@ -61,6 +61,17 @@ static func total_count(entries: Array[GuestLineupEntry]) -> int:
 	return total
 
 
+## True when both lists show the same lineup: the same guests, counts and boss flags, in order
+## (a lineup view keeps such a row as built instead of rebuilding it).
+static func same_entries(a: Array[GuestLineupEntry], b: Array[GuestLineupEntry]) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		if a[i].guest != b[i].guest or a[i].count != b[i].count or a[i].is_boss != b[i].is_boss:
+			return false
+	return true
+
+
 ## The index `delta` steps from `current` along a row of `count` (Left / Right while zoomed in).
 ## wrap: past either end comes round to the other; otherwise it stops at the ends. -1 when the
 ## row is empty; an out-of-range `current` starts from the nearest end.

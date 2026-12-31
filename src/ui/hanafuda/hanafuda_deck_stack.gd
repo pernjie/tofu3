@@ -5,6 +5,10 @@ extends Control
 ## washi paper slip with a red-and-gold mizuhiki cord. The slip carries the pile count.
 ## With `clickable` (the Hub's deck icon) it takes a pointing-hand cursor and a click emits
 ## `pressed`.
+##
+## Cards flying in (CardFlightLayer) are `incoming`: already in `count` (the deck's real size)
+## but not shown on the slip until each lands, where receive_card() ticks the shown count up and
+## gives the stack a small bump().
 
 signal pressed
 
@@ -15,10 +19,25 @@ const SLIP: Color = Color("f1e3c6")
 const SLIP_SHADE: Color = Color("d9c39c")
 const CORD_RED: Color = Color("b8322a")
 const CORD_GOLD: Color = Color("d9b062")
+## The top back's tilt (a card flying in turns to it).
+const TOP_TILT: float = 0.025
+## The three fanned backs, bottom to top: tilt (radians) and shift from the stack's foot.
+const TILTS: Array[float] = [-0.12, -0.05, TOP_TILT]
+const SHIFTS: Array[Vector2] = [Vector2(-7.0, 1.0), Vector2(-3.0, -1.5), Vector2(1.5, -3.0)]
 
+## Bump: how far the stack swells on a landing card, and how long the bump takes.
+const BUMP_SCALE: float = 1.12
+const BUMP_TIME: float = 0.24
+
+## The deck's real size.
 var count: int = 14:
 	set(value):
 		count = value
+		queue_redraw()
+## Cards counted in `count` that are still on their way (not yet shown on the slip).
+var incoming: int = 0:
+	set(value):
+		incoming = maxi(value, 0)
 		queue_redraw()
 var clickable: bool = false:
 	set(value):
@@ -29,6 +48,7 @@ var hover: float = 0.0:
 		if not is_equal_approx(hover, value):
 			hover = value
 			queue_redraw()
+var _bump_tween: Tween
 
 
 func _ready() -> void:
@@ -45,21 +65,69 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## The count on the slip: the deck's size less the cards still flying in.
+func get_shown_count() -> int:
+	return maxi(count - incoming, 0)
+
+
+## A card is on its way here (CardFlightLayer): it stays off the slip until receive_card().
+func expect_card() -> void:
+	incoming += 1
+
+
+## A card that was on its way landed (or its flight ended early): the slip shows it, and the
+## stack bumps when `bump_stack`.
+func receive_card(bump_stack: bool = true) -> void:
+	incoming -= 1
+	if bump_stack:
+		bump()
+
+
+## A small swell from the stack's foot, restarted (never stacked) by back-to-back landings.
+func bump() -> void:
+	pivot_offset = Vector2(size.x * 0.5, size.y)
+	if _bump_tween and _bump_tween.is_valid():
+		_bump_tween.kill()
+	if not is_inside_tree():
+		scale = Vector2.ONE
+		return
+	# from wherever a running bump left it, so back-to-back landings never jump
+	_bump_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_bump_tween.tween_property(self, "scale", Vector2(BUMP_SCALE, BUMP_SCALE), BUMP_TIME * 0.3)
+	_bump_tween.tween_property(self, "scale", Vector2.ONE, BUMP_TIME * 0.7).set_trans(Tween.TRANS_BACK)
+
+
+func is_bumping() -> bool:
+	return _bump_tween != null and _bump_tween.is_valid() and _bump_tween.is_running()
+
+
 func _hover_to(target: float) -> void:
 	create_tween().tween_property(self, "hover", target, 0.15)
 
 
+## The top card back on screen (untilted; a card flying in lands on it).
+func get_top_card_global_rect() -> Rect2:
+	var foot := _foot() + SHIFTS[SHIFTS.size() - 1]
+	var centre := foot + Vector2(0.0, -BACK_SIZE.y * 0.5).rotated(TOP_TILT)
+	var xf := get_global_transform()
+	var back := xf.basis_xform(BACK_SIZE)
+	return Rect2(xf * centre - back * 0.5, back)
+
+
+## The stack's foot (bottom centre of the backs), raised a little while hovered.
+func _foot() -> Vector2:
+	return Vector2(size.x * 0.5, size.y - 8.0 - hover * 4.0)
+
+
 func _draw() -> void:
-	var base := Vector2(size.x * 0.5, size.y - 8.0 - hover * 4.0)
+	var base := _foot()
 	draw_set_transform(Vector2(base.x, size.y - 6.0), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, 46.0, Color(0.0, 0.0, 0.0, 0.32), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var tilts: Array[float] = [-0.12, -0.05, 0.025]
-	var shifts: Array[Vector2] = [Vector2(-7.0, 1.0), Vector2(-3.0, -1.5), Vector2(1.5, -3.0)]
-	for i in tilts.size():
-		draw_set_transform(base + shifts[i], tilts[i], Vector2.ONE)
-		_draw_back(i == tilts.size() - 1)
-	draw_set_transform(base + shifts[2], tilts[2], Vector2.ONE)
+	for i in TILTS.size():
+		draw_set_transform(base + SHIFTS[i], TILTS[i], Vector2.ONE)
+		_draw_back(i == TILTS.size() - 1)
+	draw_set_transform(base + SHIFTS[SHIFTS.size() - 1], TOP_TILT, Vector2.ONE)
 	_draw_slip()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -112,4 +180,4 @@ func _draw_slip() -> void:
 	draw_arc(Vector2(cx + 4.6, band.get_center().y), 3.0, 0.0, TAU, 16, CORD_GOLD, 1.0, true)
 	var text_x := band.position.x + (band.size.x - 16.0) * 0.5
 	Style.draw_centered(self, "caps", "DECK", Vector2(text_x, band.position.y + 10.0), 8, Color(Style.INK, 0.72))
-	Style.draw_centered(self, "title", str(count), Vector2(text_x, band.position.y + 26.0), 20, Style.INK)
+	Style.draw_centered(self, "title", str(get_shown_count()), Vector2(text_x, band.position.y + 26.0), 20, Style.INK)

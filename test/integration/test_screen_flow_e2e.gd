@@ -305,6 +305,94 @@ func test_deck_view_shows_hanafuda_cards_and_removes_a_card() -> void:
 	assert_false(view.visible)
 
 
+func test_buying_a_card_flies_it_into_the_deck_icon_and_the_count_follows() -> void:
+	var hub := _make_hub("hustler")
+	AnimationCoordinator.skip_animations = false
+	GameManager.tokens = 99
+	var size_before: int = hub.deck.size()
+	var slots: Array[ShopSlot] = hub.get_shop_panel().get_slots()
+	slots[0].buy_pressed.emit()
+	slots[1].buy_pressed.emit()  # a rapid second purchase
+	assert_eq(hub.deck_stack.count, size_before + 2, "the icon follows the deck at once")
+	assert_eq(hub.card_flights.get_flight_count(), 2, "each bought card flies on its own")
+	assert_eq(hub.deck_stack.get_shown_count(), size_before, "and is counted on the slip as it lands")
+	var flight: Control = hub.card_flights.get_child(0)
+	assert_eq(flight.card, slots[0].get_card())
+	assert_lt(hub.card_flights.get_index(), hub.deck_view.get_index(), "flights stay under the popups")
+	assert_gt(hub.card_flights.get_index(), hub.deck_stack.get_index(), "and over the deck icon")
+	await wait_seconds(CardFlightLayer.FLIGHT_TIME + 0.2)
+	assert_eq(hub.card_flights.get_flight_count(), 0)
+	assert_eq(hub.deck_stack.get_shown_count(), size_before + 2)
+
+
+func test_deck_icon_follows_every_change_of_the_deck() -> void:
+	var hub := _make_hub("tamer")
+	var run: GameManager.RunState = GameManager.current_run
+	var size_before: int = hub.deck.size()
+	var gift := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
+	run.add_card(gift)  # any source that adds a card, not just the shop
+	assert_eq(hub.deck_stack.count, size_before + 1)
+	run.remove_card(gift)
+	assert_eq(hub.deck_stack.count, size_before)
+	GameManager.tokens = ShopSystem.REMOVE_CARD_COST
+	assert_true(hub._shop_system.remove_card(run.deck[0]), "removal outside the deck view")
+	assert_eq(hub.deck_stack.count, size_before - 1)
+
+
+func test_leaving_the_hub_mid_flight_and_mid_warmup_is_clean() -> void:
+	var hub := _make_hub("hustler")
+	AnimationCoordinator.skip_animations = false
+	GameManager.tokens = 99
+	await wait_frames(3)
+	assert_true(hub.guest_view.lineup.stage.is_warming_up(), "warming up")
+	hub.get_shop_panel().get_slots()[0].buy_pressed.emit()
+	assert_eq(hub.card_flights.get_flight_count(), 1, "mid-flight")
+	remove_child(hub)
+	hub.free()
+	var gift := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
+	GameManager.current_run.add_card(gift)  # no Hub left listening
+	assert_true(gift in GameManager.current_run.deck)
+	await wait_frames(2)
+
+
+func test_guests_view_is_built_and_warmed_while_the_hub_is_open() -> void:
+	var hub := _make_hub("tamer")
+	var view: HubGuestView = hub.guest_view
+	var stage := view.lineup.stage
+	assert_false(view.visible)
+	assert_eq(view.get_entries().size(), GuestLineupData.for_night(hub.guest_preview, hub._boss_def,
+			hub.get_next_night(), hub._boss_night).size(), "the lineup is set up with the Hub")
+	assert_true(stage.is_warming_up(), "and warms up offscreen while the player shops")
+	var frames := 0
+	while stage.is_warming_up() and frames < 400:
+		await wait_frames(1)
+		frames += 1
+	assert_true(stage.is_warm())
+	assert_eq(stage.get_actor_count(), view.get_entries().size(), "built before the first open")
+	var first_guest = stage.get_actor_guest(0)
+	hub.open_guest_view()
+	assert_eq(stage.get_actor_guest(0), first_guest, "opening shows the warm row (no rebuild)")
+	view.lineup.select(0)
+	view.close()
+	hub.open_guest_view()
+	assert_eq(stage.get_actor_guest(0), first_guest, "reopening keeps it too")
+	assert_false(view.lineup.is_zoomed(), "back to the whole row")
+	assert_eq(view.lineup.get_strip(0).entry, view.get_entries()[0])
+
+
+func test_guests_view_opened_before_the_warmup_is_done_shows_everything() -> void:
+	var hub := _make_hub("tamer")
+	await wait_frames(3)
+	var stage: GuestLineupStage = hub.guest_view.lineup.stage
+	assert_true(stage.is_warming_up())
+	hub.view_guests_button.pressed.emit()
+	assert_false(stage.is_warming_up())
+	assert_eq(stage.get_actor_count(), hub.guest_view.get_entries().size())
+	assert_ne(stage.camera.cull_mask & ShaderWarmup.PENDING_LAYER, 0)
+	for gi in stage.viewport.find_children("*", "GeometryInstance3D", true, false):
+		assert_ne((gi as GeometryInstance3D).layers, ShaderWarmup.PENDING_LAYER, "%s drawn" % gi.name)
+
+
 func test_deck_view_remove_card_is_disabled_without_the_jade() -> void:
 	var hub := _make_hub("tamer")
 	GameManager.tokens = ShopSystem.REMOVE_CARD_COST - 1

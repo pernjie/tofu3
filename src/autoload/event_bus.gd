@@ -60,6 +60,11 @@ signal reputation_changed(old_value: int, new_value: int)
 # Shop
 signal card_purchased(card: CardInstance)
 
+# Run deck
+# The run's persistent deck gained or lost cards (RunState.add_card / add_cards / remove_card,
+# its only mutators): every view of the deck (the Hub's deck icon) follows this signal.
+signal deck_changed(deck: Array[CardInstance])
+
 # Level flow
 signal level_started
 signal level_won

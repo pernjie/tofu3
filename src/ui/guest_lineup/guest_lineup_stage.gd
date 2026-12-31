@@ -18,6 +18,14 @@ extends Control
 ##                   (the Compatibility fallback, also a light touch under the blur)
 ## and reads screen positions back (get_actor_screen_rect, get_actor_foot, get_actor_head) for
 ## its 2D overlay and picking. Projections are in this Control's local coordinates.
+##
+## Building and first-show cost: set_entries() on a hidden stage only records the row; it is
+## built when the stage is shown, or ahead of that by prewarm(). Most of a first show's wait is
+## not the build but the first render (shader compiles and other first-use costs, see
+## ShaderWarmup), so prewarm() builds the row and then renders it offscreen over the next frames,
+## a few new materials per frame, while the stage stays hidden. Showing the stage at any point
+## ends the warm-up (whatever is not warm yet is simply drawn then). set_entries() with the row
+## already on stage keeps it as built.
 
 const StreetGuest = preload("res://src/street3d/street_guest.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
@@ -50,6 +58,8 @@ const DOF_AMOUNT: float = 0.14
 const DOF_TRANSITION: float = 0.9
 ## World room for the float gap, bob and happy hop above a spirit's rest bounds.
 const FLOAT_ROOM: float = 0.32
+## The offscreen render size while warming up (big enough for every glow level to run).
+const WARM_SIZE: Vector2i = Vector2i(320, 180)
 const BACKGROUND: Color = Color("2a2450")
 
 ## Animate the clock (off: frozen for deterministic captures, see set_clock()).
@@ -78,6 +88,10 @@ var _hovered: int = -1
 var _tween: Tween
 var _needs_build: bool = false
 var _overview: Dictionary = {}
+## prewarm() asked for, not done yet; the warm-up in progress (null when none).
+var _warm_requested: bool = false
+var _warmup: ShaderWarmup
+var _warm: bool = false
 
 
 func _init() -> void:
@@ -135,8 +149,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	_on_visibility_changed()
-	if _needs_build:
-		_build()
 
 
 func _notification(what: int) -> void:
@@ -148,16 +160,45 @@ func _notification(what: int) -> void:
 # API
 # =============================================================================
 
-## Rebuilds the row for these entries (in order; GuestLineupData puts bosses last).
+## Shows these entries (in order; GuestLineupData puts bosses last): rebuilds the row, now when
+## the stage is on screen, else when it is shown or prewarmed. The same entries as the row on
+## stage only reset the view (no rebuild).
 func set_entries(entries: Array[GuestLineupEntry]) -> void:
+	if GuestLineupData.same_entries(entries, _entries) and (_needs_build or not _actors.is_empty()):
+		if _focused >= 0:
+			unfocus(false)
+		_hovered = -1
+		settle()
+		return
 	_entries = entries.duplicate()
 	_focused = -1
 	_hovered = -1
 	focus_blend = 0.0
-	if is_inside_tree():
+	_warm = is_visible_in_tree()
+	if is_visible_in_tree():
 		_build()
 	else:
 		_needs_build = true
+
+
+## Builds the row (if not built yet) and warms it up offscreen over the next frames while the
+## stage is hidden, so its first show doesn't wait on shader compiles. No-op once warm or shown.
+func prewarm() -> void:
+	if not _warm and not is_visible_in_tree():
+		_warm_requested = true
+
+
+## True once the row on stage has been rendered offscreen in full (or shown).
+func is_warm() -> bool:
+	return _warm
+
+
+func is_warming_up() -> bool:
+	return _warm_requested
+
+
+func get_warmup() -> ShaderWarmup:
+	return _warmup
 
 
 func get_entries() -> Array[GuestLineupEntry]:
@@ -290,7 +331,10 @@ func settle() -> void:
 
 func _build() -> void:
 	_needs_build = false
+	_end_warmup()
 	_clear_actors()
+	# one material set per row, so a rebuilt row never keeps animating the last one's materials
+	_mats = EdoMaterials.new()
 	var widths := PackedFloat32Array()
 	var gaps := PackedFloat32Array()
 	for i in _entries.size():
@@ -384,6 +428,40 @@ func _clear_actors() -> void:
 	_actors.clear()
 
 
+# =============================================================================
+# Warm-up
+# =============================================================================
+
+## One frame of the warm-up (hidden stage only): build first, then one ShaderWarmup step per
+## frame; the focus effects (mist veil, depth of field) are on for it so they are warm as well.
+func _warm_step() -> void:
+	if _needs_build:
+		_build()
+		return
+	if _warmup == null:
+		_warmup = ShaderWarmup.new(viewport, camera, _world, WARM_SIZE)
+		_veil.visible = true
+		_veil_material.albedo_color = Color(VEIL_COLOR, VEIL_ALPHA_FALLBACK)
+		_attributes.dof_blur_far_enabled = supports_depth_of_field()
+		_warmup.start()
+	if _warmup.step():
+		_warm_requested = false
+		_warm = true
+		_end_warmup()
+
+
+## Puts the stage back as it was before the warm-up (finished, cut short by a show, or by a
+## rebuild).
+func _end_warmup() -> void:
+	if _warmup == null:
+		return
+	_warmup.finish()
+	_warmup = null
+	_apply_focus_effects()
+	_sync_viewport_size()
+	_update_render_mode()
+
+
 static func _make_environment() -> Environment:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -469,6 +547,9 @@ func _aspect() -> float:
 # =============================================================================
 
 func _process(delta: float) -> void:
+	if _warm_requested and not is_visible_in_tree():
+		_warm_step()
+		return
 	if _actors.is_empty() or not is_visible_in_tree():
 		return
 	var dt := minf(delta, 0.1)
@@ -562,6 +643,20 @@ func _on_resized() -> void:
 
 
 func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
+		# shown: no more warming up; whatever isn't warm yet is simply drawn now
+		_warm_requested = false
+		_end_warmup()
+		if _needs_build:
+			_build()
+		_warm = true
+	_update_render_mode()
+
+
+## Renders every frame while shown; while hidden only the warm-up renders (one frame at a time).
+func _update_render_mode() -> void:
+	if _warmup:
+		return
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() \
 			else SubViewport.UPDATE_DISABLED
 
