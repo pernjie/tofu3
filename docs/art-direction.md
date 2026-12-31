@@ -423,6 +423,29 @@ Tier, stock, occupancy and enhancements are all shown on the stall itself. Zero 
 | Fresh | Cream-jade | Jade-gold leaf |
 | Exotic | Amber-gold | Gold four-point star |
 
+### Stall variant guidelines (agreed 2026-12-31)
+
+All stalls share two bodies today (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
+
+1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
+2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.
+3. **The roof shows the tier.** One, two or three roof layers, plus gold trim, read the same way on every stall.
+4. **An upgrade changes only the roof.** The main item stays the same at every tier, so the stall is always recognisable.
+5. **Own outline, few shared parts.** Each stall gets its own outline and body. Only the roof tiers, the slot markers (pips) and the lantern hooks are shared, so tier, stock and enhancements read the same way everywhere and a fix to them reaches every stall.
+6. **Roof colour shows the need.** Food stalls have warm red roofs (cinnabar, persimmon, terracotta; not amber, which melts into the lantern glow), Joy stalls light blue-green roofs (teal, slate-jade, indigo), each stall in its own shade within its family. Rarity stays on card borders and guest bodies. So colour-blind players can tell them apart, the two families also differ in brightness, and the ridge carries a cue: a small steam vent for Food, a festival flag for Joy. A stall that serves any need (Paper Offerings) gets a neutral dark cypress-bark roof, like a shrine's.
+7. **Restocking shows on the stall.** While a stall waits to restock, its slot markers fill up again as dim outlines, so it doesn't just look empty.
+8. **Indicators scale past their usual limits.** Slot markers and enhancement lanterns keep working when a rulebreaker breaks a limit (capacity 4 already exceeds the 3 service pips). They don't have to show an unlimited number, but they must handle it nicely.
+9. **The Pagoda just stacks.** One full roof layer per upgrade, with no height cap, every layer as wide as the last, so it never gets gradually skinnier: a tower that looks over the top is the joke. This is a deliberate exception to the terraced street's zero-occlusion rule.
+
+**Proposed, to test on the first stalls:**
+
+- Slot markers count, not share: one pip per stock or guest place (today they light a share of 5 or 3). Past 5, a bigger gold pip stands for 5, as on an Edo abacus (*soroban*).
+- Past 2 enhancements, lanterns hang on a cord along the eave like a festival string of *chōchin*, showing 5 at most with a small tally knot for the rest. Each enhancement gets its own lantern colour and emblem (today the hooks always show Fresh and Exotic).
+- Every fifth Pagoda layer is gold, matching the gold pip, so a tall tower can still be counted.
+- Each stall is drawn from a real Edo source (a soba stand, an eel grill, a kamishibai stage), saying what's our invention, as for the guests and beasts.
+
+**Later:** a way to see what's behind a tall Pagoda (perhaps it fades on hover or while a card is dragged), what happens when it grows past the top of the screen, and keeping a very tall stack cheap to draw.
+
 ## UI
 
 ### Look
