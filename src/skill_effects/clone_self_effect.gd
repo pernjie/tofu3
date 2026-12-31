@@ -2,35 +2,21 @@
 class_name CloneSelfEffect
 extends SkillEffect
 
-## Spawns a copy of the skill owner at the same path position,
-## with the owner's current remaining needs and money.
+## Clones the skill owner (BoardSystem.clone_guest): a summoned copy on the owner's
+## tile with its current remaining needs, Coins and every status, at the same stacks
+## and remaining duration, debuffs included (aura statuses come from the auras
+## around the clone). The clone can't act on the turn it appears.
 ##
 ## Effect data:
 ##   type: "clone_self"
 
 
-func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
+func execute(_context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
 	var owner = skill.owner
 	if not owner is GuestInstance:
 		return SkillEffectResult.failed("Clone owner is not a guest")
 
-	var owner_guest = owner as GuestInstance
-
-	# Find the path the owner is on
-	var path_id: String = ""
-	var spawn_index: int = owner_guest.path_index
-	if owner_guest.current_tile and BoardSystem.board:
-		for path in BoardSystem.board.paths:
-			for tile in path.tiles:
-				if tile.position == owner_guest.current_tile.position:
-					path_id = path.id
-					break
-			if not path_id.is_empty():
-				break
-
-	var clone = BoardSystem.summon_guest_with_overrides(
-		owner_guest.definition, path_id, spawn_index,
-		owner_guest.current_needs.duplicate(), owner_guest.current_money)
+	var clone = BoardSystem.clone_guest(owner as GuestInstance)
 	if not clone:
 		return SkillEffectResult.failed("Failed to spawn clone")
 

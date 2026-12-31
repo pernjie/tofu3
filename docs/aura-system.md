@@ -86,6 +86,8 @@ Aura-applied statuses should use `stack_type: "passive"` — they persist until 
 
 Aura status effect definitions **must include `"aura"` in their `tags` array**. This allows cleanse effects (e.g., `remove_status` with `exclude_tags: ["aura"]`) to skip aura-applied statuses — removing them would be pointless since the aura reapplies them when the target re-enters range.
 
+A clone (`BoardSystem.clone_guest`) copies its original's statuses except the ones an aura holds on it (`get_held_status_ids`): it gains its own holds when it Arrives on the same tile, like any arrival, so aura statuses never double up or outlive their holds (see [status-effect-system.md](status-effect-system.md#clones-copy-statuses)).
+
 ### Level Lifecycle
 
 - `BoardSystem.clear_level()` calls `aura_system.clear_all()`, which revokes all applied statuses and clears tracking

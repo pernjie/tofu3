@@ -60,6 +60,7 @@ Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputatio
 | Rule | Short wording | Meaning |
 |---|---|---|
 | Self-trigger | A skill **can't set itself off** | A skill never fires again from something it caused itself, however indirectly (Snacking's Food can't, via another card's Joy, trigger the same Snacking). Each separate hit, guest or fulfillment still triggers it, and the same card on another guest or stall fires as usual. Engine rule since 2026-12-31 (`TriggerSystem`) |
+| Clone | A clone is a **copy** | A clone (Monkey King) has the original's remaining needs, Coins and every status, with the same stacks and remaining duration, bad ones (Numb, Spooked) included. It doesn't count as gaining them. It still can't act on the turn it appears. Since 2026-12-31 (`BoardSystem.clone_guest`) |
 
 ## Optional ideas (not chosen, not locked)
 

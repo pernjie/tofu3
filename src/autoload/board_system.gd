@@ -184,24 +184,72 @@ func summon_guest(guest_def: GuestDefinition, path_id: String = "", spawn_index:
 
 func summon_guest_with_overrides(guest_def: GuestDefinition, path_id: String, spawn_index: int,
 		needs_override: Dictionary, money_override: int) -> GuestInstance:
-	## Summon a guest (a copy or clone, marked summoned) from a definition with
-	## overridden needs/money. Creates instance from definition (preserving skills), then
-	## overrides stats. Handles entity creation, reposition, and guest_spawned event.
+	## Summon a fresh guest (marked summoned) from a definition with overridden
+	## needs/money, e.g. Lantern Bearer's copies of a queued guest. Creates the instance
+	## from the definition (its own skills, no statuses), then overrides stats. Handles
+	## entity creation, reposition, and guest_spawned event. A copy of a guest already
+	## on the street is a clone: clone_guest.
+	return _arrive(_spawn_summoned(guest_def, path_id, spawn_index, needs_override, money_override))
+
+
+func clone_guest(original: GuestInstance) -> GuestInstance:
+	## Clone a guest on the street (Monkey King): a summoned guest of the same
+	## definition on the original's tile with its remaining needs, Coins and every
+	## status it has, at the same stacks and remaining duration, debuffs included
+	## (StatusEffectSystem.copy_statuses: an exact copy, not an application, so no
+	## on_pre_status / status_applied and no fresh-application grace). Aura statuses
+	## are not copied: they belong to the aura's holds (AuraSystem), which give the
+	## clone its own when it Arrives on the same tile. The clone has its statuses
+	## before guest_spawned (its Arrive), and can't act on its arrival turn like any
+	## arrival.
+	if not original:
+		return null
+	var clone := _spawn_summoned(original.definition, _path_id_at(original.current_tile),
+			original.path_index, original.current_needs, original.current_money)
+	if not clone:
+		return null
+	if status_effect_system:
+		var aura_holds: Array[String] = []
+		if aura_system:
+			aura_holds = aura_system.get_held_status_ids(original)
+		var copies := status_effect_system.copy_statuses(original, clone, aura_holds)
+		if board_view:
+			board_view.refresh(clone)
+			for copy in copies:
+				board_view.queue_status_applied(clone, copy.definition, copy.stacks)
+	return _arrive(clone)
+
+
+func _spawn_summoned(guest_def: GuestDefinition, path_id: String, spawn_index: int,
+		needs: Dictionary, money: int) -> GuestInstance:
+	## spawn_guest + mark summoned + override needs/money, without the Arrive (callers
+	## finish setting the guest up, then _arrive it).
 	var guest = spawn_guest(guest_def, path_id, spawn_index)
 	if not guest:
 		return null
 	guest.summoned = true
 
 	# Override stats on the mutable instance
-	guest.current_needs = needs_override.duplicate()
-	guest.initial_needs = needs_override.duplicate()
-	guest.current_money = money_override
+	guest.current_needs = needs.duplicate()
+	guest.initial_needs = needs.duplicate()
+	guest.current_money = money
 
 	# Refresh entity display to show overridden stats
 	if board_view:
 		board_view.refresh(guest)
+	return guest
 
-	return _arrive(guest)
+
+func _path_id_at(tile: Tile) -> String:
+	## Id of the first route path through tile ("" when off the board: spawn_guest
+	## then uses the route).
+	if not tile or not board:
+		return ""
+	for path in board.paths:
+		for path_tile in path.tiles:
+			if path_tile.position == tile.position:
+				return path.id
+	return ""
 
 
 func _arrive(guest: GuestInstance) -> GuestInstance:

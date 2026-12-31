@@ -126,6 +126,18 @@ func get_state_snapshot() -> Array:
 	return [_midnight_reached, holds]
 
 
+func get_held_status_ids(target: BaseInstance) -> Array[String]:
+	## The statuses some aura record holds on target (each once, in record order).
+	## An aura status is derived from where the target stands, so a clone doesn't
+	## copy these (BoardSystem.clone_guest): it gains its own holds when it Arrives.
+	var ids: Array[String] = []
+	for source_id in _active_auras:
+		for record in _active_auras[source_id]:
+			if target in record.targets and not record.status_id.is_empty() and record.status_id not in ids:
+				ids.append(record.status_id)
+	return ids
+
+
 func has_aura(source: BaseInstance) -> bool:
 	## Returns true if the given entity is an active aura source.
 	return _active_auras.has(source.instance_id)

@@ -13,6 +13,7 @@ var source_aura = null  # Reference to aura that created this (if any)
 ## when it creates this instance (the entity had no such status), so the first
 ## TURN_END tick skips the decay and clears it. Adding stacks to an existing
 ## instance never sets it again, so re-applying every turn can't freeze decay.
+## A copy (copy_for, a clone's statuses) keeps the original's value as it is.
 var skip_next_decay: bool = false
 
 var _applied_modifiers: Array[StatModifier] = []
@@ -24,6 +25,17 @@ func _init(def: StatusEffectDefinition = null, effect_target: BaseInstance = nul
 		definition = def
 		stacks = def.initial_stacks if def.initial_stacks > 0 else 1
 	target = effect_target
+
+
+func copy_for(new_target: BaseInstance) -> StatusEffectInstance:
+	## An exact, unattached copy of this status's state for another entity: same
+	## definition, stacks and decay grace (skip_next_decay), so it expires when this
+	## one does. Modifiers and granted skills are the new target's own, set up when
+	## StatusEffectSystem.copy_statuses attaches it. New per-instance state belongs here.
+	var copy := StatusEffectInstance.new(definition, new_target)
+	copy.stacks = stacks
+	copy.skip_next_decay = skip_next_decay
+	return copy
 
 
 func apply_modifiers() -> void:

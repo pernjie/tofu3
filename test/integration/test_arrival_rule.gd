@@ -137,7 +137,8 @@ class TestArrivalFlag:
 			"parade": BoardSystem.spawn_next_beast_from_queue(),
 			"early pull (Red Bean)": BoardSystem.arrive_next_from_queue(),
 			"summon (Cat, Beast Call, debug)": BoardSystem.summon_guest(_def("kappa")),
-			"copy / clone": BoardSystem.summon_guest_with_overrides(_def("monkey_king"), "", -1, {"joy": 1}, 1),
+			"copy (Lantern)": BoardSystem.summon_guest_with_overrides(_def("peddler"), "", -1, {"joy": 1}, 1),
+			"clone (Monkey King)": BoardSystem.clone_guest(BoardSystem.active_guests[0]),
 		}
 		for path: String in arrivals:
 			var guest: GuestInstance = arrivals[path]

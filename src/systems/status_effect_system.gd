@@ -13,8 +13,11 @@ extends Node
 ## Fresh-application grace: a time status newly applied to an entity that doesn't
 ## have it skips its first TURN_END tick (StatusEffectInstance.skip_next_decay),
 ## so a status applied mid-turn lasts through the next turn. Stacks added to an
-## existing status don't re-arm it. apply_status is the only place instances are
-## created: clones and summons start with no statuses, and there is no save/load.
+## existing status don't re-arm it. Instances are created in two places, both
+## through _attach (modifiers, granted skills, tracking): apply_status (a new
+## application) and copy_statuses (a clone's exact copy of another entity's
+## statuses, not an application). Summons start with no statuses; there is no
+## save/load.
 
 var trigger_system = null  # Set externally
 var board_view: BoardView = null  # Set externally (for tick visuals); null when headless
@@ -51,10 +54,7 @@ func apply_status(target: BaseInstance, status_id: String, stacks: int = 1) -> S
 		push_warning("StatusEffectSystem: status not found: %s" % status_id)
 		return null
 
-	# Validate applicability
-	var entity_type = target.get_entity_type()
-	if not status_def.applicable_to.is_empty() and entity_type not in status_def.applicable_to:
-		push_warning("StatusEffectSystem: %s not applicable to %s" % [status_id, entity_type])
+	if not _is_applicable(status_def, target):
 		return null
 
 	# Check for existing: more stacks, no new grace (skip_next_decay untouched)
@@ -68,15 +68,34 @@ func apply_status(target: BaseInstance, status_id: String, stacks: int = 1) -> S
 	if stacks > 1:
 		instance.stacks = status_def.clamp_stacks(stacks)
 	instance.skip_next_decay = status_def.stack_type == "time"
-	instance.apply_modifiers()
-	instance.grant_skills(trigger_system)
-	target.add_status_effect(instance)
-
-	# Track entity
-	if target not in _tracked_entities:
-		_tracked_entities.append(target)
-
+	_attach(target, instance)
 	return instance
+
+
+func copy_statuses(source: BaseInstance, target: BaseInstance,
+		skip_status_ids: Array[String] = []) -> Array[StatusEffectInstance]:
+	## Give target an exact copy of every status source has (a clone): same stacks and
+	## decay grace (StatusEffectInstance.copy_for), so each copy expires when its
+	## original does. Each copy has its own modifiers on target and its own granted
+	## SkillInstances owned by target, and is independent from then on. Not an
+	## application: no on_pre_status, no fresh-application grace, no events or
+	## visuals (caller handles visuals). Skips the statuses in skip_status_ids (the
+	## caller's call: BoardSystem.clone_guest skips aura holds) and any status target
+	## already has. Returns the copies in source's order.
+	var copies: Array[StatusEffectInstance] = []
+	for status in source.status_effects.duplicate():
+		if not status or not status.definition:
+			continue
+		var status_id: String = status.definition.id
+		if status_id in skip_status_ids or not _is_applicable(status.definition, target):
+			continue
+		if target.has_status(status_id):
+			push_warning("StatusEffectSystem: %s already has %s, not copied" % [target.instance_id, status_id])
+			continue
+		var copy: StatusEffectInstance = status.copy_for(target)
+		_attach(target, copy)
+		copies.append(copy)
+	return copies
 
 
 func remove_status(target: BaseInstance, status_id: String) -> void:
@@ -115,6 +134,24 @@ func remove_stacks(target: BaseInstance, instance: StatusEffectInstance, amount:
 		remove_status_instance(target, instance)
 		return true
 	return false
+
+
+func _is_applicable(status_def: StatusEffectDefinition, target: BaseInstance) -> bool:
+	var entity_type = target.get_entity_type()
+	if not status_def.applicable_to.is_empty() and entity_type not in status_def.applicable_to:
+		push_warning("StatusEffectSystem: %s not applicable to %s" % [status_def.id, entity_type])
+		return false
+	return true
+
+
+func _attach(target: BaseInstance, instance: StatusEffectInstance) -> void:
+	## Put a new instance (fresh or copied) on target: its stat modifiers, its granted
+	## skills (registered with the trigger system) and tracking for the turn tick.
+	instance.apply_modifiers()
+	instance.grant_skills(trigger_system)
+	target.add_status_effect(instance)
+	if target not in _tracked_entities:
+		_tracked_entities.append(target)
 
 
 # =============================================================================

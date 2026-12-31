@@ -128,7 +128,7 @@ A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / 
 - Passive statuses never decay, so they are never armed.
 - Timeline for N stacks applied on turn T: N after turn T's end, N-1 after T+1, ..., gone after turn T+N.
 - History: the grace shipped (2026-12-28) for the then-time debuffs, so a 1 Wet / 1 Lost from an Encounter lasted into the next turn; it made Paper Boats' 1 Wet (applied in SERVICE_RESOLUTION) block two stalls. The five debuffs became charges the same day, which fixes both: 1 Wet skips exactly 1 stall from any source.
-- `apply_status()` is the only place instances are created. Clones (Monkey King) and summons (Lantern Bearer copies, Red Bean pulls, the Cat) start with no statuses; a status a summon arrives with (Red Bean's Bewitched) is a fresh application. There is no save/load of statuses. The debug console's `apply_status` goes through `inflict_status` (fresh or stacking, same rule) and its guest dump shows "skips next decay".
+- Instances are created in two places, both through `StatusEffectSystem._attach` (modifiers, granted skills, tracking): `apply_status()` (an application, fresh or stacking) and `copy_statuses()` (a clone's exact copy, see [Clones copy statuses](#clones-copy-statuses)). A copy keeps the original's `skip_next_decay` as it is, never re-arms it. Summons (Lantern Bearer copies, Red Bean pulls, the Cat) start with no statuses; a status a summon arrives with (Red Bean's Bewitched) is a fresh application. There is no save/load of statuses. The debug console's `apply_status` goes through `inflict_status` (fresh or stacking, same rule) and its guest dump shows "skips next decay".
 
 ### Removal
 
@@ -142,6 +142,16 @@ Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, 
 ### Guest Exit Cleanup
 
 `StatusEffectSystem` listens to `guest_ascended` and `guest_descended`. When a guest leaves the board, all their status effects are properly removed, ensuring no stale skill references remain in `TriggerSystem`.
+
+### Clones copy statuses
+
+**A clone copies every status the original has, with the same stacks and remaining duration, debuffs included** (Pern Jie 2026-12-31: a copy should be a copy). `BoardSystem.clone_guest` (Monkey King's `clone_self`) calls `StatusEffectSystem.copy_statuses(original, clone, skip)`:
+
+- **An exact copy, not an application.** `StatusEffectInstance.copy_for` copies stacks and `skip_next_decay`, so each copy expires on the same TURN_END as its original (a fresh time status keeps its grace, one past its grace gets none). No `on_pre_status`, no `status_applied` / `status_stack_changed`, so "whenever a guest gains a status" skills don't fire and charges aren't reset or stacked.
+- **The clone's own.** Each copy is attached like any instance (`_attach`): its stat modifiers on the clone's `ModifierStack` and its granted skills as new `SkillInstance`s owned by the clone, registered with `TriggerSystem` (fresh skill state, like the clone's own skills). From then on the two guests' statuses are independent: spending, stacking or removing one never touches the other. A clone of a clone copies the clone as it is.
+- **Before its Arrive.** The copies are in place before `guest_spawned`, so the clone's Arrive skills and every listener see it with its statuses. It still can't act on its arrival turn.
+- **Aura statuses are not copied.** A status some aura record holds on the original (`AuraSystem.get_held_status_ids`) is derived from where the guest stands. The clone stands on the same tile and gains its own holds when it Arrives (`AuraSystem._on_guest_spawned`, an ordinary aura application), so the status isn't doubled, isn't left without a hold that would ever revoke it, and follows the clone's position afterwards.
+- **Visuals.** The view refreshes the clone and shows each copy on it (`queue_status_applied`, visual only); the hover rows list them.
 
 ## Granted Skills
 
