@@ -45,10 +45,24 @@ func test_guests_and_stalls_get_3d_entities():
 
 func test_relics_use_the_fallback_model():
 	await start_session(true, view)
-	var relic := give_card("lucky_frog")
+	var relic := give_card("money_toad")
 	var pos := free_slot()
 	assert_true(await session.play_card(relic, pos))
 	assert_true(view.has_relic_visual(pos))
+
+
+func test_relic_hover_row_shows_the_live_range():
+	## Money Toad's hover row reads its card text, with Conch's +1 reach once Conch is placed.
+	await start_session(true, view)
+	var pos := free_slot()
+	assert_true(await session.play_card(give_card("money_toad"), pos))
+	var toad: RelicInstance = BoardSystem.relics[pos]
+	assert_eq(view._info_rows({"relic": toad}),
+		[["Money Toad", "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin."]])
+	await next_turn()
+	assert_true(await session.play_card(give_card("conch"), free_slot()))
+	assert_eq(view._info_rows({"relic": toad})[0][1],
+		"Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.")
 
 
 func test_board_fits_between_the_hud_and_the_hand():

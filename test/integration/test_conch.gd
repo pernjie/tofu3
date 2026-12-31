@@ -124,7 +124,7 @@ class TestConchData:
 		var def := _def()
 		assert_not_null(def, "conch is loaded")
 		assert_eq(def.card_type, "relic")
-		assert_eq(def.hero_id, "", "Neutral, like Gourd, Lucky Frog and Midnight Bell")
+		assert_eq(def.hero_id, "", "Neutral, like Gourd, Money Toad and Midnight Bell")
 		assert_eq(def.rarity, "rare")
 		assert_eq(def.get_price(), BaseDefinition.RARITY_PRICES["rare"], "Rare price")
 		assert_true(def.shopable)
@@ -466,6 +466,7 @@ class TestLiveText:
 		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 1 tile.")
 		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 1 tile.")
 		assert_eq(_text("relics", RELIC_ID), TEXT)
+		assert_eq(_text("relics", "money_toad"), "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin.")
 
 	func test_live_text_with_conch_placed():
 		place_conch(Vector2i(6, 1))
@@ -476,6 +477,8 @@ class TestLiveText:
 			"Midnight: Aura (2): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).")
 		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 2 tiles.", "guest text too")
 		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 2 tiles.")
+		assert_eq(_text("relics", "money_toad"), "Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.",
+			"an area condition's reach is live too")
 		assert_eq(_text("relics", RELIC_ID), TEXT, "the bonus itself is not a reach")
 		assert_eq(_text("relics", "gourd"), _gourd_text(), "cards with no area are unchanged")
 
@@ -514,7 +517,7 @@ class TestLiveText:
 		var ids_and_params := {
 			"fireworks_burst": "range", "festival_drum_area_coins": "range", "smelly_aura": "range",
 			"moon_terrace_aura": "range", "cat_ascend_aoe_joy": "range", "dancer_ascend_bewitch": "range",
-			"gourd_double_restock": "", SKILL_ID: "",
+			"gourd_double_restock": "", SKILL_ID: "", "money_toad_top_up": "range",
 		}
 		for skill_id: String in ids_and_params:
 			var skill := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
@@ -533,6 +536,10 @@ class TestLiveText:
 				if effect.get("target", "") == SkillEffect.AREA_TARGET:
 					assert_true(effect.get("range") is String,
 						"%s: an area's range is a parameter, so its text can show the live reach" % skill_id)
+			for condition: Dictionary in skill.conditions:
+				if condition.get("type", "") == GuestInAreaCondition.TYPE:
+					assert_true(condition.get("range") is String,
+						"%s: an area condition's range is a parameter, so its text shows the live reach" % skill_id)
 
 	func _gourd_text() -> String:
 		var gourd := ContentRegistry.get_definition("relics", "gourd") as RelicDefinition

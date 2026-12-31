@@ -132,7 +132,7 @@ class TestOnCastTrigger:
 			"conditions": []
 		})
 
-		var relic_def = ContentRegistry.get_definition("relics", "lucky_frog")
+		var relic_def = ContentRegistry.get_definition("relics", "money_toad")
 		var relic = RelicInstance.new(relic_def)
 		var skill_instance = SkillInstance.new(skill_def, relic)
 		relic.skill_instances.append(skill_instance)
@@ -163,7 +163,7 @@ class TestOnCastTrigger:
 			"conditions": []
 		})
 
-		var relic_def = ContentRegistry.get_definition("relics", "lucky_frog")
+		var relic_def = ContentRegistry.get_definition("relics", "money_toad")
 		var relic = RelicInstance.new(relic_def)
 		var skill_instance = SkillInstance.new(skill_def, relic)
 		relic.skill_instances.append(skill_instance)

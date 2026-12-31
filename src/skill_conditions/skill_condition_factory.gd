@@ -29,6 +29,8 @@ static var _types: Dictionary = {
 	"after_midnight": AfterMidnightCondition,
 	"turn_number_check": TurnNumberCheckCondition,
 	"every_n_turns": EveryNTurnsCondition,
+	"fee_shortfall": FeeShortfallCondition,
+	"guest_in_area": GuestInAreaCondition,
 }
 
 

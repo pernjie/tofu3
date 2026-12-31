@@ -280,7 +280,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Free | Footbath, Zen Garden, Candied Fruit, Blessing, Healthy | v1, v2 | shipped | Monk draft pool. Ancestors: v1 Fish Spa, Yoga Space, Candied Fruits, Nutritious; v2 Fulfill Need |
 | Rebirth | **Magpie Bridge** (relic: a guest about to drift back returns to the street entry instead, once per guest) | v1 | port | v1 Magpie Bridge and Karma Reset; the design doc's "descended guests return to the start, once". The Naihe bridge works as flavour too |
 | Rebirth | **Pure Land** (second realm; display name proposal **Lotus Lane**) | v3 | adapt | Locked. Layout above; reincarnation at its end |
-| Stack | **Stacking buffs** (Calm, Savoring, Excited) and **transfer** (copy or move a guest's buffs) | v1, v2 | adapt | v1 had many stackable buffs (Excited, Savoring, Healthy, Parrying). v3's Refreshed and Prosperous are max 1. v2 copied all statuses onto clones |
+| Stack | **Stacking buffs** (Calm, Savoring, Excited) and **transfer** (copy or move a guest's buffs) | v1, v2 | adapt | v1 had many stackable buffs (Excited, Savoring, Healthy, Parrying). v3's Refreshed is max 1. v2 copied all statuses onto clones |
 | Stack | **Koi Pond** (Joy: Serve: +1/2/3 to the guest's next Joy fulfillment) | v1 | adapt | v1 Koi Pond (Happy Koi) |
 | Fate | **Fate** (look at the next 3 Arriving guests and reorder them; expansion: a run-long Monk guest bag) | v1, v2 | adapt | v1's deck *was* the guest deck (bought guests, arrive-first/last ordering, one-Night Cameo guests); v2 grew a run-long bag |
 | Fate | **Quiet Arrivals** (spell: the next 2 Arriving guests arrive with −1 need) | v2 | adapt | v2 Charm Next (a status waiting for the next arrival) |
@@ -370,8 +370,8 @@ This is a starting draft for when `hero_id` gets used. It maps existing cards to
 
 | Pool | Stalls | Relics | Spells | Enhancements |
 |---|---|---|---|---|
-| **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency) | Weaver's Shuttle, Lucky Frog, Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Economical |
-| **Hustler** | Unagi (restock ramp); Festival Drum (AoE Coin pump, built 2026-12-28) | Vine Basket (restock card draw: first Restock each turn draws 1 card); Beckoning Cat (Rare Coin pump, built 2026-12-28); Lucky Frog could move here with a Coin effect | — | — |
+| **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency) | Weaver's Shuttle, Money Toad (positional Coin top-up, built 2026-12-31), Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Economical |
+| **Hustler** | Unagi (restock ramp); Festival Drum (AoE Coin pump, built 2026-12-28) | Vine Basket (restock card draw: first Restock each turn draws 1 card); Beckoning Cat (Rare Coin pump, built 2026-12-28). Money Toad (the Coin top-up that replaced Lucky Frog, 2026-12-31) stays Neutral | — | — |
 | **Tamer** | Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Paper Boats, Ghost Stories, Teahouse, Mooncakes, Mochi, Moon Terrace, Silk Market, Parade Deck, Spirit Medium, Sumo Ring, Pufferfish, Paper Offerings, Blacksmith | Parade Offering, Parade Scroll, Midnight Bell | Beast Call | — |
 | **Monk** | Footbath, Zen Garden, Candied Fruit (a finisher reduces what's left) | — | Blessing (fulfill a need) | Healthy (cleanse) |
 
@@ -484,7 +484,7 @@ Details are in each hero's backlog.
   - **Guests:** Photographer, Martial Artist, Patron (v1 Kuroshin)
 - **Already renamed or adapted into v3** (lineage only; nothing to do):
   - **Stalls:** Ghost Stories (v1 and v2 Ancient Theatre), Blacksmith (v1 Katana Workshop, v2 Blacksmith), Mooncakes, Pickles, Red Bean, Smelly Tofu (v1, v2), Spicy Skewers (v1 and v2 Rice Cake), Paper Boats (v1 and v2 Water Puppets), Zen Garden (v1 Yoga Space, v2 Onsen), Footbath (v1 Fish Spa), Pufferfish (v1 Fugu Stall), Unagi (v1 Grilled Eels), Silk Market (v1), Mochi (v1 Moon Mochi), Candied Fruit (v1 Candied Fruits), Sumo Ring (v1 Dojo), Shadow Puppets (v1), Paper Offerings (v1 Altar), Parade Deck (v1 Monster House), Teahouse (v2 Rest Pavilion), Barley Tea and Stone Stacking (v2 starters)
-  - **Relics and spells:** Parade Scroll (v1 Mystic Scroll), Gourd (v1 Red Gourd, v2 Gourd), Vine Basket (v1, v2), Midnight Bell (v1 Hairclip), Parade Offering (v1 Four Souls Marble), Lucky Frog (v1 Frog Statue), Beast Call (v2 Summon Monster), Blessing (v2 Fulfill Need), Delivery (v2 Restock Vendor)
+  - **Relics and spells:** Parade Scroll (v1 Mystic Scroll), Gourd (v1 Red Gourd, v2 Gourd), Vine Basket (v1, v2), Midnight Bell (v1 Hairclip), Parade Offering (v1 Four Souls Marble), Money Toad (replaced Lucky Frog, itself v1 Frog Statue, 2026-12-31), Beast Call (v2 Summon Monster), Blessing (v2 Fulfill Need), Delivery (v2 Restock Vendor)
   - **Beasts and guests:** all seven beasts (v1, v2), Tengu (v1 and v2 Daitengu), Monkey King (v1, v2), Samurai, Spider Lady, Ninja, Lantern Bearer, Cat and Cat Lady (v1 Cat Cafe, v2 Cat Owner), Dancer, Drunkard, Elder (Old Man), Tea Master (Seamstress), Peddler (Apothecary) (v2)
   - **Statuses:** Bewitched (v1 Charmed), Trance (v1 Pig Curse), Wet (v1), Spooked (v1, v2), Smelly (v1, v2), Refreshed (v2 Rested), High Hopes (v2 Testy)
 
@@ -601,7 +601,7 @@ This follows `docs/design-doc.md:61` strictly.
 
 `test/integration/test_display_names.gd` enforces the stall rule (1-2 words, no structure word) for every stall.
 
-**Still outside the standard (not renamed; flagged for a later call):** Weaver's Shuttle, Parade Offering, Roof Raising, Tea Master, Lantern Bearer, Cat Lady, Spider Lady, Nine-Tailed Fox, Monkey King, Vine Basket, Lucky Frog, Stone Stacking, Paper Boats, Shadow Puppets. All are already 2 words (or a hyphenated creature name) with no structure suffix; they're listed because they read as phrases or titles rather than plain nouns. Creature names (Nine-Tailed Fox, Monkey King) are covered by rule 4 and are likely fine as they are.
+**Still outside the standard (not renamed; flagged for a later call):** Weaver's Shuttle, Parade Offering, Roof Raising, Tea Master, Lantern Bearer, Cat Lady, Spider Lady, Nine-Tailed Fox, Monkey King, Vine Basket, Stone Stacking, Paper Boats, Shadow Puppets. All are already 2 words (or a hyphenated creature name) with no structure suffix; they're listed because they read as phrases or titles rather than plain nouns. Creature names (Nine-Tailed Fox, Monkey King) are covered by rule 4 and are likely fine as they are.
 
 ---
 
@@ -624,7 +624,7 @@ This follows `docs/design-doc.md:61` strictly.
   - **Loom** was a craft *activity*, not a legendary object → renamed **Weaver's Shuttle** (`weavers_shuttle`, applied 2026-12-27)
   - **Vine Basket** is borderline mundane: it needs mystical flavour ("a basket that never empties"), or a rename. Its rework (First Restock each turn: draw 1 card; shipped 2026-12-28) suits "a basket that never empties"
   - Gourd (a magic gourd from folk-epic), Midnight Bell and Parade Scroll (`parade_scroll`) fit
-  - Lucky Frog fits as a lucky charm
+  - Money Toad fits: the **Jin Chan** (金蟾), the three-legged money toad of Chinese folklore, a lucky statue that sits by a shop's till with a coin in its mouth to bring in wealth. It replaced Lucky Frog (2026-12-31, Pern Jie), whose upgrade trigger had no thematic link; the toad's job (topping up a guest 1 Coin short of a Fee) is the till-side charm made literal
   - Moonlit Offering fit, but its name clashed with the Moonlit status → renamed **Parade Offering** (`parade_offering`, applied 2026-12-27)
 
 ### Units
@@ -681,12 +681,12 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | **Fox fire & dance** | Bewitched | Nine-Tailed Fox, Dancer, Red Bean | Red Bean framing: the sweet aroma lures the next guest in early |
 | **Trickster** | Lost | Tanuki | Baku's drowsy 1 Lost (in data 2026-12-28) |
 | **Ghost stories** | Spooked | Ghost Stories | |
-| **Fortune** (Hustler) | Coins, Jade, chance | Qilin (Coins); `grant_tokens` (unused) | Needs content: see the [Hustler backlog](#hustler-1-starter-night-market-tycoon) |
+| **Fortune** (Hustler) | Coins, Jade, chance | Qilin (Coins); Money Toad (Neutral relic: the Jin Chan tops up a guest 1 Coin short of a Fee, shipped 2026-12-31); `grant_tokens` (unused) | Needs content: see the [Hustler backlog](#hustler-1-starter-night-market-tycoon) |
 | **Spectacle** (Hustler) | Joy AoE | Cat (enemy-side pet) | Player content: Festival Drum (AoE Coins on Serve, shipped 2026-12-28), Fireworks (every 3 turns, 1 Joy to every guest within 1 tile, shipped 2026-12-30) and Conch (areas and auras reach 1 tile further, shipped 2026-12-30). Every Spectacle area is the shared grid radius around the card's own slot and crosses lanes (Pern Jie 2026-12-30). **Conch is Neutral** (Pern Jie 2026-12-30), so the family's amplifier also feeds the Tamer's auras (Moon Terrace's Moonlit, Smelly Tofu's Smelly) and widens the guests' areas (Cat, Dancer); more AoE synergies are planned later |
 | **Stillness** (Monk) | Free service, reduce needs, calm | Stone Stacking, Blessing, Candied Fruit; Free stalls | |
 | **Processions & heralds** | Summon | Cat Lady, Lantern Bearer, Monkey King clones | Lantern is the setting and the UI; avoid more lantern-named cards (exception: the backlog Lanterns, whose lanterns *are* the enhancements) |
 | **Market opening** | Bonus plays | Weaver's Shuttle (was Loom). Vine Basket left this family when its card-draw rework shipped (2026-12-28) | |
-| **Carpentry, roof-raising** | Upgrade / Merge | Roof Raising, Lucky Frog | Upgrades visibly add roof tiers |
+| **Carpentry, roof-raising** | Upgrade / Merge | Roof Raising | Upgrades visibly add roof tiers |
 
 **Reserved and banned words**
 - "Spirit": never in card names (**Agreed**). Every guest is a spirit, so the word tells the player nothing. Applied 2026-12-27: Playful Spirit, Spirit Hall, Spirit Attuned and Spirit Touch now display as Playful Child, Spirit Medium, Trance and Blessing (their ids keep the word).
@@ -701,7 +701,7 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 Small, **emergent** guest + stall pairs that share a theme and interlock through general rules, so they are a delight when players figure them out:
 - **Spider Lady + Silk Market** (shipped): both want Joy before Midnight and switch to Food after Midnight.
 - **Matchmaker guest + Matchmaker (red-thread) stall** (planned): a guest + stall pair built around the red thread of fate (see the Monk [Matchmaker row](#monk-3-the-way-of-emptiness) and [Spider / Silk](#spider--silk-decided)). The exact split of mechanics between guest and stall is still to design.
-- **The Taster + a rapid 1-Serving stall** (Slice 1; the Taster is built, 2026-12-28, and Sushi 2026-12-29): the **Taster** (`taster`), a guest that only enters stalls with Serving 1, paired with a Serving-1 stall that serves many hits: **Sushi** (`sushi`, Serving 1, 3/4/5 pieces a visit, each a separate hit; the Taster's F2 is filled by two pieces). The name is **Decided: Taster** (call 14): "Picky Guest" was rejected, and Gourmet, Scholar and Ascetic already name other design-doc concepts. Emergent edges with shipped cards: Smelly Tofu drops a Serving-2 neighbour to 1 and opens it to this guest; Moonlit, Prosperous and Mooncakes at Midnight lift Serving 1 to 2 and shut it out.
+- **The Taster + a rapid 1-Serving stall** (Slice 1; the Taster is built, 2026-12-28, and Sushi 2026-12-29): the **Taster** (`taster`), a guest that only enters stalls with Serving 1, paired with a Serving-1 stall that serves many hits: **Sushi** (`sushi`, Serving 1, 3/4/5 pieces a visit, each a separate hit; the Taster's F2 is filled by two pieces). The name is **Decided: Taster** (call 14): "Picky Guest" was rejected, and Gourmet, Scholar and Ascetic already name other design-doc concepts. Emergent edges with shipped cards: Smelly Tofu drops a Serving-2 neighbour to 1 and opens it to this guest; Moonlit and Mooncakes at Midnight lift Serving 1 to 2 and shut it out.
 
 Keep these emergent: each half works on its own through a general rule. **Never write forced status-check bonuses** (e.g. "bonus Serving to Lost guests"). See [Core Design Principles](#core-design-principles).
 
@@ -709,7 +709,7 @@ Keep these emergent: each half works on its own through a general rule. **Never 
 
 Blocking **all** statuses, buffs included, is an **intentional double-edged puzzle, not a bug**.
 - Samurai ignores Refreshed and Trance as well as debuffs.
-- Blacksmith refuses Moonlit and Prosperous as well as Smelly.
+- Blacksmith refuses Moonlit as well as Smelly.
 - Blacksmith's immunity is interesting because many harmful stall statuses will come from the beast tradeoff archetype. Because it also ignores buffs, it isn't always the right pick.
 - **Card text must say so plainly:** "Ignores all statuses, good and bad."
 - **Today's gap (verified):** the only harmful stall status in shipped data is Smelly (Closed only ever hits the Teahouse itself). Until more exist, Blacksmith is near-dominated by Stone Stacking at T1 (catalog audit D1).
@@ -876,7 +876,7 @@ These came from the earlier sweep and are now overruled:
 - Samurai blocks only debuffs: **rejected** (same reason).
 - Moon Shrine → relic: **not recommended** (see above).
 - Monkey King → Shōjō or Nurarihyon: **not recommended** (obscure names; Monkey King is low risk).
-- Hero animals only on their own hero's content (Lucky Frog, Cat Lady, Cat): **moot.** Hero animals are placeholders, and the Cat Lady + Cat pairing is kept.
+- Hero animals only on their own hero's content (Lucky Frog, since replaced by Money Toad; Cat Lady, Cat): **moot.** Hero animals are placeholders, and the Cat Lady + Cat pairing is kept.
 
 ---
 
@@ -909,7 +909,7 @@ These came from the earlier sweep and are now overruled:
 
 - 2026-12-26: created. Records Pern Jie's decisions (codenames; Monk framing; status-block intent; Water vs Seafood; incense reserved; Pufferfish gag kept; Spider/Silk; no "Spirit" in names; Cat Lady + Cat kept) and opens the calls above.
 - 2026-12-26: call 10 resolved (Midnight catch-up on late placement).
-- 2026-12-27: applied the Agreed and Proposed rename tables as display names in `locales/en.csv` (ids and filenames unchanged); the Proposed rows use their first choice. Also fixed Moonlit (one name for `moonlit_1..3`) and Lucky Frog (status `lucky_frog_buff`, was "Lucky Frog Buff"). Resolved call 3 and the names in call 5; calls 1, 2 and 6 keep only their non-name parts. Props: the lacquered gourd moved from the Apothecary (Peddler) to the Drunkard (Sake Reveller); the thread spool moved from the Seamstress (Tea Master) to the new Matchmaker placeholder (`data/guests/matchmaker.json`, no skills, in no pool); opened call 13 for its design.
+- 2026-12-27: applied the Agreed and Proposed rename tables as display names in `locales/en.csv` (ids and filenames unchanged); the Proposed rows use their first choice. Also fixed Moonlit (one name for `moonlit_1..3`) and Lucky Frog (status `lucky_frog_buff`, was "Lucky Frog Buff"; later Prosperous, removed with the relic 2026-12-31). Resolved call 3 and the names in call 5; calls 1, 2 and 6 keep only their non-name parts. Props: the lacquered gourd moved from the Apothecary (Peddler) to the Drunkard (Sake Reveller); the thread spool moved from the Seamstress (Tea Master) to the new Matchmaker placeholder (`data/guests/matchmaker.json`, no skills, in no pool); opened call 13 for its design.
 - 2026-12-27: applied the 1-2 word **Naming Standard** (approved by Pern Jie) and added its section. Stalls drop Stand/Stall/Tent/Platform/Stage: Mooncakes, Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Mochi, Pufferfish, Unagi, Barley Tea, Candied Fruit, Footbath, Zen Garden, Ghost Stories, Paper Offerings, Spirit Medium, Silk Market (reverted from Silk Weaving Tent), Moon Terrace, Parade Deck. Guests: Elder (was Village Elder), Drunkard (was Sake Reveller); Pinwheel Child kept as the exception. Relics: Midnight Bell (was Ox-Hour Bell), Parade Scroll (was Night Parade Scroll). Spell: Delivery (was Porter's Delivery). Naming convention rule 5 now points to the standard. Rename tables show today's names; added the Naming Standard pass table and the list of names still outside the standard (not renamed).
 - 2026-12-27: basic Food/Joy starter pair (approved by Pern Jie): Hungry Ghost → **Hungry Traveler** (`hungry_ghost`; "Ghost" felt scary) and Pinwheel Child → **Playful Child** (`playful_spirit`), so the two starter guests read as a complementary pair that names the two basic needs. Rewrote the Naming Standard as four short rules, replacing the Pinwheel Child exception with the basic-guest rule. Updated the basic-guest table, rename tables, the "Spirit" note and call 5.
 - 2026-12-27: consolidated the legacy repos (v1 `tofu`, Unity; v2 `tofu2`, Godot) into this doc. Rewrote Heroes in the locked order (#1 Hustler, #2 Tamer, #3 Monk), each with its loop, signature subsystem, pillars, a sourced backlog (`v1`/`v2`/`v3`; `shipped`/`port`/`adapt`) and a suggested starter kit; added a Neutral backlog. Dropped Restock as a Tamer pillar: generic restock is now Neutral (Gourd, Delivery) or Hustler (Vine Basket, Unagi), and beast-linked restock stays Tamer (draft pool mapping and the Harvest & porters motif row updated). Moved non-guest queue entities to Tamer and added the Zodiac Rondel and Nian. Monk pillars now include the Pure Land (kept), conversion, reincarnation, status stacking and transfer, Karma and Fate, with framing rules for conversion and the Pure Land's display name. Added the Legacy Sweep Summary (Keep / Port, Discarded / Left Behind, Open questions) and updated call 12. Docs only.
@@ -931,3 +931,4 @@ These came from the earlier sweep and are now overruled:
 - 2026-12-30: **areas of effect unified** (Pern Jie): every area and aura is the grid radius around the source's own cell (a stall's or relic's slot, a guest's tile) and crosses lanes; "within N tiles" means Chebyshev distance N. Fixed the stale "within N slots in the same lane" legacy reading and Festival Drum's "centred on the walkway tile in front of the stall, same lane" wording. Conch's "range stays in-lane" note is void: it widens the shared radius (`AreaOfEffect.get_range`).
 - 2026-12-30: **Fireworks locked and built** (`fireworks`, Hustler **Rare** relic; Pern Jie): "Every 3 turns: guests within 1 tile gain 1 Joy." [Call 15](#open-design-calls-living-checklist) closed: period 3, radius 1, turn end, the count restarts each Night. Festival games row now shipped; Spectacle family updated (Festival Drum and Fireworks shipped, Conch next). New generic building block: the `every_n_turns` condition.
 - 2026-12-30: **Conch locked and built** (`conch`; Pern Jie): **Neutral** Rare relic (was a Hustler backlog card), "Areas and auras reach 1 tile further." Guest areas widen too (Cat, Dancer); more AoE synergies planned later. Hustler Games row marked shipped, Slice 1 lock "New cards" updated, Spectacle family updated (Conch is Neutral, so the Tamer's Moon Terrace and Smelly Tofu benefit too). New category rule: **relics are unique** (one of each; no offer shows an owned relic).
+- 2026-12-31: **Money Toad replaces Lucky Frog** (Pern Jie): Neutral Common relic `money_toad`, "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin." Theme: the Jin Chan (金蟾), the three-legged money toad by a shop's till with a coin in its mouth. Lucky Frog (`lucky_frog`), its skill and the Prosperous status are removed. Relic category check, Neutral pool, Fortune and Carpentry families, the naming-standard list, Status-blocking and legacy lineage updated; Lucky Frog no longer needs a Coin effect to move to Hustler.

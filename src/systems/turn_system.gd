@@ -155,6 +155,38 @@ func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dic
 	return context.entry_result
 
 
+func _resolve_pre_fee_check(guest: GuestInstance, stall: StallInstance, charge: int, check: String) -> void:
+	## The one Fee hook: fire on_pre_fee_check right before the guest's Coins are checked
+	## against a stall's charge of `charge` Coins (context.amount; context.extra
+	## "fee_check" = check: "entry", "another_round" or "coins_instead_of_stock").
+	## Skills may change the guest's Coins (Money Toad: 1 Coin to a guest exactly 1
+	## short); the caller's affordability check reads them afterwards. Nothing fires for
+	## a Free charge (0). Only called where a guest is really about to be checked: never
+	## from previews or display code, which read StallInstance.can_serve_guest (pure).
+	if charge <= 0 or not trigger_system:
+		return
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_FEE_CHECK)
+	context.with_guest(guest)
+	context.with_stall(stall)
+	context.with_source(guest)
+	context.with_target(guest)
+	context.with_amount(charge)
+	context.with_extra("fee_check", check)
+	trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_FEE_CHECK, context, [guest, stall])
+
+
+func _passes_fee_check(guest: GuestInstance, stall: StallInstance, check: String) -> bool:
+	## Whether the stall can serve the guest (StallInstance.can_serve_guest), with the
+	## Fee step in between: only a stall that could serve the guest apart from the Fee
+	## (can_serve_guest_ignoring_fee: the need, Stock, a seat) fires on_pre_fee_check
+	## for its live Fee, then affordability is read on the Coins after it. Shared by
+	## stall entry ("entry") and another round ("another_round").
+	if not stall.can_serve_guest_ignoring_fee(guest):
+		return false
+	_resolve_pre_fee_check(guest, stall, stall.get_cost_to_guest(), check)
+	return stall.can_serve_guest(guest)
+
+
 func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_serve, fulfill need (the course's first hit), charge cost, queue animations.
 	## Returns service event data dict (includes "blocked" key, "repeat_service": the
@@ -179,6 +211,8 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
 	var cost = stall.get_cost_to_guest()
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)
+	# No on_pre_fee_check here: the Fee was checked on entry / for this round; a Fee the
+	# guest can't pay by now is waived (spend_money), so there is nothing to top up.
 	guest.spend_money(cost)
 
 	return {
@@ -248,7 +282,9 @@ func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
 	## skipped guests who are Ascending, Banished or off the street. The guest stays only
 	## if it is still seated in this Service stall, the stall can still serve it
 	## (StallInstance.can_serve_guest: the stall's need is unmet, the live Fee is
-	## affordable, a seat: the guest keeps their own) and the stall is not Closed.
+	## affordable, a seat: the guest keeps their own) and the stall is not Closed. The
+	## Fee step fires on_pre_fee_check first (_passes_fee_check "another_round"), so a
+	## Money Toad can top up a guest 1 Coin short for every round.
 	##
 	## Entry refusals (on_pre_enter_stall: Wet, Trance, a Noble at a Free stall, the
 	## Taster's Serving check) are not re-run: the guest is already seated and is not
@@ -262,7 +298,7 @@ func _starts_another_round(guest: GuestInstance, stall: StallInstance) -> bool:
 		return false
 	if stall.has_status("closed"):
 		return false
-	return stall.can_serve_guest(guest)
+	return _passes_fee_check(guest, stall, "another_round")
 
 
 func flush_and_sweep() -> void:
@@ -660,13 +696,14 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	# Fulfill the need (state + animation)
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)
 
-	# Charge the guest
+	# Charge the guest. No on_pre_fee_check here: the Fee was checked on entry (where
+	# on_pre_fee_check fired); a Fee the guest can't pay by now is waived (spend_money).
 	guest.spend_money(cost)
 
 	# Product stalls consume stock, unless the guest pays Coins instead
 	var stall_depleted = false
 	if stall.get_operation_model() == "product":
-		if not _pay_coins_instead_of_stock(guest, service_result):
+		if not _pay_coins_instead_of_stock(guest, stall, service_result):
 			stall_depleted = stall.use_stock()
 
 	return {
@@ -680,13 +717,17 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	}
 
 
-func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionary) -> bool:
+func _pay_coins_instead_of_stock(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
 	## Settle a pay_coins_instead_of_stock offer (service_result["coins_instead_of_stock"])
 	## on a Stocked serve, after the Fee is charged: if the guest can still pay the extra
 	## Coins they pay them and the stall keeps its Stock. Returns true if Stock is waived.
+	## The extra Coins are a stall charge checked for affordability, so the Fee step
+	## fires first (on_pre_fee_check "coins_instead_of_stock": a Money Toad tops up a
+	## guest 1 Coin short and the stall keeps its Stock).
 	var coins: int = service_result.get("coins_instead_of_stock", 0)
 	if coins <= 0:
 		return false
+	_resolve_pre_fee_check(guest, stall, coins, "coins_instead_of_stock")
 	return guest.spend_money(coins)
 
 
@@ -1083,7 +1124,9 @@ func _execute_stall_entry() -> void:
 			continue
 
 		for stall in board_system.get_stalls_behind(guest.current_tile.position):
-			if stall.can_serve_guest(guest):
+			# The Fee step (on_pre_fee_check) runs before affordability and before the
+			# entry refusals (on_pre_enter_stall), as the Fee was always checked first.
+			if _passes_fee_check(guest, stall, "entry"):
 				var entry_result = _resolve_pre_enter_stall(guest, stall)
 				if entry_result.get("blocked", false):
 					if board_view:

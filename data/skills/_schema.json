@@ -56,6 +56,7 @@
         "on_banish",
         "on_pre_banish",
         "on_pre_fulfill",
+        "on_pre_fee_check",
         "on_bulk_serve",
         "on_play",
         "on_cast",

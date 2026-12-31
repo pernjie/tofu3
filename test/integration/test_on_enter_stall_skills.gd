@@ -329,13 +329,13 @@ class TestTasterServingOneOnly:
 		assert_eq(tea.get_value(), 2)
 		assert_true(_blocked(taster, tea), "Serving 2: the Taster walks past")
 
-	func test_lucky_frog_locks_out_a_serving_1_stall():
+	func test_a_serving_status_locks_out_a_serving_1_stall():
 		var taster = _taster()
 		var tea = create_stall("barley_tea")
 		register_stall(tea, Vector2i(2, 1))
-		BoardSystem.inflict_status(tea, "prosperous", 1)
-		assert_true(_blocked(taster, tea), "Prosperous lifts 1 to 2")
-		BoardSystem.revoke_status(tea, "prosperous")
+		BoardSystem.inflict_status(tea, "moonlit_1", 1)
+		assert_true(_blocked(taster, tea), "Moonlit (+1 Serving) lifts 1 to 2")
+		BoardSystem.revoke_status(tea, "moonlit_1")
 		assert_false(_blocked(taster, tea), "checked live: back to 1, the Taster enters again")
 
 	func test_mooncakes_lock_out_at_midnight():

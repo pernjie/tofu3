@@ -296,11 +296,11 @@ class TestServingFromCoins:
 			guest.current_money = 7
 			assert_eq(_serve(), [3, 4, 7][tier - 1] + 2, "T%d: 1 + 6 / divisor, +2 Moonlit" % tier)
 
-	func test_lucky_frog_adds_on_top():
-		BoardSystem.inflict_status(portraits, "prosperous", 1)
+	func test_a_plus_1_serving_status_adds_on_top():
+		BoardSystem.inflict_status(portraits, "moonlit_1", 1)
 		assert_eq(portraits.get_value(), 2)
 		guest.current_money = 7
-		assert_eq(_serve(), 1 + 2 + 1, "T1, 6 left: 1 + 2, +1 Prosperous")
+		assert_eq(_serve(), 1 + 2 + 1, "T1, 6 left: 1 + 2, +1 Moonlit (T1 Moon Terrace)")
 
 	func test_smelly_lowers_only_the_base():
 		_at_tier(3)

@@ -45,6 +45,7 @@ const RENAMED: Array = [
 	["relics", "beckoning_cat", "Beckoning Cat"],
 	["relics", "fireworks", "Fireworks"],
 	["relics", "conch", "Conch"],
+	["relics", "money_toad", "Money Toad"],
 	["spells", "roof_raising", "Roof Raising"],
 	["spells", "delivery", "Delivery"],
 	["spells", "blessing", "Blessing"],
@@ -65,7 +66,6 @@ const RENAMED: Array = [
 	["status_effects", "moonlit_1", "Moonlit"],
 	["status_effects", "moonlit_2", "Moonlit"],
 	["status_effects", "moonlit_3", "Moonlit"],
-	["status_effects", "prosperous", "Prosperous"],
 	["status_effects", "numb", "Numb"],
 	["status_effects", "refreshed", "Refreshed"],
 	["status_effects", "closed", "Closed"],
@@ -80,7 +80,6 @@ const UNRENAMED: Array = [
 	["stalls", "stone_stacking", "Stone Stacking"],
 	["stalls", "blacksmith", "Blacksmith"],
 	["relics", "gourd", "Gourd"],
-	["relics", "lucky_frog", "Lucky Frog"],
 	["relics", "vine_basket", "Vine Basket"],
 	["spells", "beast_call", "Beast Call"],
 	["guests", "ninja", "Ninja"],
@@ -108,12 +107,12 @@ const RETIRED_NAMES: Array[String] = [
 	"Herbal Footbath", "Zazen Garden", "Parade Viewing Stand", "Paper Offering Stall", "Medium's Tent",
 	"Moon Viewing Platform", "Silk Weaving Tent", "Mooncake Stand", "Pickle Stand", "Red Bean Stand",
 	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand", "Hungry Ghost",
-	"Pinwheel Child",
+	"Pinwheel Child", "Lucky Frog",
 ]
 
 ## Old status names that shipped card text must no longer use.
 const RETIRED_STATUS_NAMES: Array[String] = [
-	"Charmed", "Spirit Attuned", "Gilded Burden", "Lucky Frog Buff", "Tingling", "Well Rested",
+	"Charmed", "Spirit Attuned", "Gilded Burden", "Lucky Frog Buff", "Tingling", "Well Rested", "Prosperous",
 ]
 
 

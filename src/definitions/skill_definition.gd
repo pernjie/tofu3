@@ -99,22 +99,29 @@ static func _replace_plural_tokens(text: String, param_name: String, value: Vari
 
 func get_area_range_parameters() -> Array[String]:
 	## The parameters that set this skill's area or aura reach ("within N tiles"),
-	## read from the data, never from a skill id: an aura's "range" (AuraSystem), and
-	## each "{param}" an area effect (target "adjacent_guests") reads as its "range"
-	## (SkillEffect.resolve_area_range). A literal range has no parameter, so to show
-	## its live reach the card text needs a "{range}" parameter.
+	## read from the data, never from a skill id: an aura's "range" (AuraSystem), each
+	## "{param}" an area effect (target "adjacent_guests") reads as its "range"
+	## (SkillEffect.resolve_area_range), and each "{param}" an area condition
+	## (guest_in_area, e.g. Money Toad) reads as its "range". A literal range has no
+	## parameter, so to show its live reach the card text needs a "{range}" parameter.
 	var result: Array[String] = []
 	if trigger_type == "aura" and parameters.has("range"):
 		result.append("range")
 	for effect: Dictionary in effects:
-		if effect.get("target", "") != SkillEffect.AREA_TARGET:
-			continue
-		var raw: Variant = effect.get("range")
-		if SkillParams.is_reference(raw):
-			var param_name := SkillParams.reference_name(raw)
-			if param_name not in result:
-				result.append(param_name)
+		if effect.get("target", "") == SkillEffect.AREA_TARGET:
+			_append_range_reference(result, effect.get("range"))
+	for condition: Dictionary in conditions:
+		if condition.get("type", "") == GuestInAreaCondition.TYPE:
+			_append_range_reference(result, condition.get("range"))
 	return result
+
+
+static func _append_range_reference(result: Array[String], raw: Variant) -> void:
+	## Add the parameter a "{param}" range names, once; a literal range names none.
+	if SkillParams.is_reference(raw):
+		var param_name := SkillParams.reference_name(raw)
+		if param_name not in result:
+			result.append(param_name)
 
 
 static func describe_entries(entries: Array[Dictionary], range_bonus: int = 0) -> String:

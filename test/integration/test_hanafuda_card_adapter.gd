@@ -59,7 +59,7 @@ func test_spells_and_relics():
 	var forge := HanafudaCardAdapter.spec_for(_card("roof_raising"))
 	assert_eq(forge["kind"], "spell")
 	assert_true(forge["targeted"])
-	var relic_card := _card("lucky_frog")
+	var relic_card := _card("money_toad")
 	assert_eq(HanafudaCardAdapter.spec_for(relic_card)["kind"], "relic")
 	assert_eq(HanafudaCardAdapter.tooltip_rows(relic_card)[0][0], "Relic")
 

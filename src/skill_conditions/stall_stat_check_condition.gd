@@ -4,7 +4,7 @@ extends SkillCondition
 
 ## Compares one of the context stall's effective stats against a threshold.
 ## Reads the stall's live getters, so every modifier counts at the moment the
-## condition runs: auras (Smelly, Moonlit), statuses (Prosperous), Midnight
+## condition runs: auras and statuses (Smelly, Moonlit), Midnight
 ## changes (Mooncakes) and enhancements (Economical, Healthy).
 ##
 ## Condition data:

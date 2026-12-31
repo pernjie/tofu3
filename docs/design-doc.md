@@ -926,7 +926,7 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | Relic: gourd | Partial | data/relics/gourd.json | Double restock once per level |
 | Relics: restock buffs | Partial | data/relics/vine_basket.json | Draws 1 card on the first Restock each turn (was +1 play, reworked 2026-12-28); no instant first restock |
 | Relics: add a monster | Partial | data/relics/parade_scroll.json data/relics/parade_offering.json | Chosen beast queued each level; beasts +2 interact |
-| Relic: lucky cat / luck | Partial | data/relics/lucky_frog.json | +1 value on first upgrade; no luck stat |
+| Relic: lucky cat / luck | Partial | data/relics/money_toad.json data/relics/beckoning_cat.json | Money Toad (Jin Chan): guests within 1 tile who are 1 Coin short of a Fee get 1 Coin; Beckoning Cat: +1 Coin on Arrive; no luck stat |
 | Other relic ideas (about 25) | Not started | — | Shadow merchant, fountain, exile gate, swords… |
 | Hero powers (6 ideas) | Not started | src/definitions/hero_definition.gd | No hero power field |
 | Spell: food stalls grant fun | Not started | — | — |
@@ -991,12 +991,14 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Smelly | Stall status | -1 value | data/status_effects/ |
 | Moonlit 1–3 | Stall status | +1 to +3 value | data/status_effects/ |
 | Weaver's Shuttle (`weavers_shuttle`) | Relic | +1 card play on turn 1 | data/relics/ |
+| Money Toad (`money_toad`) | Relic | Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin (the Jin Chan; replaced Lucky Frog 2026-12-31) | data/relics/ |
 | Vine basket | Relic | First Restock each turn draws 1 card | data/relics/ |
 | Parade Offering (`parade_offering`) | Relic | Beasts spawn with +2 interact need | data/relics/ |
 | Parade Scroll (`parade_scroll`) | Relic | Pick 1 of 3 beasts; queued each level | data/relics/ |
 | Delivery (`delivery`) | Spell | Restocks a product stall | data/spells/ |
 | Blessing (`blessing`) | Spell | Fulfils 1 random need of a guest | data/spells/ |
 | Bonus plays | Mechanic | Effects can raise plays per turn (Weaver's Shuttle) | grant_bonus_play effect |
+| Fee check hook | Mechanic | Skills can change a guest's Coins right before a stall's charge is checked (entry, another round, Oden's extra Coins; Money Toad) | on_pre_fee_check trigger |
 | Card draw | Mechanic | Effects can draw cards (Vine Basket); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |

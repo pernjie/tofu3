@@ -25,7 +25,7 @@ func _row(rows: Array, header: String) -> Array:
 
 func test_every_status_has_a_description():
 	var statuses: Dictionary = ContentRegistry.status_effects
-	assert_eq(statuses.size(), 14, "14 status files")
+	assert_eq(statuses.size(), 13, "13 status files")
 	for id: String in statuses:
 		var status := statuses[id] as StatusEffectDefinition
 		assert_false(status.get_description().is_empty(), "%s has a description" % id)
@@ -42,7 +42,6 @@ func test_status_descriptions_explain_their_mechanics():
 		"trance": "Can't enter stalls. Encounter boons x2.",
 		"refreshed": "Fulfillment x2.",
 		"high_hopes": "Drifted back: -1 Reputation per stack.",
-		"prosperous": "+1 Serving.",
 		"moonlit_1": "+1/+2/+3 Serving, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Serving, by Moon Terrace tier.",
 	}
@@ -61,7 +60,6 @@ func test_cards_that_apply_a_status_show_its_tooltip_row():
 		"smelly_tofu": "Smelly",
 		"ghost_stories": "Spooked",
 		"spicy_skewers": "Numb",
-		"lucky_frog": "Prosperous",
 	}
 	for card_id: String in cases:
 		var rows := HanafudaCardAdapter.tooltip_rows(_card(card_id))

@@ -27,7 +27,8 @@ const MAX_REPORTED_VIOLATIONS: int = 25
 ## Strict economy: no skill in the scenario changes reputation, tokens or
 ## guest money except by the base rules (core descent = -1 reputation,
 ## service costs money). Disable for scenarios with qilin, gilded burden,
-## grant_tokens, steal_money or spread_money (Red Envelope) effects.
+## grant_tokens, steal_money, spread_money (Red Envelope) or give_money (Money Toad,
+## Festival Drum, Beckoning Cat) effects.
 var strict_reputation: bool = true
 var strict_tokens: bool = true
 var strict_guest_money: bool = true

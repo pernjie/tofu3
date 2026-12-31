@@ -1,68 +1,77 @@
 # test/integration/test_on_upgrade_skills.gd
 extends "res://test/helpers/test_base.gd"
 
+## on_upgrade ("Upgrade:"): TriggerSystem fires it entity-scoped [stall] on
+## EventBus.stall_upgraded, context.stall / source = the stall, amount = the new tier.
+## No shipped content uses it since Lucky Frog was replaced by Money Toad (Pern Jie,
+## 2026-12-31), so these tests pin the trigger itself with inline test skills.
 
-class TestLuckyFrogUpgradeBonus:
+
+class TestOnUpgradeTrigger:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_applies_value_buff_on_first_upgrade():
-		var frog = create_relic("lucky_frog")
-		register_relic(frog, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
+	func _counter_skill(owner: BaseInstance, global: bool) -> SkillInstance:
+		## A test skill counting the upgrades it sees, and the last new tier.
+		var def := SkillDefinition.from_dict({
+			"id": "test_on_upgrade_counter", "trigger_type": SkillTriggers.ON_UPGRADE,
+			"owner_types": ["relic", "stall"], "global": global, "conditions": [],
+			"state_template": {"seen": 0},
+			"effects": [{"type": "increment_state", "state_key": "seen"}],
+		})
+		var skill := SkillInstance.new(def, owner)
+		owner.skill_instances.append(skill)
+		TriggerSystem.register_skill(skill)
+		return skill
 
-		var value_before = stall.get_value()
+	func _stall(pos: Vector2i) -> StallInstance:
+		var stall := create_stall("barley_tea")
+		register_stall(stall, pos)
+		return stall
 
-		# on_upgrade is global, so fire() works
-		fire("on_upgrade", TriggerContext.create("on_upgrade") \
-			.with_stall(stall).with_source(stall).with_amount(2))
+	func test_a_global_relic_skill_sees_every_upgrade():
+		var relic := create_relic("money_toad")
+		register_relic(relic, Vector2i(1, 1))
+		var skill := _counter_skill(relic, true)
+		EventBus.stall_upgraded.emit(_stall(Vector2i(2, 1)), 2)
+		EventBus.stall_upgraded.emit(_stall(Vector2i(3, 1)), 2)
+		assert_eq(skill.get_state("seen", -1), 2, "global: any stall's upgrade")
 
-		assert_true(stall.has_status("prosperous"),
-			"Stall should have prosperous after upgrade")
-		assert_eq(stall.get_value(), value_before + 1,
-			"Stall value should increase by 1")
+	func test_a_non_global_relic_skill_sees_none():
+		var relic := create_relic("money_toad")
+		register_relic(relic, Vector2i(1, 1))
+		var skill := _counter_skill(relic, false)
+		EventBus.stall_upgraded.emit(_stall(Vector2i(2, 1)), 2)
+		assert_eq(skill.get_state("seen", -1), 0, "entity-scoped to the upgraded stall")
 
-	func test_does_not_apply_on_second_upgrade():
-		var frog = create_relic("lucky_frog")
-		register_relic(frog, Vector2i(1, 1))
-		var stall_a = create_stall("barley_tea")
-		register_stall(stall_a, Vector2i(2, 1))
-		var stall_b = create_stall("barley_tea")
-		register_stall(stall_b, Vector2i(3, 1))
+	func test_a_stall_skill_sees_only_its_own_upgrade():
+		var own := _stall(Vector2i(2, 1))
+		var other := _stall(Vector2i(3, 1))
+		var skill := _counter_skill(own, false)
+		EventBus.stall_upgraded.emit(other, 2)
+		assert_eq(skill.get_state("seen", -1), 0)
+		EventBus.stall_upgraded.emit(own, 2)
+		assert_eq(skill.get_state("seen", -1), 1)
 
-		# First upgrade — should apply buff
-		fire("on_upgrade", TriggerContext.create("on_upgrade") \
-			.with_stall(stall_a).with_source(stall_a).with_amount(2))
-		assert_true(stall_a.has_status("prosperous"),
-			"First upgraded stall should have buff")
+	func test_context_carries_the_stall_and_new_tier():
+		var stall := _stall(Vector2i(2, 1))
+		var def := SkillDefinition.from_dict({
+			"id": "test_on_upgrade_tier", "trigger_type": SkillTriggers.ON_UPGRADE,
+			"owner_types": ["stall"], "conditions": [{"type": "amount_check", "comparison": "equal", "value": 3}],
+			"effects": [{"type": "increment_state", "state_key": "tier_3"}],
+		})
+		var skill := SkillInstance.new(def, stall)
+		TriggerSystem.register_skill(skill)
+		EventBus.stall_upgraded.emit(stall, 2)
+		assert_eq(skill.get_state("tier_3", 0), 0, "amount = 2")
+		EventBus.stall_upgraded.emit(stall, 3)
+		assert_eq(skill.get_state("tier_3", 0), 1, "amount = the new tier")
 
-		# Second upgrade — should NOT apply buff
-		fire("on_upgrade", TriggerContext.create("on_upgrade") \
-			.with_stall(stall_b).with_source(stall_b).with_amount(2))
-		assert_false(stall_b.has_status("prosperous"),
-			"Second upgraded stall should NOT have buff")
-
-	func test_skill_state_tracks_fire_count():
-		var frog = create_relic("lucky_frog")
-		register_relic(frog, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
-
-		var skill = frog.skill_instances[0]
-		assert_eq(skill.get_state("times_fired", -1), 0,
-			"times_fired should start at 0")
-
-		fire("on_upgrade", TriggerContext.create("on_upgrade") \
-			.with_stall(stall).with_source(stall).with_amount(2))
-
-		assert_eq(skill.get_state("times_fired", -1), 1,
-			"times_fired should be 1 after first upgrade")
-
-	func test_no_effect_without_upgrade():
-		var frog = create_relic("lucky_frog")
-		register_relic(frog, Vector2i(1, 1))
-		var stall = create_stall("barley_tea")
-		register_stall(stall, Vector2i(2, 1))
-
-		assert_false(stall.has_status("prosperous"),
-			"Stall should not have buff without upgrade")
+	func test_a_placed_money_toad_ignores_upgrades():
+		## Money Toad replaced Lucky Frog's Upgrade: buff; nothing reacts to an upgrade now.
+		register_relic(create_relic("money_toad"), Vector2i(1, 1))
+		var stall := _stall(Vector2i(2, 1))
+		var value_before := stall.get_value()
+		EventBus.stall_upgraded.emit(stall, 2)
+		assert_eq(stall.get_value(), value_before)
+		assert_eq(TriggerSystem.get_active_skills(SkillTriggers.ON_UPGRADE), [] as Array[SkillInstance],
+			"no placed skill listens to on_upgrade")

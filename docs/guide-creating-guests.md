@@ -160,6 +160,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `on_pre_serve` | Before service resolves (can block) | guest, stall | guest, stall, service_result |
 | `on_pre_fulfill` | Before need fulfillment resolves (can block/modify) | guest, source | guest, need_type, amount, fulfillment_result |
 | `on_need_fulfilled` | A guest need is satisfied | guest, source | guest, need_type, amount |
+| `on_pre_fee_check` | Right before a guest's Coins are checked against a stall's charge (entry, another round, Oden's extra Coins; never for a Free charge) | guest, stall | guest, stall, amount (the charge), extra.fee_check |
 | `on_pre_enter_stall` | Before a guest enters a stall it can afford and has a need for (can block via `block_entry`) | guest, stall | guest, stall, entry_result |
 | `on_enter_stall` | Guest enters a stall | guest, stall | guest, stall |
 | `on_ascend` | Guest leaves satisfied | guest | guest |

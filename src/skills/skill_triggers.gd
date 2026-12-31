@@ -117,6 +117,13 @@ const ON_PRE_BANISH := "on_pre_banish"
 const ON_PRE_FULFILL := "on_pre_fulfill"
 ## Entity-scoped [target], BoardSystem.inflict_status.
 const ON_PRE_STATUS := "on_pre_status"
+## Entity-scoped [guest, stall], TurnSystem right before a guest's Coins are checked
+## against a stall's charge (context.amount, always > 0; context.extra["fee_check"] names
+## the check): "entry" (the Fee, when the stall could otherwise serve the guest),
+## "another_round" (the Fee for another round, repeat_service: Hotpot) and
+## "coins_instead_of_stock" (Oden's extra Coins). Skills may change the guest's Coins
+## (Money Toad); the check reads them afterwards. There is no result dictionary.
+const ON_PRE_FEE_CHECK := "on_pre_fee_check"
 
 ## Every valid trigger_type value (pseudo-triggers included). PHASE_PREFIX is not one.
 const ALL: Array[String] = [
@@ -161,4 +168,5 @@ const ALL: Array[String] = [
 	ON_PRE_BANISH,
 	ON_PRE_FULFILL,
 	ON_PRE_STATUS,
+	ON_PRE_FEE_CHECK,
 ]

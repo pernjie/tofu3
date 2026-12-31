@@ -185,7 +185,19 @@ func _register_enhancement_skills(enhancement_list: Array, register_with_trigger
 
 
 func can_serve_guest(guest: GuestInstance) -> bool:
-	## Check if this stall can serve the given guest.
+	## Check if this stall can serve the given guest: everything in
+	## can_serve_guest_ignoring_fee, and the guest can afford the live Fee.
+	## Read-only: TurnSystem fires on_pre_fee_check (Money Toad) before it calls this
+	## for an entry or another round (TurnSystem._passes_fee_check).
+	if not can_serve_guest_ignoring_fee(guest):
+		return false
+	return guest.can_afford(get_cost_to_guest())
+
+
+func can_serve_guest_ignoring_fee(guest: GuestInstance) -> bool:
+	## Whether this stall could serve the guest if the Fee were no object: the guest
+	## needs what it serves, and it has Stock (Stocked) or a seat (Service, Crowd not
+	## mid-serve). Read-only.
 	var stall_def = get_stall_definition()
 	if not stall_def:
 		return false
@@ -201,10 +213,6 @@ func can_serve_guest(guest: GuestInstance) -> bool:
 		if not has_any_need:
 			return false
 	elif guest.get_remaining_need(need_type) <= 0:
-		return false
-
-	# Check if guest can afford it
-	if not guest.can_afford(get_cost_to_guest()):
 		return false
 
 	# For product stalls, check stock

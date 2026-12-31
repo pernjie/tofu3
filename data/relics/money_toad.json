@@ -1,0 +1,18 @@
+{
+  "$schema": "./_schema.json",
+  "id": "money_toad",
+  "display_name_key": "RELIC_MONEY_TOAD_NAME",
+  "description_key": "RELIC_MONEY_TOAD_DESC",
+  "rarity": "common",
+
+  "card_type": "relic",
+  "hero_id": "",
+
+  "skills": [
+    { "skill_id": "money_toad_top_up" }
+  ],
+
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["aoe", "economy"]
+}

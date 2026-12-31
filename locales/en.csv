@@ -32,6 +32,7 @@ RELIC_RED_ENVELOPE_NAME,Red Envelope
 RELIC_BECKONING_CAT_NAME,Beckoning Cat
 RELIC_FIREWORKS_NAME,Fireworks
 RELIC_CONCH_NAME,Conch
+RELIC_MONEY_TOAD_NAME,Money Toad
 SPELL_ROOF_RAISING_NAME,Roof Raising
 SPELL_DELIVERY_NAME,Delivery
 SPELL_BLESSING_NAME,Blessing
@@ -50,7 +51,6 @@ STATUS_BEWITCHED_NAME,Bewitched
 STATUS_TRANCE_NAME,Trance
 STATUS_HIGH_HOPES_NAME,High Hopes
 STATUS_MOONLIT_NAME,Moonlit
-STATUS_PROSPEROUS_NAME,Prosperous
 STATUS_CLOSED_NAME,Closed
 STATUS_LOST_NAME,Lost
 STATUS_NUMB_NAME,Numb
@@ -64,7 +64,6 @@ STATUS_HIGH_HOPES_DESC,Drifted back: -1 Reputation per stack.
 STATUS_LOST_DESC,"25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not."
 STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."
 STATUS_NUMB_DESC,"Food fulfillment -1. Spends 1 stack each time it lowers Food."
-STATUS_PROSPEROUS_DESC,+1 Serving.
 STATUS_REFRESHED_DESC,Fulfillment x2.
 STATUS_SMELLY_DESC,-1 Serving.
 STATUS_SPOOKED_DESC,"Joy fulfillment -1. Spends 1 stack each time it lowers Joy."

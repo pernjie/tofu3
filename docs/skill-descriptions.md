@@ -38,7 +38,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_turn_end` + `every_n_turns` | `Every {period} turns:` |
 | `passive` | *(no prefix: a plain always-on line, e.g. `Areas and auras reach {range_bonus} {range_bonus\|tile\|tiles} further.`)* |
 
-Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Serving each."; Pern Jie 2026-12-29).
+Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`, `on_pre_fee_check`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Serving each."; Pern Jie 2026-12-29).
 
 ## Conventions
 
@@ -138,7 +138,6 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `vine_basket_draw` | `First Restock each turn: Draw 1 card. Any stall.` |
 | `weavers_shuttle_bonus_action` | `Turn 1: +1 card play.` |
 | `vine_basket_reset` | _(internal bookkeeping — no description)_ |
-| `lucky_frog_upgrade_bonus` | `Upgrade: Apply Prosperous (+1 Serving) to the stall. Once per Night. Any stall.` |
 | `parade_scroll_discover` | `Play: Choose a beast from a selection of 3.` |
 | `parade_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
 | `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
@@ -147,3 +146,4 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `beckoning_cat_arrive_coins` | `Guests Arrive with +{coins} Coin. Not summons.` |
 | `fireworks_burst` | `Every {period} turns: guests within {range} {range\|tile\|tiles} gain {joy} Joy.` |
 | `conch_area_range` | `Areas and auras reach {range_bonus} {range_bonus\|tile\|tiles} further.` |
+| `money_toad_top_up` | `Guests within {range} {range\|tile\|tiles} who are {shortfall} Coin short of a Fee get {coins} Coin.` |

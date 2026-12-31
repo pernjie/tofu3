@@ -1,0 +1,29 @@
+{
+  "$schema": "./_schema.json",
+  "id": "money_toad_top_up",
+  "display_name_key": "SKILL_MONEY_TOAD_TOP_UP_NAME",
+  "description_key": "SKILL_MONEY_TOAD_TOP_UP_DESC",
+  "description": "Guests within {range} {range|tile|tiles} who are {shortfall} Coin short of a Fee get {coins} Coin.",
+  "icon_path": "",
+
+  "owner_types": ["relic"],
+  "trigger_type": "on_pre_fee_check",
+  "global": true,
+
+  "parameters": {
+    "range": { "type": "int", "default": 1, "min": 1, "max": 5 },
+    "shortfall": { "type": "int", "default": 1, "min": 1, "max": 5 },
+    "coins": { "type": "int", "default": 1, "min": 1, "max": 5 }
+  },
+
+  "conditions": [
+    { "type": "fee_shortfall", "amount": "{shortfall}" },
+    { "type": "guest_in_area", "range": "{range}", "include_beasts": false }
+  ],
+
+  "effects": [
+    { "type": "give_money", "target": "guest", "amount": "{coins}" }
+  ],
+
+  "tags": ["aoe", "economy"]
+}

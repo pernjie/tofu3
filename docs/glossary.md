@@ -53,7 +53,6 @@ Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputatio
 | "Charmed" | **Bewitched** | It is a debuff |
 | "Tingling" (status) | **Numb** | id `numb` |
 | "Well Rested" (status) | **Refreshed** | id `refreshed` |
-| "Lucky Frog" (status) | **Prosperous** | id `prosperous`; Lucky Frog stays the relic's name |
 | fulfil / fulfilment | **Fulfill** / **fulfillment** | US spelling |
 
 ## Optional ideas (not chosen, not locked)
