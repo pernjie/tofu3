@@ -22,6 +22,7 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `src/autoload/` - Singletons (EventBus, ContentRegistry)
 - `src/board/` - Spatial primitives (Tile, Path, Board)
 - `src/skills/`, `src/skill_effects/`, `src/skill_conditions/` - Skill system
+  - **A skill can't fire again from something it caused itself**: `TriggerSystem._execute_skill` keeps a stack of the skill instances whose effects are resolving and skips any of them a trigger reaches (`print_verbose`, never an error); `MAX_TRIGGER_DEPTH` (10, `push_error`) stays as the backstop for chains of distinct skills. Independent causes still fire it (each multi-hit hit, each guest an area hits, each serve-loop fulfillment) and the guard is per `SkillInstance`. `after_trigger` actions (`consume_status_stacks`) run on behalf of the skill that queued them; deferred choices and `flush_and_sweep`'s Banish/Ascend are new causes. Effects must stay synchronous (no `await`/`call_deferred`) for this to hold. See the header of `src/systems/trigger_system.gd`
 
 ### Autoloads
 - `EventBus` - Pure signal hub for decoupled communication

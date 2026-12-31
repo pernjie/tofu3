@@ -273,6 +273,8 @@ After events fire, `_flush_and_sweep()` runs. It does two things:
 
 The sweep loops until stable: each ascension emits `guest_ascended`, triggering `on_ascend` skills that could satisfy more guests. Convergence is guaranteed because each iteration removes at least one guest from `active_guests`. Ascension does not grant reputation — only descent costs it.
 
+The sweep runs after the skills that fulfilled, Banished or force-ascended the guest have finished resolving, so each guest's `on_banish` / `on_ascend` is a new engine event, not part of those skills' own chain: the rule that a skill can't fire again from something it caused itself (see the header of `src/systems/trigger_system.gd`) does not reach across the sweep. A global `on_ascend` skill fires once per ascending guest, and the cascade ends because each guest ascends once. Inside one guest's `on_ascend`, the rule applies as everywhere else.
+
 A guest ascends if all needs are fulfilled OR if `force_ascend` is set (by the `force_ascend` skill effect). This lets skills trigger early ascension without fulfilling remaining needs.
 
 ```gdscript

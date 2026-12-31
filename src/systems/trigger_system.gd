@@ -3,6 +3,27 @@ extends Node
 
 ## Central orchestrator connecting EventBus signals to skill execution.
 ## Maintains a registry of all active skills and triggers them on relevant events.
+##
+## A skill can't fire again from something it caused itself (Pern Jie, 2026-12-31):
+## while a skill instance's effects resolve it is on the resolving stack, and every
+## trigger those effects raise, directly or through any depth of descendant
+## effects/triggers, skips it (_execute_skill; print_verbose only). Effects and every
+## EventBus listener on the simulation side are synchronous, so "raised while it is on
+## the stack" is exactly "caused by it". Independent causes still fire it: each hit of
+## a multi-hit serve, each Fireworks burst on each guest, each fulfillment of a serve
+## loop are raised by the engine (TurnSystem, BoardSystem, another skill), not by the
+## skill's own effects. The guard is per SkillInstance: the same definition on another
+## entity fires normally. What counts as caused, beyond the synchronous call:
+## - after_trigger actions (consume_status_stacks) run on behalf of the skill that
+##   queued them: it is back on the stack while the action runs, so a status_removed
+##   the spend raises can't fire it either.
+## - Deferred choices (discover, summon_beast_choice) are resolved by the player after
+##   the trigger chain returned: the choice is a new cause. Today only a relic's
+##   on_place discover reaches GameSession, and storing the pick raises no trigger.
+## - Banishment and ascension resolve in TurnSystem.flush_and_sweep after the chain
+##   returned: each guest's on_banish / on_ascend is an engine event (once per guest,
+##   so cascades through the sweep end), like the serve loop's fulfillments.
+## MAX_TRIGGER_DEPTH stays as the error backstop for chains of distinct skills.
 
 const MAX_TRIGGER_DEPTH: int = 10
 
@@ -17,6 +38,10 @@ var _pending_unregister: Dictionary = {}  # SkillInstance -> true
 # Actions queued by effects with after_trigger(), keyed by the trigger depth
 # they were queued at; each runs when that trigger call finishes.
 var _after_trigger_actions: Dictionary = {}  # int depth -> Array[Callable]
+# Skill instances whose effects are resolving right now, outermost first. A skill on
+# it can't fire (see the header). Bounded by the trigger depth: one skill resolves per
+# nested trigger call.
+var _resolving: Array[SkillInstance] = []
 
 
 func _ready() -> void:
@@ -133,6 +158,7 @@ func clear_all() -> void:
 	pending_deferred_requests.clear()
 	_pending_unregister.clear()
 	_after_trigger_actions.clear()
+	_resolving.clear()
 	if had_passive:
 		EventBus.passive_skills_changed.emit()
 
@@ -171,12 +197,34 @@ func after_trigger(action: Callable) -> void:
 	## no trigger call is running. Used by consume_status_stacks: a charge status
 	## spends its stack after the trigger resolves, so the last stack still
 	## applies its effect and other skills on that trigger still see the status.
+	## The action still counts as caused by the skill that queued it: that skill is
+	## back on the resolving stack while it runs, so nothing the action raises (a
+	## status_removed) fires it again.
 	if _trigger_depth <= 0:
 		action.call()
 		return
 	if not _after_trigger_actions.has(_trigger_depth):
 		_after_trigger_actions[_trigger_depth] = []
-	_after_trigger_actions[_trigger_depth].append(action)
+	var cause: SkillInstance = _resolving.back() if not _resolving.is_empty() else null
+	_after_trigger_actions[_trigger_depth].append(_on_behalf_of.bind(cause, action))
+
+
+func is_resolving(skill: SkillInstance) -> bool:
+	## True while the skill's effects, or anything they raised, are resolving: a
+	## trigger now would be caused by the skill itself, so it doesn't fire.
+	return skill in _resolving
+
+
+func _on_behalf_of(cause: SkillInstance, action: Callable) -> void:
+	## Runs a deferred action as part of its cause's resolution. The action runs in
+	## the trigger call it was queued in, so the skills that call is nested in are
+	## already on the stack: only the cause itself needs restoring.
+	if cause == null:
+		action.call()
+		return
+	_resolving.push_back(cause)
+	action.call()
+	_resolving.pop_back()
 
 
 func _finish_trigger_call() -> void:
@@ -282,20 +330,30 @@ func _report_max_depth(trigger_type: String) -> void:
 
 
 func _execute_skill(skill: SkillInstance, context: TriggerContext) -> Array[SkillEffectResult]:
-	## Execute a skill if its conditions are met.
+	## Execute a skill if its conditions are met and it isn't resolving already. A
+	## skill that is resolving would be firing from its own effects: skipped before
+	## its conditions, so a chance condition draws nothing either.
 	var results: Array[SkillEffectResult] = []
+
+	if is_resolving(skill):
+		print_verbose("TriggerSystem: '%s' skipped on '%s': raised by its own effects" % [
+			skill.definition.id, context.trigger_type])
+		return results
 
 	# Evaluate the definition's shared condition objects
 	if not SkillConditionFactory.evaluate_all(skill.definition.get_condition_objects(), context, skill):
 		return results
 
-	# Execute the definition's shared effect objects, in order
+	# Execute the definition's shared effect objects, in order. Effects are
+	# synchronous, so the skill leaves the stack exactly when its effects finish.
+	_resolving.push_back(skill)
 	for effect in skill.definition.get_effect_objects():
 		var result = effect.execute(context, skill)
 		if not result.deferred_request.is_empty():
 			result.deferred_request["owner"] = skill.owner
 			pending_deferred_requests.append(result.deferred_request)
 		results.append(result)
+	_resolving.pop_back()
 
 	return results
 

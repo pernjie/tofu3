@@ -55,6 +55,12 @@ Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputatio
 | "Well Rested" (status) | **Refreshed** | id `refreshed` |
 | fulfil / fulfilment | **Fulfill** / **fulfillment** | US spelling |
 
+## Rules wording
+
+| Rule | Short wording | Meaning |
+|---|---|---|
+| Self-trigger | A skill **can't set itself off** | A skill never fires again from something it caused itself, however indirectly (Snacking's Food can't, via another card's Joy, trigger the same Snacking). Each separate hit, guest or fulfillment still triggers it, and the same card on another guest or stall fires as usual. Engine rule since 2026-12-31 (`TriggerSystem`) |
+
 ## Optional ideas (not chosen, not locked)
 
 These are open ideas only. Do not use them until they are decided.
