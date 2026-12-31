@@ -105,7 +105,7 @@ func get_area_range_parameters() -> Array[String]:
 	## (guest_in_area, e.g. Money Toad) reads as its "range". A literal range has no
 	## parameter, so to show its live reach the card text needs a "{range}" parameter.
 	var result: Array[String] = []
-	if trigger_type == "aura" and parameters.has("range"):
+	if trigger_type == SkillTriggers.AURA and parameters.has("range"):
 		result.append("range")
 	for effect: Dictionary in effects:
 		if effect.get("target", "") == SkillEffect.AREA_TARGET:
@@ -151,7 +151,7 @@ static func from_dict(data: Dictionary) -> SkillDefinition:
 	var def = SkillDefinition.new()
 	def._populate_from_dict(data)
 
-	def.trigger_type = data.get("trigger_type", "passive")
+	def.trigger_type = data.get("trigger_type", SkillTriggers.PASSIVE)
 	def.owner_types = Array(data.get("owner_types", []), TYPE_STRING, "", null)
 	def.global = data.get("global", false)
 	def.parameters = data.get("parameters", {})

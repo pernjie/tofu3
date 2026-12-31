@@ -103,7 +103,7 @@ func set_trigger_system(system) -> void:
 func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_serve triggers and return the full service_result dictionary.
 	## Callers check service_result.get("blocked", false) and apply fulfillment modifiers.
-	var context = TriggerContext.create("on_pre_serve")
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_SERVE)
 	context.with_guest(guest)
 	context.with_stall(stall)
 	context.with_source(guest)
@@ -111,7 +111,7 @@ func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionar
 	context.with_service_result()
 
 	if trigger_system:
-		trigger_system.trigger_entity_skills("on_pre_serve", context, [guest, stall])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_SERVE, context, [guest, stall])
 
 	return context.service_result
 
@@ -127,14 +127,14 @@ func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary) -
 func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
 	## Fire on_pre_move triggers and return the movement_result dictionary.
 	## Callers read movement_result.get("direction", 1) for movement direction.
-	var context = TriggerContext.create("on_pre_move")
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_MOVE)
 	context.with_guest(guest)
 	context.with_source(guest)
 	context.with_target(guest)
 	context.with_movement_result()
 
 	if trigger_system:
-		trigger_system.trigger_entity_skills("on_pre_move", context, [guest])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_MOVE, context, [guest])
 
 	return context.movement_result
 
@@ -142,14 +142,14 @@ func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
 func _resolve_pre_encounter(beast: GuestInstance, guest: GuestInstance) -> Dictionary:
 	## Fire on_pre_encounter triggers and return the encounter_result dictionary.
 	## Callers check encounter_result.get("blocked", false) and read benefit_multiplier.
-	var context = TriggerContext.create("on_pre_encounter")
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_ENCOUNTER)
 	context.with_guest(guest)
 	context.with_source(beast)
 	context.with_target(guest)
 	context.with_encounter_result()
 
 	if trigger_system:
-		trigger_system.trigger_entity_skills("on_pre_encounter", context, [guest])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_ENCOUNTER, context, [guest])
 
 	return context.encounter_result
 
@@ -157,7 +157,7 @@ func _resolve_pre_encounter(beast: GuestInstance, guest: GuestInstance) -> Dicti
 func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_enter_stall triggers and return the entry_result dictionary.
 	## Callers check entry_result.get("blocked", false).
-	var context = TriggerContext.create("on_pre_enter_stall")
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_ENTER_STALL)
 	context.with_guest(guest)
 	context.with_stall(stall)
 	context.with_source(guest)
@@ -165,7 +165,7 @@ func _resolve_pre_enter_stall(guest: GuestInstance, stall: StallInstance) -> Dic
 	context.with_entry_result()
 
 	if trigger_system:
-		trigger_system.trigger_entity_skills("on_pre_enter_stall", context, [guest, stall])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_ENTER_STALL, context, [guest, stall])
 
 	return context.entry_result
 
@@ -662,10 +662,10 @@ func _execute_service_resolution() -> void:
 
 	# Phase 2b: Fire on_bulk_serve for completed bulk_service stalls
 	for bulk_event in bulk_serve_events:
-		var context = TriggerContext.create("on_bulk_serve")
+		var context = TriggerContext.create(SkillTriggers.ON_BULK_SERVE)
 		context.with_stall(bulk_event.stall).with_guests(bulk_event.guests).with_source(bulk_event.stall)
 		if trigger_system:
-			trigger_system.trigger_entity_skills("on_bulk_serve", context, [bulk_event.stall])
+			trigger_system.trigger_entity_skills(SkillTriggers.ON_BULK_SERVE, context, [bulk_event.stall])
 
 	# Phase 2c: Reset bulk_phase to IDLE for completed bulk stalls
 	for bulk_event in bulk_serve_events:
@@ -1135,13 +1135,13 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 			continue
 
 		# Fire on_encounter skills (beast's skills, with guest as target)
-		var context = TriggerContext.create("on_encounter")
+		var context = TriggerContext.create(SkillTriggers.ON_ENCOUNTER)
 		context.with_guest(guest)
 		context.with_source(beast)
 		context.with_target(guest)
 		context.encounter_result = encounter_result
 
-		var results = trigger_system.trigger_entity_skills("on_encounter", context, [beast])
+		var results = trigger_system.trigger_entity_skills(SkillTriggers.ON_ENCOUNTER, context, [beast])
 
 		# Check if any effect succeeded (e.g. fulfill_need found a valid need)
 		var any_succeeded = false

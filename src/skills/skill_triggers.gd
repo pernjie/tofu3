@@ -16,7 +16,7 @@ extends RefCounted
 # --- Pseudo-triggers: valid trigger_type values that are never fired ---------
 
 ## Always on while registered; never fires (TriggerSystem.get_active_skills), e.g.
-## an area range bonus (AreaOfEffect.PASSIVE_TRIGGER). The default trigger_type.
+## an area range bonus (AreaOfEffect.get_range_bonus). The default trigger_type.
 const PASSIVE := "passive"
 ## Proximity status, managed by AuraSystem; TriggerSystem never registers it.
 const AURA := "aura"

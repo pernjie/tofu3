@@ -103,7 +103,7 @@ func register_skill(skill: SkillInstance) -> void:
 
 	var trigger_type = skill.definition.trigger_type
 	# Aura skills are managed by AuraSystem, not TriggerSystem
-	if trigger_type == "aura":
+	if trigger_type == SkillTriggers.AURA:
 		return
 
 	if not _skills_by_trigger.has(trigger_type):
@@ -152,7 +152,7 @@ func unregister_entity_skills(entity: BaseInstance) -> void:
 
 func clear_all() -> void:
 	## Clear all registered skills and reset state.
-	var had_passive := not get_active_skills("passive").is_empty()
+	var had_passive := not get_active_skills(SkillTriggers.PASSIVE).is_empty()
 	_skills_by_trigger.clear()
 	_trigger_depth = 0
 	pending_deferred_requests.clear()
@@ -187,7 +187,7 @@ func get_active_skills(trigger_type: String) -> Array[SkillInstance]:
 func _notify_if_passive(skill: SkillInstance) -> void:
 	## A passive skill came on or went off: street-wide values derived from passive
 	## skills (area range) may have changed.
-	if skill.definition.trigger_type == "passive":
+	if skill.definition.trigger_type == SkillTriggers.PASSIVE:
 		EventBus.passive_skills_changed.emit()
 
 
@@ -363,50 +363,50 @@ func _execute_skill(skill: SkillInstance, context: TriggerContext) -> Array[Skil
 # =============================================================================
 
 func _on_turn_started(turn_number: int) -> void:
-	var context = TriggerContext.create("on_turn_start")
+	var context = TriggerContext.create(SkillTriggers.ON_TURN_START)
 	context.with_amount(turn_number)
-	trigger_skills("on_turn_start", context)
+	trigger_skills(SkillTriggers.ON_TURN_START, context)
 
 
 func _on_turn_ended(turn_number: int) -> void:
-	var context = TriggerContext.create("on_turn_end")
+	var context = TriggerContext.create(SkillTriggers.ON_TURN_END)
 	context.with_amount(turn_number)
-	trigger_skills("on_turn_end", context)
+	trigger_skills(SkillTriggers.ON_TURN_END, context)
 
 
 func _on_phase_changed(phase: String) -> void:
-	var context = TriggerContext.create("on_phase_" + phase)
+	var context = TriggerContext.create(SkillTriggers.PHASE_PREFIX + phase)
 	context.with_extra("phase", phase)
-	trigger_skills("on_phase_" + phase, context)
+	trigger_skills(SkillTriggers.PHASE_PREFIX + phase, context)
 
 
 func _on_guest_spawned(guest) -> void:
-	var context = TriggerContext.create("on_spawn")
+	var context = TriggerContext.create(SkillTriggers.ON_SPAWN)
 	context.with_guest(guest)
 	context.with_source(guest)
-	trigger_entity_skills("on_spawn", context, [guest])
+	trigger_entity_skills(SkillTriggers.ON_SPAWN, context, [guest])
 	_catch_up_midnight(guest)
 
 
 func _on_guest_moved(guest, from_tile, to_tile) -> void:
-	var context = TriggerContext.create("on_move")
+	var context = TriggerContext.create(SkillTriggers.ON_MOVE)
 	context.with_guest(guest)
 	context.with_source(guest)
 	context.with_movement(from_tile, to_tile)
-	trigger_entity_skills("on_move", context, [guest])
+	trigger_entity_skills(SkillTriggers.ON_MOVE, context, [guest])
 
 
 func _on_guest_served(guest, stall) -> void:
-	var context = TriggerContext.create("on_serve")
+	var context = TriggerContext.create(SkillTriggers.ON_SERVE)
 	context.with_guest(guest)
 	context.with_stall(stall)
 	context.with_source(stall)
 	context.with_target(guest)
-	trigger_entity_skills("on_serve", context, [guest, stall])
+	trigger_entity_skills(SkillTriggers.ON_SERVE, context, [guest, stall])
 
 
 func _on_guest_need_fulfilled(guest, need_type, amount, source) -> void:
-	var context = TriggerContext.create("on_need_fulfilled")
+	var context = TriggerContext.create(SkillTriggers.ON_NEED_FULFILLED)
 	context.with_guest(guest)
 	context.with_need_type(need_type)
 	context.with_amount(amount)
@@ -414,96 +414,96 @@ func _on_guest_need_fulfilled(guest, need_type, amount, source) -> void:
 	if source is BaseInstance:
 		context.with_source(source)
 		entities.append(source)
-	trigger_entity_skills("on_need_fulfilled", context, entities)
+	trigger_entity_skills(SkillTriggers.ON_NEED_FULFILLED, context, entities)
 
 
 func _on_guest_ascended(guest) -> void:
-	var context = TriggerContext.create("on_ascend")
+	var context = TriggerContext.create(SkillTriggers.ON_ASCEND)
 	context.with_guest(guest)
 	context.with_source(guest)
-	trigger_entity_skills("on_ascend", context, [guest])
+	trigger_entity_skills(SkillTriggers.ON_ASCEND, context, [guest])
 
 
 func _on_guest_descended(guest) -> void:
-	var context = TriggerContext.create("on_descended")
+	var context = TriggerContext.create(SkillTriggers.ON_DESCENDED)
 	context.with_guest(guest)
 	context.with_source(guest)
-	trigger_entity_skills("on_descended", context, [guest])
+	trigger_entity_skills(SkillTriggers.ON_DESCENDED, context, [guest])
 
 
 func _on_guest_banished(guest) -> void:
-	var context = TriggerContext.create("on_banish")
+	var context = TriggerContext.create(SkillTriggers.ON_BANISH)
 	context.with_guest(guest)
 	context.with_source(guest)
-	trigger_entity_skills("on_banish", context, [guest])
+	trigger_entity_skills(SkillTriggers.ON_BANISH, context, [guest])
 
 
 func _on_stall_placed(stall, tile) -> void:
-	var context = TriggerContext.create("on_place")
+	var context = TriggerContext.create(SkillTriggers.ON_PLACE)
 	context.with_stall(stall)
 	context.with_tile(tile)
 	context.with_source(stall)
-	trigger_entity_skills("on_place", context, [stall])
+	trigger_entity_skills(SkillTriggers.ON_PLACE, context, [stall])
 	_catch_up_midnight(stall)
 
 
 func _on_stall_upgraded(stall, new_tier) -> void:
-	var context = TriggerContext.create("on_upgrade")
+	var context = TriggerContext.create(SkillTriggers.ON_UPGRADE)
 	context.with_stall(stall)
 	context.with_source(stall)
 	context.with_amount(new_tier)
-	trigger_entity_skills("on_upgrade", context, [stall])
+	trigger_entity_skills(SkillTriggers.ON_UPGRADE, context, [stall])
 
 
 func _on_stall_restocked(stall) -> void:
-	var context = TriggerContext.create("on_restock")
+	var context = TriggerContext.create(SkillTriggers.ON_RESTOCK)
 	context.with_stall(stall)
 	context.with_source(stall)
-	trigger_entity_skills("on_restock", context, [stall])
+	trigger_entity_skills(SkillTriggers.ON_RESTOCK, context, [stall])
 
 
 func _on_card_played(card) -> void:
-	var context = TriggerContext.create("on_play")
+	var context = TriggerContext.create(SkillTriggers.ON_PLAY)
 	context.with_extra("card", card)
-	trigger_skills("on_play", context)
+	trigger_skills(SkillTriggers.ON_PLAY, context)
 
 
 func _on_status_applied(target, status) -> void:
-	var context = TriggerContext.create("on_status_applied")
+	var context = TriggerContext.create(SkillTriggers.ON_STATUS_APPLIED)
 	context.with_target(target)
 	context.with_extra("status", status)
-	trigger_entity_skills("on_status_applied", context, [target])
+	trigger_entity_skills(SkillTriggers.ON_STATUS_APPLIED, context, [target])
 
 
 func _on_status_removed(target, status) -> void:
-	var context = TriggerContext.create("on_status_removed")
+	var context = TriggerContext.create(SkillTriggers.ON_STATUS_REMOVED)
 	context.with_target(target)
 	context.with_extra("status", status)
-	trigger_entity_skills("on_status_removed", context, [target])
+	trigger_entity_skills(SkillTriggers.ON_STATUS_REMOVED, context, [target])
 
 
 func _on_guest_entered_stall(guest, stall) -> void:
-	var context = TriggerContext.create("on_enter_stall")
+	var context = TriggerContext.create(SkillTriggers.ON_ENTER_STALL)
 	context.with_guest(guest)
 	context.with_stall(stall)
 	context.with_source(guest)
-	trigger_entity_skills("on_enter_stall", context, [guest, stall])
+	trigger_entity_skills(SkillTriggers.ON_ENTER_STALL, context, [guest, stall])
 
 
 func _on_relic_placed(relic, tile) -> void:
-	var context = TriggerContext.create("on_place")
+	var context = TriggerContext.create(SkillTriggers.ON_PLACE)
 	context.with_tile(tile)
 	context.with_source(relic)
-	trigger_entity_skills("on_place", context, [relic])
+	trigger_entity_skills(SkillTriggers.ON_PLACE, context, [relic])
 	_catch_up_midnight(relic)
 
 
 func _on_beast_interacted(beast, guest) -> void:
-	var context = TriggerContext.create("on_interact")
+	var context = TriggerContext.create(SkillTriggers.ON_INTERACT)
 	context.with_guest(guest)
 	context.with_source(beast)
 	context.with_target(guest)
-	trigger_entity_skills("on_interact", context, [beast, guest])
+	trigger_entity_skills(SkillTriggers.ON_INTERACT, context, [beast, guest])
 
 
 func _on_midnight_reached() -> void:
@@ -511,8 +511,8 @@ func _on_midnight_reached() -> void:
 	## strikes. Snapshot: an entity that arrives during this broadcast (e.g.
 	## summoned by another Midnight: skill) is already after Midnight, so it
 	## catches up on its own arrival instead and never fires twice.
-	var context = TriggerContext.create("on_midnight")
-	trigger_skills("on_midnight", context, true)
+	var context = TriggerContext.create(SkillTriggers.ON_MIDNIGHT)
+	trigger_skills(SkillTriggers.ON_MIDNIGHT, context, true)
 
 
 func _catch_up_midnight(entity: BaseInstance) -> void:
@@ -529,22 +529,22 @@ func _catch_up_midnight(entity: BaseInstance) -> void:
 	## registered skills until they spawn, so nothing fires early or twice.
 	if not TurnSystem.is_after_midnight():
 		return
-	var context = TriggerContext.create("on_midnight")
+	var context = TriggerContext.create(SkillTriggers.ON_MIDNIGHT)
 	context.with_source(entity)
-	trigger_entity_skills("on_midnight", context, [entity], false)
+	trigger_entity_skills(SkillTriggers.ON_MIDNIGHT, context, [entity], false)
 
 
 func _on_spell_cast(spell_def: SpellDefinition, target_pos: Variant, target_entity: Variant) -> void:
-	var context = TriggerContext.create("on_cast")
+	var context = TriggerContext.create(SkillTriggers.ON_CAST)
 	context.with_extra("spell_definition", spell_def)
 	context.with_extra("target_pos", target_pos)
 	if target_entity is GuestInstance:
 		context.with_guest(target_entity)
 	elif target_entity is StallInstance:
 		context.with_stall(target_entity)
-	trigger_skills("on_cast", context)
+	trigger_skills(SkillTriggers.ON_CAST, context)
 
 
 func _on_level_started() -> void:
-	var context = TriggerContext.create("on_level_start")
-	trigger_skills("on_level_start", context)
+	var context = TriggerContext.create(SkillTriggers.ON_LEVEL_START)
+	trigger_skills(SkillTriggers.ON_LEVEL_START, context)

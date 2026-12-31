@@ -288,11 +288,11 @@ func banish_guest(guest: GuestInstance) -> bool:
 
 	# Fire pre-banish trigger to allow interception
 	if trigger_system:
-		var pre_context = TriggerContext.create("on_pre_banish")
+		var pre_context = TriggerContext.create(SkillTriggers.ON_PRE_BANISH)
 		pre_context.with_guest(guest)
 		pre_context.with_source(guest)
 		pre_context.with_banish_result()
-		trigger_system.trigger_entity_skills("on_pre_banish", pre_context, [guest])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_BANISH, pre_context, [guest])
 
 		if pre_context.banish_result.get("blocked", false):
 			if board_view:
@@ -535,7 +535,7 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
 	## Returns the amount actually fulfilled.
 
 	# Fire on_pre_fulfill triggers
-	var context = TriggerContext.create("on_pre_fulfill")
+	var context = TriggerContext.create(SkillTriggers.ON_PRE_FULFILL)
 	context.with_guest(guest)
 	context.with_need_type(need_type)
 	context.with_amount(amount)
@@ -547,7 +547,7 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
 	var entities: Array[BaseInstance] = [guest]
 	if source and source != guest:
 		entities.append(source)
-	TriggerSystem.trigger_entity_skills("on_pre_fulfill", context, entities)
+	TriggerSystem.trigger_entity_skills(SkillTriggers.ON_PRE_FULFILL, context, entities)
 
 	# Check blocked
 	if context.fulfillment_result.get("blocked", false):
@@ -665,13 +665,13 @@ func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) ->
 	# Fire pre-status trigger to allow interception
 	var status_def = ContentRegistry.get_definition("status_effects", status_id)
 	if status_def and trigger_system:
-		var pre_context = TriggerContext.create("on_pre_status")
+		var pre_context = TriggerContext.create(SkillTriggers.ON_PRE_STATUS)
 		pre_context.with_target(target)
 		if target is GuestInstance:
 			pre_context.with_guest(target)
 		pre_context.with_extra("status_definition", status_def)
 		pre_context.with_status_result()
-		trigger_system.trigger_entity_skills("on_pre_status", pre_context, [target])
+		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_STATUS, pre_context, [target])
 
 		if pre_context.status_result.get("blocked", false):
 			if board_view:

@@ -142,7 +142,7 @@ class TestConchData:
 
 	func test_skill_is_a_generic_passive_bonus():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition
-		assert_eq(skill.trigger_type, AreaOfEffect.PASSIVE_TRIGGER, "passive: on while placed, never fires")
+		assert_eq(skill.trigger_type, SkillTriggers.PASSIVE, "passive: on while placed, never fires")
 		assert_eq(skill.owner_types, ["relic"] as Array[String])
 		assert_false(skill.global)
 		assert_eq(int(skill.get_parameter_default("range_bonus")), 1)
@@ -767,6 +767,6 @@ class TestThroughGameSession:
 		await start_session()
 		assert_eq(BoardSystem.get_all_relics().size(), 2, "both restored")
 		assert_eq(AreaOfEffect.get_range_bonus(), 2, "each restored copy registered once")
-		assert_eq(TriggerSystem.get_active_skills(AreaOfEffect.PASSIVE_TRIGGER).size(), 2, "no double registration")
+		assert_eq(TriggerSystem.get_active_skills(SkillTriggers.PASSIVE).size(), 2, "no double registration")
 		assert_engine_error_count(0)
 		assert_push_error_count(0)

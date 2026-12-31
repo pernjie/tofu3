@@ -18,9 +18,6 @@ extends RefCounted
 
 const DEFAULT_RANGE: int = 1
 const NO_CELL := Vector2i(-1, -1)
-## Trigger type of always-on skills (TriggerSystem.get_active_skills) that carry a
-## range bonus (AreaRangeBonusEffect).
-const PASSIVE_TRIGGER: String = "passive"
 
 
 static func get_range(base_range: int, _skill: SkillInstance) -> int:
@@ -39,13 +36,13 @@ static func add_range_bonus(base_range: int, bonus: int) -> int:
 
 static func get_range_bonus() -> int:
 	## The street-wide area range bonus: the sum of every "area_range_bonus" effect on
-	## an active passive skill (TriggerSystem.get_active_skills("passive")). A passive
+	## an active passive skill (TriggerSystem.get_active_skills(SkillTriggers.PASSIVE)). A passive
 	## skill is active while its owner is on the street (a placed relic or stall, a
 	## guest on the route), so a relic in hand or deck adds nothing. Each copy counts:
 	## two Conches add +2. Read live, never cached: card text (SkillDefinition) and
 	## AuraSystem (on EventBus.passive_skills_changed) call this too.
 	var bonus := 0
-	for skill: SkillInstance in TriggerSystem.get_active_skills(PASSIVE_TRIGGER):
+	for skill: SkillInstance in TriggerSystem.get_active_skills(SkillTriggers.PASSIVE):
 		for effect_data: Dictionary in skill.definition.effects:
 			if effect_data.get("type", "") == AreaRangeBonusEffect.TYPE:
 				bonus += AreaRangeBonusEffect.new(effect_data).get_bonus(skill)

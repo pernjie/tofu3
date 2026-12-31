@@ -170,7 +170,7 @@ func register_entity_auras(entity: BaseInstance) -> void:
 	## Check an entity's skills for aura trigger types and register them. Also used by
 	## BoardSystem.restore_relics: placed relics' auras come back every Night.
 	for skill in entity.skill_instances:
-		if skill.definition and skill.definition.trigger_type == "aura":
+		if skill.definition and skill.definition.trigger_type == SkillTriggers.AURA:
 			register_aura(entity, skill)
 
 

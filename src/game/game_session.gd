@@ -368,7 +368,8 @@ func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i) 
 		}
 
 	# Mid-level catch-up: fire on_level_start for this relic since it missed the level's start
-	TriggerSystem.trigger_entity_skills("on_level_start", TriggerContext.create("on_level_start"), [relic])
+	var context := TriggerContext.create(SkillTriggers.ON_LEVEL_START)
+	TriggerSystem.trigger_entity_skills(SkillTriggers.ON_LEVEL_START, context, [relic])
 	return true
 
 
