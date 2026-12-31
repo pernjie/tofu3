@@ -294,7 +294,7 @@ func banish_guest(guest: GuestInstance) -> bool:
 		pre_context.with_banish_result()
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_BANISH, pre_context, [guest])
 
-		if pre_context.banish_result.get("blocked", false):
+		if pre_context.banish_result.get(InterceptResult.BLOCKED, false):
 			if board_view:
 				board_view.queue_banish_blocked(guest)
 			return false
@@ -550,12 +550,12 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
 	TriggerSystem.trigger_entity_skills(SkillTriggers.ON_PRE_FULFILL, context, entities)
 
 	# Check blocked
-	if context.fulfillment_result.get("blocked", false):
+	if context.fulfillment_result.get(InterceptResult.BLOCKED, false):
 		return 0
 
 	# Apply modifiers to amount
-	var modified = int(amount * context.fulfillment_result.get("fulfillment_multiplier", 1.0))
-	modified += context.fulfillment_result.get("fulfillment_bonus", 0)
+	var modified = int(amount * context.fulfillment_result.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0))
+	modified += context.fulfillment_result.get(InterceptResult.FULFILLMENT_BONUS, 0)
 	modified = max(modified, 0)
 
 	var fulfilled = guest.fulfill_need(need_type, modified)
@@ -673,7 +673,7 @@ func inflict_status(target: BaseInstance, status_id: String, stacks: int = 1) ->
 		pre_context.with_status_result()
 		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_STATUS, pre_context, [target])
 
-		if pre_context.status_result.get("blocked", false):
+		if pre_context.status_result.get(InterceptResult.BLOCKED, false):
 			if board_view:
 				board_view.queue_status_blocked(target, status_def)
 			return null

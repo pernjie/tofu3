@@ -49,7 +49,7 @@ func scale_encounter_benefit(amount: int, context: TriggerContext) -> int:
 	## every target path, so a new beneficial effect only calls this.
 	if context.encounter_result.is_empty():
 		return amount
-	return int(amount * context.encounter_result.get("benefit_multiplier", 1.0))
+	return int(amount * context.encounter_result.get(InterceptResult.BENEFIT_MULTIPLIER, 1.0))
 
 
 # =============================================================================

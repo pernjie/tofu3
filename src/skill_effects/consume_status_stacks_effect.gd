@@ -63,7 +63,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 
 
 static func _blocked_by_other(context: TriggerContext, skill: SkillInstance) -> bool:
-	for blocker in context.entry_result.get("blocked_by", []):
+	for blocker in context.entry_result.get(InterceptResult.BLOCKED_BY, []):
 		if blocker != skill:
 			return true
 	return false

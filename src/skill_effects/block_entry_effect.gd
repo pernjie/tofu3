@@ -13,10 +13,10 @@ extends SkillEffect
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
-	context.entry_result["blocked"] = true
-	var blocked_by: Array = context.entry_result.get("blocked_by", [])
+	context.entry_result[InterceptResult.BLOCKED] = true
+	var blocked_by: Array = context.entry_result.get(InterceptResult.BLOCKED_BY, [])
 	blocked_by.append(skill)
-	context.entry_result["blocked_by"] = blocked_by
+	context.entry_result[InterceptResult.BLOCKED_BY] = blocked_by
 
 	var owner_name = skill.owner.definition.id if skill.owner and skill.owner.definition else "unknown"
 	print("[BlockEntry] %s blocked stall entry" % owner_name)

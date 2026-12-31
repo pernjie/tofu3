@@ -30,7 +30,7 @@ extends SkillEffect
 ##   type: "multi_hit_serve"
 ##   hits: int or "{parameter_name}" (hits per serve, default 1; must be at least 1)
 
-const RESULT_KEY: String = "hits"
+const RESULT_KEY: String = InterceptResult.HITS
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:

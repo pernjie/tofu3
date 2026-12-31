@@ -17,8 +17,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	var multiplier = resolve_float_parameter("benefit_multiplier", skill, 1.0)
 
 	if multiplier != 1.0:
-		var current = context.encounter_result.get("benefit_multiplier", 1.0)
-		context.encounter_result["benefit_multiplier"] = current * multiplier
+		var current = context.encounter_result.get(InterceptResult.BENEFIT_MULTIPLIER, 1.0)
+		context.encounter_result[InterceptResult.BENEFIT_MULTIPLIER] = current * multiplier
 
 	var owner_name = skill.owner.definition.id if skill.owner and skill.owner.definition else "unknown"
 	print("[ModifyEncounter] Owner: %s | benefit_multiplier: %.2f" % [owner_name, multiplier])

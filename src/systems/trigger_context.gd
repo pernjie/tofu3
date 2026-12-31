@@ -104,12 +104,12 @@ func with_service_result() -> TriggerContext:
 	## hits: how many times the serve's Serving lands, each hit a separate fulfillment
 	## (multi_hit_serve; settled in TurnSystem._serve_follow_up_hits). 1 = a single hit.
 	service_result = {
-		"blocked": false,
-		"fulfillment_multiplier": 1.0,
-		"fulfillment_bonus": 0,
-		"coins_instead_of_stock": 0,
-		"repeat_service": false,
-		"hits": 1,
+		InterceptResult.BLOCKED: false,
+		InterceptResult.FULFILLMENT_MULTIPLIER: 1.0,
+		InterceptResult.FULFILLMENT_BONUS: 0,
+		InterceptResult.COINS_INSTEAD_OF_STOCK: 0,
+		InterceptResult.REPEAT_SERVICE: false,
+		InterceptResult.HITS: 1,
 	}
 	return self
 
@@ -117,7 +117,7 @@ func with_service_result() -> TriggerContext:
 func with_movement_result() -> TriggerContext:
 	## Initialize default movement result for on_pre_move triggers.
 	movement_result = {
-		"direction": 1,  # 1 = forward, -1 = reverse
+		InterceptResult.DIRECTION: 1,  # 1 = forward, -1 = reverse
 	}
 	return self
 
@@ -125,7 +125,7 @@ func with_movement_result() -> TriggerContext:
 func with_status_result() -> TriggerContext:
 	## Initialize default status result for on_pre_status triggers.
 	status_result = {
-		"blocked": false,
+		InterceptResult.BLOCKED: false,
 	}
 	return self
 
@@ -133,7 +133,7 @@ func with_status_result() -> TriggerContext:
 func with_banish_result() -> TriggerContext:
 	## Initialize default banish result for on_pre_banish triggers.
 	banish_result = {
-		"blocked": false,
+		InterceptResult.BLOCKED: false,
 	}
 	return self
 
@@ -141,9 +141,9 @@ func with_banish_result() -> TriggerContext:
 func with_fulfillment_result() -> TriggerContext:
 	## Initialize default fulfillment result for on_pre_fulfill triggers.
 	fulfillment_result = {
-		"blocked": false,
-		"fulfillment_bonus": 0,
-		"fulfillment_multiplier": 1.0,
+		InterceptResult.BLOCKED: false,
+		InterceptResult.FULFILLMENT_BONUS: 0,
+		InterceptResult.FULFILLMENT_MULTIPLIER: 1.0,
 	}
 	return self
 
@@ -156,7 +156,7 @@ func with_guests(p_guests: Array) -> TriggerContext:
 func with_entry_result() -> TriggerContext:
 	## Initialize default entry result for on_pre_enter_stall triggers.
 	entry_result = {
-		"blocked": false,
+		InterceptResult.BLOCKED: false,
 	}
 	return self
 
@@ -164,8 +164,8 @@ func with_entry_result() -> TriggerContext:
 func with_encounter_result() -> TriggerContext:
 	## Initialize default encounter result for on_pre_encounter triggers.
 	encounter_result = {
-		"blocked": false,
-		"benefit_multiplier": 1.0,
+		InterceptResult.BLOCKED: false,
+		InterceptResult.BENEFIT_MULTIPLIER: 1.0,
 	}
 	return self
 

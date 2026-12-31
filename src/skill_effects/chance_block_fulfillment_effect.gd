@@ -17,7 +17,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	var chance = resolve_float_parameter("chance", skill, 0.25)
 
 	if GameRng.chance(GameRng.EFFECTS, chance):
-		context.service_result["fulfillment_multiplier"] = 0.0
+		context.service_result[InterceptResult.FULFILLMENT_MULTIPLIER] = 0.0
 		print("[Charm] Blocked fulfillment! Guest: %s, Stall: %s (chance: %.0f%%)" % [
 			context.guest.definition.id if context.guest else "unknown",
 			context.stall.definition.id if context.stall else "unknown",

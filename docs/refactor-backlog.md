@@ -45,7 +45,8 @@ Ranking is value against risk. Value means "makes adding content easier or safer
   - **Risk:** low. String constants have identical values. Step 2 must land before step 3, or the validator loses track of the triggers.
   - **Size:** M.
 
-- [ ] **4. One interceptor ("pre-hook") helper and named result keys**
+- [~] **4. One interceptor ("pre-hook") helper and named result keys**
+  - **Progress:** step 1 done 2027-01-01 in COMMIT_PENDING: `src/skills/intercept_result.gd` (`InterceptResult`: the 8 listed keys plus `BLOCKED_BY`, the unseeded `entry_result` list of blocking skills) replaces the key literals in `TriggerContext.with_*_result()`, the `TurnSystem`/`BoardSystem` readers and 15 effects (the `RESULT_KEY` consts of `multi_hit_serve`, `repeat_service` and `pay_coins_instead_of_stock` now point at it); defaults unchanged. Left as strings: serve-event dict keys (`"blocked"`, `"hits"`, `"repeat_service"` on the event), `set_value_changed` labels, comments and tests. **Next: step 2.**
   - **Why:** seven `on_pre_*` interception sites each build a context, seed a result dictionary, fire `trigger_entity_skills`, and read string keys back:
     - `TurnSystem._resolve_pre_serve`, `_resolve_pre_move`, `_resolve_pre_encounter` and `_resolve_pre_enter_stall` (`src/systems/turn_system.gd:88-156`)
     - `BoardSystem.banish_guest`, `fulfill_guest_need` and `inflict_status` (`src/autoload/board_system.gd`)

@@ -24,7 +24,7 @@ extends SkillEffect
 ##   type: "pay_coins_instead_of_stock"
 ##   amount: int or "{parameter_name}" (extra Coins, default 1)
 
-const RESULT_KEY: String = "coins_instead_of_stock"
+const RESULT_KEY: String = InterceptResult.COINS_INSTEAD_OF_STOCK
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:

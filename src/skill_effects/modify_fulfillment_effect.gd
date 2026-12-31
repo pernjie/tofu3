@@ -25,11 +25,11 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 		return SkillEffectResult.failed("No result dict available")
 
 	if bonus != 0:
-		result_dict["fulfillment_bonus"] = result_dict.get("fulfillment_bonus", 0) + bonus
+		result_dict[InterceptResult.FULFILLMENT_BONUS] = result_dict.get(InterceptResult.FULFILLMENT_BONUS, 0) + bonus
 
 	if multiplier != 1.0:
-		var current = result_dict.get("fulfillment_multiplier", 1.0)
-		result_dict["fulfillment_multiplier"] = current * multiplier
+		var current = result_dict.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0)
+		result_dict[InterceptResult.FULFILLMENT_MULTIPLIER] = current * multiplier
 
 	print("[ModifyFulfillment] Guest: %s, Stall: %s | bonus: %d, multiplier: %.2f" % [
 		context.guest.definition.id if context.guest else "unknown",

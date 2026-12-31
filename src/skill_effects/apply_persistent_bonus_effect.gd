@@ -27,7 +27,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	if bonus <= 0:
 		return SkillEffectResult.succeeded()
 
-	context.service_result["fulfillment_bonus"] = context.service_result.get("fulfillment_bonus", 0) + bonus
+	var old_bonus: int = context.service_result.get(InterceptResult.FULFILLMENT_BONUS, 0)
+	context.service_result[InterceptResult.FULFILLMENT_BONUS] = old_bonus + bonus
 
 	print("[ApplyPersistentBonus] %s.%s = %d applied to fulfillment_bonus" % [store_id, key, bonus])
 

@@ -11,7 +11,7 @@ extends SkillEffect
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
-	context.banish_result["blocked"] = true
+	context.banish_result[InterceptResult.BLOCKED] = true
 
 	var owner_name = skill.owner.definition.id if skill.owner and skill.owner.definition else "unknown"
 	print("[BlockBanish] %s blocked banishment" % owner_name)

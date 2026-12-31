@@ -32,7 +32,7 @@ extends SkillEffect
 ## Effect data:
 ##   type: "repeat_service"
 
-const RESULT_KEY: String = "repeat_service"
+const RESULT_KEY: String = InterceptResult.REPEAT_SERVICE
 
 
 func execute(context: TriggerContext, _skill: SkillInstance) -> SkillEffectResult:

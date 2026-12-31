@@ -53,8 +53,8 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	@warning_ignore("integer_division")
 	var bonus: int = (remaining_coins / coins_per_bonus) * bonus_per_step  # floor: both >= 0
 
-	var old_bonus: int = context.service_result.get("fulfillment_bonus", 0)
-	context.service_result["fulfillment_bonus"] = old_bonus + bonus
+	var old_bonus: int = context.service_result.get(InterceptResult.FULFILLMENT_BONUS, 0)
+	context.service_result[InterceptResult.FULFILLMENT_BONUS] = old_bonus + bonus
 
 	var result = SkillEffectResult.succeeded()
 	result.set_value_changed("fulfillment_bonus", old_bonus, old_bonus + bonus)

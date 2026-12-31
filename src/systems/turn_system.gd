@@ -120,8 +120,8 @@ func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary) -
 	## This serve's Serving: the stall's Serving plus every on_pre_serve fulfillment_bonus,
 	## times the serve's fulfillment_multiplier. The multiplier scales the bonuses too, so
 	## a serve that fulfills nothing (Bewitched: multiplier 0) gets no bonus either.
-	var total: int = base_value + service_result.get("fulfillment_bonus", 0)
-	return int(total * service_result.get("fulfillment_multiplier", 1.0))
+	var total: int = base_value + service_result.get(InterceptResult.FULFILLMENT_BONUS, 0)
+	return int(total * service_result.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0))
 
 
 func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
@@ -214,7 +214,7 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 
 	var need_type = stall.resolve_need_type_for_guest(guest)
 
-	if service_result.get("blocked", false):
+	if service_result.get(InterceptResult.BLOCKED, false):
 		if board_view:
 			board_view.queue_service_blocked(guest)
 		return {
@@ -237,8 +237,8 @@ func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> D
 		"stall": stall,
 		"need_type": need_type,
 		"fulfilled": fulfilled,
-		"repeat_service": service_result.get("repeat_service", false),
-		"hits": service_result.get("hits", 1),
+		"repeat_service": service_result.get(InterceptResult.REPEAT_SERVICE, false),
+		"hits": service_result.get(InterceptResult.HITS, 1),
 		"hit_value": final_value,
 	}
 
@@ -768,7 +768,7 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 		"need_type": need_type,
 		"fulfilled": fulfilled,
 		"stall_depleted": stall_depleted,
-		"hits": service_result.get("hits", 1),
+		"hits": service_result.get(InterceptResult.HITS, 1),
 		"hit_value": final_value,
 	}
 
@@ -779,7 +779,7 @@ func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionar
 	## Coins they pay them and the stall keeps its Stock. Returns true if Stock is waived.
 	## The extra Coins are not a Fee, so no on_pre_fee_check fires: a Money Toad never
 	## covers them (Pern Jie, 2026-12-31).
-	var coins: int = service_result.get("coins_instead_of_stock", 0)
+	var coins: int = service_result.get(InterceptResult.COINS_INSTEAD_OF_STOCK, 0)
 	if coins <= 0:
 		return false
 	return guest.spend_money(coins)
@@ -958,7 +958,7 @@ func _execute_guest_movement() -> void:
 
 		if path:
 			var move_result = _resolve_pre_move(guest)
-			var direction = move_result.get("direction", 1)
+			var direction = move_result.get(InterceptResult.DIRECTION, 1)
 			var from_tile = guest.current_tile
 			var reached_end = not board_system.advance_guest_on_path(guest, path, speed, direction)
 			var to_tile = guest.current_tile
@@ -1131,7 +1131,7 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 
 		# Fire on_pre_encounter (guest's skills can modify encounter)
 		var encounter_result = _resolve_pre_encounter(beast, guest)
-		if encounter_result.get("blocked", false):
+		if encounter_result.get(InterceptResult.BLOCKED, false):
 			continue
 
 		# Fire on_encounter skills (beast's skills, with guest as target)
@@ -1216,7 +1216,7 @@ func _try_enter_stall(guest: GuestInstance, stall: StallInstance) -> bool:
 	## first (on_pre_fee_check), then entry refusals (on_pre_enter_stall).
 	if not _passes_fee_check(guest, stall, "entry"):
 		return false
-	if _resolve_pre_enter_stall(guest, stall).get("blocked", false):
+	if _resolve_pre_enter_stall(guest, stall).get(InterceptResult.BLOCKED, false):
 		if board_view:
 			board_view.queue_entry_blocked(guest)
 		return false
@@ -1278,7 +1278,7 @@ func _serve_stocked(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## guest leaves next SERVICE_RESOLUTION.
 	var service_result = _resolve_pre_serve(guest, stall)
 	var event: Dictionary
-	if service_result.get("blocked", false) or not _has_stock_for_serve(guest, stall, service_result):
+	if service_result.get(InterceptResult.BLOCKED, false) or not _has_stock_for_serve(guest, stall, service_result):
 		if board_view:
 			board_view.queue_service_blocked(guest)
 		event = {"guest": guest, "stall": stall, "fulfilled": 0, "blocked": true,
@@ -1295,7 +1295,7 @@ func _has_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_re
 	## Fee cover, as _pay_coins_instead_of_stock settles it).
 	if stall.current_stock > 0:
 		return true
-	var coins: int = service_result.get("coins_instead_of_stock", 0)
+	var coins: int = service_result.get(InterceptResult.COINS_INSTEAD_OF_STOCK, 0)
 	return coins > 0 and guest.get_money_after_spending(stall.get_cost_to_guest()) >= coins
 
 

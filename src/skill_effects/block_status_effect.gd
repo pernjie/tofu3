@@ -11,7 +11,7 @@ extends SkillEffect
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
-	context.status_result["blocked"] = true
+	context.status_result[InterceptResult.BLOCKED] = true
 
 	var status_def = context.get_extra("status_definition")
 	var status_name = status_def.id if status_def else "unknown"
