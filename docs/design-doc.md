@@ -93,6 +93,7 @@ Each hero is a living stallholder who wears an animal festival mask. The hero is
 
 - All three acts take place in the same festival market. Later acts can change the mood (busier nights, stranger guests, a bigger parade), but not the place.
 - The heavenly court is a bonus level: the imperial palace, reached by an exceptional run.
+- Night 1 (the opening level), its starter guest puzzles and its open decisions: see [docs/opening-level.md](opening-level.md).
 
 ### Content guidelines
 
