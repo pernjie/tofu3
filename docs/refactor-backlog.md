@@ -150,6 +150,12 @@ Ranking is value against risk. Value means "makes adding content easier or safer
   - **Risk:** none.
   - **Size:** S.
 
+- [ ] **15. Split `TurnSystem` before it hits the lint cap**
+  - **Why:** `src/systems/turn_system.gd` is at about 1,489 lines against gdlint's 1,500-line cap (2026-12-31, after `e71c2d6`). The next feature that touches it will fail lint. Stall entry (Service/Crowd seating, the one-guest-at-a-time Stocked resolution, the Fee step, entry refusals) and serve resolution (`_complete_service`, multi-hit, `repeat_service` settling) are the natural seams.
+  - **Plan:** move stall entry and serve resolution into their own classes (e.g. `StallEntryResolver`, `ServeResolver`) that `TurnSystem` calls per phase, keeping phase order, `can_act()` gating and the `NightStateSnapshot` contract unchanged. Pure move: identical per-seed sim hashes.
+  - **Risk:** medium (large move in the core loop); split into verified steps.
+  - **Size:** M.
+
 **Non-goals (for now):** renaming the internal `tokens` → Jade and `money` → Coins. The glossary explicitly allows internal names to differ, and the churn (10+ files, save data, sim traces) outweighs the gain.
 
 ---
