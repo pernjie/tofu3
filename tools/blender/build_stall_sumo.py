@@ -167,6 +167,10 @@ def main():
     empty("Anchor_LightMain", (0.0, 1.5, 0.2), root)
     empty("Anchor_LightAccent", (0.0, 1.1, 0.8), root)
     empty("Anchor_Guest", (0.0, RING["top"], 0.42), root)
+    # where guests stand (GuestArea: the game's shared layout fits any number into one line here):
+    # across the ring's top, inside its straw edge, so a pair stands on the mound facing each other
+    area = empty("GuestArea", (0.0, RING["top"], 0.2), root)
+    area["hw"], area["hd"], area["bow"] = 0.7, 0.14, 0.0
     export_glb(out_path("assets/models/stall_sumo.glb"))
 
 

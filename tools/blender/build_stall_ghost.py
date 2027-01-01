@@ -354,6 +354,10 @@ def main():
     empty("Anchor_LightMain", (sx, sy, sz + 0.6), root)
     empty("Anchor_LightAccent", (sx, sy - 0.4, sz + 1.0), root)
     empty("Anchor_Guest", (0.0, D["floorY"], 0.42), root)
+    # where guests stand (GuestArea: the game's shared layout fits any number into one line here):
+    # at the front of the floor, so the open book on its stand shows above the listeners' heads
+    area = empty("GuestArea", (0.0, D["floorY"], 0.62), root)
+    area["hw"], area["hd"], area["bow"] = 1.0, 0.16, 0.0
     export_glb(out_path("assets/models/stall_ghost.glb"))
 
 

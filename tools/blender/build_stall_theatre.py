@@ -184,6 +184,10 @@ def main():
     empty("Anchor_LightMain", (0, 1.35, 0.1), root)
     empty("Anchor_LightAccent", (0, 2.2, 0.75), root)
     empty("Anchor_Guest", (-0.64, D["stageY"], 0.4), root)
+    # where guests stand (GuestArea: the game's shared layout fits any number into one line here):
+    # at the front of the stage, as low in the view as the stage allows, so the screen and its puppets show above the audience's heads
+    area = empty("GuestArea", (0.0, D["stageY"], 0.62), root)
+    area["hw"], area["hd"], area["bow"] = 1.0, 0.16, 0.0
     export_glb(out_path("assets/models/stall_theatre.glb"))
 
 

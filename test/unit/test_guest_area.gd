@@ -2,9 +2,9 @@
 extends GutTest
 
 ## GuestArea: the one shared rule that fits any number of guests into a service stall's marked
-## standing area, in one curved line: spread for a few, then closer and smaller down to
-## MIN_SCALE, then overlapping, the ones nearer the ends stepping in front. Every place stays
-## inside the area.
+## standing area, in one curved line, everyone a little smaller the more are in (one size curve,
+## levelling off at 70%), spread while the line has room, then overlapping, the ones nearer the
+## ends stepping in front. Every place stays inside the area.
 
 const GuestArea = preload("res://src/street3d/guest_area.gd")
 
@@ -24,15 +24,16 @@ func _inside(area: Dictionary, p: Vector3) -> bool:
 			and p.z <= c.z + float(area["hd"]) + float(area["bow"]) + 0.001 and is_equal_approx(p.y, c.y)
 
 
-func test_a_few_guests_stand_spread_in_one_line_at_full_size():
+func test_a_few_guests_stand_spread_in_one_line():
 	for n in [1, 2, 3]:
 		for i in n:
-			assert_eq(GuestArea.place(FLAT, i, n)["scale"], 1.0, "%d guests: full size" % n)
+			assert_almost_eq(GuestArea.place(FLAT, i, n)["scale"], GuestArea.size(n), 0.0001,
+					"%d guests: the curve's size" % n)
 			assert_almost_eq(_pos(FLAT, i, n).z, 0.0, 0.001, "%d guests: all on the one line" % n)
 		assert_almost_eq(_pos(FLAT, 0, n).x + _pos(FLAT, n - 1, n).x, 0.0, 0.001, "%d guests: centred" % n)
 		if n > 1:
-			assert_almost_eq(_pos(FLAT, 1, n).x - _pos(FLAT, 0, n).x, GuestArea.PLACE_W, 0.001,
-					"%d guests: at the full spacing" % n)
+			assert_almost_eq(_pos(FLAT, 1, n).x - _pos(FLAT, 0, n).x, GuestArea.PLACE_W * GuestArea.size(n), 0.001,
+					"%d guests: just touching at their size" % n)
 	assert_almost_eq(_pos(AREA, 0, 1).x, 0.0, 0.001, "one guest stands in the middle")
 
 
@@ -46,14 +47,21 @@ func test_more_guests_squeeze_along_the_line_and_never_form_rows():
 	assert_lt(GuestArea.fit(AREA, 6)["step"], GuestArea.fit(AREA, 3)["step"], "6 stand closer than 3")
 
 
-func test_a_crowd_gets_smaller_but_never_below_the_minimum():
+func test_guests_shrink_on_one_curve_as_more_come_in():
+	assert_almost_eq(GuestArea.size(1), 0.9, 0.001, "a lone guest is 90%")
+	assert_almost_eq(GuestArea.size(3), 0.803, 0.001, "three are about 80%")
+	assert_almost_eq(GuestArea.size(6), 0.737, 0.001, "six are about 74%")
 	var last := 1.0
+	var last_drop := INF
 	for n in range(1, 41):
 		var s: float = GuestArea.fit(AREA, n)["scale"]
-		assert_lte(s, last + 0.0001, "%d guests: no bigger than with fewer" % n)
-		assert_gte(s, GuestArea.MIN_SCALE - 0.0001, "%d guests: not below the minimum" % n)
+		assert_lt(s, last, "%d guests: smaller than with fewer" % n)
+		assert_gt(s, GuestArea.SIZE_FLOOR, "%d guests: never below the floor" % n)
+		assert_lte(last - s, last_drop + 0.0001, "%d guests: it drops less with each guest" % n)
+		if n > 1:
+			last_drop = last - s
 		last = s
-	assert_almost_eq(last, GuestArea.MIN_SCALE, 0.001, "a big crowd is at the minimum and overlaps")
+	assert_almost_eq(last, GuestArea.SIZE_FLOOR, 0.001, "a big crowd levels off at the floor")
 
 
 func test_overlapping_neighbours_never_share_a_depth_and_the_ends_stand_in_front():

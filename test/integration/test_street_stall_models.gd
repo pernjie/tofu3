@@ -138,9 +138,23 @@ func test_hotpot_has_its_own_model_and_seats_any_crowd_behind_the_pot():
 			assert_lt(p.z, HOTPOT_POT.y, "%d guests: guest %d is behind the pot's middle" % [n, i])
 
 
-func test_a_service_stall_without_an_area_keeps_its_single_row():
-	var stall := _place(_stall_def("stone_stacking"))
-	assert_true(stall.guest_area.is_empty(), "Stone Stacking marks no area, so the view keeps its centred row")
+func test_every_service_stall_marks_its_guest_line():
+	# the shared baseline (Shadow Theatre, which every borrowing service stall uses) and each own model
+	for id in ["shadow_puppets", "ghost_stories", "sumo_ring", "stone_stacking", "hotpot", "footbath"]:
+		var def := _stall_def(id)
+		assert_eq(StreetModels.stall_kind(def), "theatre", "%s is a service stall" % id)
+		var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+		add_child_autofree(node)
+		assert_not_null(node.find_child("GuestArea"), "%s marks where its guests stand" % id)
+		var stall := _place(def)
+		assert_false(stall.guest_area.is_empty(), "%s reads its guest line" % id)
+
+
+func test_a_service_model_without_an_area_gets_a_plain_line_at_its_guest_spot():
+	var area := GuestArea.from_anchor(Vector3(0.4, 0.34, 0.42))
+	assert_eq(area["centre"], Vector3(0.0, 0.34, 0.42), "across the stall's middle, at the guest spot's height and depth")
+	assert_eq(area["bow"], 0.0, "straight")
+	assert_eq(GuestArea.place(area, 0, 1)["pos"], Vector3(0.0, 0.34, 0.42), "one guest stands at the spot")
 
 
 func test_other_stalls_keep_their_baseline():

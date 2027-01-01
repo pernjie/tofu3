@@ -76,7 +76,8 @@ var levels: Dictionary = {}
 var light_main: Vector3
 var light_aux: Vector3
 var guest_anchor: Vector3
-## The area guests stand in (GuestArea.from_node; {} when the model marks none), local to the model.
+## The area a service stall's guests stand in, local to the model: its GuestArea, or a plain line
+## at Anchor_Guest for a model that marks none ({} on a product stall).
 var guest_area: Dictionary = {}
 var steam_anchors: Array[Vector3] = []
 
@@ -146,6 +147,8 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 		light_aux = origin + (root.find_child("Anchor_LightAccent") as Node3D).position
 		guest_anchor = origin + (root.find_child("Anchor_Guest") as Node3D).position
 		guest_area = GuestArea.from_node(root.find_child("GuestArea") as Node3D)
+		if guest_area.is_empty():
+			guest_area = GuestArea.from_anchor((root.find_child("Anchor_Guest") as Node3D).position)
 	_build_markers()
 	var si := maxi(STOCK.find(spec.get("stock", "full")), 0)
 	fill = [1.0, 0.5, 0.0][si]

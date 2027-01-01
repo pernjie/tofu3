@@ -214,6 +214,10 @@ def main():
     empty("Anchor_LightAccent", (0.0, 1.1, 0.8), root)
     # the guest stands on the straw mat in the middle
     empty("Anchor_Guest", (0.0, D["floorY"] + 0.02, 0.42), root)
+    # where guests stand (GuestArea: the game's shared layout fits any number into one line here):
+    # on the straw mat between the two stacks and in front of them, so the cairn and the small stack stay in view
+    area = empty("GuestArea", (0.0, D["floorY"] + 0.02, 0.6), root)
+    area["hw"], area["hd"], area["bow"] = 0.55, 0.14, 0.0
     export_glb(out_path("assets/models/stall_stones.glb"))
 
 

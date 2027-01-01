@@ -4,22 +4,26 @@ extends RefCounted
 ## number of guests, so a stall never needs hand-placed spots and a rule-breaking crowd still
 ## fits.
 ##
-## Guests stand in one line across the area, centred, at the area's centre depth:
-##   a few guests  spread at the full spacing
-##   more          closer together, then a little smaller, down to MIN_SCALE
-##   past that     closer still, overlapping their neighbours
+## Guests stand in one line across the area, centred, at the area's centre depth. Inside a stall
+## every guest is a little smaller than on the street, and smaller still the more guests are in,
+## on one curve for every stall (size()): 90% alone, about 80% for 3, levelling off at 70%. They
+## stand at the spacing for that size while the line has room, and past that closer still,
+## overlapping their neighbours.
 ##
 ## bow curves the line: its ends come forward by `bow` at the area's sides (round a pot, say).
 ## Where neighbours overlap, each steps forward a little the further it is from the middle (hd is
 ## the most any guest steps forward), so the ones nearer the ends stand in front: every guest is
 ## covered on one side at most, the middle one's face shows between its neighbours, and no two
 ## overlapping guests stand at the same depth, so they never cut into each other.
-## Stalls without an area keep the single centred row (Street3DView._stall_slot_world).
+## A service stall model without an area gets a plain line at its Anchor_Guest (from_anchor).
 
-## Full-size spacing between neighbours (the centred row's); guests just touch at this spacing.
+## Full-size spacing between neighbours; guests just touch at this spacing (times their size).
 const PLACE_W: float = 0.66
-## Smallest a crowded guest gets before the rule lets guests overlap instead.
-const MIN_SCALE: float = 0.75
+## The size curve: SIZE_FLOOR + SIZE_SPAN * exp(-(count - 1) / SIZE_FALL). It drops fastest for the
+## first few guests and levels off at SIZE_FLOOR, so a big crowd stays readable.
+const SIZE_FLOOR: float = 0.7
+const SIZE_SPAN: float = 0.2
+const SIZE_FALL: float = 3.0
 ## How far a guest steps forward per place from the middle, for each unit of overlap.
 const STEP_PER_OVERLAP: float = 0.8
 
@@ -38,14 +42,25 @@ static func from_node(node: Node3D) -> Dictionary:
 	}
 
 
-## The scale `count` guests get in `area`, and the spacing between neighbours.
+## The line for a service stall model that marks no area: straight, across the stall, at its
+## guest anchor.
+static func from_anchor(p: Vector3) -> Dictionary:
+	return {"centre": Vector3(0.0, p.y, p.z), "hw": 0.95, "hd": 0.16, "bow": 0.0}
+
+
+## Every guest's size when `count` guests are in a stall (the same in every stall).
+static func size(count: int) -> float:
+	return SIZE_FLOOR + SIZE_SPAN * exp(-float(maxi(count, 1) - 1) / SIZE_FALL)
+
+
+## The scale `count` guests get in `area`, and the spacing between neighbours: the spacing for
+## their size, or closer when the line has no more room.
 static func fit(area: Dictionary, count: int) -> Dictionary:
 	var n := maxi(count, 1)
+	var s := size(n)
 	if n == 1:
-		return {"scale": 1.0, "step": 0.0}
-	var room := 2.0 * float(area["hw"]) / (n - 1)
-	var s := clampf(room / PLACE_W, MIN_SCALE, 1.0)
-	return {"scale": s, "step": minf(PLACE_W * s, room)}
+		return {"scale": s, "step": 0.0}
+	return {"scale": s, "step": minf(PLACE_W * s, 2.0 * float(area["hw"]) / (n - 1))}
 
 
 ## Guest `index` of `count`: its place (local to the model, like the area's centre) and scale.

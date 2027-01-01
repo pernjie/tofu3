@@ -446,21 +446,15 @@ func _stall_slot_world(slot: GuestSlot) -> Vector3:
 	var origin := slot_origin(slot.tile)
 	var index := maxi(slot.index, 0)
 	if not entry.is_empty() and (entry["visual"] as StreetStall).kind == "theatre":
-		var visual := entry["visual"] as StreetStall
-		if not visual.guest_area.is_empty():
-			# the stall marks where guests stand: the shared rule fits any number into it
-			return origin + GuestArea.place(visual.guest_area, index, slot.count)["pos"]
-		var anchor: Vector3 = visual.guest_anchor
-		var n := maxi(slot.count, 1)
-		var spread := minf(0.66, 1.9 / n)
-		return Vector3(origin.x + (index - (n - 1) * 0.5) * spread, anchor.y, anchor.z)
+		# the stall's guest area: the shared rule fits any number into one line there
+		return origin + GuestArea.place((entry["visual"] as StreetStall).guest_area, index, slot.count)["pos"]
 	var dir := StreetLayout.lane_dir(maxi(board.get_lane_index(slot.tile), 0))
 	var side := -dir if index % 2 == 0 else dir
 	var dx := PEEK_DX + (index / 2) * 0.75
 	return Vector3(origin.x + side * dx, origin.y + layout.walk_y, origin.z + PEEK_Z)
 
 
-## A guest's size in its stall slot: below 1 only when a stall's marked area is crowded
+## A guest's size in its stall slot: below 1 only when a service stall's guest area is crowded
 ## (GuestArea); everywhere else, and on the street, full size.
 func _stall_slot_scale(slot: GuestSlot) -> float:
 	if slot.anchor != GuestSlot.Anchor.STALL:
