@@ -134,7 +134,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `monkey_king_clone` | `After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses).` |
 | `noble_refuses_free` | `Never enters Free stalls.` |
 | `numb_reduce_food` | `Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.` |
-| `pass_restocking_food_need` | `When this passes a Restocking Food stall, if it still needs Food, +{amount} Food need.` |
+| `pass_restocking_food_need` | `When this passes a Restocking Food stall, +{amount} Food need.` |
 | `perfectionist` | `After this has exactly {required_amount} of a need fulfilled at once, it Ascends.` |
 | `refreshed_double_fulfillment` | `Whenever this has a need fulfilled, double the amount.` |
 | `restock_on_deplete` | `After this is served, if the stall is out of Stock, Restock it.` |
@@ -191,7 +191,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Healthy (enhancement) | `+1 Fee. / Serve: Remove 1 debuff.` |
 
 Notes (what the short text leaves to the rules, the hover rows and the code):
-- `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit). Tiles walked over at speed 2+ are not passed.
+- `pass_restocking_food_need`: every pass counts (no once-limit), fed or not: a Traveler whose Food need is met gets +{amount} Food need again. Tiles walked over at speed 2+ are not passed.
 - `served_new_stall_bonus`: a "new" stall is one that has served no one since it was built, any guest's unblocked serve uses it up, and an upgrade (Merge, Roof Raising) doesn't make it new again; the stall hover shows it as **New** ("No one served yet."). `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). The stall serves the bonus; the Pilgrim only receives it.
 - `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
 - `disruptive_entrance`: the Drunkard's own timer isn't reset; it just entered and starts its full service time as usual.

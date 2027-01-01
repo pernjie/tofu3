@@ -977,7 +977,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Pufferfish (`pufferfish`) | Stall, rare, food | Banishes the guest when stock runs out | data/stalls/tamer/rare/ |
 | Barley Tea (`barley_tea`), Stone Stacking (`stone_stacking`) | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
 | Kappa | Beast | Steals 1 money on encounter | data/guests/kappa.json |
-| Hungry Traveler (`hungry_traveler`) | Guest, tier 1 | Food 3, money 3. When this passes a Restocking Food stall, if it still needs Food, +1 Food need (every pass while it still needs Food) | data/guests/ |
+| Hungry Traveler (`hungry_traveler`) | Guest, tier 1 | Food 3, money 3. When this passes a Restocking Food stall, +1 Food need (every pass, fed or not) | data/guests/ |
 | Playful Child (`playful_child`) | Guest, tier 1 | Joy 3, money 3. After this is served, it skips the next tile (1 Hopscotch per serve: +1 speed on its next move, uncapped) | data/guests/ |
 | Pilgrim (`pilgrim`) | Guest, tier 1 | Food 3, joy 3, money 5. New stalls serve this with +1 Fulfillment (the stall's first serve since it was built; upgrades don't reset it; once per visit) | data/guests/ |
 | Cat Lady | Guest, tier 2 | Summons a Cat on spawn | data/guests/ |

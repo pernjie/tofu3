@@ -1,11 +1,11 @@
 # test/integration/test_on_pass_stall_skills.gd
 extends "res://test/helpers/turn_test_base.gd"
 
-## Hungry Traveler: "When this passes a Restocking Food stall, if it still needs Food, +1 Food
-## need." (pass_restocking_food_need, on_pass_stall). Rulings (Pern Jie, 2027-01-01):
+## Hungry Traveler: "When this passes a Restocking Food stall, +1 Food need."
+## (pass_restocking_food_need, on_pass_stall). Rulings (Pern Jie, 2027-01-01):
 ## - Every pass counts: no once-limit (no hidden rule). Each restocking Food stall it passes,
 ##   and the same one again on a later turn, adds +1 Food need.
-## - Only while the Traveler still needs Food.
+## - Fed or not: a Traveler whose Food need is met gets +1 Food need again (simpler text).
 ## - "Restocking": a Stocked stall serving Food at 0 Stock, its Restock countdown running
 ##   (StallInstance.is_restocking). Not a full Service stall, an unaffordable stall, a
 ##   stall with Stock, or a sold-out stall that never Restocks on its own.
@@ -17,6 +17,7 @@ extends "res://test/helpers/turn_test_base.gd"
 ## (1, 1); register_guest puts guests on the street settled (they can act).
 
 const RecordingBoardView = preload("res://test/helpers/recording_board_view.gd")
+const Street3DViewScene = preload("res://src/ui/street_3d_view.tscn")
 const FRONT: Vector2i = Vector2i(1, 0)
 const SLOT: Vector2i = Vector2i(1, 1)
 
@@ -68,7 +69,7 @@ func _assert_no_extra_need(guest: GuestInstance, food: int, why: String) -> void
 
 func test_traveler_card_text_is_the_decided_wording():
 	var def := ContentRegistry.get_definition("guests", "hungry_traveler") as GuestDefinition
-	assert_eq(def.get_description(), "When this passes a Restocking Food stall, if it still needs Food, +1 Food need.")
+	assert_eq(def.get_description(), "When this passes a Restocking Food stall, +1 Food need.")
 
 
 func test_the_skill_has_no_once_limit():
@@ -76,6 +77,7 @@ func test_the_skill_has_no_once_limit():
 	assert_false("once" in skill.tags, "not tagged once")
 	for condition: Dictionary in skill.conditions:
 		assert_ne(condition.get("type"), "has_status", "no hidden status check")
+		assert_ne(condition.get("type"), "need_threshold", "fed or not, every pass counts")
 	assert_eq(skill.effects.size(), 1, "just the +1 Food need")
 
 
@@ -138,8 +140,8 @@ func test_every_pass_counts_the_same_stall_on_later_turns_and_other_stalls():
 	assert_eq(guest.initial_needs["food"], 7)
 
 
-func test_repeated_passes_stop_once_fed():
-	## Fed between passes (Food need 0): the next restocking Tea adds nothing.
+func test_repeated_passes_continue_after_being_fed():
+	## Fed between passes (Food need 0): the next restocking Tea adds +1 again.
 	_place("barley_tea", 0, 3)
 	var guest := _traveler()
 	await _stall_entry()
@@ -149,23 +151,54 @@ func test_repeated_passes_stop_once_fed():
 	guest.current_tile = BoardSystem.board.get_tile_at(Vector2i(2, 0))
 	await _stall_entry()
 	assert_eq(passes.size(), 2)
-	assert_eq(guest.get_remaining_need("food"), 0, "fed: the second pass adds nothing")
-	assert_eq(guest.initial_needs["food"], 4)
+	assert_eq(guest.get_remaining_need("food"), 1, "fed: the second pass still adds +1")
+	assert_eq(guest.initial_needs["food"], 5)
 
 
-# =============================================================================
-# Not triggering
-# =============================================================================
+func test_a_fed_traveler_gets_one_food_need_again_and_stays_on_the_street():
+	## Food met but still on the street (here it also needs Joy): the pass makes it hungry
+	## again. The phase's sweep sees the new need, so it neither Ascends nor leaves, and the
+	## view shows it: the +1 popup and Food 4/5 in the hover row.
+	var view := RecordingBoardView.new()
+	BoardSystem.set_board_view(view)
+	_place("barley_tea", 0, 2)
+	var guest := _traveler()
+	guest.current_needs = {"food": 0, "joy": 1}  # fed in full
+	guest.initial_needs = {"food": 4, "joy": 1}
+	await _stall_entry()
+	BoardSystem.set_board_view(null)
+	assert_eq(passes.size(), 1, "it passes the Tea")
+	assert_eq(guest.get_remaining_need("food"), 1, "+1 Food need again")
+	assert_eq(guest.initial_needs["food"], 5, "the need itself grew (4/5)")
+	assert_false(guest.is_exiting, "not Ascending or leaving")
+	assert_has(BoardSystem.active_guests, guest, "still on the street")
+	assert_eq(guest.current_tile.position, FRONT, "still in front of the Tea")
+	var shown: Array = view.calls_to("queue_need_changed").map(func(c): return c.args)
+	assert_eq(shown, [[guest, "food", 1]], "one +1 Food need popup")
+	assert_true(view.calls_to("queue_guest_ascend").is_empty(), "no Ascend animation")
+	view.free()
+	var street: Street3DView = Street3DViewScene.instantiate()
+	add_child_autofree(street)
+	assert_string_contains(street._info_rows({"guest": guest})[0][1], "Food 4/5")
 
-func test_no_trigger_while_fed():
+
+func test_a_fed_traveler_alone_on_the_street_gets_hungry_again_instead_of_ascending():
+	## Fed in full with no other need: the pass comes before the phase's sweep, so the +1
+	## keeps it from Ascending.
 	_place("barley_tea", 0, 2)
 	var guest := _traveler()
 	guest.current_needs["food"] = 0  # fed (initial stays 3)
 	await _stall_entry()
 	assert_eq(passes.size(), 1, "it still passes the Tea")
-	assert_eq(guest.get_remaining_need("food"), 0, "fed: nothing added")
-	assert_eq(guest.initial_needs["food"], 3, "fed: the need didn't grow")
+	assert_eq(guest.get_remaining_need("food"), 1, "fed: +1 Food need again")
+	assert_eq(guest.initial_needs["food"], 4, "the need grew (3/4)")
+	assert_false(guest.is_exiting, "not Ascending")
+	assert_has(BoardSystem.active_guests, guest)
 
+
+# =============================================================================
+# Not triggering
+# =============================================================================
 
 func test_no_trigger_for_a_full_service_stall():
 	## Hotpot (Service, Food, 1 seat) with its seat taken: the Traveler passes it, but it
@@ -274,7 +307,7 @@ var _need_growth: Dictionary = {}  # GuestInstance -> passes of a restocking Foo
 
 
 func _on_passed_restocking_food(guest, stall) -> void:
-	if stall.is_restocking() and stall.get_need_type() == "food" and guest.get_remaining_need("food") > 0:
+	if stall.is_restocking() and stall.get_need_type() == "food":
 		_need_growth[guest] = _need_growth.get(guest, 0) + 1
 
 
@@ -287,7 +320,7 @@ func _one_small_tea(turn: int) -> void:
 
 func test_level_1_hungry_crowd_travelers_gain_food_need_on_every_pass():
 	_need_growth.clear()
-	# Order-free: a +1 keeps the Food need above 0, and a fed Traveler (0) gains nothing
+	# Order-free: whether a pass counts doesn't read the Traveler's needs
 	EventBus.guest_passed_stall.connect(_on_passed_restocking_food)
 	setup_level("level_1", "hungry_crowd")
 	await run_level(_one_small_tea)
@@ -299,6 +332,6 @@ func test_level_1_hungry_crowd_travelers_gain_food_need_on_every_pass():
 		if guest.definition.id != "hungry_traveler":
 			continue
 		assert_eq(guest.initial_needs["food"], 3 + _need_growth.get(guest, 0),
-				"%s: Food 3 + 1 per restocking Food stall passed while hungry" % guest.instance_id)
+				"%s: Food 3 + 1 per restocking Food stall passed" % guest.instance_id)
 	for guest: GuestInstance in _need_growth:
 		assert_eq(guest.definition.id, "hungry_traveler", "only Travelers gain Food need")
