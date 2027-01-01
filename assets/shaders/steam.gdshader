@@ -75,12 +75,16 @@ void fragment() {
 	float kk = dot(o, normalize(vec2(-0.55, 0.85)));
 	float lit = smoothstep(-0.26, -0.14, kk);
 	vec3 col = mix(shade, cream, lit);
-	col += warm * 0.35 * (1.0 - clamp(v_q.y / H, 0.0, 1.0));
+	// the puffs pick up the wok's warm glow at their base; the wisp stays cool and soft, so it never
+	// reads as a flame at the spout
+	col += (wisp ? 0.0 : 0.35) * warm * (1.0 - clamp(v_q.y / H, 0.0, 1.0));
 	float rim = 1.0 - smoothstep(0.011 - aa, 0.011 + aa, -d);
 	col = mix(col, ink, rim * 0.5);
 	// the puffs fade over their top half; the wisp fades out sooner, so it is gone before it
 	// reaches the eave
 	float hf = 1.0 - (wisp ? smoothstep(0.3, 0.9, v_q.y / H) : smoothstep(0.55, 1.0, v_q.y / H));
 	ALBEDO = edo_to_output(col);
-	ALPHA = inside * strength * 0.85 * hf;
+	// the wisp fades in from the spout instead of starting solid
+	float base_fade = wisp ? 0.75 * smoothstep(0.0, 0.3, v_q.y / H) : 1.0;
+	ALPHA = inside * strength * 0.85 * hf * base_fade;
 }
