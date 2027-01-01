@@ -3,8 +3,9 @@ extends RefCounted
 ## Bot policies for the headless simulator.
 ##
 ##   greedy        plays the highest-scoring legal card every time it can
-##                 (upgrades > new stalls covering demanded needs > relics >
-##                 spells), buys the best affordable shop cards, first option
+##                 (upgrades > new stalls covering demanded needs > Imps on the
+##                 best-serving stall without one > relics > spells), buys the
+##                 best affordable shop cards, first option
 ##                 on every choice. Marked slots (SlotStatusSystem, the Hustler's
 ##                 spots) count by the Fulfillment their statuses give a stall
 ##                 there: stalls and Merges go to good spots, relics to bad ones.
@@ -21,6 +22,11 @@ const RANDOM_SHOP_STOP_CHANCE: float = 0.35
 const MAX_SHOP_STEPS: int = 12
 ## Score per point of Fulfillment a marked slot gives the stall on it.
 const SPOT_FULFILLMENT_WEIGHT: float = 1.5
+## An Imp play (_imp_score): the base, the score per point of Fulfillment of the stall it
+## goes on, and the score of one that would replace an Imp already there.
+const IMP_SCORE: float = 9.5
+const IMP_FULFILLMENT_WEIGHT: float = 0.75
+const IMP_REPLACE_SCORE: float = 0.5
 
 var name: String
 var rng := RandomNumberGenerator.new()
@@ -79,9 +85,22 @@ func _score(session: GameSession, action: Dictionary) -> float:
 		return 11.0 + _need_demand(def.need_type) * 0.5 - earliest * 0.1 + spot
 	if def is RelicDefinition:
 		return 9.0 - _spot_fulfillment(session, action.target) * SPOT_FULFILLMENT_WEIGHT
+	if def is ImpDefinition:
+		return _imp_score(session, BoardSystem.get_stall_at(action.target))
 	if def is SpellDefinition:
 		return 6.0
 	return 0.0
+
+
+func _imp_score(session: GameSession, stall: StallInstance) -> float:
+	## An Imp goes on the stall that serves the most (Fulfillment, a good spot included),
+	## after the turn's best stall play: it makes a built stall meet more guests, so building
+	## comes first (500 Hustler seeds: 2.836 Nights won, against 2.738 ranking it with new
+	## stalls and 2.816 playing it only as a last resort). Replacing an Imp wastes the play:
+	## barely better than ending the turn.
+	if session.imp_system.get_imps(stall).size() >= stall.get_max_imps():
+		return IMP_REPLACE_SCORE
+	return IMP_SCORE + stall.get_fulfillment() * IMP_FULFILLMENT_WEIGHT
 
 
 static func _spot_fulfillment(session: GameSession, pos: Vector2i) -> float:
