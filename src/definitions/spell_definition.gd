@@ -37,20 +37,8 @@ static func from_dict(data: Dictionary) -> SpellDefinition:
 
 
 func is_valid_stall_target(stall: StallInstance) -> bool:
-	## Check if a stall passes this spell's target_filter. Reads the stall's live
-	## getters, never its definition, so runtime overrides count (a need-type shift
-	## such as Silk Market's Midnight shift sets need_type_override).
-	if target_filter.is_empty():
-		return true
-	if target_filter.has("need_type") and stall.get_need_type() != target_filter["need_type"]:
-		return false
-	if target_filter.has("operation_model") and stall.get_operation_model() != target_filter["operation_model"]:
-		return false
-	if target_filter.has("has_tag") and target_filter["has_tag"] not in stall.definition.tags:
-		return false
-	if target_filter.has("can_upgrade") and stall.can_upgrade() != target_filter["can_upgrade"]:
-		return false
-	return true
+	## Check if a stall passes this spell's target_filter (StallTargetFilter, shared with Imps).
+	return StallTargetFilter.matches(target_filter, stall)
 
 
 func is_valid_tile_target(pos: Vector2i) -> bool:

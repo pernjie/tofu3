@@ -6,7 +6,7 @@ extends RefCounted
 ## No look-dev data: every number comes from the card's tier-1 definition data with its
 ## enhancements applied (CardInstance.get_enhanced_stat_preview), like the old CardDisplay.
 ##
-## Spec keys: name, kind (product / service / relic / spell), text, bold (keyword prefix),
+## Spec keys: name, kind (product / service / relic / spell / imp), text, bold (keyword prefix),
 ## charms (enhancement lantern-tags), targeted, drag_hint and, for stalls, the fixed 4-slot
 ## stat row: need, fulfillment ("*" = dynamic), price, amount (stock / capacity), turns ("—" = no
 ## auto-restock). See docs/art-direction.md, "Tall Hanafuda cards & hand UI".
@@ -25,6 +25,7 @@ const ROWS: Dictionary = {
 	"dynamic": ["Dynamic  *", "Fulfillment changes with the street around it."],
 	"no_restock": ["No Restock", "Never restocks on its own."],
 	"relic": ["Relic", "Placed on a slot; never serves guests."],
+	"imp": ["Imp", "Played on one of your stalls; stays until the Night ends. A new Imp replaces it."],
 	"instant": ["Instant", "Resolves the moment it is played."],
 }
 const SPELL_LINES: Dictionary = {
@@ -46,6 +47,9 @@ static func spec_for(card: CardInstance) -> Dictionary:
 		_fill_stall(spec, card, def as StallDefinition, bold)
 	elif def is RelicDefinition:
 		spec["kind"] = "relic"
+		spec["targeted"] = true
+	elif def is ImpDefinition:
+		spec["kind"] = "imp"
 		spec["targeted"] = true
 	elif def is SpellDefinition:
 		var spell := def as SpellDefinition
@@ -74,6 +78,8 @@ static func tooltip_rows(card: CardInstance, street_stalls: Array = []) -> Array
 			rows.append(ROWS["no_restock"])
 	elif def is RelicDefinition:
 		rows.append(ROWS["relic"])
+	elif def is ImpDefinition:
+		rows.append(ROWS["imp"])
 	elif def is SpellDefinition:
 		rows.append(["Spell", SPELL_LINES.get((def as SpellDefinition).target_type, SPELL_LINES["none"])])
 	if is_instant(def):

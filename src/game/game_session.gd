@@ -6,7 +6,7 @@ extends Node
 ##
 ## game.gd creates one per level scene and forwards clicks to it; tests and
 ## tools/sim create one per level directly. The session owns the per-level
-## systems (DeckSystem, StatusEffectSystem, AuraSystem, SlotStatusSystem) and the
+## systems (DeckSystem, StatusEffectSystem, AuraSystem, SlotStatusSystem, ImpSystem) and the
 ## hero's mechanics (HeroMechanic, one node each) as children, wires
 ## them into the BoardSystem/TurnSystem/TriggerSystem autoloads, and
 ## unwires them in teardown().
@@ -40,6 +40,7 @@ var deck_system: DeckSystem
 var status_effect_system: StatusEffectSystem
 var aura_system: AuraSystem
 var slot_status_system: SlotStatusSystem
+var imp_system: ImpSystem
 ## The current hero's mechanics (HeroMechanic.create_all), started in setup_level.
 var hero_mechanics: Array[HeroMechanic] = []
 var board_view: BoardView = null  # null when headless
@@ -117,6 +118,8 @@ func teardown() -> void:
 	hero_mechanics.clear()
 	if slot_status_system:
 		slot_status_system.clear()
+	if imp_system:
+		imp_system.clear()
 	BoardSystem.clear_level()
 	TurnSystem.set_board_system(null)
 	_set_board_view(null)
@@ -139,6 +142,8 @@ func _set_board_view(view: BoardView) -> void:
 		status_effect_system.set_board_view(view)
 	if slot_status_system:
 		slot_status_system.set_board_view(view)
+	if imp_system:
+		imp_system.set_board_view(view)
 
 
 func _create_systems() -> void:
@@ -156,6 +161,9 @@ func _create_systems() -> void:
 	slot_status_system = SlotStatusSystem.new()
 	slot_status_system.name = "SlotStatusSystem"
 	add_child(slot_status_system)
+	imp_system = ImpSystem.new()
+	imp_system.name = "ImpSystem"
+	add_child(imp_system)
 
 
 func _start_hero_mechanics(run: GameManager.RunState) -> void:
@@ -222,6 +230,8 @@ func is_valid_target(card: CardInstance, target: Variant) -> bool:
 		return target is Vector2i and is_valid_stall_placement(def, target)
 	if def is RelicDefinition:
 		return target is Vector2i and is_valid_relic_placement(target)
+	if def is ImpDefinition:
+		return target is Vector2i and imp_system.can_attach(card, BoardSystem.get_stall_at(target))
 	if def is SpellDefinition:
 		if def.target_type == "none":
 			return target == null
@@ -341,6 +351,8 @@ func play_card(card: CardInstance, target: Variant = null) -> bool:
 		ok = await _play_relic(card, def, target)
 	elif def is SpellDefinition:
 		ok = await _cast_spell(card, def, target)
+	elif def is ImpDefinition:
+		ok = await _play_imp(card, target)
 	is_resolving_action = false
 	if ok:
 		cards_played += 1
@@ -396,6 +408,16 @@ func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i) 
 	# Mid-level catch-up: fire on_level_start for this relic since it missed the level's start
 	var context := TriggerContext.create(SkillTriggers.ON_LEVEL_START)
 	TriggerSystem.trigger_entity_skills(SkillTriggers.ON_LEVEL_START, context, [relic])
+	return true
+
+
+func _play_imp(card: CardInstance, pos: Vector2i) -> bool:
+	## Put the Imp on the stall at pos (ImpSystem; it replaces the stall's oldest Imp if the
+	## stall is full), then spend the play: the card stays PLAYED while it is on the street.
+	if not imp_system.attach(card, BoardSystem.get_stall_at(pos)):
+		return false
+	deck_system.play_card(card)
+	await TurnSystem.flush_and_sweep()
 	return true
 
 

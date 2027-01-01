@@ -1,9 +1,15 @@
 class_name StallDefinition extends CardDefinition
 
+## How many Imps a stall holds when its JSON sets no "max_imps".
+const DEFAULT_MAX_IMPS: int = 1
+
 var operation_model: String  # product, service, bulk_service
 var need_type: String  # food, joy
 var tiers: Array[StallTierData]
 var placement_restriction: String
+## How many Imps this stall holds at once ("max_imps"); another Imp played on it replaces
+## its oldest (ImpSystem). 0 = no Imp can be played on it.
+var max_imps: int = DEFAULT_MAX_IMPS
 var sprite_sheet: String
 var animations: Dictionary
 
@@ -39,6 +45,7 @@ static func from_dict(data: Dictionary) -> StallDefinition:
 	def.need_type = data.get("need_type", "")
 	var restriction = data.get("placement_restriction")
 	def.placement_restriction = restriction if restriction != null else ""
+	def.max_imps = int(data.get("max_imps", DEFAULT_MAX_IMPS))
 	def.sprite_sheet = data.get("sprite_sheet", "")
 	def.animations = data.get("animations", {})
 

@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ImpDefinition",
+  "type": "object",
+  "required": ["id", "display_name_key", "card_type", "status"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique identifier for this Imp"
+    },
+    "display_name_key": {
+      "type": "string"
+    },
+    "description_key": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "Explicit card text. If omitted, the card shows its status's text (the text of the status's granted skills)."
+    },
+    "rarity": {
+      "type": "string",
+      "enum": ["common", "rare", "epic", "legendary"],
+      "default": "common"
+    },
+    "card_type": {
+      "type": "string",
+      "const": "imp"
+    },
+    "hero_id": {
+      "type": "string",
+      "default": "",
+      "description": "Empty string for neutral cards"
+    },
+    "shopable": {
+      "type": "boolean",
+      "const": false,
+      "description": "The shop has no Imp offerings yet: Imps come from starter decks. Must be false until ShopSystem offers Imps."
+    },
+    "status": {
+      "type": "string",
+      "description": "The stall status carrying the Imp's rule (status_effects/<id>.json): stall-only, not cleansable, not hidden, passive, max_stacks \"unlimited\" (one stack per Imp), used by this Imp alone and applied by nothing else (ImpSystem is its only source). tools/validate_data.py checks all of it."
+    },
+    "target_filter": {
+      "type": "object",
+      "description": "Which of your stalls it may be played on (StallTargetFilter: need_type, operation_model, has_tag, can_upgrade). Empty = any stall."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

@@ -27,6 +27,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 - **the guest** / **the stall** is the other party of the trigger.
 - **it** / **its** refers back after the first mention. A line may open with **its** when the card itself is the only thing it can mean (`At the start of each turn, its Fulfillment becomes …`, Shadow Puppets). Never write "this's".
 - Guests are **it**, never "they" ("they" reads as plural next to "guests").
+- On an **Imp**, "this" would be the Imp, so its stall is **its stall** (`Guests 1 tile away can enter its stall too.`, the Barker). The same line is the stall's hover row under the Imp's name.
 - Retired: `self`, `target` (except a spell's **the target tile** / **the target stall**), `this stall` on a guest card, and the scope suffixes `Any guest.` / `Any stall.` Scope goes into the sentence: `When any guest …`, `The first time a stall Restocks …`.
 
 ### R4. Stat deltas
@@ -51,6 +52,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 - Every area reads `within {range} {range|tile|tiles}`: `Other stalls within 1 tile are Smelly.`, `fulfill 1 Joy for guests within 1 tile`. Auras are areas too: no `Aura (N):` prefix, an aura is an always-on area sentence (`From Midnight on, other stalls within 1 tile are Moonlit.`).
 - "Within N tiles" always means the shared area rule: every board cell within grid radius N (Chebyshev distance) of the source's own cell (a stall's or relic's slot, a guest's tile), across lanes ([CLAUDE.md](../CLAUDE.md), Board System; `AreaOfEffect`). Don't promise "in this lane" or "the walkway in front": on a multi-lane street the area also reaches the lane behind. Never a bare "nearby".
 - **The reach is a `{range}` placeholder, never a literal.** Card text adds the live street-wide range bonus (Conch: `All areas reach +1 tile.`) to every area range parameter (an aura's `range`, each `{param}` an `adjacent_guests` effect reads as its `range`; `SkillDefinition.get_area_range_parameters`), so with Conch placed `within {range} tiles` reads "within 2 tiles". A literal `"range": 1` in an effect cannot show that, so give the skill a `range` parameter (`test_conch.gd` checks every area skill).
+- **A reach is not an area.** "N tiles away" (the Barker's `entry_reach`) counts tiles along the guest path in the same lane and never takes the area bonus, so it reads `{reach} {reach|tile|tiles} away`, never "within" (the `reach` parameter is not an area range parameter).
 - Say "next to" (or "adjacent") only for same-lane left/right stalls, which is adjacency, not an area (Shadow Puppets: `the stalls next to it`).
 
 ### R8. Fulfillment is only the stat
@@ -79,6 +81,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 |----------|-------------|
 | `average_adjacent_fulfillment` | `At the start of each turn, its Fulfillment becomes the average of the stalls next to it.` |
 | `banish_weakest_after_bulk` | `After this serves its Crowd, Banish the guest with the least Joy left.` |
+| `barker_reach` | `Guests {reach} {reach\|tile\|tiles} away can enter its stall too.` (granted by the Barker Imp's status) |
 | `blacksmith_status_immunity` | `Ignores all statuses, good and bad.` |
 | `candied_fruit_food_finisher` | `Serve: If the guest's Food is at least half fulfilled, fulfill the rest.` |
 | `closed_block_entry` | `Guests can't enter this.` |

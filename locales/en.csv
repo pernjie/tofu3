@@ -187,3 +187,4 @@ UI_RUN_END_FINAL_DECK,Final Deck ({count} cards)
 UI_RUN_END_DECK_ENTRY,{name} ×{count}
 UI_RUN_END_NEW_RUN,New Run
 UI_RUN_END_TITLE,Title
+IMP_BARKER_NAME,Barker

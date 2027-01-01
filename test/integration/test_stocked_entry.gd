@@ -2,7 +2,7 @@
 extends "res://test/helpers/turn_test_base.gd"
 
 ## Stocked (product) stalls resolve one guest at a time in STALL_ENTRY
-## (TurnSystem._resolve_stocked_entry). Stock is used by the serve, not by entry, so each
+## (TurnSystem._resolve_entry_in_turn). Stock is used by the serve, not by entry, so each
 ## guest's entry check, Fee step, entry refusals, entry, entry skills, serve and serve
 ## events (and their triggers) fully resolve before the next guest's entry check at that
 ## stall, in arrival order (active_guests). Each check sees the real Stock: after Oden takes

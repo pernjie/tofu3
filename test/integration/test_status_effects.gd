@@ -32,11 +32,16 @@ class TestStackLimit:
 		assert_true(def.can_stack())
 		assert_eq(def.get_max_stacks_text(), "unlimited")
 
-	func test_only_snacking_and_hopscotch_are_unlimited():
-		## Every other status keeps its numeric cap.
+	func test_only_snacking_hopscotch_and_imp_statuses_are_unlimited():
+		## Every other status keeps its numeric cap. An Imp's status holds one stack per Imp
+		## on the stall (ImpSystem), so it has none.
+		var imp_statuses: Array[String] = []
+		for imp: ImpDefinition in ContentRegistry.imps.values():
+			imp_statuses.append(imp.status)
 		for id: String in ContentRegistry.status_effects:
 			var def := ContentRegistry.status_effects[id] as StatusEffectDefinition
-			assert_eq(def.has_stack_limit(), id not in ["snacking", "hopscotch"], "%s stack limit" % id)
+			var unlimited := id in ["snacking", "hopscotch"] or id in imp_statuses
+			assert_eq(def.has_stack_limit(), not unlimited, "%s stack limit" % id)
 			if def.has_stack_limit():
 				assert_gt(def.max_stacks, 0, "%s has a positive cap" % id)
 

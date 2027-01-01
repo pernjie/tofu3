@@ -5,6 +5,7 @@ var guests: Dictionary = {}          # id -> GuestDefinition
 var stalls: Dictionary = {}          # id -> StallDefinition
 var spells: Dictionary = {}          # id -> SpellDefinition
 var relics: Dictionary = {}          # id -> RelicDefinition
+var imps: Dictionary = {}            # id -> ImpDefinition
 var skills: Dictionary = {}          # id -> SkillDefinition
 var status_effects: Dictionary = {}  # id -> StatusEffectDefinition
 var enhancements: Dictionary = {}    # id -> EnhancementDefinition
@@ -29,6 +30,7 @@ func _setup_type_mappings() -> void:
 		"stalls": stalls,
 		"spells": spells,
 		"relics": relics,
+		"imps": imps,
 		"skills": skills,
 		"status_effects": status_effects,
 		"enhancements": enhancements,
@@ -42,6 +44,7 @@ func _setup_type_mappings() -> void:
 		"stalls": StallDefinition,
 		"spells": SpellDefinition,
 		"relics": RelicDefinition,
+		"imps": ImpDefinition,
 		"skills": SkillDefinition,
 		"status_effects": StatusEffectDefinition,
 		"enhancements": EnhancementDefinition,
@@ -180,7 +183,7 @@ func get_all_of_type(type: String) -> Array[BaseDefinition]:
 
 
 func get_card_definition(card_id: String) -> CardDefinition:
-	for dict in [stalls, spells, relics]:
+	for dict in [stalls, spells, relics, imps]:
 		if dict.has(card_id):
 			return dict[card_id] as CardDefinition
 	return null

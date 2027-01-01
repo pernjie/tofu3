@@ -1000,37 +1000,49 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 
 
 func _execute_stall_entry() -> void:
-	## STALL_ENTRY: Guests enter the stall behind their walkway tile, in arrival order.
-	## Service and Crowd stalls seat their entrants in one pass (seats are taken on entry);
-	## then each guest at a Stocked stall resolves on its own (_resolve_stocked_entry).
-	## A guest that could try a stall here and doesn't get in passes it
-	## (EventBus.guest_passed_stall, on_pass_stall): Service / Crowd passes right after
-	## the seating, a Stocked pass where that guest's own entry check fails.
+	## STALL_ENTRY: each guest that may act tries the stalls it can enter from its tile, in
+	## order (EntryReach.get_enterable_stalls: the stall behind its tile, then stalls whose
+	## reach covers it, e.g. a Barker's), and enters the first that lets it in: at most one
+	## entry per guest per turn. Guests go in arrival order wherever they may compete for a
+	## stall, in two passes:
+	##   1. Seating: a guest in front of a Service or Crowd stall that no stall reaches it
+	##      from, and that no earlier pass-2 guest may try, is seated with the others (seats
+	##      are taken on entry); a guest it refuses passes it right after the seating.
+	##   2. One at a time (_resolve_entry_in_turn), in arrival order: every other guest (at
+	##      a Stocked stall, covered by a reach, or at a stall an earlier pass-2 guest may
+	##      try) fully resolves before the next one's entry checks, so Stock and seats are
+	##      checked live. A guest a reach calls in walks to that stall's entry tile first.
+	## Only the stall behind a guest's own tile can be passed (EventBus.guest_passed_stall,
+	## on_pass_stall), wherever it then gets in; a reaching stall that refuses it is not.
 	_set_phase(Phase.STALL_ENTRY)
 
 	if not board_system:
 		return
 
-	var stocked: Array = []  # [{guest, stall}] guests in front of a Stocked stall
+	var in_turn: Array[GuestInstance] = []  # pass 2, in arrival order
+	var contested: Array[StallInstance] = []  # stalls a pass-2 guest may try
 	var entries: Array = []  # [{guest, stall}] Service / Crowd entrants, seated
 	var passes: Array = []  # [{guest, stall}] Service / Crowd stalls a guest didn't get into
 	for guest in board_system.active_guests:
 		if not _may_enter_a_stall(guest):
 			continue
-		var refused: Array = []  # Service / Crowd stalls behind the tile that refused it
-		var settled := false  # seated, or left to _resolve_stocked_entry (which decides its pass)
-		for stall in board_system.get_stalls_behind(guest.current_tile.position):
-			if stall.get_operation_model() == "product":
-				stocked.append({"guest": guest, "stall": stall})
-				settled = true
-				break
+		var own: Array[StallInstance] = board_system.get_stalls_behind(guest.current_tile.position)
+		var candidates := EntryReach.get_enterable_stalls(guest, board_system)
+		if candidates.size() > own.size() or own.any(func(stall: StallInstance) -> bool:
+				return stall.get_operation_model() == "product" or stall in contested):
+			in_turn.append(guest)
+			for stall in candidates:
+				if stall not in contested:
+					contested.append(stall)
+			continue
+		var seated := false
+		for stall in own:
 			if _try_enter_stall(guest, stall):
 				entries.append({"guest": guest, "stall": stall})
-				settled = true
+				seated = true
 				break
-			refused.append(stall)
-		if not settled:
-			for stall in refused:
+		if not seated:
+			for stall in own:
 				passes.append({"guest": guest, "stall": stall})
 
 	if not entries.is_empty():
@@ -1039,8 +1051,8 @@ func _execute_stall_entry() -> void:
 		for candidate in passes:
 			EventBus.guest_passed_stall.emit(candidate.guest, candidate.stall)
 		await flush_and_sweep()
-	for candidate in stocked:
-		await _resolve_stocked_entry(candidate.guest, candidate.stall)
+	for guest in in_turn:
+		await _resolve_entry_in_turn(guest)
 
 	# Flush & sweep: play what the last entry checks queued (refusals), ascend guests
 	await flush_and_sweep()
@@ -1049,7 +1061,8 @@ func _execute_stall_entry() -> void:
 
 func _may_enter_a_stall(guest: GuestInstance) -> bool:
 	## On the street on a tile, not seated, not a Beast, not stopped by an Encounter this
-	## turn, and able to act (GuestInstance.can_act). Re-checked for each Stocked entry.
+	## turn, and able to act (GuestInstance.can_act). Re-checked before each entry check of
+	## STALL_ENTRY's one-at-a-time pass.
 	if guest not in board_system.active_guests or guest.is_exiting:
 		return false
 	if guest.is_in_stall or guest.is_mythical_beast() or guest.interacted_this_turn:
@@ -1102,19 +1115,50 @@ func _seat_service_entrants(entries: Array) -> void:
 	await flush_and_sweep()
 
 
-func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
-	## One guest at a Stocked stall, fully resolved before the next guest's entry check:
-	## entry check on the live Stock, entry, entry events, the serve and its events (and
-	## their triggers: a Peddler or Gourd restock, a Banish, clones), then flush & sweep.
-	## A guest that may still try the stall but fails the entry check (already visited; no
-	## Stock, e.g. restocking; no need it serves; the Fee; a refusal) passes it instead: its
-	## on_pass_stall skills (Hungry Traveler) resolve here, before the next guest's check.
+func _resolve_entry_in_turn(guest: GuestInstance) -> void:
+	## One guest's whole entry step, before the next guest's (pass 2 of STALL_ENTRY): it tries
+	## each stall it can enter from its tile, read live (EntryReach.get_enterable_stalls), and
+	## enters the first whose entry check passes (_try_enter_stall: one visit per Night, Stock
+	## or a seat, a need it serves, the Fee, refusals). Failing the check at the stall behind
+	## its own tile passes that stall: its on_pass_stall skills (Hungry Traveler) resolve
+	## before it tries the reaching stalls.
 	if not _may_enter_a_stall(guest):
 		return
-	if not _try_enter_stall(guest, stall):
-		EventBus.guest_passed_stall.emit(guest, stall)
-		await flush_and_sweep()
+	var own: Array[StallInstance] = board_system.get_stalls_behind(guest.current_tile.position)
+	for stall in EntryReach.get_enterable_stalls(guest, board_system):
+		if not _may_enter_a_stall(guest):
+			return
+		if _try_enter_stall(guest, stall):
+			await _walk_to_entry_tile(guest, stall)
+			if stall.get_operation_model() == "product":
+				await _serve_stocked_entrant(guest, stall)
+			else:
+				await _seat_service_entrants([{"guest": guest, "stall": stall}])
+			return
+		if stall in own:
+			EventBus.guest_passed_stall.emit(guest, stall)
+			await flush_and_sweep()
+
+
+func _walk_to_entry_tile(guest: GuestInstance, stall: StallInstance) -> void:
+	## A guest a stall's reach let in (already entered: _try_enter_stall) walks along the
+	## walkway to that stall's entry tile before stepping inside, so it leaves the stall from
+	## there. It keeps its facing and passes nothing on the way (like a skip); arrival and turn
+	## order are unchanged. No-op for the stall behind its own tile.
+	var entry_tile: Tile = board_system.board.get_tile_in_front_of(stall.board_position)
+	if entry_tile == null or guest.current_tile == entry_tile:
 		return
+	var path := _get_guest_path(guest)
+	guest.step_to(path, path.get_tile_index(entry_tile))
+	if board_view:
+		board_view.queue_guest_move(guest, TileOccupancyManager.get_joining_path_slot(entry_tile.position))
+		await AnimationCoordinator.play_batch()
+
+
+func _serve_stocked_entrant(guest: GuestInstance, stall: StallInstance) -> void:
+	## A guest that just entered a Stocked stall: entry animation, entry events, the serve and
+	## its events (and their triggers: a Peddler or Gourd restock, a Banish, clones), then
+	## flush & sweep, all before the next guest's entry check.
 	if board_view:
 		board_view.queue_guest_enter_stall(guest, TileOccupancyManager.get_stall_slot(guest, stall))
 	var entering: Array[GuestInstance] = [guest]

@@ -182,7 +182,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 | Hungry Traveler, Playful Child | Unchanged: Food 3 / Joy 3, 3 Coins | Unchanged |
 | Pilgrim | Food 3, Joy 3, 5 Coins | **Built** (`pilgrim.json`) |
 | Night 1 groups | As in [Night 1 guests](#night-1-guests-datalevelslevel_1json-dataguests) above | **Built** (`level_1.json`) |
-| Reach card | A card played onto a stall: "Guests 1 tile away can enter too" (the study assumed once each, own tile first) | **Decided, not built** |
+| Reach card | The **Barker**, an Imp played onto a stall: "Guests 1 tile away can enter its stall too." The 7th card of the Hustler's Night 1 deck (Barley Tea ×3, Stone Stacking ×3, Barker ×1). Reach is same lane only, along the path, not an area (Conch doesn't widen it); own stall first, then ahead before behind, nearest first; the guest walks to the stall it enters. "Once each" is the core one-visit rule | **Built** (`data/imps/barker.json`, 2027-01-01; [guide-creating-imps.md](guide-creating-imps.md)) |
 | Feng shui good / bad spot | +1 / −1 Fulfillment to the stall on it, moves every Night ([The Hustler](#the-hustler)) | **Built** for the Hustler (Bright Star / Dark Star, 2027-01-01) |
 | Starter guest abilities | Traveler's +1 Food need, skip, First offering ([above](#starter-guest-abilities-decided)) | Traveler's **built** (`pass_restocking_food_need`, 2027-01-01, every pass counts, fed or not); Child's skip **built** (`served_skip_next_tile` + Hopscotch, 2027-01-01); First offering **built** (`served_new_stall_bonus`, 2027-01-01) |
 
@@ -192,7 +192,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 - A stall on the bad spot may serve 0. It still uses Stock, and a Tea emptied that way still triggers the Traveler's +1 Food need. There is no minimum: placing it there is the player's own mistake.
 - **Dropped:** a test of the package without feng shui and without the reach card. Each hero will have its own modification to help it; it is enough that the package works for the Hustler.
 
-**Until the reach card lands,** Night 1 runs the new numbers, the three guest abilities and (for the Hustler) feng shui without it, a setup the study did not test.
+**The reach card landed (2027-01-01)** as the Barker, the Hustler's starter Imp, so Night 1 now runs the study's full Hustler package. The built rules differ from the study's model in two ways: a reached guest walks to the stall's tile and leaves from there (the study kept it on its own tile), and the Traveler's ability has no once-limit (below). Pern Jie chose not to rerun the study.
 
 **The study modeled the once-per-Traveler version** of the Traveler's ability ("hangry", once). The built ability has no once-limit (every pass counts, [ruling 1](#hungry-traveler-food)), so a Traveler can now gain more than +1 Food need and the study's Night 1 numbers may shift. Pern Jie chose not to rerun the study (2027-01-01).
 
@@ -248,7 +248,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 
 **Decided: identity.** A superstitious merchant. A "ruthless" angle was considered and dropped as a weak gameplay theme. Its pieces:
 - **Feng shui**, with omens folded in, as the core.
-- **Staff** as its starter action (a starter spell card).
+- An **Imp** as its starter action: the **Barker** (built 2027-01-01), a card played onto a stall that stays there for the Night ([guide-creating-imps.md](guide-creating-imps.md)). Imps replace the old working name "Staff".
 - Charms (the unbuilt Stocked Joy stall idea from the old backlog, v1 Charm Workshop / omamori) fits the Hustler's superstition theme; where it belongs is open.
 
 **Decided: the core.** The feng shui reading marks a good spot and a bad spot on the street. A stall on the good spot gets a bonus; one on the bad spot gets a penalty. Chosen because it's simple and suits a starter hero.
@@ -260,7 +260,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 **Future design space (logged, not core):**
 - Feng shui upgrades and relics.
 - Stalls that feng shui affects more strongly.
-- Staff cards that interact with the spots.
+- Imps that interact with the spots.
 
 **Future relic ideas (logged, not core):**
 - Yin and yang: an effect when your stalls are balanced.
@@ -277,7 +277,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 
 Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 
-1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The reach card is decided for the Hustler's Night 1 deck ([Night 1 package](#night-1-package-decided), not built). Still open: the Hustler's starter Staff card (whether it is the reach card isn't settled), where Charms belongs and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Still open: where Charms belongs and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -302,3 +302,4 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-01: **the Pilgrim's bonus is for new stalls only** (Pern Jie): "First guest at a new stall: fulfills 1 more." An upgrade (Merge, Roof Raising) no longer makes a stall new again (`StallInstance.upgrade()` no longer clears `has_served`); the "upgraded while seated" ruling is dropped. The reason and the note that the [Night 1 balance study](night1-balance-study.md) assumed upgrades counted (not rerun; Pern Jie will playtest) are in [Pilgrim](#pilgrim-both-needs). Instead of a 3D marker: a "New" hover row on unserved stalls in Nights whose lineup reads the `stall_unserved` condition, and a "+1" popup over the guest for any `once_per_serve` bonus (`BoardView.queue_serve_bonus`, 2D board and live 3D street). Sim (greedy Hustler, seeds 1–500): avg Nights won 2.348 → 2.318.
 - 2027-01-01: **the Hungry Traveler gains Food need fed or not** (Pern Jie; reason: simpler text). The "if it still needs Food" condition is gone: "When this passes a Restocking Food stall, +1 Food need." Ruling 2 of [Hungry Traveler](#hungry-traveler-food) replaced; `pass_restocking_food_need` loses its `need_threshold` condition (the condition type stays: Spooked, Numb and `encounter_fulfill_need` use it). A fed Traveler still on the street (it has another need) gets +1 Food need again and stays instead of Ascending.
 - 2027-01-01: **built the Hustler's feng shui** (Bright Star +1 / Dark Star −1 Fulfillment, Pern Jie's rulings): see [The Hustler](#the-hustler). Night 1 package row marked built.
+- 2027-01-01: built the reach card as the **Barker**, the first **Imp** (a new card type: played onto a stall with the turn's play, stays until the Night ends, replaced by a new Imp; [guide-creating-imps.md](guide-creating-imps.md)). It is the 7th card of the Hustler's Night 1 deck. Pern Jie's rulings: reach is same lane only and not an area (no Conch); own stall first, then ahead before behind (Lost flips), nearest first; live Stock and seats in turn order; the guest walks to the stall's tile and leaves from there, passing nothing; only its own stall can be passed; no printed order and no hover preview. The Night 1 study was not rerun. Sim (greedy, 500 seeds): Hustler 2.856 → 2.836 avg Nights won (Night 1 stays 100%).

@@ -34,6 +34,7 @@ const GuestArea = preload("res://src/street3d/guest_area.gd")
 const StreetFX = preload("res://src/street3d/street_fx.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
 const StreetSlotMarks = preload("res://src/street3d/street_slot_marks.gd")
+const StreetImp = preload("res://src/street3d/street_imp.gd")
 const HIGHLIGHT_SHADER: Shader = preload("res://assets/shaders/slot_highlight.gdshader")
 
 ## Safe margins at the 720 px reference height (scaled with the viewport): the floating Top
@@ -92,7 +93,8 @@ var _mats: EdoMaterials
 var _kit: StreetKit
 var _rig: StreetCamera
 var _lanes: int = 1
-var _stalls: Dictionary = {}  # Vector2i -> {"instance": StallInstance, "visual": StreetStall, "steam": StreetFX}
+var _stalls: Dictionary = {}  # Vector2i -> {"instance": StallInstance, "visual": StreetStall, "steam": StreetFX,
+#                                 "imps": Array[StreetImp] (show_imps; absent = none)}
 ## Vector2i -> {"instance": RelicInstance, "node": Node3D, "material": ShaderMaterial, "light": OmniLight3D}
 var _relics: Dictionary = {}
 var _guests: Dictionary = {}  # instance_id -> StreetGuest
@@ -844,6 +846,25 @@ func show_slot_marks(marks: Dictionary) -> void:
 				_pad_marks.add(status_def, slot_origin(pos) + Vector3(0.0, 0.0, layout.pad_cz), layout.pad_half)
 
 
+## Each Imp perches on its stall's marker bar (StreetImp), parented to the stall's model, so
+## it leaves with the stall's visuals.
+func show_imps(stall: StallInstance, imps: Array[ImpDefinition]) -> void:
+	var entry: Dictionary = _stalls.get(stall.board_position, {})
+	if entry.is_empty():
+		return
+	for figure: Node3D in entry.get("imps", []):
+		figure.queue_free()
+	var visual: StreetStall = entry["visual"]
+	var anchor := visual.root.find_child("Anchor_Markers") as Node3D
+	var figures: Array[Node3D] = []
+	for i in imps.size():
+		var figure := StreetImp.new(imps[i].id, anchor.position if anchor else Vector3.ZERO, i,
+				float(stall.board_position.x) * 1.9 + float(i))
+		visual.root.add_child(figure)
+		figures.append(figure)
+	entry["imps"] = figures
+
+
 ## Hover rows naming each mark on a slot: "Bright Star · A stall on this spot: +1 Fulfillment."
 func _spot_rows(pos: Vector2i) -> Array:
 	var rows: Array = []
@@ -1337,6 +1358,8 @@ func _render_frame(dt: float) -> void:
 		var steam: StreetFX = entry["steam"]
 		if steam:
 			steam.update_steam(clock, visual.steam_anchors, visual.levels["steam"], true)
+		for figure: Node3D in entry.get("imps", []):
+			figure.update(clock)
 	for entry: Dictionary in _relics.values():
 		var node: Node3D = entry["node"]
 		var lamp := node.position + StreetModels.RELIC_LIGHT

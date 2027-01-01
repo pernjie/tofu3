@@ -35,7 +35,17 @@ Rules:
 
 ## Locked terms (keep as-is)
 
-Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputation, Turn, End Turn, Midnight, Guest (UI; "spirit" in flavour text), Beast, Summon, Reroll, Remove a Card.
+Stall, Relic, Spell, Imp, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputation, Turn, End Turn, Midnight, Guest (UI; "spirit" in flavour text), Beast, Summon, Reroll, Remove a Card.
+
+## Imps
+
+| Term | Meaning | Code |
+|---|---|---|
+| **Imp** | A card type: played onto one of your stalls with the turn's play and no other cost. It stays on that stall until the Night ends, and the card comes back next Night. It takes no slot and isn't a stall, relic or Spell. A Merge keeps it; it leaves with its stall. A stall holds one Imp (a stall's data can allow more); a new Imp replaces the old one. Replaces the old working name "Staff" / "Hire Staff" | `ImpDefinition`, `ImpSystem`, `data/imps/` |
+| **Its stall** | On an Imp's card, the stall the Imp is on ("this" is the Imp itself) | — |
+| **Reach** | How far from its entry tile a stall lets guests in ("Guests 1 tile away can enter its stall too."): tiles along the guest path, in the same lane only. Not an area: "within N tiles" wording and area bonuses (Conch) don't apply. A guest tries the stall in front of it first, then reaching stalls ahead of it before those behind, nearest first, and walks to the stall it enters. The order is learned, never printed | `EntryReach`, `entry_reach` |
+
+Usage: "Play the Barker on your Tea." "The Barker calls guests 1 tile away into its stall." Since 2027-01-01 (the Barker, the Hustler's starter Imp).
 
 ## Spots (the Hustler's feng shui)
 

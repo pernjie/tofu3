@@ -18,7 +18,9 @@ const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const Icons = preload("res://src/ui/hanafuda/hanafuda_icons.gd")
 const CARD_SHADER: Shader = preload("res://assets/shaders/hanafuda_card.gdshader")
 ## Every stall reads plain "Stall"; Product vs Service is read from slot 3's icon (crate / guests).
-const TYPE_LABELS: Dictionary = {"product": "Stall", "service": "Stall", "relic": "Relic", "spell": "Spell"}
+const TYPE_LABELS: Dictionary = {
+	"product": "Stall", "service": "Stall", "relic": "Relic", "spell": "Spell", "imp": "Imp",
+}
 const AMOUNT_ICONS: Dictionary = {"product": "stock", "service": "capacity"}
 ## Stat row slot values, left to right: Fulfillment, guest price (Fee), stock / capacity, turns.
 const STAT_KEYS: Array[String] = ["fulfillment", "price", "amount", "turns"]

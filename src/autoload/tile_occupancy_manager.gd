@@ -29,6 +29,14 @@ func get_path_slot(guest: GuestInstance, tile_pos: Vector2i) -> GuestSlot:
 	return GuestSlot.create(GuestSlot.Anchor.PATH, tile_pos, occupants.find(guest), occupants.size())
 
 
+func get_joining_path_slot(tile_pos: Vector2i) -> GuestSlot:
+	## The slot a guest takes on path tile `tile_pos` as one more guest there, before it is
+	## counted on that tile: a guest a stall's reach calls in, walking up to the stall's entry
+	## tile on its way inside (it is already in the stall, so it is no occupant of the tile).
+	var occupants := _path_occupants(tile_pos)
+	return GuestSlot.create(GuestSlot.Anchor.PATH, tile_pos, occupants.size(), occupants.size() + 1)
+
+
 func get_stall_slot(guest: GuestInstance, stall: StallInstance) -> GuestSlot:
 	## The slot `guest` takes among the guests inside `stall`.
 	var occupants := _stall_occupants(stall)

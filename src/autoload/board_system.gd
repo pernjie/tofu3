@@ -323,6 +323,7 @@ func advance_guest_on_path(guest: GuestInstance, path: Path, steps: int = 1, dir
 			reached_end = true
 			break
 		guest.path_index = next_index
+		guest.facing = direction
 
 	# Always update current_tile to match path_index
 	var new_tile = path.get_tile_at_index(guest.path_index)

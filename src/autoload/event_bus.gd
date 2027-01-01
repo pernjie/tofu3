@@ -40,6 +40,11 @@ signal stall_depleted(stall)
 # Relic events
 signal relic_placed(relic, tile)
 
+# Imp events (ImpSystem)
+# An Imp left its stall during the Night: cause says why (ImpSystem.CAUSE_REPLACED: another
+# Imp replaced it). The Night ending never emits it.
+signal imp_removed(imp_card: CardInstance, stall: StallInstance, cause: String)
+
 # Skill events
 # A "passive" skill (always on while registered, e.g. a range bonus) was
 # registered or unregistered, so street-wide values derived from passive skills

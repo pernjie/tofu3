@@ -162,6 +162,10 @@ func show_slot_marks(marks: Dictionary) -> void:
 	_record("show_slot_marks", [marks])
 
 
+func show_imps(stall: StallInstance, imps: Array[ImpDefinition]) -> void:
+	_record("show_imps", [stall, imps])
+
+
 func set_placement_mode(enabled: bool, card_def: CardDefinition = null, targets: Array = []) -> void:
 	placement_card = card_def if enabled else null
 	_record("set_placement_mode", [enabled, card_def, targets])

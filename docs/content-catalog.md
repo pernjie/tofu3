@@ -31,17 +31,18 @@ A living table of every entity in `data/`, with each entity's decision puzzle an
 2. [Stalls (30)](#stalls-30)
 3. [Relics (11)](#relics-11)
 4. [Spells (4)](#spells-4)
-5. [Spirit Guests (15 core + summoned Cat)](#spirit-guests-15-core--summoned-cat)
-6. [Bosses (2)](#bosses-2)
-7. [Mythical Beasts (7)](#mythical-beasts-7)
-8. [Status effects (17 files)](#status-effects-17-files)
-9. [Enhancements (2)](#enhancements-2)
-10. [Heroes (2 in data)](#heroes-2-in-data)
-11. [Overlap & Strict-Dominance Audit](#overlap--strict-dominance-audit)
-12. [Actual data/text bugs to fix](#actual-datatext-bugs-to-fix)
-13. [Backlog (not in game data yet)](#backlog-not-in-game-data-yet)
-14. [How to maintain this doc](#how-to-maintain-this-doc)
-15. [Changelog](#changelog)
+5. [Imps (1)](#imps-1)
+6. [Spirit Guests (15 core + summoned Cat)](#spirit-guests-15-core--summoned-cat)
+7. [Bosses (2)](#bosses-2)
+8. [Mythical Beasts (7)](#mythical-beasts-7)
+9. [Status effects (18 files)](#status-effects-18-files)
+10. [Enhancements (2)](#enhancements-2)
+11. [Heroes (2 in data)](#heroes-2-in-data)
+12. [Overlap & Strict-Dominance Audit](#overlap--strict-dominance-audit)
+13. [Actual data/text bugs to fix](#actual-datatext-bugs-to-fix)
+14. [Backlog (not in game data yet)](#backlog-not-in-game-data-yet)
+15. [How to maintain this doc](#how-to-maintain-this-doc)
+16. [Changelog](#changelog)
 
 ---
 
@@ -227,7 +228,15 @@ All are non-core, have 0 Coins and speed 1, arrive from the exit, and walk again
 
 ---
 
-## Status effects (17 files)
+## Imps (1)
+
+An Imp is played onto one of your stalls with the turn's play and no other cost, stays there until the Night ends (the card comes back next Night), takes no slot, is kept by a Merge and leaves with its stall. A stall holds `max_imps` Imps (stall data, default 1 on every stall); a new one replaces the oldest (`imp_removed`, cause `replaced`; the card goes to the discard pile). Not in any shop (`shopable: false`). Its rule is its stall status ([guide-creating-imps.md](guide-creating-imps.md)).
+
+| Name (id) | Rarity | Status | Effect (actual) | Unique decision puzzle | Puzzle (Shines / Trap) | Flags |
+|---|---|---|---|---|---|---|
+| Barker (`barker`) | Common, Hustler starter (×1) | `barker` | "Guests 1 tile away can enter its stall too." A reach, not an area: same lane, 1 tile along the path either side of the stall's entry tile; Conch doesn't widen it. A guest tries the stall in front of it first, then reaching stalls ahead before behind (Lost flips it), nearest first, in turn order with live Stock and seats; it walks to the stall's tile, is served normally and leaves from there (a tile back, or a tile gained), passing nothing. Only its own stall can be passed (Hungry Traveler). One visit per Night holds | Build or attach? It costs a build turn. Which stall: the tall Tea (Food crowds), the Stone (Joy crowds), the Bright Star stall? Reach moves the gap: the guest ahead can drain a Tea before the one in front of it | **Shines:** a tall Tea on the Bright Star; catching a Child that skipped the stall (from its landing tile); a Pilgrim stepping into a fresh stall a tile early. **Trap:** a Stone (seat-limited: reach adds no seats); a Dark Star T1 Tea (more serves of 0 that still use Stock); a second Barker on the same stall (replaces the first) | Starter; unshopable; the Night 1 study's reach card |
+
+## Status effects (18 files)
 
 **"Trigger" statuses are charges** (every guest debuff since 2026-12-28): the badge is how many more times it triggers. A charge never ticks at turn end; it waits across turns, empty tiles and stall visits, and each trigger spends 1 stack (after the trigger resolves, so the last stack still works): **Wet** 1 per stall entry it blocks (kept when something else also blocked that entry: a Closed stall, a Noble at a Free stall, the Taster's rule, Trance), **Lost** 1 per movement check (one per turn's walk, whatever the speed, reversed or not), **Bewitched** 1 per serve checked (Stocked on entry, Service / Crowd on completion; blocked or not), **Spooked** / **Numb** 1 per Joy / Food fulfillment they lower (any source; not spent when there's nothing to lower). Re-applying adds charges; cleanses (Footbath, Baku, Healthy) remove all of them. So the source no longer changes the effect: 1 Wet skips exactly one stall whether it came from Paper Boats' serve or an Encounter. "Passive" statuses last until removed. "Time" statuses (none ship today) lose 1 stack at each turn end after a one-tick grace for fresh applications ([status-effect-system.md](status-effect-system.md#trigger-consumed-charges-stack_type-trigger)). Charges outlast the old turn counts for big stacks (8 Bewitched, 5 Lost, 4 Spooked / Numb now last until they bite), so watch Fox, Dancer, Tanuki, Ghost Stories and Spicy Skewers in balance passes. All 15 now have player-facing description text in `locales/en.csv` (`description_key`), shown on the Hanafuda hover stack and the street hover (2026-12-27).
 
@@ -235,6 +244,7 @@ All are non-core, have 0 Coins and speed 1, arrive from the exit, and walk again
 |---|---|---|---|---|
 | Bright Star (`bright_star`) | Buff, passive, **not cleansable** (`"cleansable": false`), tag `spot` | Stall | +1 Fulfillment (per piece on Sushi), floored at 0 with the rest; kept through a Merge; relics never get it | The Hustler's good spot (feng shui, `SlotStatusSystem`): the stall on it, each Night |
 | Dark Star (`dark_star`) | Debuff, passive, **not cleansable**, tag `spot` | Stall | −1 Fulfillment, floored at 0 (a Tea T1 there serves 0 and still uses Stock; Roasted Chestnuts stays 0); same rules as Bright Star | The Hustler's bad spot |
+| Barker (`barker`) | Buff, passive, **not cleansable**, **no max** (one stack per Barker on the stall), tag `imp` | Stall | Grants `barker_reach` (passive `entry_reach` 1): guests 1 tile away, same lane, can enter the stall; kept through a Merge; immunities (Blacksmith) don't block it | Only the Barker Imp, through `ImpSystem` (the validator forbids any other source) |
 | Bewitched (`bewitched`) | Debuff, **charge**, max 10 | Guest | 25% chance a serve fulfills nothing (the guest still pays); 1 stack per serve checked, blocked or not | Red Bean (3), Nine-Tailed Fox (8), Dancer (8) |
 | Closed (`closed`) | Debuff, passive | Stall | Blocks entry and service | Teahouse at Midnight |
 | Hopscotch (`hopscotch`) | Buff, **charge**, **no max** (`"max_stacks": "unlimited"`), **hidden** (`"hidden": true`: no name, description, badge or hover row; the Child's card line is its only text) | Guest | +1 `movement_speed` per stack (the Ninja's mechanic: it walks over the skipped tiles, never passing their stalls; only the landing tile counts); **every** stack is spent on its next actual move (`hopscotch_hop`: `on_move`, `consume_status_stacks` `"all"`), so it waits while the guest is seated or can't act. Past the end of the street the guest just leaves | Playful Child (1 per completed serve, `served_skip_next_tile`) |
@@ -264,7 +274,7 @@ Both apply to Stocked Stalls only (`applicable_to.operation_models: ["product"]`
 
 | Codename (repo id) | Reputation · Jade | Opening hand | Starting deck | Mechanic / exclusive | Status |
 |---|---|---|---|---|---|
-| **Hustler** (`hustler`) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3 | **Feng shui** (`feng_shui`): "Each Night, the stall on the Bright Star gets +1 Fulfillment and the stall on the Dark Star gets -1 Fulfillment. Both spots move every Night." One of each on distinct placement slots, rolled in the Hub (`prepare_level`, own RNG stream), never under a kept relic, never last Night's slot; street-only display / Festival Drum, Hotpot, Oden, Portraits, Sushi, Unagi, Beckoning Cat, Fireworks, Red Envelope, Vine Basket (`hero_id`) | Hero Select #1 (`select_order` 1), selected by default |
+| **Hustler** (`hustler`) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3, Barker ×1 | **Feng shui** (`feng_shui`): "Each Night, the stall on the Bright Star gets +1 Fulfillment and the stall on the Dark Star gets -1 Fulfillment. Both spots move every Night." One of each on distinct placement slots, rolled in the Hub (`prepare_level`, own RNG stream), never under a kept relic, never last Night's slot; street-only display / Festival Drum, Hotpot, Oden, Portraits, Sushi, Unagi, Beckoning Cat, Fireworks, Red Envelope, Vine Basket (`hero_id`) | Hero Select #1 (`select_order` 1), selected by default |
 | **Tamer** (`tamer`) | 10 · 8 | 3 | Barley Tea ×3, Stone Stacking ×3, Roof Raising ×1, Beast Call ×1 | none (the Beasts are its cards) / Pickles, Parade Deck, Spirit Medium, Parade Offering, Parade Scroll, Beast Call (`hero_id`) | Hero Select #2 (`select_order` 2) |
 | **Monk** (planned) | n/a | n/a | n/a | n/a | No hero JSON |
 
@@ -357,7 +367,7 @@ An index only, so overlap audits catch duplicates before a card is built. The fu
 
 | Pool | Planned additions (by category) |
 |---|---|
-| **Hustler** | Stalls: Fortune Slips (reworked 2026-12-27: Good / Bad Fortune draw), Palm Reading, Banquet, **Oden**, **Private Show**, Ring Toss, Prawn Fishing, Toys, Street Opera, Dumplings, Noodles, Matcha. Relics: **Treasure Ship**, Merchant Seal, Compass, Lucky Mirror, Supply Cart. Tour Group (category TBD). Spells: Red Envelopes (flagged for a future rename: it sits next to the shipped Red Envelope relic), Extra Hands, Staff cards (Greeter, Grand Opening, Barker, Cook, Runner, Cashier). Systems: Interest, shop perks (rerolls, Hold, Gift Wrap, fifth offer, Sell Back). The Noble guest shipped 2026-12-28, replacing the Merchant (see [Spirit Guests](#spirit-guests-15-core--summoned-cat)); Beckoning Cat shipped 2026-12-28 (see [Relics](#relics-11)); Portraits shipped 2026-12-29 (see [Epic](#epic-6-167-each)); Hotpot shipped 2026-12-29 (see [Rare](#rare-10-3-each)); Sushi shipped 2026-12-29 (redesigned; see [Common](#common-12-shopable-5-each)); Fireworks shipped 2026-12-30 (see [Relics](#relics-11)); Conch shipped 2026-12-30 as a Neutral relic (see [Relics](#relics-11)) |
+| **Hustler** | Stalls: Fortune Slips (reworked 2026-12-27: Good / Bad Fortune draw), Palm Reading, Banquet, **Oden**, **Private Show**, Ring Toss, Prawn Fishing, Toys, Street Opera, Dumplings, Noodles, Matcha. Relics: **Treasure Ship**, Merchant Seal, Compass, Lucky Mirror, Supply Cart. Tour Group (category TBD). Spells: Red Envelopes (flagged for a future rename: it sits next to the shipped Red Envelope relic), Extra Hands. Imps (formerly Staff; open whether these number-changing ideas fit the Imp rule): Greeter, Grand Opening, Cook, Runner, Cashier. The Barker shipped 2027-01-01 (see [Imps](#imps-1)). Systems: Interest, shop perks (rerolls, Hold, Gift Wrap, fifth offer, Sell Back). The Noble guest shipped 2026-12-28, replacing the Merchant (see [Spirit Guests](#spirit-guests-15-core--summoned-cat)); Beckoning Cat shipped 2026-12-28 (see [Relics](#relics-11)); Portraits shipped 2026-12-29 (see [Epic](#epic-6-167-each)); Hotpot shipped 2026-12-29 (see [Rare](#rare-10-3-each)); Sushi shipped 2026-12-29 (redesigned; see [Common](#common-12-shopable-5-each)); Fireworks shipped 2026-12-30 (see [Relics](#relics-11)); Conch shipped 2026-12-30 as a Neutral relic (see [Relics](#relics-11)) |
 | **Tamer** | Stalls: Century Eggs, Charms, Haunted Broom, **Yakitori** (Smoky stall aura; draft pool, beside Smelly Tofu and Blacksmith). Relics: Rabbit Amulet, Hairpin, Old Umbrella, Jade Flask, Golden Rope, Palm Fan, Star Sword, Stone Lion, Sweep. Spells: Kappa Favor, Last Batch, Tanuki Trick, Harpoon. Systems: Zodiac Rondel, Nian / Happy Nian, New Year choice, Sign heralds, Bargain, the Wounded: condition, Fireflies (non-guest entity). Tuning: Mooncakes tiering |
 | **Monk** | Stalls: Calligraphy, Lotus Pond (Calm), Bamboo Grove, Temple Stay, Peaches, **Matchmaker** (Bonded), Rice Porridge, Koi Pond. Relics: Temple Gate, Prayer Beads, Fruit Tree, Split Mirror, **Wooden Fish**, Balance Stone, Magpie Bridge, the Karma hero relic. Spells and outlets: **Let Go**, Pass It On, Quiet Arrivals. Guests and statuses: Ascetic, Monk → **Zen Master**, Meditate, Followers, Karmic Vessel, stackable buffs. Systems: the Pure Land, Fate |
 | **Neutral** | Stalls: **Stargazing** (source of Celestial), Rice Wine, Pagoda (uncapped upgrades), Bao Shop, Treasure Hall, Lanterns (v1 Lantern Stall) (later). Relic: Bottomless Jar. Enhancements: Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh, Celestial. Keyword: Cameo (optional) |
@@ -449,3 +459,4 @@ An index only, so overlap audits catch duplicates before a card is built. The fu
 - 2027-01-01: **Hungry Traveler: fed or not** (Pern Jie; simpler text). "When this passes a Restocking Food stall, +1 Food need." (was "..., if it still needs Food, +1 Food need."). `pass_restocking_food_need` drops its `need_threshold` condition (the condition type stays for Spooked, Numb and `encounter_fulfill_need`). A fed Traveler still on the street (only one with another need left; one fed in full Ascends at the sweep right after its serve) gets +1 Food need again and stays. Hungry Traveler and guest-audit rows updated.
 - 2027-01-01: **built the Hustler's feng shui** (Pern Jie's rulings). New statuses **Bright Star** (`bright_star`, +1 Fulfillment) and **Dark Star** (`dark_star`, −1), stall-only, passive, no stacking (one spot each), `"cleansable": false` (new status field, honoured by `remove_status`). Each Night one Bright Star and one Dark Star spot land on distinct placement slots, never under a relic kept from an earlier Night and never on the slot that spot had last Night. The stall on a spot holds its status (Sushi per piece, kept through a Merge, floored at 0), a relic on a spot gets nothing. Hero text fixed (was the stale "Plays the base loop straight…"). Heroes' unused `passive_skills` replaced by the generic `mechanics` hook ([guide-creating-hero-mechanics.md](guide-creating-hero-mechanics.md)). Status files 15 → 17. Sim (greedy bot valuing a spot by its Fulfillment change, seeds 1..500): Hustler 2.318 → 2.856 Nights won (Night 2 94.6% → 99.4%, Night 3 32% → 68%), so feng shui is a strong buff worth watching. The Tamer is unchanged, identical seed for seed.
 - 2027-01-01: **one visit per Night** (Pern Jie; core rule, engine only, no data change). Each guest enters each stall at most once per Night (`GuestInstance.entered_stalls`; a successful entry, served or not, is the visit; refusals are not). New [Rules](#rules-that-shape-every-puzzle) bullet; the Lost row notes that walking back never gets a second serve. Lost's card text ("25% chance to walk backwards on each move...") never promised one, so it is unchanged. Puzzle effect: a Lost guest walking back past a stall it used (the main way a guest stands before the same stall twice) is no longer refed there.
+- 2027-01-01: **Imps and the Barker** (Pern Jie). New card type **Imp** (`data/imps/`, `ImpDefinition`, `ImpSystem`; formerly "Staff") and its first card, the **Barker** (Hustler starter ×1, the Night 1 reach card), with its `barker` status and `barker_reach` skill (new generic `entry_reach` effect). New [Imps](#imps-1) section, Barker status row, Hustler deck. New stall field `max_imps` (default 1, every stall 1). STALL_ENTRY: guests with a reaching stall (or at a stall such a guest may also try) resolve one at a time in turn order. **Engine fix:** a Merge now keeps status-granted skills (they were dropped: a Closed Teahouse merged after Midnight reopened); Tamer sim 2.118 → 2.116 avg Nights won (10 of 500 seeds changed, all from this fix). Hustler sim 2.856 → 2.836.

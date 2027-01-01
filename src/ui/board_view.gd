@@ -197,6 +197,15 @@ func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefiniti
 
 
 # =============================================================================
+# Imps (ImpSystem)
+# =============================================================================
+
+## Show the Imps on `stall` (oldest first; [] = none left). Called whenever they change.
+## Imps belong to their stall: a view drops them with the stall's own visuals.
+@abstract func show_imps(stall: StallInstance, imps: Array[ImpDefinition]) -> void
+
+
+# =============================================================================
 # Placement & aura highlighting (input layer)
 # =============================================================================
 

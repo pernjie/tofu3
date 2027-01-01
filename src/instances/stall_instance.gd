@@ -126,6 +126,14 @@ func get_fulfillment() -> int:
 	return maxi(get_stat("fulfillment", base_value), 0)
 
 
+func get_max_imps() -> int:
+	## How many Imps this stall holds at once (StallDefinition.max_imps, as the "max_imps"
+	## stat). ImpSystem replaces the oldest when another is played on a full stall.
+	var stall_def := definition as StallDefinition
+	var base := stall_def.max_imps if stall_def else StallDefinition.DEFAULT_MAX_IMPS
+	return maxi(get_stat("max_imps", base), 0)
+
+
 func get_capacity() -> int:
 	## For service stalls: max simultaneous guests.
 	var tier_data = get_current_tier_data()

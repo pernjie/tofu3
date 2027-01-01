@@ -38,7 +38,7 @@ const MOODS: Dictionary = {
 const RARITY_COLORS: Dictionary = {
 	"common": Color("b9aa95"), "rare": Color("4f7fd0"), "epic": Color("9a5cc8"), "legendary": Color("e0a630"),
 }
-const KIND_ORDER: Array[String] = ["product", "service", "relic", "spell"]
+const KIND_ORDER: Array[String] = ["product", "service", "relic", "spell", "imp"]
 const PANEL_WIDTH: float = 620.0
 const DECK_HEIGHT: float = 76.0
 
@@ -280,6 +280,8 @@ static func _kind(def: CardDefinition) -> String:
 		return "product" if (def as StallDefinition).operation_model == "product" else "service"
 	if def is RelicDefinition:
 		return "relic"
+	if def is ImpDefinition:
+		return "imp"
 	return "spell"
 
 

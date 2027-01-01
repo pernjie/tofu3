@@ -59,6 +59,10 @@ const FRAMES: Dictionary = {
 		"rule": BRONZE_GOLD, "plate": MIDNIGHT, "art": Color("37304f"), "title": CHAMPAGNE, "body": CREAM,
 		"badge": SUMI, "badge_hair": BRONZE_GOLD, "badge_text": CHAMPAGNE, "kind": 1,
 	},
+	"imp": {
+		"rule": JADE, "plate": IVORY, "art": Color("d9e3cf"), "title": INK, "body": INK_BODY,
+		"badge": JADE, "badge_hair": Color("d6ecdf"), "badge_text": Color("f3fbf6"), "kind": 0,
+	},
 	"spell": {
 		"rule": WISTERIA, "plate": PARCHMENT, "art": Color("d8cbd6"), "title": INK, "body": INK_BODY,
 		"badge": WISTERIA, "badge_hair": Color("e6d6e6"), "badge_text": Color("f7eef3"), "kind": 2,
@@ -86,7 +90,7 @@ static func font(face: String) -> Font:
 
 ## "product" / "service" share the unified Stall frame.
 static func frame_for(kind: String) -> Dictionary:
-	if kind == "relic" or kind == "spell":
+	if kind == "relic" or kind == "spell" or kind == "imp":
 		return FRAMES[kind]
 	return FRAMES["stall"]
 

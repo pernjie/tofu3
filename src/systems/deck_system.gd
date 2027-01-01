@@ -101,6 +101,7 @@ func play_card(card: CardInstance) -> bool:
 	elif card_type == "spell":
 		card.location = CardInstance.Location.DISCARD
 	else:
+		# Stalls, and Imps while they are on their stall (ImpSystem discards a removed one)
 		card.location = CardInstance.Location.PLAYED
 
 	cards_played_this_turn += 1
@@ -120,7 +121,7 @@ func get_playable_types() -> Array[String]:
 	## Returns card types that can still be played this turn.
 	if cards_played_this_turn >= max_plays_per_turn:
 		return []
-	return ["stall", "spell", "relic"]
+	return ["stall", "spell", "relic", "imp"]
 
 
 func _shuffle_draw_pile() -> void:

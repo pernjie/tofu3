@@ -49,6 +49,15 @@ func get_max_stacks_text() -> String:
 	return str(max_stacks) if has_stack_limit() else UNLIMITED_STACKS_KEY
 
 
+func get_description() -> String:
+	## Its own text if it sets one, else the text of the skills it grants (an Imp's status:
+	## the Barker's "Guests 1 tile away can enter its stall too." lives on its skill alone).
+	var own := super.get_description()
+	if own:
+		return own
+	return SkillDefinition.describe_entries(granted_skills)
+
+
 static func _parse_max_stacks(raw: Variant, status_id: String) -> int:
 	## "max_stacks" from data: a positive integer (JSON numbers load as floats), or
 	## "unlimited" for no cap. Anything else is a data bug: reported, read as 1.

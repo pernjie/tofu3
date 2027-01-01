@@ -37,7 +37,7 @@ func test_hustler_run_starts_with_its_deck_and_stats():
 	assert_eq(GameManager.reputation, 10)
 	assert_eq(GameManager.tokens, 10)
 	assert_eq(run.hero.opening_hand_size, 3)
-	assert_eq(_deck_counts(), {"barley_tea": 3, "stone_stacking": 3})
+	assert_eq(_deck_counts(), {"barley_tea": 3, "stone_stacking": 3, "barker": 1})
 
 
 func test_tamer_run_starts_with_its_deck_and_stats():
@@ -94,7 +94,7 @@ class TestHeroSelectScreen:
 	func test_details_show_name_stats_and_starting_deck():
 		assert_eq(screen.name_label.text, "Hustler")
 		assert_eq(screen.stats_label.text, "Reputation 10 · Jade 10 · Opening hand 3")
-		assert_eq(screen.deck_label.text, "Starting deck (6 cards)\nBarley Tea ×3\nStone Stacking ×3")
+		assert_eq(screen.deck_label.text, "Starting deck (7 cards)\nBarley Tea ×3\nStone Stacking ×3\nBarker ×1")
 		assert_false(screen.description_label.text.is_empty(), "the hero description is localized")
 
 	func test_picking_tamer_updates_the_details():

@@ -1,0 +1,25 @@
+{
+  "$schema": "./_schema.json",
+  "id": "barker",
+  "display_name_key": "IMP_BARKER_NAME",
+  "icon_path": "",
+
+  "effect_type": "buff",
+  "stack_type": "passive",
+  "max_stacks": "unlimited",
+  "cleansable": false,
+
+  "applicable_to": ["stall"],
+
+  "stat_modifiers": [],
+
+  "granted_skills": [
+    { "skill_id": "barker_reach", "parameters": { "reach": 1 } }
+  ],
+
+  "on_apply_effects": [],
+  "on_turn_end_effects": [],
+  "on_remove_effects": [],
+
+  "tags": ["buff", "imp"]
+}

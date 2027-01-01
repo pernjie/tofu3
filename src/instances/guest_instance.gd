@@ -14,6 +14,11 @@ var initial_needs: Dictionary = {}  # Starting needs (for display denominator)
 var current_money: int = 0
 var current_tile = null  # Tile reference
 var path_index: int = 0  # Position along their path
+## The way this guest last walked along its path: 1 = forward (toward the exit), -1 = back
+## (a Lost step, or a guest that walks in reverse). Set at creation from the definition and
+## by every walk (BoardSystem.advance_guest_on_path); being called to a stall (step_to)
+## moves a guest without turning it. Decides which reaching stalls are "ahead" of it.
+var facing: int = 1
 
 # Service state
 var is_in_stall: bool = false
@@ -65,6 +70,7 @@ func _initialize_from_definition(def: GuestDefinition) -> void:
 	current_needs = def.base_needs.duplicate()
 	initial_needs = def.base_needs.duplicate()
 	current_money = def.base_money
+	facing = get_move_direction()
 
 	# Create skill instances
 	for entry in def.skill_data:
@@ -186,6 +192,14 @@ func record_stall_entry(stall: StallInstance) -> void:
 	## Note a successful entry into `stall` (TurnSystem._try_enter_stall, the only caller,
 	## which never admits a guest to a stall it has entered).
 	entered_stalls.append(stall)
+
+
+func step_to(path: Path, index: int) -> void:
+	## Put this guest on tile `index` of `path` without walking there: it keeps its facing,
+	## and the tiles between are not walked over (nothing passed, no Moved). Used when a
+	## stall's reach calls it to the stall's entry tile (TurnSystem STALL_ENTRY). State only.
+	path_index = index
+	current_tile = path.get_tile_at_index(index)
 
 
 func has_flag(flag: String) -> bool:

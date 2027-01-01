@@ -202,8 +202,8 @@ func _on_card_clicked(card: CardInstance) -> void:
 	if not session.can_play_card(card):
 		return
 
-	# Block targeted spells with no valid targets on the board
-	if card.definition is SpellDefinition and selected_card != card and not session.has_any_target(card):
+	# Block targeted cards (spells, Imps) with no valid target on the board
+	if _needs_a_board_target(card) and selected_card != card and not session.has_any_target(card):
 		return
 
 	# Toggle selection
@@ -234,6 +234,12 @@ func _enter_placement(card: CardInstance) -> void:
 	board_view.set_placement_mode(true, card.definition, session.get_targets(card))
 
 
+static func _needs_a_board_target(card: CardInstance) -> bool:
+	## Spells and Imps act on something already on the street, so they may have no target
+	## at all (an Imp before any stall stands); stalls and relics go on slots.
+	return card.definition is SpellDefinition or card.definition is ImpDefinition
+
+
 static func _is_untargeted(card: CardInstance) -> bool:
 	var spell_def := card.definition as SpellDefinition
 	return spell_def != null and spell_def.target_type == "none"
@@ -245,7 +251,7 @@ func _on_card_drag_started(card: CardInstance) -> void:
 	_drag_card = null
 	if _is_input_blocked() or not session.can_play_card(card):
 		return
-	if card.definition is SpellDefinition and not session.has_any_target(card):
+	if _needs_a_board_target(card) and not session.has_any_target(card):
 		return
 	_drag_card = card
 	_select_card(card)

@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "barker",
+  "display_name_key": "IMP_BARKER_NAME",
+  "rarity": "common",
+
+  "card_type": "imp",
+  "hero_id": "hustler",
+  "shopable": false,
+
+  "status": "barker",
+  "target_filter": {},
+
+  "tags": ["imp", "entry"]
+}

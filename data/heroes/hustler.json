@@ -17,7 +17,8 @@
 
   "starting_deck": [
     { "card_id": "barley_tea", "count": 3 },
-    { "card_id": "stone_stacking", "count": 3 }
+    { "card_id": "stone_stacking", "count": 3 },
+    { "card_id": "barker", "count": 1 }
   ],
 
   "exclusive_cards": [],

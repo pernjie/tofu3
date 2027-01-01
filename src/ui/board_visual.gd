@@ -523,6 +523,11 @@ func show_slot_marks(marks: Dictionary) -> void:
 	canvas.queue_redraw()
 
 
+func show_imps(_stall: StallInstance, _imps: Array[ImpDefinition]) -> void:
+	## The 2D board draws no Imp figure: an Imp shows as its stall's status row.
+	pass
+
+
 static func _spot_color(status_def: StatusEffectDefinition) -> Color:
 	return GOOD_SPOT_BORDER if status_def.effect_type == "buff" else BAD_SPOT_BORDER
 

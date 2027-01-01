@@ -69,11 +69,11 @@ LOCALE_FILE = REPO_ROOT / "locales" / "en.csv"
 
 # Content types loaded by ContentRegistry (src/autoload/content_registry.gd).
 CONTENT_TYPES = [
-    "heroes", "guests", "stalls", "spells", "relics", "skills",
+    "heroes", "guests", "stalls", "spells", "relics", "imps", "skills",
     "status_effects", "enhancements", "levels", "runs",
 ]
 # ContentRegistry.get_card_definition() searches these.
-CARD_TYPES = ["stalls", "spells", "relics"]
+CARD_TYPES = ["stalls", "spells", "relics", "imps"]
 
 ASSET_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".tga",
@@ -98,7 +98,9 @@ PRESENTATION_KEYS = {"visual", "particle_effect", "sprite_sheet", "icon_path", "
 # can land on (legendary has no cards: its 2% roll falls back to epic).
 SHOP_STALL_OFFERINGS = 3
 SHOP_STALL_RARITIES = ["common", "rare", "epic"]
-CARD_TYPE_OF = {"stalls": "stall", "spells": "spell", "relics": "relic"}
+CARD_TYPE_OF = {"stalls": "stall", "spells": "spell", "relics": "relic", "imps": "imp"}
+# Mirrors src/targeting/stall_target_filter.gd (Imps' target_filter keys).
+STALL_TARGET_FILTER_KEYS = {"need_type", "operation_model", "has_tag", "can_upgrade"}
 
 ERROR, WARNING, NOTE = "ERROR", "WARNING", "NOTE"
 CATEGORY_ORDER = ["json", "schema", "ids", "assets", "references", "types", "pools", "coverage"]
@@ -547,7 +549,7 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
             checked += 1
             if cid not in card_ids:
                 report.add(ERROR, "references", d.path,
-                           f'starting_deck[{i}]/card_id: unknown card id "{cid}" (not a stall/spell/relic)')
+                           f'starting_deck[{i}]/card_id: unknown card id "{cid}" (not a stall/spell/relic/imp)')
         for i, cid in enumerate(d.data.get("exclusive_cards", []) or []):
             checked += 1
             if cid not in card_ids:
@@ -617,6 +619,10 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
             for i, lid in enumerate(act.get("levels", []) or []):
                 ref(d, f"acts[{ai}]/levels[{i}]", "levels", lid, "level")
             ref(d, f"acts[{ai}]/boss", "levels", act.get("boss", ""), "level")
+
+    # --- Imps: their status ---
+    for d in defs.get("imps", []):
+        ref(d, "status", "status_effects", d.data.get("status", ""), "status effect")
 
     # --- Spell target filters ---
     for d in defs.get("spells", []):
@@ -853,6 +859,59 @@ def check_charge_statuses(report: Report, index: dict[str, dict[str, Definition]
     return checked
 
 
+def check_imps(report: Report, defs: dict[str, list[Definition]], index: dict[str, dict[str, Definition]]) -> int:
+    """An Imp's status is its rule and ImpSystem is its only source: stall-only, not
+    cleansable, shown (not hidden), passive with max_stacks "unlimited" (one stack per Imp on
+    the stall), used by exactly one Imp, and applied by nothing else (no effect, aura, hero
+    mechanic or other data names it, except conditions that check for it and card ids, which
+    may match the status id). The target_filter
+    uses StallTargetFilter's keys."""
+    checked = 0
+    owners: dict[str, list[Definition]] = defaultdict(list)
+    for d in defs.get("imps", []):
+        tf = d.data.get("target_filter", {}) or {}
+        for key in tf:
+            checked += 1
+            if key not in STALL_TARGET_FILTER_KEYS:
+                report.add(ERROR, "references", d.path,
+                           f'target_filter/{key}: not a stall target filter key ({", ".join(sorted(STALL_TARGET_FILTER_KEYS))})')
+        sid = d.data.get("status", "")
+        if sid in index["status_effects"]:
+            owners[sid].append(d)
+    for sid, imps in sorted(owners.items()):
+        status = index["status_effects"][sid]
+        checked += 1
+        if len(imps) > 1:
+            report.add(ERROR, "references", status.path,
+                       f'status of {len(imps)} Imps ({", ".join(i.id for i in imps)}); each Imp needs its own')
+        data = status.data
+        problems = []
+        if data.get("applicable_to") != ["stall"]:
+            problems.append('"applicable_to" must be ["stall"]')
+        if data.get("cleansable", True) is not False:
+            problems.append('"cleansable" must be false')
+        if data.get("hidden", False):
+            problems.append("it must not be hidden")
+        if data.get("stack_type") != "passive":
+            problems.append('"stack_type" must be "passive"')
+        if data.get("max_stacks") != "unlimited":
+            problems.append('"max_stacks" must be "unlimited" (one stack per Imp on the stall)')
+        for problem in problems:
+            report.add(ERROR, "references", status.path, f"Imp status ({imps[0].id}): {problem}")
+        for t in CONTENT_TYPES:
+            for other in defs.get(t, []):
+                if (t == "imps" and other in imps) or (t == "status_effects" and other.id == sid):
+                    continue
+                for loc, value in _walk_strings(other.data):
+                    if value != sid or loc == "id" or "conditions" in loc or loc.startswith("tags") \
+                            or loc.endswith("card_id") or loc.startswith("exclusive_cards"):
+                        continue  # an Imp card and its status may share the id
+                    checked += 1
+                    report.add(ERROR, "references", other.path,
+                               f'{loc}: names Imp status "{sid}"; only its Imp ({imps[0].id}) may put it on a stall')
+    return checked
+
+
 def hero_pool(index: dict[str, dict[str, Definition]], hero_id: str) -> dict[str, list[Definition]]:
     """The shopable cards and enhancements hero_id's shop draws from, by card type
     (ShopSystem._build_pool / ShopSystem.is_in_hero_pool: neutral "" plus hero_id's own)."""
@@ -1008,6 +1067,7 @@ def main() -> int:
     stats["types"] += check_trigger_schema(report, schemas, known)
     stats["types"] += check_charge_statuses(report, index)
     stats["references"] += check_hero_pools(report, index)
+    stats["references"] += check_imps(report, defs, index)
     stats["references"] += check_boss_notices(report, defs)
     check_unreferenced(report, index, referenced_skills)
 
