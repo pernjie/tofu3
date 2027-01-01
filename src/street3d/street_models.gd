@@ -63,6 +63,7 @@ const STALL_MODELS: Dictionary = {
 			"steam": "wisp"},
 	"ghost_stories": {"scene": preload("res://assets/models/stall_ghost.glb"), "kind": "theatre"},
 	"sumo_ring": {"scene": preload("res://assets/models/stall_sumo.glb"), "kind": "theatre"},
+	"stone_stacking": {"scene": preload("res://assets/models/stall_stones.glb"), "kind": "theatre"},
 }
 ## Spirit looks: scale and body gradient (top, mid, bottom); empty colours = baseline palette.
 const GUEST_LOOKS: Dictionary = {

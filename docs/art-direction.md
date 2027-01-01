@@ -428,7 +428,7 @@ Superseded in the game on 2026-12-31 by the shared roofs by need (rules 3, 6 and
 
 ### Stall variant guidelines (agreed 2026-12-31)
 
-Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31; Ghost Stories, the Sumo Ring and Barley Tea, 2027-01-01). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
+Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31; Ghost Stories, the Sumo Ring, Barley Tea and Stone Stacking, 2027-01-01). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
 
 1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
 2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.
