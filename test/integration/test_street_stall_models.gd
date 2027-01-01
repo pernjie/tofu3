@@ -140,7 +140,7 @@ func test_hotpot_has_its_own_model_and_seats_any_crowd_behind_the_pot():
 
 func test_every_service_stall_marks_its_guest_line():
 	# the shared baseline (Shadow Theatre, which every borrowing service stall uses) and each own model
-	for id in ["shadow_puppets", "ghost_stories", "sumo_ring", "stone_stacking", "hotpot", "footbath"]:
+	for id in ["shadow_puppets", "ghost_stories", "sumo_ring", "stone_stacking", "hotpot", "teahouse", "footbath"]:
 		var def := _stall_def(id)
 		assert_eq(StreetModels.stall_kind(def), "theatre", "%s is a service stall" % id)
 		var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
@@ -157,8 +157,25 @@ func test_a_service_model_without_an_area_gets_a_plain_line_at_its_guest_spot():
 	assert_eq(GuestArea.place(area, 0, 1)["pos"], Vector3(0.0, 0.34, 0.42), "one guest stands at the spot")
 
 
+func test_teahouse_has_its_own_model_on_the_service_baseline():
+	var def := _stall_def("teahouse")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_teahouse.glb")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in SERVICE_NODES + ["GuestArea"]:
+		assert_not_null(node.find_child(part), "Teahouse has %s" % part)
+	var stall := _place(def)
+	assert_eq(stall.need, "joy", "it wears the Joy roof")
+	for t in [1, 2, 3]:
+		stall.set_tier(t)
+		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+	# its most guests (4 at T3) fit along the bench without overlapping
+	var f := GuestArea.fit(stall.guest_area, 4)
+	assert_almost_eq(float(f["step"]), GuestArea.PLACE_W * float(f["scale"]), 0.001, "4 guests sit side by side")
+
+
 func test_other_stalls_keep_their_baseline():
-	for id in ["roasted_chestnuts", "footbath"]:
+	for id in ["roasted_chestnuts", "zen_garden"]:
 		var def := _stall_def(id)
 		assert_not_null(def, "%s exists" % id)
 		var baseline := StreetModels.stall_scene(StreetModels.stall_kind(def))
