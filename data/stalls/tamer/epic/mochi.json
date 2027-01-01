@@ -7,7 +7,7 @@
   "rarity": "epic",
 
   "card_type": "stall",
-  "hero_id": "",
+  "hero_id": "tamer",
 
   "operation_model": "product",
   "need_type": "food",

@@ -6,7 +6,7 @@
   "rarity": "epic",
 
   "card_type": "stall",
-  "hero_id": "",
+  "hero_id": "tamer",
 
   "operation_model": "service",
   "need_type": "joy",

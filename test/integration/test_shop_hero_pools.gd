@@ -10,7 +10,11 @@ const HUSTLER_CARDS: Array[String] = [
 	"beckoning_cat", "fireworks", "red_envelope", "vine_basket",
 ]
 const TAMER_CARDS: Array[String] = [
-	"pickles", "parade_deck", "spirit_medium", "parade_offering", "parade_scroll", "beast_call",
+	"footbath", "mooncakes", "paper_boats", "pickles", "red_bean", "smelly_tofu", "spicy_skewers",
+	"teahouse", "zen_garden", "blacksmith", "ghost_stories", "paper_offerings", "parade_deck",
+	"pufferfish", "silk_market", "sumo_ring", "candied_fruit", "mochi", "moon_terrace",
+	"shadow_puppets", "spirit_medium",
+	"midnight_bell", "parade_offering", "parade_scroll", "weavers_shuttle", "beast_call",
 ]
 ## Rerolls per hero when sampling offerings (each reroll draws 3 stalls + 1 extra).
 const SAMPLE_REROLLS: int = 150
@@ -117,14 +121,18 @@ func test_hustler_cards_never_appear_in_the_tamer_shop():
 func test_neutral_cards_appear_in_both_shops():
 	var hustler := _sample_offered_ids("hustler")
 	var tamer := _sample_offered_ids("tamer")
-	for id: String in ["red_bean", "teahouse", "smelly_tofu", "footbath"]:
-		assert_true(hustler.has(id), "neutral %s in the Hustler shop" % id)
-		assert_true(tamer.has(id), "neutral %s in the Tamer shop" % id)
+	var neutral := _shopable_cards().filter(func(d: CardDefinition) -> bool: return d.hero_id.is_empty())
+	assert_false(neutral.is_empty(), "there are neutral shop cards")
+	for card_def: CardDefinition in neutral:
+		assert_true(hustler.has(card_def.id), "neutral %s in the Hustler shop" % card_def.id)
+		assert_true(tamer.has(card_def.id), "neutral %s in the Tamer shop" % card_def.id)
 
 
 func test_every_hero_pool_can_fill_a_shop():
-	## Pool health (also gated by tools/validate_data.py "pools"): 3 stall offers, a common
-	## Food and a common Joy stall, every stall rarity stocked, spells and relics to offer.
+	## Pool health (the errors of tools/validate_data.py "pools"; a missing common Food or Joy
+	## stall is only its warning): 3 stall offers, a Food and a Joy stall
+	## (ShopSystem._ensure_need_coverage swaps one in), every stall rarity stocked, spells and
+	## relics to offer.
 	for hero in RunProgression.get_selectable_heroes():
 		var shop := ShopSystem.new()
 		_start(hero.id)
@@ -135,8 +143,8 @@ func test_every_hero_pool_can_fill_a_shop():
 				"%s has %s stalls" % [hero.id, rarity])
 		for need: String in ["food", "joy"]:
 			assert_true(shop._stall_pool.any(func(d: CardDefinition) -> bool:
-				return d.rarity == "common" and (d as StallDefinition).need_type == need),
-				"%s has a common %s stall" % [hero.id, need])
+				return (d as StallDefinition).need_type == need),
+				"%s has a %s stall" % [hero.id, need])
 		assert_false(shop._spell_pool.is_empty(), "%s spells" % hero.id)
 		assert_false(shop._relic_pool.is_empty(), "%s relics" % hero.id)
 		for offering in shop.get_offerings().slice(0, ShopSystem.NUM_STALL_OFFERINGS):

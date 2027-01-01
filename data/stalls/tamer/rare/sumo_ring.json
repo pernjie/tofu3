@@ -6,7 +6,7 @@
   "rarity": "rare",
 
   "card_type": "stall",
-  "hero_id": "",
+  "hero_id": "tamer",
 
   "operation_model": "bulk_service",
   "need_type": "joy",

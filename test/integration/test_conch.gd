@@ -124,7 +124,7 @@ class TestConchData:
 		var def := _def()
 		assert_not_null(def, "conch is loaded")
 		assert_eq(def.card_type, "relic")
-		assert_eq(def.hero_id, "", "Neutral, like Gourd, Money Toad and Midnight Bell")
+		assert_eq(def.hero_id, "", "Neutral, like Gourd and Money Toad")
 		assert_eq(def.rarity, "rare")
 		assert_eq(def.get_price(), BaseDefinition.RARITY_PRICES["rare"], "Rare price")
 		assert_true(def.shopable)
