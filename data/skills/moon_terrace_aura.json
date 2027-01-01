@@ -3,7 +3,7 @@
   "id": "moon_terrace_aura",
   "display_name_key": "SKILL_MOON_TERRACE_AURA_NAME",
   "description_key": "SKILL_MOON_TERRACE_AURA_DESC",
-  "description": "Midnight: Aura ({range}): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).",
+  "description": "From Midnight on, other stalls within {range} {range|tile|tiles} are Moonlit.",
   "trigger_type": "aura",
   "owner_types": ["stall"],
   "global": false,

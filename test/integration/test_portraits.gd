@@ -70,10 +70,11 @@ class TestPortraitsData:
 	func test_card_text():
 		var def := _def()
 		assert_eq(def.get_display_name(), "Portraits")
-		assert_eq(def.get_tier_description(def.tiers[0]), "Serve: +1 Fulfillment per 3 remaining Coins.")
-		assert_eq(def.get_tier_description(def.tiers[1]), "Serve: +1 Fulfillment per 2 remaining Coins.")
-		assert_eq(def.get_tier_description(def.tiers[2]), "Serve: +1 Fulfillment per 1 remaining Coin.")
-		assert_eq(def.get_description(), "Serve: +1 Fulfillment per 3 remaining Coins.", "the printed tier")
+		var text := "Serve: +1 Fulfillment for every %s the guest has left after the Fee."
+		assert_eq(def.get_tier_description(def.tiers[0]), text % "3 Coins")
+		assert_eq(def.get_tier_description(def.tiers[1]), text % "2 Coins")
+		assert_eq(def.get_tier_description(def.tiers[2]), text % "1 Coin")
+		assert_eq(def.get_description(), text % "3 Coins", "the printed tier")
 
 	func test_skill_is_the_generic_coin_scaling_effect():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition

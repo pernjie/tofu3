@@ -3,7 +3,7 @@
   "id": "vine_basket_draw",
   "display_name_key": "SKILL_VINE_BASKET_DRAW_NAME",
   "description_key": "SKILL_VINE_BASKET_DRAW_DESC",
-  "description": "First Restock each turn: Draw 1 card. Any stall.",
+  "description": "The first time a stall Restocks each turn, draw 1 card.",
   "owner_types": ["relic"],
   "trigger_type": "on_restock",
   "global": true,

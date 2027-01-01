@@ -3,7 +3,7 @@
   "id": "bewitched_block_fulfillment",
   "display_name_key": "SKILL_BEWITCHED_BLOCK_FULFILLMENT_NAME",
   "description_key": "SKILL_BEWITCHED_BLOCK_FULFILLMENT_DESC",
-  "description": "25% chance to block fulfillment. Spends 1 Bewitched per serve checked.",
+  "description": "Each serve has a 25% chance to fulfill nothing. Spends 1 stack per serve either way.",
   "icon_path": "",
 
   "owner_types": ["guest"],

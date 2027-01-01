@@ -148,7 +148,7 @@ func test_a_depleted_restock_during_the_phase_lets_later_guests_in():
 
 
 func test_a_gourd_double_restock_during_the_phase_lets_even_more_guests_in():
-	## Gourd ("Restock: Double restock. Once per Night. Any stall."): the Peddler's restock
+	## Gourd ("The first time a stall Restocks each Night, it Restocks twice."): the Peddler's restock
 	## gives Barley Tea 2 + 2 Stock, so four more guests get in.
 	register_relic(create_relic("gourd"), Vector2i(6, 1))
 	_place("barley_tea", 1)

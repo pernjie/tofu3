@@ -57,6 +57,7 @@ Spells are instant-effect cards. Cast, execute effects, consumed — no board pr
 - [ ] `card_type` is `"spell"`
 - [ ] `target_type` is the most specific type that fits
 - [ ] `target_filter` set if not all entities of that type are valid
+- [ ] Card text follows `docs/skill-descriptions.md`: only `Serve:` and `Encounter:` are labels, every other trigger is a When / After / At / If sentence, "this" for the card itself, "+N Stat" deltas, `{param}` placeholders for overridable numbers
 - [ ] All effect `type` values exist in `SkillEffectFactory`
 - [ ] All effect values are **literals** (no `"{param}"` — null skill)
 - [ ] Effect targets use valid selectors (no `"self"`)

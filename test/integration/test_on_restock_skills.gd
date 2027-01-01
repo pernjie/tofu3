@@ -248,7 +248,7 @@ class TestUnagiEscalatingRestock:
 
 
 class TestVineBasketDraw:
-	## Vine Basket: "First Restock each turn: Draw 1 card. Any stall." The draw
+	## Vine Basket: "The first time a stall Restocks each turn, draw 1 card." The draw
 	## goes through DeckSystem.draw_cards, so the hand limit and an empty draw
 	## pile behave as the turn-start draw does.
 	extends "res://test/helpers/test_base.gd"

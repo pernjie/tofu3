@@ -3,7 +3,7 @@
   "id": "average_adjacent_fulfillment",
   "display_name_key": "SKILL_AVERAGE_ADJACENT_VALUE_NAME",
   "description_key": "SKILL_AVERAGE_ADJACENT_VALUE_DESC",
-  "description": "Each turn: Set Fulfillment to the average of adjacent stalls.",
+  "description": "At the start of each turn, its Fulfillment becomes the average of the stalls next to it.",
   "owner_types": ["stall"],
   "trigger_type": "on_turn_start",
   "parameters": {},

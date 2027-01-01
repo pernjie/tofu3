@@ -3,7 +3,7 @@
   "id": "conch_area_range",
   "display_name_key": "SKILL_CONCH_AREA_RANGE_NAME",
   "description_key": "SKILL_CONCH_AREA_RANGE_DESC",
-  "description": "Areas and auras reach {range_bonus} {range_bonus|tile|tiles} further.",
+  "description": "All areas reach +{range_bonus} {range_bonus|tile|tiles}.",
   "icon_path": "",
 
   "owner_types": ["relic"],

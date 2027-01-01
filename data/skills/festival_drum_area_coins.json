@@ -3,7 +3,7 @@
   "id": "festival_drum_area_coins",
   "display_name_key": "SKILL_FESTIVAL_DRUM_AREA_COINS_NAME",
   "description_key": "SKILL_FESTIVAL_DRUM_AREA_COINS_DESC",
-  "description": "Serve: Other guests within {range} {range|tile|tiles} gain +{coins} {coins|Coin|Coins}.",
+  "description": "Serve: Give other guests within {range} {range|tile|tiles} +{coins} {coins|Coin|Coins}.",
   "icon_path": "",
 
   "owner_types": ["stall"],

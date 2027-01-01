@@ -3,7 +3,7 @@
   "id": "wet_block_entry",
   "display_name_key": "SKILL_WET_BLOCK_ENTRY_NAME",
   "description_key": "SKILL_WET_BLOCK_ENTRY_DESC",
-  "description": "Block entry, then spend 1 Wet (kept if something else also blocked it).",
+  "description": "Skips the next stall it would enter. Spends 1 stack per stall skipped.",
   "icon_path": "",
 
   "owner_types": ["guest"],

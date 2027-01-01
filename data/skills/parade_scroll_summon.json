@@ -2,7 +2,7 @@
   "$schema": "./_schema.json",
   "id": "parade_scroll_summon",
   "display_name_key": "SKILL_PARADE_SCROLL_SUMMON_NAME",
-  "description": "Night start: Add the chosen beast to the Parade.",
+  "description": "At the start of each Night, add the chosen Beast to the Parade.",
   "owner_types": ["relic"],
   "trigger_type": "on_level_start",
   "parameters": {},

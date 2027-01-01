@@ -3,7 +3,7 @@
   "id": "pass_restocking_food_need",
   "display_name_key": "SKILL_PASS_RESTOCKING_FOOD_NEED_NAME",
   "description_key": "SKILL_PASS_RESTOCKING_FOOD_NEED_DESC",
-  "description": "Passes a Restocking Food stall: +{amount} Food need.",
+  "description": "When this passes a Restocking Food stall, if it still needs Food, +{amount} Food need.",
   "owner_types": ["guest"],
   "trigger_type": "on_pass_stall",
   "parameters": {

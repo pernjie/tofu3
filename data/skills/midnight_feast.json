@@ -3,7 +3,7 @@
   "id": "midnight_feast",
   "display_name_key": "SKILL_MIDNIGHT_FEAST_NAME",
   "description_key": "SKILL_MIDNIGHT_FEAST_DESC",
-  "description": "Midnight: Double Fulfillment. Becomes Free.",
+  "description": "At Midnight, this becomes Free and doubles its Fulfillment.",
   "owner_types": ["stall"],
   "trigger_type": "on_midnight",
   "parameters": {

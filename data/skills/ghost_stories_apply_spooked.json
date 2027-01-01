@@ -3,7 +3,7 @@
   "id": "ghost_stories_apply_spooked",
   "display_name_key": "SKILL_GHOST_STORIES_APPLY_SPOOKED_NAME",
   "description_key": "SKILL_GHOST_STORIES_APPLY_SPOOKED_DESC",
-  "description": "Serve: Apply 4 Spooked.",
+  "description": "Serve: Apply {stacks} Spooked.",
   "icon_path": "",
 
   "owner_types": ["stall"],

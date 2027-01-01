@@ -3,7 +3,7 @@
   "id": "trance_double_encounter",
   "display_name_key": "SKILL_TRANCE_DOUBLE_ENCOUNTER_NAME",
   "description_key": "SKILL_TRANCE_DOUBLE_ENCOUNTER_DESC",
-  "description": "Double encounter benefits.",
+  "description": "Encounter boons on this are doubled.",
   "icon_path": "",
 
   "owner_types": ["guest"],

@@ -1,7 +1,7 @@
 # test/integration/test_pilgrim_first_serve.gd
 extends "res://test/helpers/test_base.gd"
 
-## The Pilgrim: "First guest at a new stall: fulfills 1 more." (served_new_stall_bonus:
+## The Pilgrim: "New stalls serve this with +1 Fulfillment." (served_new_stall_bonus:
 ## on_pre_serve, the stall_unserved condition, modify_fulfillment "once_per_serve"). The
 ## state lives on the stall (StallInstance.has_served): false when built, set by the
 ## stall's first unblocked serve, for any guest, a Fulfillment-0 or Bewitched-zeroed one too,
@@ -24,7 +24,7 @@ class TestData:
 
 	func test_card_text_is_the_decided_wording():
 		var def := ContentRegistry.get_definition("guests", "pilgrim") as GuestDefinition
-		assert_eq(def.get_description(), "First guest at a new stall: fulfills 1 more.")
+		assert_eq(def.get_description(), "New stalls serve this with +1 Fulfillment.")
 
 
 	func test_a_stall_is_unserved_until_served_and_never_new_again():

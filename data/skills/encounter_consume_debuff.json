@@ -3,7 +3,7 @@
   "id": "encounter_consume_debuff",
   "display_name_key": "SKILL_ENCOUNTER_CONSUME_DEBUFF_NAME",
   "description_key": "SKILL_ENCOUNTER_CONSUME_DEBUFF_DESC",
-  "description": "Encounter: Remove 1 debuff from target, fulfill 1 random need, then apply 1 Lost. If target has a debuff.",
+  "description": "Encounter: If the guest has a debuff, remove 1 debuff, fulfill {amount} of a random need, then apply 1 Lost.",
   "icon_path": "",
 
   "owner_types": ["guest"],

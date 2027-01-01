@@ -3,7 +3,7 @@
   "id": "apply_status_on_interact",
   "display_name_key": "SKILL_APPLY_STATUS_ON_INTERACT_NAME",
   "description_key": "SKILL_APPLY_STATUS_ON_INTERACT_DESC",
-  "description": "Encounter: Apply status to target.",
+  "description": "After each Encounter, apply a status to the guest.",
   "icon_path": "",
 
   "owner_types": ["guest"],

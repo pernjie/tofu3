@@ -26,7 +26,7 @@ extends "res://test/helpers/test_base.gd"
 
 const RELIC_ID: String = "money_toad"
 const SKILL_ID: String = "money_toad_top_up"
-const TEXT: String = "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin."
+const TEXT: String = "If a guest within 1 tile is 1 Coin short of a Fee, give it 1 Coin."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 
@@ -66,7 +66,7 @@ class TestMoneyToadData:
 
 	func test_card_text_follows_the_parameters():
 		assert_eq(_skill().format_description({"range": 2, "shortfall": 2, "coins": 2}),
-			"Guests within 2 tiles who are 2 Coin short of a Fee get 2 Coin.",
+			"If a guest within 2 tiles is 2 Coin short of a Fee, give it 2 Coin.",
 			"shipped data fixes shortfall and coins at 1, so they keep the plain word")
 
 	func test_skill_is_built_from_generic_blocks():

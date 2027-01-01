@@ -38,17 +38,18 @@ func test_every_shown_status_has_a_description():
 
 func test_closed_description_keeps_its_comma():
 	var status := ContentRegistry.get_definition("status_effects", "closed") as StatusEffectDefinition
-	assert_eq(status.get_description(), "Guests can't enter, and it serves no one.", "Closed description loads intact")
+	assert_eq(status.get_description(), "Guests can't enter this, and it serves no one.",
+		"Closed description loads intact")
 
 
 func test_status_descriptions_explain_their_mechanics():
 	var expected := {
-		"trance": "Can't enter stalls. Encounter boons x2.",
-		"refreshed": "Fulfillment x2.",
-		"high_hopes": "Drifted back: -1 Reputation per stack.",
+		"trance": "Can't enter stalls. Encounter boons on this are doubled.",
+		"refreshed": "Whenever this has a need fulfilled, double the amount.",
+		"high_hopes": "If this Drifts back, -1 Reputation per stack.",
 		"moonlit_1": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
-		"snacking": "Whenever this guest's Joy is fulfilled, they also get +1 Food per stack.",
+		"snacking": "Whenever this has Joy fulfilled, also fulfill 1 Food per stack.",
 	}
 	for id: String in expected:
 		var status := ContentRegistry.get_definition("status_effects", id) as StatusEffectDefinition
@@ -103,7 +104,7 @@ func test_active_status_rows_show_stacks_and_description():
 	assert_eq(rows.size(), 2)
 	assert_eq(rows[0][0], "Bewitched 3")
 	assert_eq(rows[1][0], "Refreshed")
-	assert_eq(rows[1][1], "Fulfillment x2.")
+	assert_eq(rows[1][1], "Whenever this has a need fulfilled, double the amount.")
 
 
 func test_high_hopes_is_a_plain_debuff_that_cleanses_still_remove():

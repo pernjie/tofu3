@@ -1,7 +1,7 @@
 # test/integration/test_conch.gd
 extends "res://test/helpers/test_base.gd"
 
-## Conch (Neutral Rare relic): "Areas and auras reach 1 tile further." (Pern Jie,
+## Conch (Neutral Rare relic): "All areas reach +1 tile." (Pern Jie,
 ## 2026-12-30). One passive skill, conch_area_range, built from a generic block (no
 ## engine code names the relic):
 ##   - trigger "passive": never fires; on while registered with TriggerSystem, i.e.
@@ -13,14 +13,14 @@ extends "res://test/helpers/test_base.gd"
 ##   - AuraSystem recalculates every aura on EventBus.passive_skills_changed (placed,
 ##     unregistered, every Night's teardown and restore)
 ##   - card text is live: every area range parameter (SkillDefinition.
-##     get_area_range_parameters) shows the widened reach ("within 2 tiles", "Aura (2)")
+##     get_area_range_parameters) shows the widened reach ("within 2 tiles")
 ##
 ## Relics are unique (also pinned here): RunState.can_gain_card / ShopSystem never offer
 ## a relic the run already owns, in the deck (any location) or placed on the street.
 
 const RELIC_ID: String = "conch"
 const SKILL_ID: String = "conch_area_range"
-const TEXT: String = "Areas and auras reach 1 tile further."
+const TEXT: String = "All areas reach +1 tile."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 
@@ -137,7 +137,7 @@ class TestConchData:
 
 	func test_card_text_follows_the_parameter():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition
-		assert_eq(skill.format_description({"range_bonus": 2}), "Areas and auras reach 2 tiles further.")
+		assert_eq(skill.format_description({"range_bonus": 2}), "All areas reach +2 tiles.")
 		assert_eq(skill.get_area_range_parameters(), [] as Array[String], "the bonus is not itself a reach")
 
 	func test_skill_is_a_generic_passive_bonus():
@@ -458,26 +458,26 @@ class TestLiveText:
 		return (ContentRegistry.get_definition(type_name, id) as BaseDefinition).get_description()
 
 	func test_printed_text_without_a_bonus():
-		assert_eq(_text("relics", "fireworks"), "Every 3 turns: guests within 1 tile gain 1 Joy.")
-		assert_eq(_text("stalls", "festival_drum"), "Serve: Other guests within 1 tile gain +1 Coin.")
-		assert_eq(_text("stalls", "smelly_tofu"), "Aura (1): Apply Smelly to nearby stalls.")
+		assert_eq(_text("relics", "fireworks"), "Every 3 turns, fulfill 1 Joy for guests within 1 tile.")
+		assert_eq(_text("stalls", "festival_drum"), "Serve: Give other guests within 1 tile +1 Coin.")
+		assert_eq(_text("stalls", "smelly_tofu"), "Other stalls within 1 tile are Smelly.")
 		assert_eq(_text("stalls", "moon_terrace"),
-			"Midnight: Aura (1): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).")
-		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 1 tile.")
-		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 1 tile.")
+			"From Midnight on, other stalls within 1 tile are Moonlit.")
+		assert_eq(_text("guests", "cat"), "When this Ascends, fulfill 1 Joy for guests within 1 tile.")
+		assert_eq(_text("guests", "dancer"), "When this Ascends, apply 8 Bewitched to guests within 1 tile.")
 		assert_eq(_text("relics", RELIC_ID), TEXT)
-		assert_eq(_text("relics", "money_toad"), "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin.")
+		assert_eq(_text("relics", "money_toad"), "If a guest within 1 tile is 1 Coin short of a Fee, give it 1 Coin.")
 
 	func test_live_text_with_conch_placed():
 		place_conch(Vector2i(6, 1))
-		assert_eq(_text("relics", "fireworks"), "Every 3 turns: guests within 2 tiles gain 1 Joy.")
-		assert_eq(_text("stalls", "festival_drum"), "Serve: Other guests within 2 tiles gain +1 Coin.")
-		assert_eq(_text("stalls", "smelly_tofu"), "Aura (2): Apply Smelly to nearby stalls.")
+		assert_eq(_text("relics", "fireworks"), "Every 3 turns, fulfill 1 Joy for guests within 2 tiles.")
+		assert_eq(_text("stalls", "festival_drum"), "Serve: Give other guests within 2 tiles +1 Coin.")
+		assert_eq(_text("stalls", "smelly_tofu"), "Other stalls within 2 tiles are Smelly.")
 		assert_eq(_text("stalls", "moon_terrace"),
-			"Midnight: Aura (2): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).")
-		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 2 tiles.", "guest text too")
-		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 2 tiles.")
-		assert_eq(_text("relics", "money_toad"), "Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.",
+			"From Midnight on, other stalls within 2 tiles are Moonlit.")
+		assert_eq(_text("guests", "cat"), "When this Ascends, fulfill 1 Joy for guests within 2 tiles.", "guest text too")
+		assert_eq(_text("guests", "dancer"), "When this Ascends, apply 8 Bewitched to guests within 2 tiles.")
+		assert_eq(_text("relics", "money_toad"), "If a guest within 2 tiles is 1 Coin short of a Fee, give it 1 Coin.",
 			"an area condition's reach is live too")
 		assert_eq(_text("relics", RELIC_ID), TEXT, "the bonus itself is not a reach")
 		assert_eq(_text("relics", "gourd"), _gourd_text(), "cards with no area are unchanged")
@@ -485,31 +485,31 @@ class TestLiveText:
 	func test_tier_text_is_live_too():
 		place_conch(Vector2i(6, 1))
 		var drum := ContentRegistry.get_definition("stalls", "festival_drum") as StallDefinition
-		assert_eq(drum.get_tier_description(drum.tiers[2]), "Serve: Other guests within 2 tiles gain +3 Coins.")
+		assert_eq(drum.get_tier_description(drum.tiers[2]), "Serve: Give other guests within 2 tiles +3 Coins.")
 
 	func test_two_conches_read_within_3_tiles():
 		place_conch(Vector2i(1, 1))
 		place_conch(Vector2i(6, 1))
-		assert_eq(_text("relics", "fireworks"), "Every 3 turns: guests within 3 tiles gain 1 Joy.")
-		assert_eq(_text("stalls", "smelly_tofu"), "Aura (3): Apply Smelly to nearby stalls.")
+		assert_eq(_text("relics", "fireworks"), "Every 3 turns, fulfill 1 Joy for guests within 3 tiles.")
+		assert_eq(_text("stalls", "smelly_tofu"), "Other stalls within 3 tiles are Smelly.")
 
 	func test_text_goes_back_when_conch_goes():
 		var conch := place_conch(Vector2i(6, 1))
 		remove_relic(conch)
-		assert_eq(_text("relics", "fireworks"), "Every 3 turns: guests within 1 tile gain 1 Joy.")
+		assert_eq(_text("relics", "fireworks"), "Every 3 turns, fulfill 1 Joy for guests within 1 tile.")
 
 	func test_conch_in_hand_keeps_printed_text():
 		var card := CardInstance.new(ContentRegistry.get_card_definition(RELIC_ID))
 		card.location = CardInstance.Location.HAND
 		deck_system.hand.append(card)
-		assert_eq(_text("relics", "fireworks"), "Every 3 turns: guests within 1 tile gain 1 Joy.")
+		assert_eq(_text("relics", "fireworks"), "Every 3 turns, fulfill 1 Joy for guests within 1 tile.")
 
 	func test_hand_card_and_hover_rows_use_the_live_text():
 		place_conch(Vector2i(6, 1))
 		var card := CardInstance.new(ContentRegistry.get_card_definition("fireworks"))
-		assert_eq(HanafudaCardAdapter.spec_for(card).text, "Every 3 turns: guests within 2 tiles gain 1 Joy.")
+		assert_eq(HanafudaCardAdapter.spec_for(card).text, "Every 3 turns, fulfill 1 Joy for guests within 2 tiles.")
 		var tofu := CardInstance.new(ContentRegistry.get_card_definition("smelly_tofu"))
-		assert_eq(HanafudaCardAdapter.spec_for(tofu).text, "Aura (2): Apply Smelly to nearby stalls.")
+		assert_eq(HanafudaCardAdapter.spec_for(tofu).text, "Other stalls within 2 tiles are Smelly.")
 		assert_eq(HanafudaCardAdapter.status_rows(tofu.definition).map(func(r: Array) -> String: return r[0]),
 			["Smelly"], "status keyword rows unchanged")
 
@@ -735,7 +735,7 @@ class TestThroughGameSession:
 		assert_eq(AreaOfEffect.get_range_bonus(), 0, "between Nights no relic skill is active")
 		assert_eq(SkillDefinition.describe_entries(
 			ContentRegistry.get_card_definition("fireworks").skill_data, AreaOfEffect.get_range_bonus()),
-			"Every 3 turns: guests within 1 tile gain 1 Joy.", "interlude (shop) text is printed")
+			"Every 3 turns, fulfill 1 Joy for guests within 1 tile.", "interlude (shop) text is printed")
 
 		await start_session()
 		assert_eq(BoardSystem.get_relic_at(Vector2i(6, 1)).definition.id, RELIC_ID, "Conch stays placed")

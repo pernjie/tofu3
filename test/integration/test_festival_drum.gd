@@ -61,15 +61,15 @@ class TestFestivalDrumData:
 	func test_card_text():
 		var def := _def()
 		assert_eq(def.get_display_name(), "Festival Drum")
-		assert_eq(def.get_tier_description(def.tiers[0]), "Serve: Other guests within 1 tile gain +1 Coin.")
-		assert_eq(def.get_tier_description(def.tiers[1]), "Serve: Other guests within 1 tile gain +2 Coins.")
-		assert_eq(def.get_tier_description(def.tiers[2]), "Serve: Other guests within 1 tile gain +3 Coins.")
-		assert_eq(def.get_description(), "Serve: Other guests within 1 tile gain +1 Coin.", "the printed tier")
+		assert_eq(def.get_tier_description(def.tiers[0]), "Serve: Give other guests within 1 tile +1 Coin.")
+		assert_eq(def.get_tier_description(def.tiers[1]), "Serve: Give other guests within 1 tile +2 Coins.")
+		assert_eq(def.get_tier_description(def.tiers[2]), "Serve: Give other guests within 1 tile +3 Coins.")
+		assert_eq(def.get_description(), "Serve: Give other guests within 1 tile +1 Coin.", "the printed tier")
 
 	func test_card_text_follows_a_bigger_range():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition
 		assert_eq(skill.format_description({"coins": 2, "range": 2}),
-			"Serve: Other guests within 2 tiles gain +2 Coins.")
+			"Serve: Give other guests within 2 tiles +2 Coins.")
 
 	func test_skill_is_a_generic_area_give_money():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition

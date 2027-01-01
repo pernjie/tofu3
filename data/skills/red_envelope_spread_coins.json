@@ -3,7 +3,7 @@
   "id": "red_envelope_spread_coins",
   "display_name_key": "SKILL_RED_ENVELOPE_SPREAD_COINS_NAME",
   "description_key": "SKILL_RED_ENVELOPE_SPREAD_COINS_DESC",
-  "description": "Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).",
+  "description": "When a guest Ascends, hand out its leftover Coins to other guests, {coins_per_step} at a time, poorest first.",
   "owner_types": ["relic"],
   "trigger_type": "on_ascend",
   "global": true,

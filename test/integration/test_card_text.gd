@@ -62,41 +62,50 @@ class TestShippedCardText:
 	func test_spicy_skewers_says_four_numb():
 		assert_eq(_stall("spicy_skewers").get_description(), "Serve: Apply 4 Numb.")
 
+	func test_stack_counts_come_from_the_skill_parameter():
+		# Ghost Stories and Red Bean print {stacks}, so an override changes the card.
+		var spooked := ContentRegistry.get_definition("skills", "ghost_stories_apply_spooked") as SkillDefinition
+		assert_eq(spooked.format_description({"stacks": 2}), "Serve: Apply 2 Spooked.")
+		assert_eq(_stall("ghost_stories").get_description(), "Serve: Apply 4 Spooked.")
+		var bewitched := ContentRegistry.get_definition("skills", "red_bean_spawn_bewitched") as SkillDefinition
+		assert_eq(bewitched.format_description({"stacks": 1}),
+			"When this Restocks, the next Arriving guest arrives now, with 1 Bewitched.")
+
 	func test_zen_garden_bonus_by_tier():
 		var zen_garden := _stall("zen_garden")
 		for i in zen_garden.tiers.size():
 			assert_eq(zen_garden.get_tier_description(zen_garden.tiers[i]),
-				"Serve: +%d fulfillment. If guest has a debuff." % (i + 1),
+				"Serve: If the guest has a debuff, +%d Fulfillment." % (i + 1),
 				"Zen Garden T%d text matches its bonus" % (i + 1))
-		assert_eq(zen_garden.get_description(), "Serve: +1 fulfillment. If guest has a debuff.",
+		assert_eq(zen_garden.get_description(), "Serve: If the guest has a debuff, +1 Fulfillment.",
 			"The deck card shows the printed tier")
 
 	func test_parade_deck_counts_parade_and_street():
 		assert_eq(_stall("parade_deck").get_description(),
-			"Each turn: +1 Fulfillment per beast in the Parade or on the street.")
+			"+1 Fulfillment for each Beast in the Parade or on the street, counted at the start of each turn.")
 
 	func test_beast_text_names_real_numbers():
 		assert_eq(_guest("nine_tailed_fox").get_description(),
-			"Encounter (guest needs Joy): Fulfill 2 Joy, then apply 8 Bewitched.")
+			"Encounter: If the guest needs Joy, fulfill 2 Joy, then apply 8 Bewitched.")
 		assert_eq(_guest("tanuki").get_description(),
-			"Encounter: Fulfill 2 Food if the guest needs Food.\nEncounter: Apply 5 Lost.")
+			"Encounter: Apply 5 Lost. If the guest needs Food, also fulfill 2 Food.")
 		assert_eq(_guest("akashita").get_description(),
-			"Arrive: Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.")
+			"When this arrives, Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.")
 
 	func test_vine_basket_text():
 		var relic := ContentRegistry.get_definition("relics", "vine_basket") as RelicDefinition
-		assert_eq(relic.get_description(), "First Restock each turn: Draw 1 card. Any stall.",
+		assert_eq(relic.get_description(), "The first time a stall Restocks each turn, draw 1 card.",
 			"The reset skill has no text, so only the draw line shows")
 
 	func test_hanzaki_text_states_banish_and_fallback():
 		assert_eq(_guest("hanzaki").get_description(),
-			"Encounter: Banish target if it has equal or fewer needs than Encounters left. "
-			+ "If not Banished, apply 1 Wet. Always spends 1 Encounter.")
+			"Encounter: If the guest has as many needs left as this has Encounters left, or fewer, "
+			+ "Banish it. Otherwise, apply 1 Wet. Always spends 1 Encounter.")
 
 	func test_baku_text_states_cleanse_need_and_lost():
 		assert_eq(_guest("baku").get_description(),
-			"Encounter: Remove 1 debuff from target, fulfill 1 random need, then apply 1 Lost. "
-			+ "If target has a debuff.")
+			"Encounter: If the guest has a debuff, remove 1 debuff, fulfill 1 of a random need, "
+			+ "then apply 1 Lost.")
 
 	func test_reworked_text_matches_the_data():
 		# Guard the hard-coded numbers in the three reworked texts against their effects.
@@ -124,7 +133,7 @@ class TestShippedCardText:
 
 	func test_noble_and_taster_text():
 		assert_eq(_guest("noble").get_description(), "Never enters Free stalls.")
-		assert_eq(_guest("taster").get_description(), "Enters only stalls with Fulfillment 1.")
+		assert_eq(_guest("taster").get_description(), "Only enters stalls with exactly 1 Fulfillment.")
 
 	func test_noble_card_renders_its_text():
 		# The guest card (interlude preview, card preview overlay) shows the skill line.

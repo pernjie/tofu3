@@ -3,7 +3,7 @@
   "id": "mochi",
   "display_name_key": "STALL_MOCHI_NAME",
   "description_key": "STALL_MOCHI_DESC",
-  "description": "Each restock after Midnight: +1 Fulfillment for the rest of the run, shared by every Mochi.",
+  "description": "When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.",
   "rarity": "epic",
 
   "card_type": "stall",

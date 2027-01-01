@@ -3,7 +3,7 @@
   "id": "slow_service",
   "display_name_key": "SKILL_SLOW_SERVICE_NAME",
   "description_key": "SKILL_SLOW_SERVICE_DESC",
-  "description": "Arrive: Double service duration.",
+  "description": "Service stalls take twice as long to serve this.",
   "icon_path": "",
 
   "owner_types": ["guest"],

@@ -58,11 +58,11 @@ func test_relic_hover_row_shows_the_live_range():
 	assert_true(await session.play_card(give_card("money_toad"), pos))
 	var toad: RelicInstance = BoardSystem.relics[pos]
 	assert_eq(view._info_rows({"relic": toad}),
-		[["Money Toad", "Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin."]])
+		[["Money Toad", "If a guest within 1 tile is 1 Coin short of a Fee, give it 1 Coin."]])
 	await next_turn()
 	assert_true(await session.play_card(give_card("conch"), free_slot()))
 	assert_eq(view._info_rows({"relic": toad})[0][1],
-		"Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.")
+		"If a guest within 2 tiles is 1 Coin short of a Fee, give it 1 Coin.")
 
 
 func test_an_unserved_stall_shows_new_only_in_a_night_that_reads_it():

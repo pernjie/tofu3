@@ -3,7 +3,7 @@
   "id": "money_toad_top_up",
   "display_name_key": "SKILL_MONEY_TOAD_TOP_UP_NAME",
   "description_key": "SKILL_MONEY_TOAD_TOP_UP_DESC",
-  "description": "Guests within {range} {range|tile|tiles} who are {shortfall} Coin short of a Fee get {coins} Coin.",
+  "description": "If a guest within {range} {range|tile|tiles} is {shortfall} Coin short of a Fee, give it {coins} Coin.",
   "icon_path": "",
 
   "owner_types": ["relic"],

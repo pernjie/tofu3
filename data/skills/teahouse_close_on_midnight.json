@@ -3,7 +3,7 @@
   "id": "teahouse_close_on_midnight",
   "display_name_key": "SKILL_TEAHOUSE_CLOSE_ON_MIDNIGHT_NAME",
   "description_key": "SKILL_TEAHOUSE_CLOSE_ON_MIDNIGHT_DESC",
-  "description": "Midnight: Become Closed.",
+  "description": "At Midnight, this becomes Closed.",
   "icon_path": "",
 
   "owner_types": ["stall"],

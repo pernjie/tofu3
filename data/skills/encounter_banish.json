@@ -3,7 +3,7 @@
   "id": "encounter_banish",
   "display_name_key": "SKILL_ENCOUNTER_BANISH_NAME",
   "description_key": "SKILL_ENCOUNTER_BANISH_DESC",
-  "description": "Encounter: Banish target if it has equal or fewer needs than Encounters left. If not Banished, apply 1 Wet. Always spends 1 Encounter.",
+  "description": "Encounter: If the guest has as many needs left as this has Encounters left, or fewer, Banish it. Otherwise, apply 1 Wet. Always spends 1 Encounter.",
   "icon_path": "",
 
   "owner_types": ["guest"],

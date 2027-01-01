@@ -3,7 +3,7 @@
   "id": "pufferfish_banish_on_deplete",
   "display_name_key": "SKILL_PUFFERFISH_BANISH_ON_DEPLETE_NAME",
   "description_key": "SKILL_PUFFERFISH_BANISH_ON_DEPLETE_DESC",
-  "description": "Serve: Banish guest. If stock is empty.",
+  "description": "Serve: If this is out of Stock, Banish the guest.",
   "owner_types": ["stall"],
   "trigger_type": "on_serve",
   "parameters": {},

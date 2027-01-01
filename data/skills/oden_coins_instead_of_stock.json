@@ -3,7 +3,7 @@
   "id": "oden_coins_instead_of_stock",
   "display_name_key": "SKILL_ODEN_COINS_INSTEAD_OF_STOCK_NAME",
   "description_key": "SKILL_ODEN_COINS_INSTEAD_OF_STOCK_DESC",
-  "description": "Serve: Guest pays {coins} extra Coin instead of Stock, if able.",
+  "description": "Serve: If the guest can, it pays +{coins} Coin instead of using Stock.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "global": false,

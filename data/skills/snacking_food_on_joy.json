@@ -3,7 +3,7 @@
   "id": "snacking_food_on_joy",
   "display_name_key": "SKILL_SNACKING_FOOD_ON_JOY_NAME",
   "description_key": "SKILL_SNACKING_FOOD_ON_JOY_DESC",
-  "description": "Joy fulfilled: also +1 Food per Snacking.",
+  "description": "Whenever this has Joy fulfilled, also fulfill 1 Food per stack.",
   "icon_path": "",
 
   "owner_types": ["guest"],

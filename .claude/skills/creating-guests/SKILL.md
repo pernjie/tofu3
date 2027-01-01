@@ -47,6 +47,7 @@ Guests are supernatural visitors who walk paths, stopping at stalls to fulfill n
 - [ ] Created `data/guests/<id>.json` with valid schema
 - [ ] Skill IDs in guest JSON exist in `data/skills/`
 - [ ] If new skill JSON: trigger type, conditions, and effects are valid
+- [ ] Card text follows `docs/skill-descriptions.md`: only `Serve:` and `Encounter:` are labels, every other trigger is a When / After / At / If sentence, "this" for the card itself, "+N Stat" deltas, `{param}` placeholders for overridable numbers
 - [ ] If new condition/effect code: registered in corresponding factory
 - [ ] If new trigger type: signal connected in TriggerSystem with proper TriggerContext
 - [ ] Run project — ContentRegistry confirms guest and skills loaded

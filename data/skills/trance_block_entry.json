@@ -3,7 +3,7 @@
   "id": "trance_block_entry",
   "display_name_key": "SKILL_TRANCE_BLOCK_ENTRY_NAME",
   "description_key": "SKILL_TRANCE_BLOCK_ENTRY_DESC",
-  "description": "Block entry.",
+  "description": "Can't enter stalls.",
   "icon_path": "",
 
   "owner_types": ["guest"],

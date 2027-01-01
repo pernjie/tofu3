@@ -282,7 +282,7 @@ This fires when any guest enters the stall. The context provides both the guest 
 ```json
 {
   "id": "festival_drum_area_coins",
-  "description": "Serve: Other guests within {range} {range|tile|tiles} gain +{coins} {coins|Coin|Coins}.",
+  "description": "Serve: Give other guests within {range} {range|tile|tiles} +{coins} {coins|Coin|Coins}.",
   "owner_types": ["stall"],
   "trigger_type": "on_serve",
   "parameters": {
@@ -302,7 +302,7 @@ This fires when any guest enters the stall. The context provides both the guest 
 ```json
 {
   "id": "portraits_coin_scaling",
-  "description": "Serve: +{bonus} Fulfillment per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
+  "description": "Serve: +{bonus} Fulfillment for every {coins_per_bonus} {coins_per_bonus|Coin|Coins} the guest has left after the Fee.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "parameters": {
@@ -322,7 +322,7 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 ```json
 {
   "id": "hotpot_another_round",
-  "description": "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.",
+  "description": "Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "parameters": {},

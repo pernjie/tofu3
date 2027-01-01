@@ -3,7 +3,7 @@
   "id": "smelly_aura",
   "display_name_key": "SKILL_SMELLY_AURA",
   "description_key": "SKILL_SMELLY_AURA_DESC",
-  "description": "Aura ({range}): Apply Smelly to nearby stalls.",
+  "description": "Other stalls within {range} {range|tile|tiles} are Smelly.",
   "trigger_type": "aura",
   "owner_types": ["stall"],
   "global": false,

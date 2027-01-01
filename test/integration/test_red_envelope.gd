@@ -1,8 +1,8 @@
 # test/integration/test_red_envelope.gd
 extends "res://test/helpers/test_base.gd"
 
-## Red Envelope (Hustler Rare relic): "Guest Ascends: Spread their remaining Coins to
-## other guests, 1 at a time (poorest first)." One global on_ascend skill
+## Red Envelope (Hustler Rare relic): "When a guest Ascends, hand out its leftover Coins
+## to other guests, 1 at a time, poorest first." One global on_ascend skill
 ## (red_envelope_spread_coins) running the generic spread_money effect:
 ##   - a transfer: every Coin given leaves the ascending guest
 ##   - recipients: BoardSystem.get_present_guests() minus the ascending guest and Beasts,
@@ -16,7 +16,7 @@ extends "res://test/helpers/test_base.gd"
 
 const RELIC_ID: String = "red_envelope"
 const SKILL_ID: String = "red_envelope_spread_coins"
-const TEXT: String = "Guest Ascends: Spread their remaining Coins to other guests, 1 at a time (poorest first)."
+const TEXT: String = "When a guest Ascends, hand out its leftover Coins to other guests, 1 at a time, poorest first."
 
 
 class TestRedEnvelopeData:

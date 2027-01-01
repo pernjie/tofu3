@@ -3,7 +3,7 @@
   "id": "unagi_escalating_restock",
   "display_name_key": "SKILL_UNAGI_ESCALATING_RESTOCK_NAME",
   "description_key": "SKILL_UNAGI_ESCALATING_RESTOCK_DESC",
-  "description": "Restock: +1 stock per previous restock.",
+  "description": "When this Restocks, +1 Stock for each time it Restocked before.",
   "owner_types": ["stall"],
   "trigger_type": "on_restock",
   "global": false,

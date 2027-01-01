@@ -2,7 +2,7 @@
 extends "res://test/helpers/test_base.gd"
 
 ## Hotpot (Hustler Rare Service Food stall): Fee 1 · Fulfillment 2 · 2 turns · Capacity 1 / 2 / 3.
-## "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round."
+## "Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round."
 ## (hotpot_another_round: on_pre_serve, the generic repeat_service effect; no engine code
 ## names the stall.)
 ##
@@ -22,7 +22,7 @@ extends "res://test/helpers/test_base.gd"
 const STALL_ID: String = "hotpot"
 const SKILL_ID: String = "hotpot_another_round"
 const CARD_TEXT: String = \
-		"Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round."
+		"Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 

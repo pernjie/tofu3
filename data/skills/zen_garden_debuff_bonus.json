@@ -3,7 +3,7 @@
   "id": "zen_garden_debuff_bonus",
   "display_name_key": "SKILL_ZEN_GARDEN_DEBUFF_BONUS_NAME",
   "description_key": "SKILL_ZEN_GARDEN_DEBUFF_BONUS_DESC",
-  "description": "Serve: +{bonus} fulfillment. If guest has a debuff.",
+  "description": "Serve: If the guest has a debuff, +{bonus} Fulfillment.",
   "icon_path": "",
 
   "owner_types": ["stall"],

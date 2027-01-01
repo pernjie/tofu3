@@ -49,6 +49,7 @@ Mythical beasts are supernatural creatures that walk paths in reverse, interacti
 - [ ] `base_stats.needs` uses `"interact"` with desired count
 - [ ] `skills` array defines encounter behavior (e.g. `encounter_fulfill_need`)
 - [ ] Post-interaction effects use `on_interact` trigger skills
+- [ ] Card text follows `docs/skill-descriptions.md`: only `Serve:` and `Encounter:` are labels, every other trigger is a When / After / At / If sentence, "this" for the card itself, "+N Stat" deltas, `{param}` placeholders for overridable numbers
 - [ ] Skill IDs in `skills` array exist in `data/skills/`
 - [ ] Status effect IDs referenced exist in `data/status_effects/`
 - [ ] Run project — verify beast spawns at exit, walks backward, interacts, ascends

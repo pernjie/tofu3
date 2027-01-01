@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## Spec keys: name, kind (product / service / relic / spell), text, bold (keyword prefix),
 ## charms (enhancement lantern-tags), targeted, drag_hint and, for stalls, the fixed 4-slot
-## stat row: need, value ("*" = dynamic), price, amount (stock / capacity), turns ("—" = no
+## stat row: need, fulfillment ("*" = dynamic), price, amount (stock / capacity), turns ("—" = no
 ## auto-restock). See docs/art-direction.md, "Tall Hanafuda cards & hand UI".
 
 const DYNAMIC_FULFILLMENT: String = "*"

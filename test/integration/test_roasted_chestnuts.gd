@@ -2,7 +2,7 @@
 extends "res://test/helpers/test_base.gd"
 
 ## Roasted Chestnuts (Neutral Common Stocked Food stall): Fee 1 · Fulfillment 0 · Stock 2 ·
-## Restock 2. "Serve: the guest gains 1 / 2 / 3 Snacking." (roasted_chestnuts_apply_snacking:
+## Restock 2. "Serve: Apply 1 / 2 / 3 Snacking." (roasted_chestnuts_apply_snacking:
 ## on_serve, apply_status snacking "{stacks}", Beasts skipped by guest_flag_check.)
 ##
 ## Snacking (guest buff, passive, no stack max: "max_stacks": "unlimited"): "Whenever this guest's Joy is fulfilled,
@@ -19,7 +19,7 @@ const STATUS_ID: String = "snacking"
 const APPLY_SKILL_ID: String = "roasted_chestnuts_apply_snacking"
 const GRANTED_SKILL_ID: String = "snacking_food_on_joy"
 const STACKS: Array[int] = [1, 2, 3]
-const CARD_TEXT: String = "Serve: the guest gains %d Snacking."
+const CARD_TEXT: String = "Serve: Apply %d Snacking."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
 
@@ -73,7 +73,7 @@ class TestRoastedChestnutsData:
 		assert_not_null(def, "snacking is loaded")
 		assert_eq(def.get_display_name(), "Snacking")
 		assert_eq(tr(def.description_key),
-			"Whenever this guest's Joy is fulfilled, they also get +1 Food per stack.")
+			"Whenever this has Joy fulfilled, also fulfill 1 Food per stack.")
 		assert_eq(def.effect_type, "buff")
 		assert_eq(def.stack_type, "passive", "never expires during the Night, never spent")
 		assert_false(def.has_stack_limit(), "stacks with no max (\"max_stacks\": \"unlimited\")")

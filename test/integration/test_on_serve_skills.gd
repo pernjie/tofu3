@@ -527,7 +527,7 @@ class TestCandiedFruitFoodFinisher:
 class TestPlayfulChildServedSkip:
 	extends "res://test/helpers/turn_test_base.gd"
 
-	## Playful Child: "Served: Skip the next tile." (served_skip_next_tile, on_serve). Each
+	## Playful Child: "After this is served, it skips the next tile." (served_skip_next_tile, on_serve). Each
 	## completed serve applies 1 Hopscotch, a charge status: +1 movement_speed per stack
 	## (the Ninja's mechanic, through get_movement_speed), every stack spent on the guest's
 	## next actual move (hopscotch_hop, on_move, consume_status_stacks "all"). Rulings:
@@ -614,7 +614,7 @@ class TestPlayfulChildServedSkip:
 
 	func test_child_card_text_is_the_decided_wording():
 		var def := ContentRegistry.get_definition("guests", "playful_child") as GuestDefinition
-		assert_eq(def.get_description(), "Served: Skip the next tile.")
+		assert_eq(def.get_description(), "After this is served, it skips the next tile.")
 
 
 	func test_hopscotch_is_an_uncapped_speed_charge():

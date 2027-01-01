@@ -56,6 +56,7 @@ Relics are permanent structures that provide passive effects through skills. Onc
 - [ ] Skill JSONs have `"relic"` in `owner_types`
 - [ ] Global observer skills have `"global": true`
 - [ ] If new skill JSON: trigger type and effects valid
+- [ ] Card text follows `docs/skill-descriptions.md`: only `Serve:` and `Encounter:` are labels, every other trigger is a When / After / At / If sentence, "this" for the card itself, "+N Stat" deltas, `{param}` placeholders for overridable numbers
 - [ ] If new condition/effect code: registered in corresponding factory
 - [ ] Run project — ContentRegistry confirms relic and skills loaded
 - [ ] Integration tests in `test/integration/test_on_<trigger>_skills.gd` (positive + negative)

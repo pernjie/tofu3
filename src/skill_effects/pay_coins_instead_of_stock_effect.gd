@@ -3,7 +3,7 @@ class_name PayCoinsInsteadOfStockEffect
 extends SkillEffect
 
 ## Offers the guest a deal on this serve: pay N extra Coins and the stall keeps its
-## Stock (Oden: "Serve: Guest pays 1 extra Coin instead of Stock, if able.").
+## Stock (Oden: "Serve: If the guest can, it pays +1 Coin instead of using Stock.").
 ##
 ## Use on on_pre_serve. The effect only records the offer in
 ## context.service_result["coins_instead_of_stock"]; nothing is charged here, because

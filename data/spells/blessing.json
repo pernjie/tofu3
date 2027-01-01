@@ -3,7 +3,7 @@
   "id": "blessing",
   "display_name_key": "SPELL_BLESSING_NAME",
   "description_key": "SPELL_BLESSING_DESC",
-  "description": "Fulfill 1 random need for a guest on target tile.",
+  "description": "Fulfill 1 of a random need for a guest on the target tile.",
   "rarity": "common",
 
   "card_type": "spell",

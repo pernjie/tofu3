@@ -3,7 +3,7 @@
   "id": "roof_raising",
   "display_name_key": "SPELL_ROOF_RAISING_NAME",
   "description_key": "SPELL_ROOF_RAISING_DESC",
-  "description": "Upgrade target stall.",
+  "description": "Upgrade the target stall.",
   "rarity": "common",
 
   "card_type": "spell",

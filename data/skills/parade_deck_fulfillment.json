@@ -3,7 +3,7 @@
   "id": "parade_deck_fulfillment",
   "display_name_key": "SKILL_PARADE_DECK_VALUE_NAME",
   "description_key": "SKILL_PARADE_DECK_VALUE_DESC",
-  "description": "Each turn: +{per_beast} Fulfillment per beast in the Parade or on the street.",
+  "description": "+{per_beast} Fulfillment for each Beast in the Parade or on the street, counted at the start of each turn.",
   "icon_path": "",
 
   "owner_types": ["stall"],

@@ -3,7 +3,7 @@
   "id": "fireworks_burst",
   "display_name_key": "SKILL_FIREWORKS_BURST_NAME",
   "description_key": "SKILL_FIREWORKS_BURST_DESC",
-  "description": "Every {period} turns: guests within {range} {range|tile|tiles} gain {joy} Joy.",
+  "description": "Every {period} turns, fulfill {joy} Joy for guests within {range} {range|tile|tiles}.",
   "icon_path": "",
 
   "owner_types": ["relic"],

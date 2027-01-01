@@ -245,9 +245,9 @@ func test_shipped_text_uses_the_new_status_names():
 	assert_eq(ContentRegistry.get_definition("skills", "spirit_medium_apply_trance").get_description(),
 			"Serve: Apply Trance.")
 	assert_eq(ContentRegistry.get_definition("skills", "high_hopes_extra_penalty").get_description(),
-			"Drifted back: -1 Reputation per stack of High Hopes.")
+			"If this Drifts back, -1 Reputation per stack of High Hopes.")
 	assert_eq(ContentRegistry.get_definition("skills", "dancer_ascend_bewitch").format_description(),
-			"Ascend: Apply 8 Bewitched to guests within 1 tile.")
+			"When this Ascends, apply 8 Bewitched to guests within 1 tile.")
 
 
 func test_matchmaker_is_a_placeholder_outside_every_pool():

@@ -2,8 +2,8 @@
 class_name AreaRangeBonusEffect
 extends SkillEffect
 
-## A street-wide bonus to the reach of every area and aura ("Areas and auras reach
-## 1 tile further."), guest-side areas included. Lives on a "passive" skill: it never
+## A street-wide bonus to the reach of every area and aura (Conch: "All areas reach
+## +1 tile."), guest-side areas included. Lives on a "passive" skill: it never
 ## fires; AreaOfEffect.get_range_bonus() sums get_bonus() over every active passive
 ## skill, so the bonus is on exactly while the owner is on the street (a placed
 ## relic, a placed stall, a guest on the route) and each copy adds its own amount.

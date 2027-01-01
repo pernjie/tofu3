@@ -3,7 +3,7 @@
   "id": "qilin",
   "display_name_key": "GUEST_QILIN_NAME",
   "description_key": "GUEST_QILIN_DESC",
-  "description": "Encounter: Give 3 Coins to target.\nEncounter: Apply 1 High Hopes (-1 Reputation per stack if drifted back).",
+  "description": "Encounter: Give the guest 3 Coins and 1 High Hopes.",
   "rarity": "rare",
   "tier": 0,
   "is_core_guest": false,

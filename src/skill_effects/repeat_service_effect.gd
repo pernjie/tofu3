@@ -3,8 +3,8 @@ class_name RepeatServiceEffect
 extends SkillEffect
 
 ## Offers the served guest another round at this Service stall once this serve is done
-## (Hotpot: "Serve: If the guest still needs Food, can pay the Fee, and this round fed them,
-## they start another round.").
+## (Hotpot: "Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve
+## it another round.").
 ##
 ## Use on on_pre_serve. The effect only records the offer in
 ## context.service_result["repeat_service"]; the guest has not been fulfilled or charged

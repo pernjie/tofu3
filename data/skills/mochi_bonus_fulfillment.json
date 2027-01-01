@@ -3,7 +3,7 @@
   "id": "mochi_bonus_fulfillment",
   "display_name_key": "SKILL_MOCHI_BONUS_VALUE_NAME",
   "description_key": "SKILL_MOCHI_BONUS_VALUE_DESC",
-  "description": "Serve: +1 Fulfillment per after-Midnight restock this run.",
+  "description": "Serve: +1 Fulfillment for each Mochi Restock after Midnight this run.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "effects": [

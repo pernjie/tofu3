@@ -1,7 +1,7 @@
 {
   "id": "healthy",
   "display_name_key": "enhancement_healthy",
-  "description": "+1 Fee. Serve: Remove 1 debuff.",
+  "description": "+1 Fee.\nServe: Remove 1 debuff.",
   "rarity": "rare",
   "shopable": true,
   "hero_id": "",

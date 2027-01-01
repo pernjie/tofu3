@@ -3,7 +3,7 @@
   "id": "numb_reduce_food",
   "display_name_key": "SKILL_NUMB_REDUCE_FOOD_NAME",
   "description_key": "SKILL_NUMB_REDUCE_FOOD_DESC",
-  "description": "Food fulfillment -1, then spend 1 Numb.",
+  "description": "Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.",
   "icon_path": "",
 
   "owner_types": ["guest"],

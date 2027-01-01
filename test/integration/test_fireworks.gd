@@ -1,7 +1,7 @@
 # test/integration/test_fireworks.gd
 extends "res://test/helpers/test_base.gd"
 
-## Fireworks (Hustler Rare relic): "Every 3 turns: guests within 1 tile gain 1 Joy."
+## Fireworks (Hustler Rare relic): "Every 3 turns, fulfill 1 Joy for guests within 1 tile."
 ## (Pern Jie, 2026-12-30). One skill, fireworks_burst, built only from shared blocks
 ## (no engine code names the relic):
 ##   - trigger on_turn_end (turn end; TriggerSystem dispatches it to every skill)
@@ -21,7 +21,7 @@ extends "res://test/helpers/test_base.gd"
 
 const RELIC_ID: String = "fireworks"
 const SKILL_ID: String = "fireworks_burst"
-const TEXT: String = "Every 3 turns: guests within 1 tile gain 1 Joy."
+const TEXT: String = "Every 3 turns, fulfill 1 Joy for guests within 1 tile."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 
 
@@ -58,7 +58,7 @@ class TestFireworksData:
 	func test_card_text_follows_the_parameters():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition
 		assert_eq(skill.format_description({"period": 2, "range": 2, "joy": 2}),
-			"Every 2 turns: guests within 2 tiles gain 2 Joy.")
+			"Every 2 turns, fulfill 2 Joy for guests within 2 tiles.")
 
 	func test_skill_is_built_from_shared_blocks():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition

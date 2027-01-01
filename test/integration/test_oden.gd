@@ -2,7 +2,7 @@
 extends "res://test/helpers/turn_test_base.gd"
 
 ## Oden (Hustler Common Stocked Food stall): Fee 1 · Fulfillment 2/3/4 · Stock 1 · Restock 3.
-## "Serve: Guest pays 1 extra Coin instead of Stock, if able." (oden_coins_instead_of_stock,
+## "Serve: If the guest can, it pays +1 Coin instead of using Stock." (oden_coins_instead_of_stock,
 ## the generic pay_coins_instead_of_stock effect: on_pre_serve records the offer in
 ## service_result, ServeResolver._complete_service settles it after the Fee.)
 ##
@@ -39,7 +39,7 @@ class TestOdenData:
 		var def := ContentRegistry.get_definition("stalls", "oden") as StallDefinition
 		assert_eq(def.get_display_name(), "Oden")
 		for tier in def.tiers:
-			assert_eq(def.get_tier_description(tier), "Serve: Guest pays 1 extra Coin instead of Stock, if able.")
+			assert_eq(def.get_tier_description(tier), "Serve: If the guest can, it pays +1 Coin instead of using Stock.")
 
 	func test_upgrades_keep_the_skill_and_change_only_fulfillment():
 		var stall := create_stall("oden")

@@ -3,7 +3,7 @@
   "id": "delivery",
   "display_name_key": "SPELL_DELIVERY_NAME",
   "description_key": "SPELL_DELIVERY_DESC",
-  "description": "Restock target Stocked Stall.",
+  "description": "Restock the target Stocked Stall.",
   "rarity": "common",
 
   "card_type": "spell",

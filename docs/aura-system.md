@@ -42,7 +42,7 @@ Aura skills use `trigger_type: "aura"` and are configured entirely through param
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `range` | int | 1 | Grid radius around the source's cell (across lanes). Read only through `AuraSystem.get_aura_range(skill)`, which goes through `AreaOfEffect.get_range`, the one place a range bonus applies (area effects share it via `SkillEffect.resolve_area_range`): it adds `AreaOfEffect.get_range_bonus()`, the sum of every active passive `area_range_bonus` effect (Conch: +1). Write the card text as `Aura ({range}):` so it shows the live reach ("Aura (2)" with Conch) |
+| `range` | int | 1 | Grid radius around the source's cell (across lanes). Read only through `AuraSystem.get_aura_range(skill)`, which goes through `AreaOfEffect.get_range`, the one place a range bonus applies (area effects share it via `SkillEffect.resolve_area_range`): it adds `AreaOfEffect.get_range_bonus()`, the sum of every active passive `area_range_bonus` effect (Conch: +1). Write the card text as an area sentence, `within {range} {range|tile|tiles}` (`Other stalls within {range} {range|tile|tiles} are Smelly.`), so it shows the live reach ("within 2 tiles" with Conch; [skill-descriptions.md](skill-descriptions.md) R7) |
 | `target_type` | String | `"stall"` | `"stall"`, `"guest"`, or `"all"` |
 | `status_effect_id` | String | *(required)* | Status effect to apply to targets |
 | `exclude_self` | bool | `true` | Whether the source is excluded from its own aura |

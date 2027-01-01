@@ -64,7 +64,7 @@ Merge: placing a stall card onto the same stall raises its tier (`game_session.g
 
 ### Starter spells (`data/spells/`)
 
-- **Roof Raising** (`roof_raising`): "Upgrade target stall." Common, neutral, in the Tamer's starter deck.
+- **Roof Raising** (`roof_raising`): "Upgrade the target stall." Common, neutral, in the Tamer's starter deck.
 - **Beast Call** (`beast_call`): choose 1 of 3 beasts (Baku, Nine-Tailed Fox, Hanzaki, Tanuki, Akashita, Qilin) and Summon it on a path tile. Rare, Tamer-only.
 
 ### The street (`data/runs/standard_run.json`)
@@ -104,7 +104,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ### Hungry Traveler (Food)
 
-**Decided (Pern Jie, 2026-12-31; wording and rulings 2027-01-01). Built 2027-01-01.** "Passes a Restocking Food stall: +1 Food need." (was "Passes an empty Food stall: +1 Food need. Once."; "Restocking" capitalized 2027-01-01 to match the locked term Restock)
+**Decided (Pern Jie, 2026-12-31; wording and rulings 2027-01-01). Built 2027-01-01.** "When this passes a Restocking Food stall, if it still needs Food, +1 Food need." (was "Passes an empty Food stall: +1 Food need. Once."; "Restocking" capitalized 2027-01-01 to match the locked term Restock)
 
 - **Teaches:** Stock and Restock timing.
 - **Solutions:** more Teas; upgrading Tea for Stock; spacing Teas so their Restocks line up.
@@ -126,7 +126,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ### Playful Child (Joy)
 
-**Decided (Pern Jie, 2026-12-31; rulings 2027-01-01). Built 2027-01-01.** "Served: Skip the next tile."
+**Decided (Pern Jie, 2026-12-31; rulings 2027-01-01). Built 2027-01-01.** "After this is served, it skips the next tile."
 
 - After being served it moves 2 tiles, skipping one. It isn't capped.
 - **Teaches:** serving duration and spacing. Don't put the stall you want it to use right after a Stone Stacking, or accept the skip.
@@ -137,7 +137,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
   3. **Spent on its next actual move**, not after one turn: if it doesn't move (seated, can't act), the skip waits.
   4. **Stacks, uncapped:** two serves before a move skip 2 tiles on that move.
   5. **A skipped tile isn't passed:** no entry try there and no "passes a stall" trigger (the Hungry Traveler's), the same as the Ninja. Past the end of the street it simply leaves.
-- **Exact definition (built):** the skill `served_skip_next_tile` (`on_serve`, `EventBus.guest_served`: one per completed, unblocked serve, from `ServeResolver.emit_serve_events` for every stall type) applies 1 **Hopscotch** (`hopscotch`): a buff charge (`stack_type: "trigger"`, `max_stacks: "unlimited"`) giving +1 `movement_speed` per stack, which `GuestInstance.get_movement_speed` reads through the modifier stack exactly like the Ninja's base speed 2. Its granted skill `hopscotch_hop` (`on_move`) spends every stack (`consume_status_stacks` `"amount": "all"`) after the move. `on_move` fires only for a guest that changed tile and is still on the street, so a seated guest, an arrival, an Encountered guest or one that walked off the end keeps it or takes it off the board. Hopscotch is a hidden status (`"hidden": true`, Pern Jie 2027-01-01): no badge, popup, hover or keyword row and no name or description anywhere, so the Child's only player-facing text is "Served: Skip the next tile." (its granted skill has no card text either).
+- **Exact definition (built):** the skill `served_skip_next_tile` (`on_serve`, `EventBus.guest_served`: one per completed, unblocked serve, from `ServeResolver.emit_serve_events` for every stall type) applies 1 **Hopscotch** (`hopscotch`): a buff charge (`stack_type: "trigger"`, `max_stacks: "unlimited"`) giving +1 `movement_speed` per stack, which `GuestInstance.get_movement_speed` reads through the modifier stack exactly like the Ninja's base speed 2. Its granted skill `hopscotch_hop` (`on_move`) spends every stack (`consume_status_stacks` `"amount": "all"`) after the move. `on_move` fires only for a guest that changed tile and is still on the street, so a seated guest, an arrival, an Encountered guest or one that walked off the end keeps it or takes it off the board. Hopscotch is a hidden status (`"hidden": true`, Pern Jie 2027-01-01): no badge, popup, hover or keyword row and no name or description anywhere, so the Child's only player-facing text is "After this is served, it skips the next tile." (its granted skill has no card text either).
 - **Edge cases (built):**
   - **Timing:** a Service or Crowd serve finishes in SERVICE_RESOLUTION and the Child leaves the stall the same turn, so it skips in that turn's GUEST_MOVEMENT. A Stocked serve happens at entry; the Child stays seated until next turn's SERVICE_RESOLUTION and skips on that turn's move.
   - **A serve that offers another round** (repeat service) is a serve per round, so each round adds a stack.
@@ -150,7 +150,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ### Pilgrim (both needs)
 
-**Decided (Pern Jie, 2027-01-01). Built 2027-01-01; revised the same day to new stalls only.** "First guest at a new stall: fulfills 1 more." (it avoids "+1 Fulfillment", which reads like an extra portion). "First offering" is only a designer-side label; the card shows no ability name.
+**Decided (Pern Jie, 2027-01-01). Built 2027-01-01; revised the same day to new stalls only.** "New stalls serve this with +1 Fulfillment." (was "First guest at a new stall: fulfills 1 more.", which avoided "+1 Serving" because it read like an extra portion; reworded 2027-01-01 with the Serving → Fulfillment rename, the stall being the one that serves the bonus). "First offering" is only a designer-side label; the card shows no ability name.
 
 - **Needs: Food 3, Joy 3** (from Food 2, Joy 2) to pay for the bonus. Coins are unchanged (5). Tested in the [Night 1 balance study](night1-balance-study.md) with a perfect-information model, not the sim's `greedy` bot, which favors merging (it scores upgrades above new stalls, `tools/sim/bot_policy.gd`) and so misreads Night 1. The Pilgrim's 3/3 also applies on Nights 2–3, where it appears in five groups.
 - **Teaches:** card timing. Solutions: save a card to place just ahead of the Pilgrim; build where the guests ahead won't reach the stall first; hold a slot open for it.

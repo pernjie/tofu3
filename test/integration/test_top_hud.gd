@@ -380,13 +380,13 @@ func test_boss_pill_sits_top_right_clear_of_the_centre_row_and_the_gear():
 func test_boss_tooltip_shows_needs_and_ability():
 	var rows := BossBadge.tooltip_rows(_boss("tengu"), 5)
 	assert_eq(rows[0], ["Tengu · Night 5 Boss", "Joy 10 · 8 Coins"])
-	assert_eq(rows[1], ["Ability", "Joy fulfilled: Remaining Joy becomes Food."])
-	assert_eq(rows[2], ["Ability", "Food fulfilled: Remaining Food becomes Joy."])
+	assert_eq(rows[1], ["Ability", "After this has Joy fulfilled, its remaining Joy becomes Food."])
+	assert_eq(rows[2], ["Ability", "After this has Food fulfilled, its remaining Food becomes Joy."])
 	assert_eq(rows.back()[0], "Draft for it")
 	assert_true(rows.back()[1].contains("Night 5"))
 	var monkey := BossBadge.tooltip_rows(_boss("monkey_king"), 5)
 	assert_eq(monkey[0], ["Monkey King · Night 5 Boss", "Food 3 · Joy 3 · 8 Coins"])
-	assert_true(monkey[1][1].begins_with("Need fulfilled: Clone self"))
+	assert_true(monkey[1][1].begins_with("After this has a need fulfilled"))
 	assert_true(BossBadge.tooltip_rows(null, 5).is_empty())
 
 

@@ -3,7 +3,7 @@
   "id": "roasted_chestnuts_apply_snacking",
   "display_name_key": "SKILL_ROASTED_CHESTNUTS_APPLY_SNACKING_NAME",
   "description_key": "SKILL_ROASTED_CHESTNUTS_APPLY_SNACKING_DESC",
-  "description": "Serve: the guest gains {stacks} Snacking.",
+  "description": "Serve: Apply {stacks} Snacking.",
   "icon_path": "",
 
   "owner_types": ["stall"],

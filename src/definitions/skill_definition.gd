@@ -54,8 +54,8 @@ func format_description(parameter_overrides: Dictionary = {}, range_bonus: int =
 	## "{param|singular|plural}" becomes the word that agrees with the value
 	## ("+{coins} {coins|Coin|Coins}" -> "+1 Coin", "+2 Coins"). Tokens that name
 	## no parameter are left as written. range_bonus is added to every area range
-	## parameter (get_area_range_parameters), so "within {range} tiles" and
-	## "Aura ({range})" show the reach the area really has (0 = the printed text;
+	## parameter (get_area_range_parameters), so "within {range} tiles" shows the
+	## reach the area really has, auras included (0 = the printed text;
 	## card text passes AreaOfEffect.get_range_bonus(), see describe_entries).
 	var text := description
 	if text.find("{") < 0:

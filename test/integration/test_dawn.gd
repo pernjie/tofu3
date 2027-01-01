@@ -655,8 +655,9 @@ class TestNightStateSnapshot:
 		assert_ne(_capture(3), _capture(5))
 
 	func test_a_turn_number_check_settles_once_its_turn_has_passed():
-		## Weaver's Shuttle: "Turn 1: +1 card play" (turn_number_check eq 1). Before turn 1
-		## each turn is its own; from turn 1 on the check is false on every later turn.
+		## Weaver's Shuttle: "On turn 1 of each Night, you can play +1 card" (turn_number_check
+		## eq 1). Before turn 1 each turn is its own; from turn 1 on the check is false on every
+		## later turn.
 		register_relic(create_relic("weavers_shuttle"), Vector2i(1, 1))
 		assert_ne(_capture(0), _capture(1))
 		assert_eq(_capture(1), _capture(9))

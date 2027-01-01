@@ -3,7 +3,7 @@
   "id": "hotpot_another_round",
   "display_name_key": "SKILL_HOTPOT_ANOTHER_ROUND_NAME",
   "description_key": "SKILL_HOTPOT_ANOTHER_ROUND_DESC",
-  "description": "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.",
+  "description": "Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.",
   "icon_path": "",
 
   "owner_types": ["stall"],

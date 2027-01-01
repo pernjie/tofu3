@@ -3,7 +3,7 @@
   "id": "taster_fulfillment_one_only",
   "display_name_key": "SKILL_TASTER_FULFILLMENT_ONE_ONLY_NAME",
   "description_key": "SKILL_TASTER_FULFILLMENT_ONE_ONLY_DESC",
-  "description": "Enters only stalls with Fulfillment {fulfillment}.",
+  "description": "Only enters stalls with exactly {fulfillment} Fulfillment.",
   "icon_path": "",
 
   "owner_types": ["guest"],

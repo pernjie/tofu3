@@ -107,7 +107,7 @@ What one trigger is, per debuff:
 
 A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Numb. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Numb has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
 
-The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "Served: Skip the next tile.", 2027-01-01), spends **every** stack at once. It is a hidden status (`"hidden": true`): the player never sees it, only the Child's card line (see [Hidden statuses](#hidden-statuses)).
+The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "After this is served, it skips the next tile.", 2027-01-01), spends **every** stack at once. It is a hidden status (`"hidden": true`): the player never sees it, only the Child's card line (see [Hidden statuses](#hidden-statuses)).
 
 | Status | Spends | Notes |
 |---|---|---|
@@ -161,7 +161,7 @@ Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, 
 
 ### Hidden statuses
 
-**A status with `"hidden": true` is internal** (`StatusEffectDefinition.hidden`; Hopscotch, 2027-01-01): its stacks, modifiers and granted skills work exactly as usual, but the player never sees it. Use it when a status is only the mechanism behind another card's text (the Child's "Served: Skip the next tile.").
+**A status with `"hidden": true` is internal** (`StatusEffectDefinition.hidden`; Hopscotch, 2027-01-01): its stacks, modifiers and granted skills work exactly as usual, but the player never sees it. Use it when a status is only the mechanism behind another card's text (the Child's "After this is served, it skips the next tile.").
 
 - **No popups or badges.** `BoardView.queue_status_applied` / `_removed` / `_stacks_changed` / `_blocked` drop a hidden status before any view sees it (the views implement `_show_status_*`), so the 2D board, the 3D street and any future view agree.
 - **No hover or keyword rows.** `HanafudaCardAdapter.status_rows` (card and Hub keyword rows) and `active_status_rows` (a guest's or stall's live hover rows) leave it out.

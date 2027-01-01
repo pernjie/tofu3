@@ -3,7 +3,7 @@
   "id": "encounter_fulfill_need",
   "display_name_key": "SKILL_ENCOUNTER_FULFILL_NEED_NAME",
   "description_key": "SKILL_ENCOUNTER_FULFILL_NEED_DESC",
-  "description": "Encounter: Fulfill 1 of target's need. If target has that need.",
+  "description": "Encounter: If the guest has the need, fulfill {amount} of it.",
   "icon_path": "",
 
   "owner_types": ["guest"],

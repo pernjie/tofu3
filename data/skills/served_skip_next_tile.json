@@ -3,7 +3,7 @@
   "id": "served_skip_next_tile",
   "display_name_key": "SKILL_SERVED_SKIP_NEXT_TILE_NAME",
   "description_key": "SKILL_SERVED_SKIP_NEXT_TILE_DESC",
-  "description": "Served: Skip the next tile.",
+  "description": "After this is served, it skips the next tile.",
   "owner_types": ["guest"],
   "trigger_type": "on_serve",
   "parameters": {},

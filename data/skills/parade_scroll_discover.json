@@ -2,7 +2,7 @@
   "$schema": "./_schema.json",
   "id": "parade_scroll_discover",
   "display_name_key": "SKILL_PARADE_SCROLL_DISCOVER_NAME",
-  "description": "Play: Choose a beast from a selection of 3.",
+  "description": "When you place this, choose 1 of {count} Beasts.",
   "owner_types": ["relic"],
   "trigger_type": "on_place",
   "parameters": {

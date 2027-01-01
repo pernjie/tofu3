@@ -1,159 +1,206 @@
 # Skill Description Guide
 
-Skill descriptions are functional, not flavorful. Players should be able to read a card and understand exactly what it does.
+Skill descriptions are functional, not flavorful. Players should be able to read a card and understand exactly what it does. The style is short, plain sentences, like a Marvel Snap card: two keyword labels, everything else a sentence (Pern Jie, 2027-01-01).
 
-## Format
+## Wording rules
 
-```
-[Trigger]: [Effect]. [Condition if any].
-```
+### R1. Two labels only: `Serve:` and `Encounter:`
 
-For passive modifier skills (typically granted by status effects), skip the trigger label:
+- **`Serve:`** is what a stall card does when it serves a guest (its `on_serve` skills, and the `on_pre_serve` skills that change the Fulfillment of its serves or decide what happens after them: Zen Garden, Mochi, Portraits, Oden, Hotpot). It is the most common trigger on the cards.
+- **`Encounter:`** is what a Beast does to the guest it Encounters (`on_encounter`). It matches the **Encounters** need.
+- A label is used only when the card's own entity does the trigger: a stall serving, a Beast encountering. A guest being served is a sentence (`After this is served, …`: Peddler, Playful Child).
+- No other label. `Arrive:`, `Restock:`, `Midnight:`, `Ascend:`, `Each turn:`, `Night start:`, `Aura (N):`, `Need fulfilled:`, `Passes …:`, `Enter:`, `Banish:`, `Play:`, `Drifted back:` and `Turn 1:` are retired.
 
-```
-[Effect].
-```
+### R2. Every other trigger is a sentence
 
-## Trigger Labels
+- **When** [event], [effect]: the moment something happens. `When this arrives, …`, `When this Restocks, …`, `When any guest is Banished, …`, `When this passes a Restocking Food stall, …`
+- **After** [event], [effect]: the effect reads off the finished event. `After this is served, …`, `After this serves its Crowd, …`, `After this has Joy fulfilled, …`
+- **At** [time], [effect]: clock moments. `At Midnight, …`, `At the start of each turn, …`, `At the start of each Night, …`, `Every 3 turns, …`
+- **If** [state], [effect]: a state condition, alone or after a When / After clause. `Serve: If the guest has a debuff, +1 Fulfillment.`, `When X, if Y, Z.`
+  - Conditions **lead**. Never a suffix (`If stock is empty.`, `, if able.`).
+- Always-on effects are plain statements with no trigger word: `Other stalls within 1 tile are Smelly.`, `Only enters stalls with exactly 1 Fulfillment.`, `Never enters Free stalls.` A skill that fires once on arrival but acts as a lasting property reads as one too (Elder: `Service stalls take twice as long to serve this.`; Beckoning Cat, Parade Offering: `… arrive with …`).
+- A skill that sets what a serve *is* (its number of hits) reads as a plain line, like a stat: `Serves 3 pieces of 1 Fulfillment each.` (Sushi).
 
-| Code | Label |
-|------|-------|
-| `on_serve` | `Serve:` (on a stall); `Served:` on the guest being served (Playful Child) |
-| `on_restock` | `Restock:` |
-| `on_midnight` | `Midnight:` |
-| `on_spawn` | `Arrive:` |
-| `on_ascend` | `Ascend:` |
-| `on_descended` | `Drifted back:` |
-| `on_encounter` | `Encounter:` |
-| `on_enter_stall` | `Enter:` |
-| `on_pass_stall` | `Passes a [kind of] stall:` (Hungry Traveler: `Passes a Restocking Food stall:`) |
-| `on_turn_start` | `Each turn:` |
-| `on_place` / `on_play` | `Play:` |
-| `on_level_start` | `Night start:` |
-| `on_upgrade` | `Upgrade:` |
-| `on_banish` | `Banish:` |
-| `on_need_fulfilled` | `Need fulfilled:` |
-| `on_bulk_serve` | `After Crowd serve:` |
-| `on_cast` | `Cast:` |
-| `aura` | `Aura ({range}):` |
-| `on_turn_end` + `every_n_turns` | `Every {period} turns:` |
-| `passive` | *(no prefix: a plain always-on line, e.g. `Areas and auras reach {range_bonus} {range_bonus\|tile\|tiles} further.`)* |
+### R3. Self-reference
 
-Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`, `on_pre_fee_check`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Fulfillment of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Fulfillment each."; Pern Jie 2026-12-29).
+- **this** is the card's own entity: this stall, this guest, this relic.
+- **the guest** / **the stall** is the other party of the trigger.
+- **it** / **its** refers back after the first mention. A line may open with **its** when the card itself is the only thing it can mean (`At the start of each turn, its Fulfillment becomes …`, Shadow Puppets). Never write "this's".
+- Guests are **it**, never "they" ("they" reads as plural next to "guests").
+- Retired: `self`, `target` (except a spell's **the target tile** / **the target stall**), `this stall` on a guest card, and the scope suffixes `Any guest.` / `Any stall.` Scope goes into the sentence: `When any guest …`, `The first time a stall Restocks …`.
+
+### R4. Stat deltas
+
+- Sign, number, then the stat noun: `+1 Fulfillment`, `-1 Fee`, `+1 Stock`, `+1 Coin`, `+2 Encounters`, `+1 Food need`. Never "more" or "extra".
+- A bare delta applies to **this**. On any other card, name who gets it: `Give other guests within 1 tile +1 Coin`, `New stalls serve this with +1 Fulfillment`.
+- Multiplying: `doubles its Fulfillment`, `double the amount`. Setting: `becomes Free`, `becomes the average of …`.
+
+### R5. Capitalization
+
+- Capitalize mechanic terms in every form: Stock, Restock / Restocks / Restocking, Tier, Merge, Food, Joy, **Fulfillment** (the stat), Reputation, Midnight, Night, Coin(s), Fee, Free, Jade, Encounter(s), Ascend(s), Banish(ed), Drifts back, Beast, Summon(s), the Parade, Crowd, Stocked Stall, Service Stall, Arriving (the queue), and status names (`Numb`, `Bewitched`).
+- Everyday nouns and verbs stay lowercase: guest, stall, turn, tile, serve, enter, pass, arrive, fulfill.
+
+### R6. Limits and "first time"
+
+- **Lead with the limit** when it is "the first X each Y": `The first time a stall Restocks each turn, draw 1 card.` (Vine Basket), `The first time a stall Restocks each Night, it Restocks twice.` (Gourd).
+- Other limits are a trailing sentence: `Always spends 1 Encounter.` (Hanzaki).
+- Exclusions fold into the subject (`Beasts arrive with …`) or a parenthetical (`(not Summons)`, `(not a boss or Lantern Bearer)`).
+
+### R7. Areas
+
+- Every area reads `within {range} {range|tile|tiles}`: `Other stalls within 1 tile are Smelly.`, `fulfill 1 Joy for guests within 1 tile`. Auras are areas too: no `Aura (N):` prefix, an aura is an always-on area sentence (`From Midnight on, other stalls within 1 tile are Moonlit.`).
+- "Within N tiles" always means the shared area rule: every board cell within grid radius N (Chebyshev distance) of the source's own cell (a stall's or relic's slot, a guest's tile), across lanes ([CLAUDE.md](../CLAUDE.md), Board System; `AreaOfEffect`). Don't promise "in this lane" or "the walkway in front": on a multi-lane street the area also reaches the lane behind. Never a bare "nearby".
+- **The reach is a `{range}` placeholder, never a literal.** Card text adds the live street-wide range bonus (Conch: `All areas reach +1 tile.`) to every area range parameter (an aura's `range`, each `{param}` an `adjacent_guests` effect reads as its `range`; `SkillDefinition.get_area_range_parameters`), so with Conch placed `within {range} tiles` reads "within 2 tiles". A literal `"range": 1` in an effect cannot show that, so give the skill a `range` parameter (`test_conch.gd` checks every area skill).
+- Say "next to" (or "adjacent") only for same-lane left/right stalls, which is adjacency, not an area (Shadow Puppets: `the stalls next to it`).
+
+### R8. Fulfillment is only the stat
+
+- The **noun** Fulfillment means the stall stat: how much of a need one serve fulfills ([glossary](glossary.md)). `+1 Fulfillment`, `exactly 1 Fulfillment`, `doubles its Fulfillment`.
+- The act is always the **verb**: `fulfill 1 Joy`, `fulfills nothing`, `has Food fulfilled`, `fulfill 1 less`. Never "+1 fulfillment", "Fulfillment x2" or "block fulfillment" for the act.
 
 ## Conventions
 
 1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Numb`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Numb" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
-   - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum); `per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}` reads "per 3 remaining Coins" at T1 and "per 1 remaining Coin" at T3 (Portraits). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `{coins} extra Coin` (Oden), `+{coins} Coin` (Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
-2. **Capitalize** status effect and need type names: `Numb`, `Food`, `Joy`
-3. **Target is implicit** when obvious (stall serve skill → guest), stated when not: `to nearby stalls`, `Any guest.`
-4. **Conditions as suffix**: `Serve: +1 fulfillment. If guest has a debuff.` Who is left out reads the same way: `Beasts only.` (Parade Offering), `Not summons.` (Beckoning Cat)
-5. **No flavor** — just mechanics
-6. **"Once per X"** for state-limited skills: `Once per Night.`, `Once per turn.` When the limit is "the first event each X", it can lead the line instead: `First Restock each turn: Draw 1 card.` (Vine Basket)
-7. **Global skills** (fire on any matching event) clarify scope: `Any guest.`, `Any stall.` When the event happens to someone else, the trigger can name them instead: `Guest Ascends:` (Red Envelope). A passive-sounding sentence can carry the trigger word when it reads better than a label: `Guests Arrive with +{coins} Coin. Not summons.` (Beckoning Cat, `on_spawn`)
-8. **Internal bookkeeping skills** (state resets, trackers) — leave description blank. They will be excluded from auto-generated card descriptions.
-9. **Areas read "within {range} {range|tile|tiles}"** (`Other guests within 1 tile`, `guests within 1 tile`). "Within N tiles" always means the shared area rule: every board cell within grid radius N (Chebyshev distance) of the source's own cell (a stall's or relic's slot, a guest's tile), across lanes ([CLAUDE.md](../CLAUDE.md), Board System; `AreaOfEffect`). Don't promise "in this lane" or "the walkway in front": on a multi-lane street the area also reaches the lane behind. Auras state their reach in the prefix (`Aura ({range}):`), then may say `nearby stalls`. Every other area names its reach (`guests within {range} ...`), never a bare "nearby", so the live reach shows. **The reach is a `{range}` placeholder, never a literal**: card text adds the live street-wide range bonus (Conch) to every area range parameter (an aura's `range`, each `{param}` an `adjacent_guests` effect reads as its `range`; `SkillDefinition.get_area_range_parameters`), so with Conch placed `within {range} tiles` reads "within 2 tiles" and `Aura ({range})` reads "Aura (2)". A literal `"range": 1` in an effect cannot show that, so give the skill a `range` parameter (`test_conch.gd` checks every area skill). Say "adjacent" or "neighbouring" only for same-lane left/right stalls, which is adjacency, not an area
-10. **Periodic skills lead with `Every {period} turns:`** (the `every_n_turns` condition on `on_turn_end`, Fireworks). The count is the Night's own turns (turns N, 2N...), restarting each Night, so the label needs no "each Night" suffix. The countdown is shown on the hover row ("next in 2 turns"), not in card text
-11. **Say when an Encounter is spent if it isn't obvious.** An Encounter normally counts only when an effect succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.`
+   - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum); `for every {coins_per_bonus} {coins_per_bonus|Coin|Coins}` reads "for every 3 Coins" at T1 and "for every 1 Coin" at T3 (Portraits). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `+{coins} Coin` (Oden, Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
+2. **No flavor**: just mechanics
+3. **Internal bookkeeping skills** (state resets, trackers): leave the description blank. They are left out of card text (`vine_basket_reset`, `hopscotch_hop`)
+4. **Periodic skills lead with `Every {period} turns,`** (the `every_n_turns` condition on `on_turn_end`, Fireworks). The count is the Night's own turns (turns N, 2N...), restarting each Night, so it needs no "each Night". The countdown is shown on the hover row ("next in 2 turns"), not in card text
+5. **Say when an Encounter is spent if it isn't obvious.** An Encounter counts only when one of the Beast's `Encounter:` effects succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.` A Beast's after-Encounter skill (`on_interact`, Nine-Tailed Fox's Bewitched) runs only after an Encounter that counted, so it reads as part of the same line (`If the guest needs Joy, fulfill 2 Joy, then apply 8 Bewitched.`)
+6. **Status texts** (`STATUS_*_DESC` in `locales/en.csv`) are hover rows, written from the status holder's side: `Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.` The skills a status grants mirror its text (no card shows them). Numbers the status row already explains stay off the card that applies it (Moon Terrace: `… are Moonlit.`; the Moonlit row gives +1 / +2 / +3 by tier)
+7. **An entity's own `description` replaces its skills' text** (`BaseDefinition.get_description`; locale rows `GUEST_TENGU_DESC`, `GUEST_MONKEY_KING_DESC`). Use it when the generic skills can't name the real numbers or statuses (Beasts' generic Encounter skills, Mochi's two skills, spells, enhancements), and keep it in the same style. The skills' own text must stay truthful for the reference table below
 
 ## Reference: All Skill Descriptions
+
+Card text at tier 1 fills the placeholders from the stall tier's, guest's or relic's entry.
 
 ### Stall Skills
 
 | Skill ID | Description |
 |----------|-------------|
-| `spicy_skewers_apply_numb` | `Serve: Apply {stacks} Numb.` |
-| `teahouse_grant_refreshed` | `Serve: Apply Refreshed.` |
-| `spirit_medium_apply_trance` | `Serve: Apply Trance.` |
-| `ghost_stories_apply_spooked` | `Serve: Apply 4 Spooked.` |
-| `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
-| `footbath_cleanse` | `Serve: Remove all debuffs.` |
-| `zen_garden_debuff_bonus` | `Serve: +{bonus} fulfillment. If guest has a debuff.` |
-| `pufferfish_banish_on_deplete` | `Serve: Banish guest. If stock is empty.` |
-| `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment per after-Midnight restock this run.` |
-| `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
-| `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
-| `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
-| `portraits_coin_scaling` | `Serve: +{bonus} Fulfillment per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
-| `hotpot_another_round` | `Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.` |
-| `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Fulfillment each.` |
-| `midnight_feast` | `Midnight: Double Fulfillment. Becomes Free.` |
-| `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
-| `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
-| `average_adjacent_fulfillment` | `Each turn: Set Fulfillment to the average of adjacent stalls.` |
-| `parade_deck_fulfillment` | `Each turn: +{per_beast} Fulfillment per beast in the Parade or on the street.` |
-| `unagi_escalating_restock` | `Restock: +1 stock per previous restock.` |
-| `pickles_summon_kappa` | `Restock: Add a Kappa to the Parade.` |
-| `red_bean_spawn_bewitched` | `Restock: The next Arriving guest arrives with 3 Bewitched.` |
-| `banish_weakest_after_bulk` | `After Crowd serve: Banish the guest with the lowest remaining need.` |
+| `average_adjacent_fulfillment` | `At the start of each turn, its Fulfillment becomes the average of the stalls next to it.` |
+| `banish_weakest_after_bulk` | `After this serves its Crowd, Banish the guest with the least Joy left.` |
 | `blacksmith_status_immunity` | `Ignores all statuses, good and bad.` |
-| `closed_block_service` | `Block service.` |
-| `closed_block_entry` | `Block entry.` |
-| `smelly_aura` | `Aura ({range}): Apply Smelly to nearby stalls.` |
-| `moon_terrace_aura` | `Midnight: Aura ({range}): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).` |
-| `paper_offerings_banish_restock` | `Banish: Restock this stall. Any guest.` |
+| `candied_fruit_food_finisher` | `Serve: If the guest's Food is at least half fulfilled, fulfill the rest.` |
+| `closed_block_entry` | `Guests can't enter this.` |
+| `closed_block_service` | `Serves no one.` |
+| `festival_drum_area_coins` | `Serve: Give other guests within {range} {range\|tile\|tiles} +{coins} {coins\|Coin\|Coins}.` |
+| `footbath_cleanse` | `Serve: Remove all debuffs.` |
+| `ghost_stories_apply_spooked` | `Serve: Apply {stacks} Spooked.` |
+| `healthy_cleanse` | `Serve: Remove 1 debuff.` |
+| `hotpot_another_round` | `Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.` |
+| `midnight_feast` | `At Midnight, this becomes Free and doubles its Fulfillment.` |
+| `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment for each Mochi Restock after Midnight this run.` |
+| `mochi_permanent_growth` | `When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.` |
+| `moon_terrace_aura` | `From Midnight on, other stalls within {range} {range\|tile\|tiles} are Moonlit.` |
+| `oden_coins_instead_of_stock` | `Serve: If the guest can, it pays +{coins} Coin instead of using Stock.` |
+| `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
+| `paper_offerings_banish_restock` | `When any guest is Banished, Restock this.` |
+| `parade_deck_fulfillment` | `+{per_beast} Fulfillment for each Beast in the Parade or on the street, counted at the start of each turn.` |
+| `pickles_summon_kappa` | `When this Restocks, add a Kappa to the Parade.` |
+| `portraits_coin_scaling` | `Serve: +{bonus} Fulfillment for every {coins_per_bonus} {coins_per_bonus\|Coin\|Coins} the guest has left after the Fee.` |
+| `pufferfish_banish_on_deplete` | `Serve: If this is out of Stock, Banish the guest.` |
+| `red_bean_spawn_bewitched` | `When this Restocks, the next Arriving guest arrives now, with {stacks} Bewitched.` |
+| `roasted_chestnuts_apply_snacking` | `Serve: Apply {stacks} Snacking.` |
+| `silk_market_midnight_shift` | `At Midnight, this serves Food instead of Joy.` |
+| `smelly_aura` | `Other stalls within {range} {range\|tile\|tiles} are Smelly.` |
+| `spicy_skewers_apply_numb` | `Serve: Apply {stacks} Numb.` |
+| `spirit_medium_apply_trance` | `Serve: Apply Trance.` |
+| `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Fulfillment each.` |
+| `teahouse_close_on_midnight` | `At Midnight, this becomes Closed.` |
+| `teahouse_grant_refreshed` | `Serve: Apply Refreshed.` |
+| `unagi_escalating_restock` | `When this Restocks, +1 Stock for each time it Restocked before.` |
+| `zen_garden_debuff_bonus` | `Serve: If the guest has a debuff, +{bonus} Fulfillment.` |
 
 ### Guest Skills
 
 | Skill ID | Description |
 |----------|-------------|
-| `slow_service` | `Arrive: Double service duration.` |
-| `cat_lady_summon` | `Arrive: Summon a Cat.` |
-| `lantern_summon` | `Arrive: Summon 2 copies of 1 random Arriving guest type (not a boss or Lantern Bearer), each with 1 Need and 1 Coin. Arriving is unchanged.` |
-| `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
-| `pass_restocking_food_need` | `Passes a Restocking Food stall: +{amount} Food need.` |
-| `served_new_stall_bonus` | `First guest at a new stall: fulfills {bonus} more.` |
-| `served_skip_next_tile` | `Served: Skip the next tile.` |
-| `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
-| `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
-| `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to guests within {range} {range\|tile\|tiles}.` |
-| `encounter_fulfill_need` | `Encounter: Fulfill 1 of target's need. If target has that need.` |
-| `encounter_apply_status` | `Encounter: Apply status to target.` |
-| `encounter_consume_debuff` | `Encounter: Remove 1 debuff from target, fulfill 1 random need, then apply 1 Lost. If target has a debuff.` |
-| `encounter_banish` | `Encounter: Banish target if it has equal or fewer needs than Encounters left. If not Banished, apply 1 Wet. Always spends 1 Encounter.` |
-| `encounter_give_money` | `Encounter: Give 1 Coin to target.` |
-| `steal_money` | `Encounter: Steal 1 Coin from target. If target has Coins.` |
-| `apply_status_on_interact` | `Encounter: Apply status to target.` |
-| `monkey_king_clone` | `Need fulfilled: Clone self. If needs remain.` |
-| `perfectionist` | `Need fulfilled: Ascend immediately. If fulfilled exactly 2.` |
-| `transform_need_on_fulfill` | `Need fulfilled: Transform one need type into another.` |
-| `spider_transform` | `Midnight: Transform Joy needs into Food.` |
-| `tengu_shift` | `Need fulfilled: Transform one need type into another. If needs remain.` |
-| `high_hopes_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
-| `noble_refuses_free` | `Never enters Free stalls.` |
-| `taster_fulfillment_one_only` | `Enters only stalls with Fulfillment {fulfillment}.` |
-| `samurai_banish_immunity` | `Block banish.` |
-| `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
-| `lost_reverse_movement` | `25% chance to reverse movement. Spends 1 Lost per movement checked.` |
-| `bewitched_block_fulfillment` | `25% chance to block fulfillment. Spends 1 Bewitched per serve checked.` |
-| `wet_block_entry` | `Block entry, then spend 1 Wet (kept if something else also blocked it).` |
-| `trance_block_entry` | `Block entry.` |
-| `trance_double_encounter` | `Double encounter benefits.` |
-| `numb_reduce_food` | `Food fulfillment -1, then spend 1 Numb.` |
-| `spooked_reduce_joy` | `Joy fulfillment -1, then spend 1 Spooked.` |
+| `akashita_restock_all` | `When this arrives, Restock every Stocked Stall that isn't full.` |
+| `apply_status_on_interact` | `After each Encounter, apply a status to the guest.` |
+| `bewitched_block_fulfillment` | `Each serve has a 25% chance to fulfill nothing. Spends 1 stack per serve either way.` |
+| `cat_ascend_aoe_joy` | `When this Ascends, fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
+| `cat_lady_summon` | `When this arrives, Summon a Cat.` |
+| `dancer_ascend_bewitch` | `When this Ascends, apply 8 Bewitched to guests within {range} {range\|tile\|tiles}.` |
+| `disruptive_entrance` | `When this enters a stall, every other guest there restarts its service time.` |
+| `encounter_apply_status` | `Encounter: Apply a status to the guest.` |
+| `encounter_banish` | `Encounter: If the guest has as many needs left as this has Encounters left, or fewer, Banish it. Otherwise, apply 1 Wet. Always spends 1 Encounter.` |
+| `encounter_consume_debuff` | `Encounter: If the guest has a debuff, remove 1 debuff, fulfill {amount} of a random need, then apply 1 Lost.` |
+| `encounter_fulfill_need` | `Encounter: If the guest has the need, fulfill {amount} of it.` |
+| `encounter_give_money` | `Encounter: Give the guest {amount} {amount\|Coin\|Coins}.` |
+| `high_hopes_extra_penalty` | `If this Drifts back, -1 Reputation per stack of High Hopes.` |
 | `hopscotch_hop` | _(internal: granted by the hidden Hopscotch status, no description)_ |
-| `refreshed_double_fulfillment` | `Double fulfillment.` |
-| `restock_on_deplete` | `Serve: Restock stall. If stock is empty.` |
-
-Notes:
-- `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit).
-- `served_new_stall_bonus`: the stall's first serve since it was built, any guest's; an upgrade (Merge, Roof Raising) doesn't make it new again. `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). "fulfills {bonus} more", not "+{bonus} Fulfillment", which reads like an extra portion; the bonus is fixed at 1 in shipped data, so no plural token is needed.
-- `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
+| `lantern_summon` | `When this arrives, Summon {count} copies of a random guest from Arriving (not a boss or Lantern Bearer), each with 1 need and 1 Coin. Arriving is unchanged.` |
+| `lost_reverse_movement` | `25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not.` |
+| `monkey_king_clone` | `After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses).` |
+| `noble_refuses_free` | `Never enters Free stalls.` |
+| `numb_reduce_food` | `Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.` |
+| `pass_restocking_food_need` | `When this passes a Restocking Food stall, if it still needs Food, +{amount} Food need.` |
+| `perfectionist` | `After this has exactly {required_amount} of a need fulfilled at once, it Ascends.` |
+| `refreshed_double_fulfillment` | `Whenever this has a need fulfilled, double the amount.` |
+| `restock_on_deplete` | `After this is served, if the stall is out of Stock, Restock it.` |
+| `samurai_banish_immunity` | `Can't be Banished.` |
+| `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
+| `served_new_stall_bonus` | `New stalls serve this with +{bonus} Fulfillment.` |
+| `served_skip_next_tile` | `After this is served, it skips the next tile.` |
+| `slow_service` | `Service stalls take twice as long to serve this.` |
+| `snacking_food_on_joy` | `Whenever this has Joy fulfilled, also fulfill 1 Food per stack.` |
+| `spider_transform` | `At Midnight, its remaining Joy becomes Food.` |
+| `spooked_reduce_joy` | `Whenever this has Joy fulfilled, fulfill 1 less. Spends 1 stack each time.` |
+| `steal_money` | `Encounter: If the guest has Coins, steal {amount} Coin.` |
+| `taster_fulfillment_one_only` | `Only enters stalls with exactly {fulfillment} Fulfillment.` |
+| `tengu_shift` | `After this has a need fulfilled, its remaining amount of that need becomes another need.` |
+| `trance_block_entry` | `Can't enter stalls.` |
+| `trance_double_encounter` | `Encounter boons on this are doubled.` |
+| `transform_need_on_fulfill` | `After this has a need fulfilled, its remaining amount of one need becomes another need.` |
+| `wet_block_entry` | `Skips the next stall it would enter. Spends 1 stack per stall skipped.` |
 
 ### Relic Skills
 
 | Skill ID | Description |
 |----------|-------------|
-| `gourd_double_restock` | `Restock: Double restock. Once per Night. Any stall.` |
-| `vine_basket_draw` | `First Restock each turn: Draw 1 card. Any stall.` |
-| `weavers_shuttle_bonus_action` | `Turn 1: +1 card play.` |
-| `vine_basket_reset` | _(internal bookkeeping — no description)_ |
-| `parade_scroll_discover` | `Play: Choose a beast from a selection of 3.` |
-| `parade_scroll_summon` | `Night start: Add the chosen beast to the Parade.` |
-| `midnight_bell_early_midnight` | `Night start: Midnight triggers at 50% through the night.` |
-| `parade_offering_boost_interact` | `Arrive: +2 Encounters. Beasts only.` |
-| `red_envelope_spread_coins` | `Guest Ascends: Spread their remaining Coins to other guests, {coins_per_step} at a time (poorest first).` |
-| `beckoning_cat_arrive_coins` | `Guests Arrive with +{coins} Coin. Not summons.` |
-| `fireworks_burst` | `Every {period} turns: guests within {range} {range\|tile\|tiles} gain {joy} Joy.` |
-| `conch_area_range` | `Areas and auras reach {range_bonus} {range_bonus\|tile\|tiles} further.` |
-| `money_toad_top_up` | `Guests within {range} {range\|tile\|tiles} who are {shortfall} Coin short of a Fee get {coins} Coin.` |
+| `beckoning_cat_arrive_coins` | `Guests arrive with +{coins} Coin (not Summons).` |
+| `conch_area_range` | `All areas reach +{range_bonus} {range_bonus\|tile\|tiles}.` |
+| `fireworks_burst` | `Every {period} turns, fulfill {joy} Joy for guests within {range} {range\|tile\|tiles}.` |
+| `gourd_double_restock` | `The first time a stall Restocks each Night, it Restocks twice.` |
+| `midnight_bell_early_midnight` | `Midnight strikes once half of the Night's guests have arrived.` |
+| `money_toad_top_up` | `If a guest within {range} {range\|tile\|tiles} is {shortfall} Coin short of a Fee, give it {coins} Coin.` |
+| `parade_offering_boost_interact` | `Beasts arrive with +{amount} Encounters.` |
+| `parade_scroll_discover` | `When you place this, choose 1 of {count} Beasts.` |
+| `parade_scroll_summon` | `At the start of each Night, add the chosen Beast to the Parade.` |
+| `red_envelope_spread_coins` | `When a guest Ascends, hand out its leftover Coins to other guests, {coins_per_step} at a time, poorest first.` |
+| `vine_basket_draw` | `The first time a stall Restocks each turn, draw 1 card.` |
+| `vine_basket_reset` | _(internal bookkeeping, no description)_ |
+| `weavers_shuttle_bonus_action` | `On turn 1 of each Night, you can play +1 card.` |
+
+### Entity texts that replace their skills' text
+
+| Entity | Text |
+|--------|------|
+| Akashita | `When this arrives, Restock every Stocked Stall that isn't full. / Encounter: Apply 1 Wet.` |
+| Nine-Tailed Fox | `Encounter: If the guest needs Joy, fulfill 2 Joy, then apply 8 Bewitched.` |
+| Qilin | `Encounter: Give the guest 3 Coins and 1 High Hopes.` |
+| Tanuki | `Encounter: Apply 5 Lost. If the guest needs Food, also fulfill 2 Food.` |
+| Tengu (locale) | `After this has Joy fulfilled, its remaining Joy becomes Food. / After this has Food fulfilled, its remaining Food becomes Joy.` |
+| Monkey King (locale) | `After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses).` |
+| Mochi | `When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.` |
+| Beast Call (spell) | `Choose 1 of 3 Beasts. Summon it on the target tile.` |
+| Blessing (spell) | `Fulfill 1 of a random need for a guest on the target tile.` |
+| Delivery (spell) | `Restock the target Stocked Stall.` |
+| Roof Raising (spell) | `Upgrade the target stall.` |
+| Economical (enhancement) | `-1 Fulfillment, -1 Fee.` |
+| Healthy (enhancement) | `+1 Fee. / Serve: Remove 1 debuff.` |
+
+Notes (what the short text leaves to the rules, the hover rows and the code):
+- `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit). Tiles walked over at speed 2+ are not passed.
+- `served_new_stall_bonus`: a "new" stall is one that has served no one since it was built, any guest's unblocked serve uses it up, and an upgrade (Merge, Roof Raising) doesn't make it new again; the stall hover shows it as **New** ("No one served yet."). `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). The stall serves the bonus; the Pilgrim only receives it.
+- `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
+- `disruptive_entrance`: the Drunkard's own timer isn't reset; it just entered and starts its full service time as usual.
+- `slow_service`: at a Crowd stall the guests' multipliers are averaged over the Crowd.
+- `banish_weakest_after_bulk`: compares the need the stall serves (Sumo Ring: Joy). Ties go to the last guest to arrive.
+- `average_adjacent_fulfillment`: the average is rounded down; with no stall next to it (or an average of 0) it keeps its own Fulfillment (0).
+- `parade_deck_fulfillment`: recounted each turn, not added up: the bonus is replaced at the start of every turn.
+- `unagi_escalating_restock`: the count lives on the stall, so it starts at 0 every Night (stalls don't stay on the street between Nights) and carries through an upgrade.
+- `red_bean_spawn_bewitched`: pulls the next Arriving guest onto the street at once; with no one left to arrive it does nothing.
+- `gourd_double_restock`: the second Restock is a real Restock, so the stall's own `When this Restocks` skills fire again.
+- `midnight_bell_early_midnight`: without it, Midnight strikes once every guest has arrived; with it, once half of the Night's guests (core guests, not Summons or Beasts) have.
+- `money_toad_top_up`: only a guest exactly {shortfall} Coin short gets the Coin; the area is measured from the relic.

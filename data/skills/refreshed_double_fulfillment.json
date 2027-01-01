@@ -3,7 +3,7 @@
   "id": "refreshed_double_fulfillment",
   "display_name_key": "SKILL_REFRESHED_DOUBLE_FULFILLMENT_NAME",
   "description_key": "SKILL_REFRESHED_DOUBLE_FULFILLMENT_DESC",
-  "description": "Double fulfillment.",
+  "description": "Whenever this has a need fulfilled, double the amount.",
   "icon_path": "",
 
   "owner_types": ["guest"],

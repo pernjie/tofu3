@@ -3,7 +3,7 @@
   "id": "candied_fruit_food_finisher",
   "display_name_key": "SKILL_CANDIED_FRUIT_FOOD_FINISHER_NAME",
   "description_key": "SKILL_CANDIED_FRUIT_FOOD_FINISHER_DESC",
-  "description": "Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.",
+  "description": "Serve: If the guest's Food is at least half fulfilled, fulfill the rest.",
   "owner_types": ["stall"],
   "trigger_type": "on_serve",
   "parameters": {

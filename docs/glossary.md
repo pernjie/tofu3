@@ -46,14 +46,14 @@ Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputatio
 | Raw phase names ("Service Resolution") | Hidden | Internal state, not player text |
 | "Product Stall" | **Stocked Stall** | Keep **Service Stall** |
 | "Bulk." | **Crowd.** | |
-| "Value" (stall serving amount) | **Fulfillment** | e.g. "+1 Fulfillment" |
+| "Value" / "Serving" (the stall stat: how much of a need one serve fulfills) | **Fulfillment** | e.g. "+1 Fulfillment", "exactly 1 Fulfillment". The noun Fulfillment only ever means this stat; the act is always the verb ("fulfill 1 Joy", "has Food fulfilled"). Code: tier key `fulfillment`, `StallInstance.get_fulfillment()` (renamed from `value` / Serving 2027-01-01) |
 | Beast need "Interact" | **Encounters** | Matches the `Encounter:` trigger |
-| Trigger "Spawn:" | **Arrive:** | |
+| Trigger labels "Spawn:" / "Arrive:", "Restock:", "Midnight:", "Need fulfilled:" and the rest | A sentence: **When this arrives, …**, **At Midnight, …**, **After this has a need fulfilled, …** | Only **Serve:** and **Encounter:** stay labels ([skill-descriptions.md](skill-descriptions.md), 2027-01-01) |
 | "beast queue" | **the Parade** | |
 | "Charmed" | **Bewitched** | It is a debuff |
 | "Tingling" (status) | **Numb** | id `numb` |
 | "Well Rested" (status) | **Refreshed** | id `refreshed` |
-| fulfil / fulfilment | **Fulfill** / **fulfillment** | US spelling |
+| fulfil / fulfilment | **Fulfill** / **Fulfillment** | US spelling. The noun is the stall stat only (see above) |
 
 ## Rules wording
 
@@ -81,5 +81,6 @@ These are open ideas only. Do not use them until they are decided.
 - **Title (fixed 2026-12-31):** the Title screen's archway plaque reads **Tofu** (`UI_TITLE_NAME`), like the docs; "Patrons of the Night" remains only as the heading of `CLAUDE.md`.
 - **Migrated (2026-12-26):** the in-game HUD's "Tokens: N", "Reputation: N", "Turn: N", "Queue: N" and raw phase label are gone. The floating Top HUD shows Reputation and Jade charms, a **Night N** stamp (it turns moonlit with a full moon at **Midnight**), the **Arriving** badge and, only when it differs from Arriving, a crescent countdown of guests until Midnight. Turn and Midnight status live in the stamp's tooltip. The End gong face reads **End** (short for End Turn) and its "N Play(s) Left" slip is gone (see `docs/art-direction.md`, "Floating Top HUD" and "End gong").
 - **Migrated (2026-12-31):** the Night N stamp and its crescent countdown are replaced by the **time-of-day dial** (dusk → **Midnight** → dawn) with **Night N** over **N to Midnight** / **Midnight**; the Hub shows the same dial at **Dawn** with **Next: Night N**. The Hub's Next Night gong face is blank ("Next Night" on hover), and **Remove Card** lives in the deck view.
-- **UI and card text (fixed 2026-12-27):** the Shop, interlude, victory and game-over screens, card labels and Hanafuda rows now use the glossary (Night, Jade, Coins, Stocked Stall, Crowd, Encounters). Skill and card text uses Arrive:, Drifted back, Night start, Fulfillment, Fee/Free and the Parade. Status descriptions are in `locales/en.csv`.
+- **UI and card text (fixed 2026-12-27):** the Shop, interlude, victory and game-over screens, card labels and Hanafuda rows now use the glossary (Night, Jade, Coins, Stocked Stall, Crowd, Encounters). Skill and card text uses Drifted back, Fee/Free and the Parade. Status descriptions are in `locales/en.csv`.
+- **Card wording (revised 2027-01-01, Pern Jie):** the stall stat Serving is now **Fulfillment** (player-facing and internal). Card text follows [skill-descriptions.md](skill-descriptions.md): only `Serve:` and `Encounter:` stay labels; every other trigger is a When / After / At / If sentence, "this" for the card itself, deltas as "+N Stat", areas as "within N tiles" (no `Aura (N):` prefix).
 - **Display names (fixed 2026-12-27):** names come from `locales/en.csv` (a Godot CSV translation registered in `project.godot`), keyed by each definition's `display_name_key`; an entity with no row falls back to its prettified id (`BaseDefinition.get_display_name`). Bewitched (`bewitched`), Trance (`trance`) and High Hopes (`high_hopes`) now show their glossary names. When renaming an entity, update its id, filename, localization keys, references, and docs all at once so internal ids match display names.

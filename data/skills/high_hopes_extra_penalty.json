@@ -3,7 +3,7 @@
   "id": "high_hopes_extra_penalty",
   "display_name_key": "SKILL_HIGH_HOPES_EXTRA_PENALTY_NAME",
   "description_key": "SKILL_HIGH_HOPES_EXTRA_PENALTY_DESC",
-  "description": "Drifted back: -1 Reputation per stack of High Hopes.",
+  "description": "If this Drifts back, -1 Reputation per stack of High Hopes.",
   "icon_path": "",
 
   "owner_types": ["guest"],
