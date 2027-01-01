@@ -70,8 +70,27 @@ func test_sumo_ring_has_its_own_model_on_the_service_baseline():
 		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
 
 
+func test_barley_tea_has_its_own_model_on_the_product_baseline():
+	var def := _stall_def("barley_tea")
+	assert_eq(StreetModels.stall_kind(def), "tofu", "Barley Tea is driven as a product stall")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_barley.glb")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in PRODUCT_NODES + ["Anchor_Markers"]:
+		assert_not_null(node.find_child(part), "Barley Tea has %s" % part)
+	assert_not_null(node.find_child("Anchor_Steam_1"), "steam rises from the kettle's spout")
+	assert_null(node.find_child("Anchor_Steam_2"), "one wisp, from the spout only")
+	assert_eq(StreetModels.stall_spec(def)["steam"], "wisp", "its steam is one curling wisp")
+	assert_eq(StreetModels.stall_spec(_stall_def("smelly_tofu"))["steam"], "puffs", "the tofu wok keeps its puffs")
+	var stall := _place(def)
+	assert_eq(stall.need, "food", "it wears the Food roof")
+	for t in [1, 2, 3]:
+		stall.set_tier(t)
+		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+
+
 func test_other_stalls_keep_their_baseline():
-	for id in ["barley_tea", "stone_stacking"]:
+	for id in ["roasted_chestnuts", "stone_stacking"]:
 		var def := _stall_def(id)
 		assert_not_null(def, "%s exists" % id)
 		var baseline := StreetModels.stall_scene(StreetModels.stall_kind(def))
@@ -110,7 +129,7 @@ func test_unagi_eels_swing_and_its_fan_flaps_on_a_serve():
 
 
 func test_baseline_product_stall_keeps_its_steam_and_no_serve_motion():
-	var stall := _place(_stall_def("barley_tea"))
+	var stall := _place(_stall_def("roasted_chestnuts"))
 	assert_eq(stall.steam_anchors.size(), 3, "the Smelly Tofu baseline keeps its three steam anchors")
 	assert_false(stall.has_serve_motion(), "it has no fan to flap")
 

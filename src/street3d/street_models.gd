@@ -55,9 +55,12 @@ const KIND_NEEDS: Dictionary = {"tofu": "food", "theatre": "joy"}
 ## Stalls with a model of their own, by stall id. Each is built on its operation model's baseline
 ## (the same node names, so StreetStall drives it as that kind) and may add moving parts
 ## (StreetStall: Sway_N, ServeFan). coal_breath: how far its charcoal's glow slowly rises and
-## falls (0 = steady, as on the baseline).
+## falls (0 = steady, as on the baseline). steam: how the steam over its Anchor_Steam_N looks,
+## "puffs" (the tofu wok's, the default) or "wisp" (one curling ribbon, the Barley Tea's kettle).
 const STALL_MODELS: Dictionary = {
 	"unagi": {"scene": preload("res://assets/models/stall_unagi.glb"), "kind": "tofu", "coal_breath": 0.15},
+	"barley_tea": {"scene": preload("res://assets/models/stall_barley.glb"), "kind": "tofu", "coal_breath": 0.15,
+			"steam": "wisp"},
 	"ghost_stories": {"scene": preload("res://assets/models/stall_ghost.glb"), "kind": "theatre"},
 	"sumo_ring": {"scene": preload("res://assets/models/stall_sumo.glb"), "kind": "theatre"},
 }
@@ -115,7 +118,7 @@ static func stall_spec(def: StallDefinition, need: String = "") -> Dictionary:
 	var kind := stall_kind(def)
 	if need.is_empty():
 		need = def.need_type if def and not def.need_type.is_empty() else KIND_NEEDS.get(kind, "food")
-	return {"kind": kind, "need": need, "coal_breath": own.get("coal_breath", 0.0)}
+	return {"kind": kind, "need": need, "coal_breath": own.get("coal_breath", 0.0), "steam": own.get("steam", "puffs")}
 
 
 ## The roof scene for a need ("food", "joy", "any"); anything else wears the Food roof.

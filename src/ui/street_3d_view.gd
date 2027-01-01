@@ -260,13 +260,15 @@ func add_stall(stall: StallInstance, pos: Vector2i) -> void:
 		refresh(stall)
 		return
 	var def := stall.definition as StallDefinition
-	var visual := StreetStall.new(StreetModels.stall_model_scene(def), _stall_root, _mats,
-			StreetModels.stall_spec(def, stall.get_need_type()), board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
+	var spec := StreetModels.stall_spec(def, stall.get_need_type())
+	var visual := StreetStall.new(StreetModels.stall_model_scene(def), _stall_root, _mats, spec,
+			board.get_lane_index(pos), pos.x - 1, slot_origin(pos))
 	var steam: StreetFX = null
 	if not visual.steam_anchors.is_empty():
 		steam = StreetFX.new()
 		steam.name = "Steam_%d_%d" % [pos.x, pos.y]
 		_stall_root.add_child(steam)
+		steam.set_steam_style(spec["steam"])
 	_stalls[pos] = {"instance": stall, "visual": visual, "steam": steam}
 	_kit.set_slot_occupied(_kit_key(pos), true)
 	_sync_stall(pos)

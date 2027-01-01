@@ -72,6 +72,15 @@ func _ready() -> void:
 
 
 ## Steam wisps on the wok (3 at full stock, 2 at half, none when empty or hidden).
+## The steam's look for a stall (StreetModels.STALL_MODELS "steam"): "puffs", the rising cloud
+## puffs over the tofu wok (the default), or "wisp", one soft curling ribbon, as from a kettle's
+## spout (the Barley Tea).
+func set_steam_style(style: String) -> void:
+	var wisp := style == "wisp"
+	_steam_material.set_shader_parameter("wisp", wisp)
+	_steam_material.set_shader_parameter("size", Vector2(0.42, 0.62) if wisp else Vector2(0.62, 1.25))
+
+
 func update_steam(t: float, anchors: Array[Vector3], level: float, shown: bool) -> void:
 	_steam_instance.visible = shown and level > 0.01
 	if not _steam_instance.visible:
