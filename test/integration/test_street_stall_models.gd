@@ -54,6 +54,22 @@ func test_ghost_stories_has_its_own_model_on_the_service_baseline():
 		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
 
 
+func test_sumo_ring_has_its_own_model_on_the_service_baseline():
+	var def := _stall_def("sumo_ring")
+	assert_eq(StreetModels.stall_kind(def), "theatre", "the Sumo Ring is driven as a service stall")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_sumo.glb")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in SERVICE_NODES:
+		assert_not_null(node.find_child(part), "the Sumo Ring has %s" % part)
+	assert_null(node.find_child("Roof_T1"), "the body carries no roof of its own")
+	var stall := _place(def)
+	assert_eq(stall.need, "joy", "it wears the Joy roof")
+	for t in [1, 2, 3]:
+		stall.set_tier(t)
+		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+
+
 func test_other_stalls_keep_their_baseline():
 	for id in ["barley_tea", "stone_stacking"]:
 		var def := _stall_def(id)
