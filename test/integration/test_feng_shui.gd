@@ -265,7 +265,7 @@ class TestInNight:
 		assert_eq(quads.size(), 2, "one mark per spot")
 		var modes := quads.map(func(q): return (q.material_override as ShaderMaterial).get_shader_parameter("mode"))
 		modes.sort()
-		assert_eq(modes, [marks.MODE_GILT_CORNERS, marks.MODE_SOOT], "each spot in its own look")
+		assert_eq(modes, [marks.MODE_COIN, marks.MODE_CRACKS], "each spot in its own look")
 		assert_true(await session.play_card(give_card("barley_tea"), bright))
 		assert_eq(marks._root.get_child_count(), 2, "a stall on a spot keeps its mark")
 

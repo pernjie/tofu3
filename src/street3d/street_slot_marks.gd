@@ -7,30 +7,32 @@ extends RefCounted
 ## takes its effect type's look (FALLBACK), so a new hero's slot status shows at once and can
 ## get a mark of its own by adding an entry. Drawn by slot_mark.gdshader (the modes below).
 ##
-##   bright_star   vermilion lacquer corner brackets with gold lines and a gold mon coin inlaid
-##                 at the pad centre (the coin is hidden under a stall, the brackets peek out)
-##   dark_star     a ragged soot scorch with flecked ash round it, spilling past the pad
+## Both marks carry their meaning in bold corner brackets just outside the pad, so they read the
+## same round a built stall as on an empty pad; the centre motif shows on an empty pad only.
 ##
-## Greys are warm: the moonlight turns a neutral grey lavender (as on Stone Stacking's cairn).
+##   bright_star   vermilion lacquer brackets with gold lines, a gold mon coin at the centre
+##   dark_star     funeral-white brackets with ash lines (white is mourning), thin cracks in the pad
+##
+## Whites and greys lean green-cool: the moonlight turns a neutral grey lavender.
 
 const SHADER: Shader = preload("res://src/street3d/slot_mark.gdshader")
-const MODE_GILT_CORNERS: int = 0
-const MODE_SOOT: int = 1
+const MODE_COIN: int = 0
+const MODE_CRACKS: int = 1
 const STYLES: Dictionary = {
-	"bright_star": {"mode": MODE_GILT_CORNERS, "ink": Color(0.84, 0.27, 0.15), "accent": Color(0.97, 0.76, 0.36),
-		"coin": true, "self_lit": 0.6},
-	"dark_star": {"mode": MODE_SOOT, "ink": Color(0.15, 0.12, 0.1), "accent": Color(0.74, 0.61, 0.46),
-		"coin": false, "self_lit": 0.5},
+	"bright_star": {"mode": MODE_COIN, "ink": Color(0.84, 0.27, 0.15), "accent": Color(0.97, 0.76, 0.36),
+		"self_lit": 0.6},
+	"dark_star": {"mode": MODE_CRACKS, "ink": Color(0.86, 0.92, 0.88), "accent": Color(0.52, 0.57, 0.55),
+		"self_lit": 0.75},
 }
 ## The look for a status with no STYLES entry, by effect type.
 const FALLBACK: Dictionary = {"buff": "bright_star", "debuff": "dark_star"}
 ## Just above the pad, and drawn under the placement highlights.
 const LIFT: float = 0.03
 const RENDER_PRIORITY: int = -1
-## Quad half-size beyond the pad: room for the brackets, the glow and the soot spilling out
-## beside a stall, yet short of the next pad (0.82 away) and on the terrace (the step down to
-## the walkway is 0.18 in front of the pad).
-const MARGIN: Vector2 = Vector2(0.8, 0.2)
+## Quad half-size beyond the pad: room for the brackets (slot_mark.gdshader), half the gap to the
+## next pad (0.82), so neighbouring marks never overlap, and on the terrace (the step down to the
+## walkway is 0.18 in front of the pad).
+const MARGIN: Vector2 = Vector2(0.41, 0.15)
 
 var _root: Node3D
 var _mats: Dictionary = {}  # style id -> ShaderMaterial, shared by every mark of that style
@@ -80,5 +82,4 @@ func _material(id: String, pad_half: Vector2) -> ShaderMaterial:
 		_mats[id] = mat
 	var mat: ShaderMaterial = _mats[id]
 	mat.set_shader_parameter("pad_half", pad_half)
-	mat.set_shader_parameter("quad_half", pad_half + MARGIN)
 	return mat
