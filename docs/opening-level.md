@@ -12,8 +12,9 @@ Player-facing words follow [docs/glossary.md](glossary.md). Entity stats live in
 2. [Current state (verified)](#current-state-verified)
 3. [Starter guest abilities (Decided)](#starter-guest-abilities-decided)
 4. [Rejected ideas](#rejected-ideas)
-5. [Open decisions](#open-decisions)
-6. [Changelog](#changelog)
+5. [Hero redesign (from scratch)](#hero-redesign-from-scratch)
+6. [Open decisions](#open-decisions)
+7. [Changelog](#changelog)
 
 ---
 
@@ -159,11 +160,47 @@ Recorded so they aren't proposed again.
 
 ---
 
+## Hero redesign (from scratch)
+
+**Decided (Pern Jie, 2027-01-01).** The heroes are being redesigned from scratch. The older hero backlogs in [docs/archetypes-and-themes.md](archetypes-and-themes.md#heroes) are reference only, not binding.
+
+### The split (Decided)
+
+Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
+
+| # | Hero | Works on | Scope |
+|---|---|---|---|
+| 1 | Hustler (starter) | **Supply**: the stalls | What you build, where you build it and how you run it. It deepens the base game rather than bending it |
+| 2 | *(none yet)* | **Demand**: the guests | Who arrives, when, and what they want |
+| 3 | *(none yet)* | **Restraint** | It wins by doing less (fewer stalls, smaller needs, empty space). It inverts the game, so it comes last |
+
+### The Hustler
+
+**Decided: identity.** A superstitious merchant. A "ruthless" angle was considered and dropped as a weak gameplay theme. Its pieces:
+- **Feng shui**, with omens folded in, as the core.
+- **Staff** as its starter action (a starter spell card).
+- The existing charms shop.
+
+**Decided: the core.** The feng shui reading marks a good spot and a bad spot on the street. A stall on the good spot gets a bonus; one on the bad spot gets a penalty. Chosen because it's simple and suits a starter hero.
+- **Decided (Pern Jie, 2027-01-01):** the good and bad spots move every Night, not every turn.
+- **Proposed (not decided):** the omen could vary what kind of bonus applies (for example faster serving one time, extra Stock another), so the same stall isn't always the right answer.
+
+**Future relic ideas (logged, not core):**
+- Yin and yang: an effect when your stalls are balanced.
+- Lucky and unlucky numbers (8 good, 4 bad): kept small, likely one relic.
+- Relics that add more lucky spots or strengthen their effects.
+
+**Considered, not core:**
+- Qi flowing from the entrance: overlaps the restraint hero's empty-space theme.
+- The five elements: too much for the starter hero; maybe later on a few cards.
+
+---
+
 ## Open decisions
 
 None of these is settled. Pern Jie will settle them unhurriedly.
 
-1. **Open: Hero identities.** Each hero's identity, strengths and deliberate weaknesses, plus one signature starter card per hero that interacts with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core and its cadence (every Night) are decided ([Hero redesign](#hero-redesign-from-scratch)). Still open: the Hustler's bonus kinds and its starter Staff card, and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -175,3 +212,4 @@ None of these is settled. Pern Jie will settle them unhurriedly.
 ## Changelog
 
 - 2027-01-01: created. Records the Night 1 goal, the verified current state, the starter guest abilities (Hungry Traveler and Playful Child decided 2026-12-31; Pilgrim decided 2027-01-01, needs untested; none implemented), the rejected ideas and the open decisions. Docs only.
+- 2027-01-01: added [Hero redesign (from scratch)](#hero-redesign-from-scratch) (Pern Jie): the heroes are redesigned from scratch and the old hero backlogs are reference only; the split by what each hero changes (Hustler supply, hero 2 demand, hero 3 restraint); the Hustler as a superstitious merchant with a feng shui core whose good and bad spots move every Night. Logged the omen bonus-kind proposal, future relic ideas and ideas considered but not core. Open decision 1 updated; a pointer added to the Heroes section of [docs/archetypes-and-themes.md](archetypes-and-themes.md#heroes). Docs only.

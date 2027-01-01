@@ -48,6 +48,8 @@ What each entity *does* (stats, skills, puzzles, dominance audit) lives in [docs
 
 ## Heroes
 
+**Being redesigned from scratch (Pern Jie, 2027-01-01):** see [docs/opening-level.md](opening-level.md#hero-redesign-from-scratch). The hero backlogs below are reference only, not binding.
+
 ### Hero order and codenames (Decided)
 
 **Order (locked):** #1 **Hustler** (the starter: it plays the base loop straight) → #2 **Tamer** → #3 **Monk** (it inverts the game, so it comes last). Each hero should be **more unique and expansive**, not cut down: the backlogs below record every kept idea, and staging (a starter kit first, expansion pools later) is a release order, not a cut.
