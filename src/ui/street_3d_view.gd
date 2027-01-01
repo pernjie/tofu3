@@ -125,15 +125,15 @@ func _ready() -> void:
 	_overlay.camera = _camera
 	get_viewport().size_changed.connect(fit_to_viewport)
 	EventBus.midnight_reached.connect(_on_midnight_reached)
-	EventBus.level_started.connect(reset_lighting)
+	EventBus.level_started.connect(_reset_lighting)
 	EventBus.beast_interacted.connect(_on_beast_interacted)
 
 
 func _exit_tree() -> void:
 	if EventBus.midnight_reached.is_connected(_on_midnight_reached):
 		EventBus.midnight_reached.disconnect(_on_midnight_reached)
-	if EventBus.level_started.is_connected(reset_lighting):
-		EventBus.level_started.disconnect(reset_lighting)
+	if EventBus.level_started.is_connected(_reset_lighting):
+		EventBus.level_started.disconnect(_reset_lighting)
 	if EventBus.beast_interacted.is_connected(_on_beast_interacted):
 		EventBus.beast_interacted.disconnect(_on_beast_interacted)
 
@@ -158,7 +158,7 @@ func setup(p_board: Board, p_aura_system: AuraSystem) -> void:
 	for key: Vector2i in _kit.pads:
 		_kit.set_slot_occupied(key, false)
 	_build_route()
-	reset_lighting()
+	_reset_lighting()
 	fit_to_viewport()
 
 
@@ -181,7 +181,7 @@ static func safe_ndc(view_size: Vector2) -> Rect2:
 
 
 ## Back to Dusk (new level). Snaps: the street never visibly fades in from midnight.
-func reset_lighting() -> void:
+func _reset_lighting() -> void:
 	midnight_target = 0.0
 	midnight = 0.0
 
@@ -670,6 +670,12 @@ func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: St
 	var entity := get_guest_entity(guest)
 	if entity:
 		_queue_guest_popup(entity, "%s → %s" % [from_type.capitalize(), to_type.capitalize()], INFO_COLOR)
+
+
+func queue_need_changed(guest: GuestInstance, need_type: String, delta: int) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue_guest_popup(entity, "%+d %s need" % [delta, need_type.capitalize()], INFO_COLOR)
 
 
 func queue_guest_form_changed(guest: GuestInstance, form: String) -> void:
