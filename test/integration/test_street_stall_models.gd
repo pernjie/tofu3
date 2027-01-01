@@ -141,6 +141,41 @@ func test_roof_models_have_three_tiers():
 			assert_not_null(roof.find_child(t), "the %s roof has %s" % [need, t])
 
 
+# ---------------------------------------------------------------- lighting
+
+func test_a_stall_is_lit_while_a_guest_can_use_it_and_dim_when_not():
+	var theatre := _place(_stall_def("shadow_puppets"))
+	theatre.set_state(1, 0.0, Vector3(0, 2, 0.0), 0, false, true)
+	var empty: float = theatre.levels["screen"]
+	theatre.set_state(1, 0.5, Vector3(1, 2, 0.0), 0, true, true)
+	assert_eq(theatre.levels["screen"], empty, "empty and part full are lit the same")
+	theatre.set_state(1, 1.0, Vector3(2, 2, 0.0), 0, true, false)
+	assert_lt(theatre.levels["screen"], empty, "a full service stall dims")
+	var tofu := _place(_stall_def("smelly_tofu"))
+	tofu.set_state(1, 0.25, Vector3(1, 4, 0.0), 0, false, true)
+	var last_piece: float = tofu.levels["tofu_interior"]
+	tofu.set_state(1, 0.0, Vector3(0, 4, 0.5), 0, false, false)
+	assert_lt(tofu.levels["tofu_interior"], last_piece - 0.4, "out of stock is clearly dimmer than one piece left")
+
+
+func test_the_view_calls_a_stall_usable_by_its_stock_and_free_places():
+	var tofu := StallInstance.new(_stall_def("smelly_tofu"))
+	tofu.current_stock = 0
+	assert_false(Street3DView._stall_usable(tofu), "out of stock")
+	tofu.current_stock = 1
+	assert_true(Street3DView._stall_usable(tofu), "one piece left")
+	var theatre := StallInstance.new(_stall_def("shadow_puppets"))
+	assert_true(Street3DView._stall_usable(theatre), "empty")
+	for i in theatre.get_capacity():
+		theatre.current_occupants.append(GuestInstance.new())
+	assert_false(Street3DView._stall_usable(theatre), "full")
+	theatre.current_occupants.pop_back()
+	assert_true(Street3DView._stall_usable(theatre), "a place free")
+	var sumo := StallInstance.new(_stall_def("sumo_ring"))
+	sumo.bulk_phase = StallInstance.BulkPhase.SERVING
+	assert_false(Street3DView._stall_usable(sumo), "a crowd stall mid-show")
+
+
 # ---------------------------------------------------------------- slot markers
 
 const StallMarkers = preload("res://src/street3d/stall_markers.gd")
@@ -193,11 +228,11 @@ func test_stall_draws_the_shared_markers_in_place_of_its_own_pips():
 	assert_false((stall.root.find_child("PipHousing") as Node3D).visible, "and its pip bar")
 	var markers := stall.root.find_child("Markers", true, false) as MeshInstance3D
 	assert_not_null(markers, "the shared markers sit at Anchor_Markers")
-	stall.set_state(1, 1.0, Vector3(3, 4, 0.0), 0, false)
+	stall.set_state(1, 1.0, Vector3(3, 4, 0.0), 0, false, true)
 	var four := markers.mesh
 	assert_not_null(four)
-	stall.set_state(1, 1.0, Vector3(7, 4, 0.0), 0, false)
+	stall.set_state(1, 1.0, Vector3(7, 4, 0.0), 0, false, true)
 	assert_ne(markers.mesh, four, "the markers rebuild when the count changes")
 	assert_true(stall.has_stock())
-	stall.set_state(1, 0.0, Vector3(0, 4, 0.0), 0, false)
+	stall.set_state(1, 0.0, Vector3(0, 4, 0.0), 0, false, false)
 	assert_false(stall.has_stock())

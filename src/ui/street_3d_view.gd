@@ -329,12 +329,28 @@ func _sync_stall(pos: Vector2i) -> void:
 		var duration := stall.get_restock_duration()
 		if stall.current_stock <= 0 and stall.restock_cooldown > 0 and duration > 0:
 			refill = float(duration - stall.restock_cooldown) / duration
-		visual.set_state(stall.current_tier, fill, Vector3(stall.current_stock, full, refill), lanterns, false)
+		visual.set_state(stall.current_tier, fill, Vector3(stall.current_stock, full, refill), lanterns, false,
+				_stall_usable(stall))
 	else:
 		var occupants := stall.current_occupants.size()
+		var capacity := maxi(stall.get_capacity(), 1)
 		var markers := Vector3(occupants, stall.get_capacity(), 0.0)
-		# an empty stage rests at a softer idle glow
-		visual.set_state(stall.current_tier, 1.0 if occupants > 0 else 0.0, markers, lanterns, occupants > 0)
+		visual.set_state(stall.current_tier, clampf(float(occupants) / capacity, 0.0, 1.0), markers, lanterns,
+				occupants > 0, _stall_usable(stall))
+
+
+## Whether a guest could use this stall now, whoever they are (the stall's side of
+## StallInstance.can_serve_guest_ignoring_fee): stock left, a free place, a crowd stall not
+## mid-show. The stall is lit while it is, and dims when it isn't.
+static func _stall_usable(stall: StallInstance) -> bool:
+	match stall.get_operation_model():
+		"product":
+			return stall.current_stock > 0
+		"bulk_service":
+			return stall.current_occupants.size() < stall.get_capacity() \
+					and stall.bulk_phase != StallInstance.BulkPhase.SERVING
+		_:
+			return stall.current_occupants.size() < stall.get_capacity()
 
 
 # =============================================================================

@@ -358,14 +358,15 @@ Two independent axes, so a player reads a stall's type at a glance:
 - Open front serving counter with visible goods.
 - **Stock markers** on the front counter apron: the shared slot markers count the real stock (see [Stall variant guidelines](#stall-variant-guidelines-agreed-2026-12-31), rules 7 and 8).
 - Stock also shows in the goods: full counter trays, then half, then cleared.
-- **Empty:** the counter clears, the interior dims noticeably and steam stops. "Out of stock" reads from across the street.
+- **Empty:** the counter clears, the interior dims noticeably and steam stops. "Out of stock" reads from across the street. While any stock is left it stays lit, easing only a little as the stock runs down (rule 13 below).
 
 **Service stalls** (activities guests stay for):
 
 - Open walk-in curtained archway or stage. No blocking counter.
 - **Guest markers** on the threshold: the same shared slot markers count the guests inside against the capacity.
 - When active, the spirit guest is visibly inside. It stands inside the archway so it never covers the pips.
-- **Empty:** no guest, and the stage rests at a softer idle glow.
+- **Empty or part full:** fully lit, open for guests (rule 13 below). The puppet show plays while guests are inside.
+- **Full:** the stage dims, as a product stall does when out of stock: no guest can come in until a place frees up.
 
 **Interiors:**
 
@@ -441,6 +442,7 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, front and main item.
 11. **Every stall is the same width.** One counter width (half-width 1.6) and one roof width (half-width 1.9, depth 1.32 to -1.5) on the 4.3 slot, leaving a gap between neighbours for the side lanterns, which hang at the same place on every stall (`stall_roofs.STALL_*`). A stall is fitted by moving its parts, never by squashing it. This also keeps any roof fitting any body.
 12. **Props only, nothing that could be mistaken for a guest.** A stall holds things, never a figure that looks alive (no faces, eyes or bodies standing in the stall), so an empty stall never looks occupied (Pern Jie, 2026-12-31). A figure may appear only as a flat picture, in a style unlike the guests': Ghost Stories' little ghost is an old picture-book print on the page of a giant book (bold ink outline, flat colour, a ruled frame, no shading or glow).
+13. **One lighting rule: lit while a guest can use it, dim when not.** Every stall is lit while a guest could use it, and dims when it can't: a product stall out of stock (its markers then refill in dim amber), a service stall full, a crowd stall (Sumo Ring) mid-show. An empty or part-full service stall is fully lit, so an open stall never looks closed (Pern Jie, 2027-01-01). It holds for borrowed bodies and stalls with their own model alike (`Street3DView._stall_usable`, `StreetStall.usable`). Whether one particular guest can use it (its need, the Fee) doesn't change the light.
 
 **Proposed, to test on the first stalls:**
 

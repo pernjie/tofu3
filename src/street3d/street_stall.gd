@@ -11,6 +11,10 @@ extends RefCounted
 ## State comes either from a look-dev spec ({kind, need, tier, lanterns, stock: full / half /
 ## empty}) or, in the live game, from set_state() (Street3DView maps a StallInstance).
 ##
+## One lighting rule for every stall: it is lit while a guest could use it and dims when it can't
+## (a product stall out of stock, a service stall full, a crowd stall mid-show). A lit product
+## stall still eases a little with its stock; a lit service stall is fully lit, empty or part full.
+##
 ## The roof is its own model, picked by the stall's need (StreetModels.stall_roof_scene: Food,
 ## Joy or wild), not by the body, and set_need() swaps it when a skill changes the
 ## need (Silk Market's Midnight shift).
@@ -58,6 +62,8 @@ var marker_refill: float = 0.0
 var lantern_total: int = 0
 ## A service stall shows its guest-lit stage (Street3DView puts the real guests inside).
 var occupied: bool = false
+## Whether a guest could use the stall now (stock left, a free place): lit if so, dim if not.
+var usable: bool = true
 var root: Node3D
 var material: ShaderMaterial
 var screen: ShaderMaterial
@@ -138,6 +144,7 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	marker_full = 5 if tofu else 3
 	marker_count = ([5, 3, 0] if tofu else [3, 2, 0])[si]
 	occupied = si < 2
+	usable = si < 2
 	lantern_total = spec.get("lanterns", 0)
 	_coal_breath = spec.get("coal_breath", 0.0)
 	var i := 1
@@ -205,15 +212,18 @@ func _update_markers() -> void:
 	_markers.mesh = StallMarkers.build(StallMarkers.layout(marker_count, marker_full, marker_refill))
 
 
-## Live state: tier 1..3, fill 0..1, slot markers (count, usual amount, restock progress), lantern
-## count, service stage in use.
-func set_state(p_tier: int, p_fill: float, markers: Vector3, p_lanterns: int, p_occupied: bool) -> void:
+## Live state: tier 1..3, fill 0..1 (share of stock left / of places taken), slot markers (count,
+## usual amount, restock progress), lantern count, service stage in use, and whether a guest could
+## use the stall now (lit) or not (dim).
+func set_state(p_tier: int, p_fill: float, markers: Vector3, p_lanterns: int, p_occupied: bool,
+		p_usable: bool) -> void:
 	fill = clampf(p_fill, 0.0, 1.0)
 	marker_count = maxi(int(markers.x), 0)
 	marker_full = maxi(int(markers.y), 0)
 	marker_refill = clampf(markers.z, 0.0, 1.0)
 	lantern_total = clampi(p_lanterns, 0, 2)
 	occupied = p_occupied
+	usable = p_usable
 	set_tier(p_tier)
 
 
@@ -308,24 +318,18 @@ func spill(midnight: float, flick: float) -> Array:
 
 
 func _target_levels() -> Dictionary:
-	# full (1) -> half (0.5) -> empty (0), interpolated so live stock reads in between
+	# lit while usable (a product stall easing a little from full stock toward its last piece),
+	# dim when not: the same rule on every stall
 	var boost: float = LookdevMaterials.TIER_BOOST[tier]
 	var f := fill
 	return {
-		"tofu_interior": _ramp(f, 1.0, 0.88, 0.34) + boost,
-		"tofu_hot": _ramp(f, 1.0, 0.72, 0.12),
-		"steam": _ramp(f, 1.0, 0.6, 0.0),
-		"screen": _ramp(f, 1.0, 0.9, 0.5) + boost * 0.6,
+		"tofu_interior": (lerpf(0.88, 1.0, f) if usable else 0.34) + boost,
+		"tofu_hot": lerpf(0.72, 1.0, f) if usable else 0.12,
+		"steam": lerpf(0.6, 1.0, f) if usable else 0.0,
+		"screen": (1.0 if usable else 0.3) + boost * 0.6,
 		"show": 1.0 if occupied else 0.0,
 		"guest": 1 if occupied else 0,
 	}
-
-
-## Piecewise-linear level: empty at f = 0, half at 0.5, full at 1.
-static func _ramp(f: float, full: float, half: float, empty: float) -> float:
-	if f >= 0.5:
-		return lerpf(half, full, (f - 0.5) * 2.0)
-	return lerpf(empty, half, f * 2.0)
 
 
 static func light(key: String, midnight: float) -> Variant:
