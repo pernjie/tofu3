@@ -58,6 +58,7 @@ const KIND_NEEDS: Dictionary = {"tofu": "food", "theatre": "joy"}
 ## falls (0 = steady, as on the baseline).
 const STALL_MODELS: Dictionary = {
 	"unagi": {"scene": preload("res://assets/models/stall_unagi.glb"), "kind": "tofu", "coal_breath": 0.15},
+	"ghost_stories": {"scene": preload("res://assets/models/stall_ghost.glb"), "kind": "theatre"},
 }
 ## Spirit looks: scale and body gradient (top, mid, bottom); empty colours = baseline palette.
 const GUEST_LOOKS: Dictionary = {

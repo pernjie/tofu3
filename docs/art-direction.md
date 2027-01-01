@@ -427,7 +427,7 @@ Superseded in the game on 2026-12-31 by the shared roofs by need (rules 3, 6 and
 
 ### Stall variant guidelines (agreed 2026-12-31)
 
-Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
+Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31; Ghost Stories, 2027-01-01). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
 
 1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
 2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.
@@ -440,6 +440,7 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 9. **The Pagoda just stacks.** One full roof layer per upgrade, with no height cap, every layer as wide as the last, so it never gets gradually skinnier: a tower that looks over the top is the joke. This is a deliberate exception to the terraced street's zero-occlusion rule.
 10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, front and main item.
 11. **Every stall is the same width.** One counter width (half-width 1.6) and one roof width (half-width 1.9, depth 1.32 to -1.5) on the 4.3 slot, leaving a gap between neighbours for the side lanterns, which hang at the same place on every stall (`stall_roofs.STALL_*`). A stall is fitted by moving its parts, never by squashing it. This also keeps any roof fitting any body.
+12. **Props only, nothing that could be mistaken for a guest.** A stall holds things, never a figure that looks alive (no faces, eyes or bodies standing in the stall), so an empty stall never looks occupied (Pern Jie, 2026-12-31). A figure may appear only as a flat picture, in a style unlike the guests': Ghost Stories' little ghost is an old picture-book print on the page of a giant book (bold ink outline, flat colour, a ruled frame, no shading or glow).
 
 **Proposed, to test on the first stalls:**
 
