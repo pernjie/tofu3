@@ -53,7 +53,9 @@ const ON_PHASE_TURN_END := "on_phase_turn_end"
 
 ## Entity-scoped [guest], on EventBus.guest_spawned.
 const ON_SPAWN := "on_spawn"
-## Entity-scoped [guest], on EventBus.guest_moved.
+## Entity-scoped [guest], on EventBus.guest_moved: after GUEST_MOVEMENT / BEAST_MOVEMENT,
+## for a guest that changed tile and is still on the street (not for one that walked off
+## the end, stood still, sat in a stall or couldn't act). Hopscotch is spent here.
 const ON_MOVE := "on_move"
 ## Entity-scoped [guest, stall], on EventBus.guest_entered_stall.
 const ON_ENTER_STALL := "on_enter_stall"

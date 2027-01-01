@@ -1,0 +1,33 @@
+{
+  "$schema": "./_schema.json",
+  "id": "hopscotch",
+  "display_name_key": "STATUS_HOPSCOTCH_NAME",
+  "description_key": "STATUS_HOPSCOTCH_DESC",
+  "icon_path": "",
+
+  "effect_type": "buff",
+  "stack_type": "trigger",
+  "max_stacks": "unlimited",
+  "initial_stacks": 1,
+
+  "applicable_to": ["guest"],
+
+  "stat_modifiers": [
+    { "stat": "movement_speed", "operation": "add", "value_per_stack": 1 }
+  ],
+
+  "granted_skills": [
+    { "skill_id": "hopscotch_hop" }
+  ],
+
+  "on_apply_effects": [],
+
+  "on_remove_effects": [],
+
+  "visual": {
+    "particle_effect": "",
+    "tint_color": "#F4A6C1"
+  },
+
+  "tags": ["buff", "movement"]
+}

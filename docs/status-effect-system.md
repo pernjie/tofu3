@@ -62,7 +62,7 @@ When applied:
 
 Re-applying the same status effect adds stacks rather than creating a duplicate. Stacks are clamped to `max_stacks` (`StatusEffectDefinition.clamp_stacks`, on a fresh application and on every re-application). Stat modifiers are recalculated based on current stack count.
 
-**Stack cap (`max_stacks`):** a positive integer (default 1), or `"unlimited"` for a status with no cap (Snacking). `"unlimited"` loads as `StatusEffectDefinition.NO_STACK_LIMIT`; code reads the cap only through `has_stack_limit()`, `clamp_stacks()`, `can_stack()` and `get_max_stacks_text()`, never by comparing `max_stacks`. The schema accepts only these two forms.
+**Stack cap (`max_stacks`):** a positive integer (default 1), or `"unlimited"` for a status with no cap (Snacking, Hopscotch). `"unlimited"` loads as `StatusEffectDefinition.NO_STACK_LIMIT`; code reads the cap only through `has_stack_limit()`, `clamp_stacks()`, `can_stack()` and `get_max_stacks_text()`, never by comparing `max_stacks`. The schema accepts only these two forms.
 
 ```
 Guest has Bewitched (2 stacks)
@@ -88,7 +88,7 @@ The mechanism is data-driven and works on any trigger type:
   ]
   ```
 
-  Fields: `amount` (int or `{param}`, default 1); `status_id` (optional, default: the status that granted the skill, `SkillInstance.granted_by_status_id`, set by `StatusEffectInstance.grant_skills`); `target` (default `self`); `unless_blocked_by_other` (`on_pre_enter_stall` only, see Wet below).
+  Fields: `amount` (int, `{param}` or `"all"`, default 1; `"all"` spends every stack the status has when the spend runs: Hopscotch); `status_id` (optional, default: the status that granted the skill, `SkillInstance.granted_by_status_id`, set by `StatusEffectInstance.grant_skills`); `target` (default `self`); `unless_blocked_by_other` (`on_pre_enter_stall` only, see Wet below).
 - The skill's **conditions decide what counts as one trigger** (e.g. Spooked's `need_type_check` + `amount_check` + `need_threshold`): if the skill doesn't fire, nothing is spent.
 - **The spend waits until the trigger call finishes** (`TriggerSystem.after_trigger`). So the firing skill's own effects always apply, including on the last stack, and every other skill on the same trigger still sees the status, whatever the registration order (Zen Garden's "guest has a debuff" bonus on the serve that spends the last Bewitched). The status is gone before the next trigger call (the next stall, move, serve or fulfillment).
 - `BoardSystem.consume_status_stacks(target, instance, amount)` does the state change through `StatusEffectSystem.remove_stacks()` plus visuals and events, like the other removal paths: above 0 it queues `queue_status_stacks_changed(-n)` and emits `status_stack_changed`; at 0 it removes the status (modifiers, granted skills) like `revoke_status`, queuing `queue_status_removed` and emitting `status_removed`. It is bound to the instance: if the status was cleansed (or cleansed and re-applied) before the spend runs, it is a no-op.
@@ -101,6 +101,12 @@ What one trigger is, per debuff:
 |---|---|---|
 | Wet | per stall entry it blocks (`on_pre_enter_stall`) | Only stalls that could serve the guest are tried (`can_serve_guest`: need, Coins, stock, capacity; checked after the Fee step `on_pre_fee_check`, so a guest Money Toad tops up counts as able to pay), so a Wet is never spent on a full, out-of-stock or wrong-need stall. **Kept if another rule also blocked that entry** (a Closed stall, the Noble refusing a Free stall, the Taster's Serving rule, Trance): `block_entry` records `entry_result.blocked_by`, and Wet's spend (`unless_blocked_by_other`) checks it after the trigger, so the order doesn't matter. 1 Wet = skips exactly the next stall the guest would have entered, from any source (Paper Boats, Hanzaki, Akashita) |
 | Lost | per movement check (`on_pre_move`), reversed or not | `on_pre_move` fires once per guest per GUEST_MOVEMENT, before `advance_guest_on_path` moves the whole `movement_speed`. One movement = one turn's walk: a Ninja (speed 2) risks both tiles on one roll and spends 1 stack. Not checked while in a stall, or on a turn the guest was Encountered (it doesn't move). Beasts never fire `on_pre_move` |
+
+The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "Served: Skip the next tile.", 2027-01-01), spends **every** stack at once:
+
+| Status | Spends | Notes |
+|---|---|---|
+| Hopscotch | every stack, on the guest's next move (`on_move`, `consume_status_stacks` `"all"`) | +1 `movement_speed` per stack (`value_per_stack`), read by `get_movement_speed` like the Ninja's speed 2: the guest moves 1 + stacks tiles and only the landing tile counts for entry and passes (skipped tiles are never passed). Uncapped: each completed serve (`on_serve`) adds 1, so two serves before a move skip 2 tiles. `on_move` fires only for a guest that changed tile and is still on the street, so it waits while the guest is seated, has just arrived or was Encountered; past the end of the street the guest simply leaves (no `on_move`, the status goes with it) |
 | Bewitched | per serve checked (`on_pre_serve`), blocked or not | `on_pre_serve` fires once per serve for every operation model: Stocked stalls on entry, Service and Crowd stalls when the service completes (not on entry) |
 | Spooked | per Joy fulfillment it lowers (`on_pre_fulfill`) | `on_pre_fulfill` runs for every fulfillment (stall serves, spells, Encounter boons, Cat's Ascend). Spent only when there is Joy to lower: amount > 0 and the guest still needs Joy (a Bewitched-zeroed serve or a full Joy need spends nothing) |
 | Numb | per Food fulfillment it lowers | Same rule for Food |
@@ -282,7 +288,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 | Type | Behavior |
 |------|----------|
 | `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
-| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb. |
+| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb, Hopscotch. |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)), and by guest statuses that last the Night (High Hopes, Refreshed, Snacking). |
 
 ## Example: Bewitched

@@ -38,7 +38,7 @@ Guests are supernatural visitors who walk paths, stopping at stalls to fulfill n
 
 **Skill composition:** trigger (when) + conditions (if all pass) + effects (then)
 
-**Common triggers for guests:** `on_spawn`, `on_move`, `on_serve`, `on_pre_serve`, `on_need_fulfilled`, `on_enter_stall`, `on_pass_stall` (a guest that could try a stall in STALL_ENTRY doesn't get in: Hungry Traveler), `on_ascend`, `on_descended`
+**Common triggers for guests:** `on_spawn`, `on_move`, `on_serve`, `on_pre_serve`, `on_need_fulfilled`, `on_enter_stall`, `on_pass_stall` (a guest that could try a stall in STALL_ENTRY doesn't get in: Hungry Traveler). Guest-side `on_serve` reads "Served:" (Playful Child applies Hopscotch, a speed charge spent on its next move), `on_ascend`, `on_descended`
 
 **Parameter overrides:** Define defaults in skill JSON `parameters`, override per-entity in guest JSON `skills[].parameters`. Never mutate shared definitions.
 

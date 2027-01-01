@@ -57,17 +57,18 @@ class TestLevelWin:
 	extends "res://test/helpers/turn_test_base.gd"
 
 	func _build_market(turn: int) -> void:
-		# Starter stalls only, all built on turn 1 (behind route tiles 1-5):
+		# Starter stalls only, all built on turn 1 (behind route tiles 1-4 and 6):
 		# three T3 Barley Teas (Serving 3, Stock 2) feed the four Hungry Travelers
 		# (Food 3 each), with a Tea to spare for Travelers that pass a restocking
 		# Tea (+1 Food need each pass), then two T3 Stone Stackings (Joy 2, 1 turn)
-		# give each Playful Child 2 + 2 Joy for its 3.
+		# give each Playful Child 2 + 2 Joy for its 3. The second Stone sits one
+		# tile past tile 5: served at the first, a Child skips the next tile.
 		if turn != 1:
 			return
 		for i in [1, 2, 3]:
 			for _tier in 3:
 				await place_stall("barley_tea", slot_behind_path(i))
-		for i in [4, 5]:
+		for i in [4, 6]:
 			for _tier in 3:
 				await place_stall("stone_stacking", slot_behind_path(i))
 

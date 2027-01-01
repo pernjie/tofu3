@@ -15,7 +15,9 @@
     "money": 3,
     "movement_speed": 1
   },
-  "skills": [],
+  "skills": [
+    { "skill_id": "served_skip_next_tile" }
+  ],
   "animations": {
     "idle": {
       "frames": [

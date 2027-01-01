@@ -253,6 +253,19 @@ func test_a_fast_guest_does_not_pass_the_tiles_it_walks_over():
 	_assert_no_extra_need(guest, 3, "walked over")
 
 
+func test_the_ninja_does_not_pass_the_tiles_it_skips():
+	## The Ninja (speed 2) from (1, 0): the restocking Tea behind (2, 0) isn't passed; the
+	## one behind his landing tile (3, 0) is. Hopscotch (Playful Child) skips the same way.
+	_place("barley_tea", 0, 2, Vector2i(2, 1))
+	var landing := _place("barley_tea", 0, 2, Vector2i(3, 1))
+	var ninja := create_guest("ninja")
+	register_guest(ninja, FRONT)
+	await TurnSystem._execute_guest_movement()
+	assert_eq(ninja.current_tile.position, Vector2i(3, 0))
+	await _stall_entry()
+	assert_eq(passes, [[ninja, landing]], "only the landing tile's stall is passed")
+
+
 # =============================================================================
 # Level 1, hungry crowd
 # =============================================================================

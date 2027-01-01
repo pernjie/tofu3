@@ -32,11 +32,11 @@ class TestStackLimit:
 		assert_true(def.can_stack())
 		assert_eq(def.get_max_stacks_text(), "unlimited")
 
-	func test_only_snacking_is_unlimited():
+	func test_only_snacking_and_hopscotch_are_unlimited():
 		## Every other status keeps its numeric cap.
 		for id: String in ContentRegistry.status_effects:
 			var def := ContentRegistry.status_effects[id] as StatusEffectDefinition
-			assert_eq(def.has_stack_limit(), id != "snacking", "%s stack limit" % id)
+			assert_eq(def.has_stack_limit(), id not in ["snacking", "hopscotch"], "%s stack limit" % id)
 			if def.has_stack_limit():
 				assert_gt(def.max_stacks, 0, "%s has a positive cap" % id)
 

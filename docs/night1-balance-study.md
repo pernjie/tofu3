@@ -32,7 +32,7 @@ Player-facing terms follow [docs/glossary.md](glossary.md). Entity stats live in
 | Night 1 groups (below) | **Built** (`data/levels/level_1.json`) |
 | Reach card ("Guests 1 tile away can enter this stall too, once each") | **Decided, not built** |
 | Feng shui good / bad spot (+1 / −1 to what the stall serves, moves every Night) | **Decided, not built** |
-| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)), then changed the same day to **every pass counts** (no once-limit), which this study did not model; the other two **decided, not built** |
+| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)), then changed the same day to **every pass counts** (no once-limit), which this study did not model; Child skip **built** 2027-01-01 ("Served: Skip the next tile.", [opening-level.md](opening-level.md#playful-child-joy): next move 2 tiles after a serve, as modeled here; serves before a move stack, which this study may not have modeled); Pilgrim First offering **decided, not built** |
 
 Night 1 groups (`level_1.json`):
 

@@ -53,6 +53,7 @@ STATUS_TRANCE_NAME,Trance
 STATUS_HIGH_HOPES_NAME,High Hopes
 STATUS_MOONLIT_NAME,Moonlit
 STATUS_CLOSED_NAME,Closed
+STATUS_HOPSCOTCH_NAME,Hopscotch
 STATUS_LOST_NAME,Lost
 STATUS_NUMB_NAME,Numb
 STATUS_REFRESHED_NAME,Refreshed
@@ -62,6 +63,7 @@ STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
 STATUS_BEWITCHED_DESC,"25% chance a serve fulfills nothing. Spends 1 stack per serve, fulfilled or not."
 STATUS_CLOSED_DESC,"Guests can't enter, and it serves no one."
+STATUS_HOPSCOTCH_DESC,"Skips 1 tile per stack on its next move (+1 speed each). Spends every stack when it moves."
 STATUS_HIGH_HOPES_DESC,Drifted back: -1 Reputation per stack.
 STATUS_LOST_DESC,"25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not."
 STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."

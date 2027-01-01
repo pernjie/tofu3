@@ -866,7 +866,7 @@ func _execute_beast_movement() -> void:
 
 	# Emit movement events for beasts that moved (not exiting)
 	for result in movement_results:
-		if not result.reached_end:
+		if not result.reached_end and result.from != result.to:
 			EventBus.guest_moved.emit(result.beast, result.from, result.to)
 
 	await flush_and_sweep()
@@ -978,9 +978,9 @@ func _execute_guest_movement() -> void:
 	# Play all movement animations
 	await AnimationCoordinator.play_batch()
 
-	# Now emit movement events (for skill triggers)
+	# Emit Moved (on_move) for guests that changed tile and stay on the street
 	for result in movement_results:
-		if not result.reached_end:
+		if not result.reached_end and result.from != result.to:
 			EventBus.guest_moved.emit(result.guest, result.from, result.to)
 
 	# Flush & sweep: play skill-effect animations, ascend newly-satisfied guests

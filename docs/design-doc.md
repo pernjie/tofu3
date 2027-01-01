@@ -978,7 +978,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Barley Tea (`barley_tea`), Stone Stacking (`stone_stacking`) | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
 | Kappa | Beast | Steals 1 money on encounter | data/guests/kappa.json |
 | Hungry Traveler (`hungry_traveler`) | Guest, tier 1 | Food 3, money 3. Passes a restocking Food stall: +1 Food need (every pass while it still needs Food) | data/guests/ |
-| Playful Child (`playful_child`) | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
+| Playful Child (`playful_child`) | Guest, tier 1 | Joy 3, money 3. Served: Skip the next tile (1 Hopscotch per serve: +1 speed on its next move, uncapped) | data/guests/ |
 | Pilgrim (`pilgrim`) | Guest, tier 1 | Food 3, joy 3, money 5 | data/guests/ |
 | Cat Lady | Guest, tier 2 | Summons a Cat on spawn | data/guests/ |
 | Dancer | Guest, tier 2 | Ascend: 8 bewitched nearby | data/guests/ |

@@ -33,7 +33,7 @@ Rules for each starter guest:
 
 ## Current state (verified)
 
-Checked against `data/` and the code on 2027-01-01, after the data part of the [Night 1 package](#night-1-package-decided) landed. Of the [Starter guest abilities](#starter-guest-abilities-decided), only the Hungry Traveler's is built (2027-01-01, `pass_restocking_food_need`); the Playful Child and the Pilgrim still have `"skills": []`.
+Checked against `data/` and the code on 2027-01-01, after the data part of the [Night 1 package](#night-1-package-decided) landed. Of the [Starter guest abilities](#starter-guest-abilities-decided), the Hungry Traveler's (`pass_restocking_food_need`) and the Playful Child's (`served_skip_next_tile`, the Hopscotch status) are built (2027-01-01); the Pilgrim still has `"skills": []`.
 
 ### Run flow
 
@@ -100,7 +100,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ## Starter guest abilities (Decided)
 
-**Decided (Pern Jie, 2026-12-31 and 2027-01-01). The Hungry Traveler's is built (2027-01-01); the Playful Child's and the Pilgrim's are not.** These are intrinsic guest skills, not statuses. The card shows no ability name.
+**Decided (Pern Jie, 2026-12-31 and 2027-01-01). The Hungry Traveler's and the Playful Child's are built (2027-01-01); the Pilgrim's is not.** These are intrinsic guest skills (the Child's skill applies a status, Hopscotch, that does the skip). The card shows no ability name.
 
 ### Hungry Traveler (Food)
 
@@ -126,11 +126,27 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ### Playful Child (Joy)
 
-**Decided (Pern Jie, 2026-12-31).** "Served: Skip the next tile."
+**Decided (Pern Jie, 2026-12-31; rulings 2027-01-01). Built 2027-01-01.** "Served: Skip the next tile."
 
 - After being served it moves 2 tiles, skipping one. It isn't capped.
 - **Teaches:** serving duration and spacing. Don't put the stall you want it to use right after a Stone Stacking, or accept the skip.
 - It differs from the Ninja (speed 2) because it happens only after being served.
+- **Rulings (Pern Jie, 2027-01-01):**
+  1. **The skip is the Ninja's speed:** +1 movement speed on its next move, so it moves 2 tiles and only the landing tile counts for entry.
+  2. **Served** = a stall finished serving it: a Stocked serve, a Service serve or a Crowd serve, counted once per serve, also when its Joy is still unmet after it (a tier-1 Stone gives 2 of 3). Spells that fulfill needs (Blessing) are not a serve.
+  3. **Spent on its next actual move**, not after one turn: if it doesn't move (seated, can't act), the skip waits.
+  4. **Stacks, uncapped:** two serves before a move skip 2 tiles on that move.
+  5. **A skipped tile isn't passed:** no entry try there and no "passes a stall" trigger (the Hungry Traveler's), the same as the Ninja. Past the end of the street it simply leaves.
+- **Exact definition (built):** the skill `served_skip_next_tile` (`on_serve`, `EventBus.guest_served`: one per completed, unblocked serve, from `TurnSystem._emit_serve_events` for every stall type) applies 1 **Hopscotch** (`hopscotch`): a buff charge (`stack_type: "trigger"`, `max_stacks: "unlimited"`) giving +1 `movement_speed` per stack, which `GuestInstance.get_movement_speed` reads through the modifier stack exactly like the Ninja's base speed 2. Its granted skill `hopscotch_hop` (`on_move`) spends every stack (`consume_status_stacks` `"amount": "all"`) after the move. `on_move` fires only for a guest that changed tile and is still on the street, so a seated guest, an arrival, an Encountered guest or one that walked off the end keeps it or takes it off the board. Hover: the guest card shows a Hopscotch row ("Skips 1 tile per stack on its next move (+1 speed each). Spends every stack when it moves."), a guest with it shows "Hopscotch 2" and so on; the street pops "+Hopscotch 1" / "−Hopscotch" like any status.
+- **Edge cases (built):**
+  - **Timing:** a Service or Crowd serve finishes in SERVICE_RESOLUTION and the Child leaves the stall the same turn, so it skips in that turn's GUEST_MOVEMENT. A Stocked serve happens at entry; the Child stays seated until next turn's SERVICE_RESOLUTION and skips on that turn's move.
+  - **A serve that offers another round** (repeat service) is a serve per round, so each round adds a stack.
+  - **A blocked serve** (a Closed stall) serves nothing and isn't Served: no Hopscotch.
+  - **Crowd:** the Sumo Ring's Banish after its serve doesn't undo the survivor's Hopscotch (it was Served once).
+  - **Lost:** Hopscotch lengthens whichever way it walks; a backwards move spends it too.
+  - **Summons and clones:** the arrival rule applies unchanged: an arrival can't move, so a Hopscotch it gains waits. Clones copy statuses as usual ([Clones copy statuses](status-effect-system.md#clones-copy-statuses)).
+  - **Any guest:** Hopscotch is a normal status, so a future source could give it to another guest; it works the same.
+- **Balance note:** the sim's `greedy` bot (Hustler, seeds 1-500) drops from 2.402 to 2.18 avg Nights won (runs won 4 → 2; Night 2 won 468 → 450, Night 3 180 → 120 of those reaching it). A control run with the skill removed but the engine changes kept gives 2.402, so the drop is the skip itself. The bot predates the skip and doesn't plan spacing around it, so it likely overstates the cost; the Child is on Nights 1-4, where the Joy stalls a served Child walks over add up. Night 1 stays 100% for the bot.
 
 ### Pilgrim (both needs)
 
@@ -156,7 +172,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 | Night 1 groups | As in [Night 1 guests](#night-1-guests-datalevelslevel_1json-dataguests) above | **Built** (`level_1.json`) |
 | Reach card | A card played onto a stall: "Guests 1 tile away can enter too" (the study assumed once each, own tile first) | **Decided, not built** |
 | Feng shui good / bad spot | +1 / −1 to what the stall serves, moves every Night ([The Hustler](#the-hustler)) | **Decided, not built** |
-| Starter guest abilities | Traveler's +1 Food need, skip, First offering ([above](#starter-guest-abilities-decided)) | Traveler's **built** (`pass_restocking_food_need`, 2027-01-01, every pass counts); skip and First offering **decided, not built** |
+| Starter guest abilities | Traveler's +1 Food need, skip, First offering ([above](#starter-guest-abilities-decided)) | Traveler's **built** (`pass_restocking_food_need`, 2027-01-01, every pass counts); Child's skip **built** (`served_skip_next_tile` + Hopscotch, 2027-01-01); First offering **decided, not built** |
 
 **Why:** the stop count limited every guest (needs of 3, Tea Serving 1 and a single pass), so a Merge always cost more than it gave. Scaling the Tea on Serving makes "one tall Tea or several small ones" a real choice. The Stone keeps its speed curve, which already gives Joy crowds a Merge decision. Restock 3 keeps the Tea's empty turns longer than the reach card's one-tile window, so reach helps without erasing the Traveler's Stock lesson. With all pieces in, best play in the model is flawless in 92–100% of seeds, while fixed rules that don't know the arrival order miss best play in most seeds.
 
@@ -267,3 +283,4 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-01: **built the Hungry Traveler's ability** (Pern Jie's final wording and rulings): "Passes a restocking Food stall: +1 Food need." (was "Passes an empty Food stall: +1 Food need. Once."), once per Traveler shown by the Hangry mark, only while it needs Food, restocking and passes defined in [Hungry Traveler](#hungry-traveler-food) with the edge cases. Current state, the Night 1 package table and its "until the unbuilt pieces land" note updated. Sim (greedy Hustler, seeds 1–500, indicative): avg Nights won 2.456 → 2.406; Night 1 stays 100%, Night 2 94.2% → 93.6%, Night 3 41.0% → 38.7%, Night 4 30.6% → 27.6%, Night 5 8.5% → 8.0%.
 - 2027-01-01: **removed the Hungry Traveler's once-limit** (Pern Jie: no hidden rule). Every pass of a restocking Food stall while it still needs Food adds +1 Food need; the other rulings stand. The Hangry mark status and the `marker` status type are gone, and the skill is renamed `hangry_pass_restocking` → `pass_restocking_food_need`. The +1 now shows through a generic need-change popup (`BoardView.queue_need_changed`, every `modify_need` effect): drawn on the 2D board; the live 3D street (`Street3DView`) keeps the default no-op until the 3D side adds its popup. The [Night 1 balance study](night1-balance-study.md) modeled the once version; not rerun (Pern Jie's choice). Sim (greedy Hustler, seeds 1–500, indicative): avg Nights won 2.406 → 2.402 (2 of 500 seeds changed: 108 and 300, each one Night fewer); Night 1 100% → 100%, Night 2 93.6% → 93.6%, Night 3 38.7% → 38.5%, Night 4 27.6% → 27.2%, Night 5 8.0% → 8.2% (4 of 50 → 4 of 49); run wins 4 → 4.
 - 2027-01-01: **the +1 shows on the live 3D street**: `Street3DView.queue_need_changed` pops "+1 Food need" over the guest, replacing the no-op noted above, and `BoardView.queue_need_changed` is now abstract. Added a balance note to [Hungry Traveler](#hungry-traveler-food): the Night 1 balance study modeled the once version (not rerun, Pern Jie's choice).
+- 2027-01-01: **built the Playful Child's ability**, "Served: Skip the next tile." (Pern Jie's rulings): each completed serve (Stocked, Service or Crowd; not a spell) applies 1 Hopscotch, an uncapped buff charge of +1 movement speed per stack, all spent on its next actual move (`on_move`, `consume_status_stacks` `"all"`, new). Skipped tiles are never passed, like the Ninja's. `EventBus.guest_moved` now fires only for a guest that changed tile. Sim (greedy Hustler, seeds 1-500): avg Nights won 2.402 → 2.18 (see the balance note).

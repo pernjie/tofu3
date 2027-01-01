@@ -18,7 +18,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 
 | Code | Label |
 |------|-------|
-| `on_serve` | `Serve:` |
+| `on_serve` | `Serve:` (on a stall); `Served:` on the guest being served (Playful Child) |
 | `on_restock` | `Restock:` |
 | `on_midnight` | `Midnight:` |
 | `on_spawn` | `Arrive:` |
@@ -102,6 +102,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `lantern_summon` | `Arrive: Summon 2 copies of 1 random Arriving guest type (not a boss or Lantern Bearer), each with 1 Need and 1 Coin. Arriving is unchanged.` |
 | `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
 | `pass_restocking_food_need` | `Passes a restocking Food stall: +{amount} Food need.` (every pass while it still needs Food; no once-limit) |
+| `served_skip_next_tile` | `Served: Skip the next tile.` (applies 1 Hopscotch per completed serve) |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
 | `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to guests within {range} {range\|tile\|tiles}.` |
@@ -129,6 +130,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `trance_double_encounter` | `Double encounter benefits.` |
 | `numb_reduce_food` | `Food fulfillment -1, then spend 1 Numb.` |
 | `spooked_reduce_joy` | `Joy fulfillment -1, then spend 1 Spooked.` |
+| `hopscotch_hop` | `Moves: spend every Hopscotch.` |
 | `refreshed_double_fulfillment` | `Double fulfillment.` |
 | `restock_on_deplete` | `Serve: Restock stall. If stock is empty.` |
 

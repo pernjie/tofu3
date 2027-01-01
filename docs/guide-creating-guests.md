@@ -155,7 +155,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | Trigger | Fires When | Scope | Context Available |
 |---------|-----------|-------|-------------------|
 | `on_spawn` | Guest spawns on the board | guest | guest |
-| `on_move` | Guest moves between tiles | guest | guest, from_tile, to_tile |
+| `on_move` | Guest moved to another tile and is still on the street (not when it stood still or walked off the end) | guest | guest, from_tile, to_tile |
 | `on_serve` | Guest is served at a stall | guest, stall | guest, stall |
 | `on_pre_serve` | Before service resolves (can block) | guest, stall | guest, stall, service_result |
 | `on_pre_fulfill` | Before need fulfillment resolves (can block/modify) | guest, source | guest, need_type, amount, fulfillment_result |

@@ -276,7 +276,7 @@ test/
     test_turn_invariants.gd         # Layer 2 full-turn/level invariants
     test_on_spawn_skills.gd         # on_spawn triggers
     test_noble_and_taster.gd        # Full turns: Noble skips Free stalls, Taster Serving-1 entry
-    test_on_serve_skills.gd         # on_serve, on_pre_serve triggers
+    test_on_serve_skills.gd         # on_serve, on_pre_serve triggers (Playful Child's Hopscotch skip)
     test_on_ascend_skills.gd        # on_ascend triggers
     test_on_enter_stall_skills.gd   # on_enter_stall triggers
     test_on_pass_stall_skills.gd    # on_pass_stall triggers (Hungry Traveler's +1 Food need)

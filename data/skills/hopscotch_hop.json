@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "hopscotch_hop",
+  "display_name_key": "SKILL_HOPSCOTCH_HOP_NAME",
+  "description_key": "SKILL_HOPSCOTCH_HOP_DESC",
+  "description": "Moves: spend every Hopscotch.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "on_move",
+
+  "parameters": {},
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "consume_status_stacks", "amount": "all" }
+  ],
+
+  "tags": ["buff", "movement"]
+}

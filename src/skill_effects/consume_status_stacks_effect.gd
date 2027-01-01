@@ -18,7 +18,9 @@ extends SkillEffect
 ##   type: "consume_status_stacks"
 ##   status_id: string or "{parameter_name}" (optional; default: the status that
 ##              granted this skill, SkillInstance.granted_by_status_id)
-##   amount: int or "{parameter_name}" (default 1)
+##   amount: int, "{parameter_name}" or "all" (default 1). "all" spends every stack
+##              the status has when the spend runs (Hopscotch: every skip is used up
+##              on the one move it lengthened)
 ##   target: "self" (default), "target", "guest" — whose status is spent
 ##   unless_blocked_by_other: bool (default false; on_pre_enter_stall only) — keep
 ##              the stacks if another skill also blocked this entry attempt
@@ -26,6 +28,8 @@ extends SkillEffect
 ##              order doesn't matter). Wet uses it: it is spent only on a stall the
 ##              guest would otherwise have entered, never on a Closed stall or a
 ##              Free stall the Noble refuses anyway.
+
+const SPEND_ALL := "all"
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -35,8 +39,10 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	if status_id.is_empty():
 		return SkillEffectResult.failed("No status_id and the skill was not granted by a status")
 
-	var amount = resolve_int_parameter("amount", skill, 1)
-	if amount <= 0:
+	var raw_amount: Variant = effect_data.get("amount")
+	var spend_all: bool = raw_amount is String and raw_amount == SPEND_ALL
+	var amount: int = 0 if spend_all else resolve_int_parameter("amount", skill, 1)
+	if not spend_all and amount <= 0:
 		return SkillEffectResult.failed("amount must be positive")
 
 	var target_entity = resolve_target(context, skill)
@@ -54,11 +60,12 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	TriggerSystem.after_trigger(func() -> void:
 		if unless_blocked_by_other and _blocked_by_other(context, skill):
 			return
-		BoardSystem.consume_status_stacks(target_entity, instance, amount))
+		BoardSystem.consume_status_stacks(target_entity, instance, instance.stacks if spend_all else amount))
 
 	var result = SkillEffectResult.succeeded()
 	result.add_modified_target(target_entity)
-	result.set_value_changed("%s_stacks" % status_id, instance.stacks, maxi(instance.stacks - amount, 0))
+	result.set_value_changed("%s_stacks" % status_id, instance.stacks,
+			0 if spend_all else maxi(instance.stacks - amount, 0))
 	return result
 
 

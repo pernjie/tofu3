@@ -520,3 +520,292 @@ class TestCandiedFruitFoodFinisher:
 
 		assert_eq(guest.get_remaining_need("joy"), 2,
 			"Should not affect joy needs — skill only checks food")
+
+
+class TestPlayfulChildServedSkip:
+	extends "res://test/helpers/turn_test_base.gd"
+
+	## Playful Child: "Served: Skip the next tile." (served_skip_next_tile, on_serve). Each
+	## completed serve applies 1 Hopscotch, a charge status: +1 movement_speed per stack
+	## (the Ninja's mechanic, through get_movement_speed), every stack spent on the guest's
+	## next actual move (hopscotch_hop, on_move, consume_status_stacks "all"). Rulings:
+	## - Served = a stall finished serving it (EventBus.guest_served), Stocked, Service or
+	##   Crowd, once per serve, even if its Joy is still unmet. Spells (Blessing) don't serve.
+	## - Uncapped: serves before a move stack, and the next move spends them all.
+	## - A guest that doesn't move (seated, just arrived) keeps it until it moves.
+	## - Skipped tiles aren't passed (no entry try, no on_pass_stall); only the landing tile
+	##   counts. Past the end of the street it simply leaves.
+	##
+	## The Act 1 street: entry (0, 0), walkway (1..6, 0), exit (7, 0); slot (x, 1) sits behind
+	## walkway tile (x, 0). register_guest puts guests on the street settled (they can act).
+
+	const HOPSCOTCH := "hopscotch"
+
+	var passes: Array = []  # [[guest, stall]] from EventBus.guest_passed_stall
+
+
+	func before_each():
+		super.before_each()
+		passes.clear()
+		EventBus.guest_passed_stall.connect(_on_passed)
+
+
+	func after_each():
+		EventBus.guest_passed_stall.disconnect(_on_passed)
+		await super.after_each()
+
+
+	func _on_passed(guest, stall) -> void:
+		passes.append([guest, stall])
+
+
+	func _guest(guest_id: String, x: int) -> GuestInstance:
+		var guest := create_guest(guest_id)
+		register_guest(guest, Vector2i(x, 0))
+		return guest
+
+
+	func _place(stall_id: String, x: int) -> StallInstance:
+		var stall := create_stall(stall_id)
+		register_stall(stall, Vector2i(x, 1))
+		return stall
+
+
+	func _hops(guest: GuestInstance) -> int:
+		var status := guest.get_status(HOPSCOTCH) as StatusEffectInstance
+		return status.stacks if status else 0
+
+
+	func _stall_entry() -> void:
+		await TurnSystem._execute_stall_entry()
+		TurnSystem.current_phase = TurnSystem.Phase.IDLE
+
+
+	func _service() -> void:
+		await TurnSystem._execute_service_resolution()
+		TurnSystem.current_phase = TurnSystem.Phase.IDLE
+
+
+	func _movement() -> void:
+		await TurnSystem._execute_guest_movement()
+		TurnSystem.current_phase = TurnSystem.Phase.IDLE
+
+
+	func _serve_event(guest: GuestInstance, stall: StallInstance) -> void:
+		## One completed serve, as TurnSystem._emit_serve_events reports it.
+		EventBus.guest_served.emit(guest, stall)
+		await TurnSystem.flush_and_sweep()
+
+
+	func _seat_and_finish(child: GuestInstance, stall: StallInstance) -> void:
+		## STALL_ENTRY seats the guest; the next SERVICE_RESOLUTION finishes its serve.
+		await _stall_entry()
+		assert_true(child.is_in_stall and child.current_stall == stall, "seated")
+		for occupant: GuestInstance in stall.current_occupants:
+			occupant.service_turns_remaining = 1
+		await _service()
+
+
+	# =============================================================================
+	# Data and text
+	# =============================================================================
+
+	func test_child_card_text_is_the_decided_wording():
+		var def := ContentRegistry.get_definition("guests", "playful_child") as GuestDefinition
+		assert_eq(def.get_description(), "Served: Skip the next tile.")
+
+
+	func test_hopscotch_is_an_uncapped_speed_charge():
+		var status := ContentRegistry.get_definition("status_effects", HOPSCOTCH) as StatusEffectDefinition
+		assert_eq(status.get_display_name(), "Hopscotch")
+		assert_eq(status.stack_type, "trigger", "a charge, spent by a skill, not a timer")
+		assert_eq(status.max_stacks, StatusEffectDefinition.NO_STACK_LIMIT, "not capped")
+		assert_eq(status.effect_type, "buff")
+
+
+	func test_the_child_hover_explains_hopscotch():
+		var def := ContentRegistry.get_definition("guests", "playful_child") as GuestDefinition
+		var status := ContentRegistry.get_definition("status_effects", HOPSCOTCH) as StatusEffectDefinition
+		assert_has(HanafudaCardAdapter.status_rows(def), ["Hopscotch", status.get_description()])
+		var child := _guest("playful_child", 1)
+		var stone := _place("stone_stacking", 1)
+		await _serve_event(child, stone)
+		await _serve_event(child, stone)
+		assert_eq(HanafudaCardAdapter.active_status_rows(child), [["Hopscotch 2", status.get_description()]])
+
+
+	# =============================================================================
+	# What counts as Served
+	# =============================================================================
+
+	func test_a_partial_service_serve_triggers_and_the_next_move_skips_a_tile():
+		## Tier-1 Stone Stacking serves 2 of the Child's 3 Joy. It leaves the stall in
+		## SERVICE_RESOLUTION and moves 2 tiles the same turn, spending its Hopscotch.
+		var stone := _place("stone_stacking", 1)
+		var child := _guest("playful_child", 1)
+		await _seat_and_finish(child, stone)
+		assert_eq(child.get_remaining_need("joy"), 1, "2 of 3 Joy: still unmet")
+		assert_false(child.is_in_stall, "the serve is done")
+		assert_eq(_hops(child), 1, "Served once: 1 Hopscotch")
+		assert_eq(child.get_movement_speed(), 2)
+		await _movement()
+		assert_eq(child.current_tile.position, Vector2i(3, 0), "skipped (2, 0)")
+		assert_eq(_hops(child), 0, "spent on that move")
+		assert_eq(child.get_movement_speed(), 1)
+
+
+	func test_a_stocked_serve_triggers():
+		var tea := _place("barley_tea", 1)
+		var child := _guest("playful_child", 1)
+		child.current_needs["food"] = 3  # Let the Joy-only Child into a Food stall
+		await _stall_entry()
+		assert_true(child.is_in_stall and child.current_stall == tea, "served on entry")
+		assert_eq(_hops(child), 1)
+
+
+	func test_a_crowd_serve_counts_once_per_guest():
+		## Sumo Ring (Cap 2) serves both Children together, then Banishes the weaker (tie: the
+		## later arrival). The survivor was Served once: 1 Hopscotch.
+		var ring := _place("sumo_ring", 1)
+		var first := _guest("playful_child", 1)
+		var second := _guest("playful_child", 1)
+		await _seat_and_finish(first, ring)
+		assert_true(second.is_banished, "the Ring Banished the later arrival")
+		assert_false(first.is_in_stall)
+		assert_eq(_hops(first), 1, "one Crowd serve, one Hopscotch")
+
+
+	func test_blessing_is_not_a_serve():
+		var child := _guest("playful_child", 2)
+		var blessing := ContentRegistry.get_definition("spells", "blessing") as SpellDefinition
+		var context := TriggerContext.create("spell_cast").with_tile(child.current_tile)
+		for effect in SkillEffectFactory.create_all(blessing.effects):
+			assert_true(effect.execute(context, null).success, "Blessing fulfills the Child")
+		await TurnSystem.flush_and_sweep()
+		assert_eq(child.get_remaining_need("joy"), 2, "1 Joy fulfilled")
+		assert_eq(_hops(child), 0, "no Hopscotch: nothing served it")
+
+
+	# =============================================================================
+	# The skip
+	# =============================================================================
+
+	func test_the_skipped_tile_is_not_entered_or_passed():
+		## (2, 0)'s Stone is free and would seat the Child; it lands on (3, 0) instead and
+		## enters the Stone behind its landing tile.
+		var child := _guest("playful_child", 1)
+		var skipped := _place("stone_stacking", 2)
+		var landing := _place("stone_stacking", 3)
+		await _serve_event(child, skipped)
+		await _movement()
+		await _stall_entry()
+		assert_true(skipped.current_occupants.is_empty(), "never in front of the skipped stall")
+		assert_eq(child.current_stall, landing, "the landing tile's stall counts")
+		assert_true(passes.is_empty(), "no pass")
+
+
+	func test_a_traveler_with_hopscotch_does_not_pass_the_restocking_tea_it_skips():
+		## Hopscotch works on any guest: the Traveler hops over the restocking Tea behind (2, 0)
+		## and lands in front of nothing, so its on_pass_stall skill never fires.
+		var tea := _place("barley_tea", 2)
+		tea.current_stock = 0
+		tea.restock_cooldown = 2
+		var traveler := _guest("hungry_traveler", 1)
+		BoardSystem.apply_status_effect(traveler, HOPSCOTCH)
+		await _movement()
+		assert_eq(traveler.current_tile.position, Vector2i(3, 0))
+		await _stall_entry()
+		assert_true(passes.is_empty(), "the skipped Tea was not passed")
+		assert_eq(traveler.initial_needs["food"], 3, "no +1 Food need")
+
+
+	func test_hopscotch_waits_while_the_guest_does_not_move():
+		## A Stocked serve on entry: the Child stays seated until next turn's
+		## SERVICE_RESOLUTION, so this turn's movement doesn't spend its Hopscotch.
+		_place("barley_tea", 1)
+		var child := _guest("playful_child", 1)
+		child.current_needs["food"] = 3
+		await _stall_entry()
+		await _movement()
+		assert_eq(child.current_tile.position, Vector2i(1, 0), "seated: no move")
+		assert_eq(_hops(child), 1, "kept while seated")
+		await _service()
+		assert_false(child.is_in_stall)
+		await _movement()
+		assert_eq(child.current_tile.position, Vector2i(3, 0), "skips on its next move")
+		assert_eq(_hops(child), 0)
+
+		var arrival := _guest("playful_child", 4)
+		arrival.arrived_this_turn = true
+		await _serve_event(arrival, _place("stone_stacking", 4))
+		await _movement()
+		assert_eq(arrival.current_tile.position, Vector2i(4, 0), "an arrival can't act")
+		assert_eq(_hops(arrival), 1, "kept until it can move")
+		arrival.arrived_this_turn = false
+		await _movement()
+		assert_eq(arrival.current_tile.position, Vector2i(6, 0), "skips once it moves")
+		assert_eq(_hops(arrival), 0)
+
+
+	func test_serves_before_a_move_stack_and_are_all_spent_on_it():
+		var child := _guest("playful_child", 1)
+		var stone := _place("stone_stacking", 1)
+		for _serve in range(2):
+			await _serve_event(child, stone)
+		assert_eq(_hops(child), 2)
+		assert_eq(child.get_movement_speed(), 3)
+		await _movement()
+		assert_eq(child.current_tile.position, Vector2i(4, 0), "skipped 2 tiles")
+		assert_eq(_hops(child), 0, "every stack spent on the one move")
+
+
+	func test_hopscotch_is_not_capped():
+		var child := _guest("playful_child", 1)
+		var stone := _place("stone_stacking", 1)
+		for _serve in range(12):
+			await _serve_event(child, stone)
+		assert_eq(_hops(child), 12, "past the usual 10-stack cap")
+		assert_eq(child.get_movement_speed(), 13)
+
+
+	func test_skipping_past_the_end_of_the_street_just_leaves():
+		## From (6, 0) at speed 2 it walks onto the exit (7, 0) and off the street: a normal
+		## exit (unmet Joy: it drifts back, -1 Reputation).
+		var child := _guest("playful_child", 6)
+		await _serve_event(child, _place("stone_stacking", 6))
+		var reputation := GameManager.reputation
+		await _movement()
+		assert_false(child in BoardSystem.active_guests, "left the street")
+		assert_eq(GameManager.reputation, reputation - 1, "drifted back as usual")
+
+
+	# =============================================================================
+	# Level 1, playful crowd
+	# =============================================================================
+
+	var _long_moves: Dictionary = {}  # GuestInstance -> moves of 2+ tiles
+
+
+	func _on_moved(guest, from_tile, to_tile) -> void:
+		if absi(to_tile.position.x - from_tile.position.x) >= 2:
+			_long_moves[guest] = _long_moves.get(guest, 0) + 1
+
+
+	func _two_stones(turn: int) -> void:
+		if turn == 1:
+			await place_stall("stone_stacking", slot_behind_path(1))
+		elif turn == 2:
+			await place_stall("stone_stacking", slot_behind_path(4))
+
+
+	func test_level_1_playful_crowd_children_skip_after_a_serve():
+		_long_moves.clear()
+		EventBus.guest_moved.connect(_on_moved)
+		setup_level("level_1", "playful_crowd")
+		await run_level(_two_stones)
+		EventBus.guest_moved.disconnect(_on_moved)
+
+		assert_no_violations()
+		assert_gt(_long_moves.size(), 0, "some Child skipped a tile after a serve")
+		for guest: GuestInstance in _long_moves:
+			assert_eq(guest.definition.id, "playful_child", "only the Children skip")
