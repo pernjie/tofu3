@@ -597,7 +597,18 @@ func queue_guest_move(guest: GuestInstance, slot: GuestSlot) -> void:
 	points[points.size() - 1] = target
 	entity.set_meta("route_tile", slot.tile)
 	entity.set_meta("in_stall", false)
-	_queue(entity.walk_animation(self, points, _move_duration(points)))
+	var duration := _move_duration(points)
+	_queue(entity.walk_animation(self, points, duration))
+	# a guest already let into a stall walking along the street is one that stall's reach
+	# called in (TurnSystem._walk_to_entry_tile): the stall's Imps call it over as it comes
+	var imps := _imps_on(guest.current_stall) if guest.is_in_stall and guest.current_stall is StallInstance else []
+	if not imps.is_empty():
+		var from := points[0]
+		_queue(MethodAnimation.create(self, duration, func(_k: float) -> void: pass,
+				func() -> void:
+					for figure: StreetImp in imps:
+						if is_instance_valid(figure):
+							figure.call_guest(clock, from)))
 
 
 func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void:
@@ -682,9 +693,19 @@ func queue_need_fulfilled(guest: GuestInstance, amount: int, need_type: String) 
 	# the stall serving the guest reacts too (a model with moving parts, e.g. the Unagi's fan)
 	var stall := guest.current_stall as StallInstance if guest.is_in_stall else null
 	var visual := get_stall_visual(stall.board_position) if stall else null
-	if visual and visual.has_serve_motion():
+	var imps := _imps_on(stall) if stall else []
+	if visual and (visual.has_serve_motion() or not imps.is_empty()):
 		_queue(MethodAnimation.create(self, FEEDBACK_TIME, func(_k: float) -> void: pass,
-				func() -> void: visual.serve(clock)))
+				func() -> void: _show_serve(visual, imps)))
+
+
+## A stall served a guest: its moving parts (the Unagi's fan) and its Imps react.
+func _show_serve(visual: StreetStall, imps: Array) -> void:
+	if visual.has_serve_motion():
+		visual.serve(clock)
+	for figure: StreetImp in imps:
+		if is_instance_valid(figure):
+			figure.serve(clock)
 
 
 func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void:
@@ -840,8 +861,8 @@ func show_slot_marks(marks: Dictionary) -> void:
 				_pad_marks.add(status_def, slot_origin(pos) + Vector3(0.0, 0.0, layout.pad_cz), layout.pad_half)
 
 
-## Each Imp perches on its stall's marker bar (StreetImp), parented to the stall's model, so
-## it leaves with the stall's visuals.
+## Each Imp floats over its stall's roof (StreetImp), parented to the stall's model, so it
+## leaves with the stall's visuals. Its look (body colour, prop) is its definition's data.
 func show_imps(stall: StallInstance, imps: Array[ImpDefinition]) -> void:
 	var entry: Dictionary = _stalls.get(stall.board_position, {})
 	if entry.is_empty():
@@ -849,14 +870,18 @@ func show_imps(stall: StallInstance, imps: Array[ImpDefinition]) -> void:
 	for figure: Node3D in entry.get("imps", []):
 		figure.queue_free()
 	var visual: StreetStall = entry["visual"]
-	var anchor := visual.root.find_child("Anchor_Markers") as Node3D
 	var figures: Array[Node3D] = []
 	for i in imps.size():
-		var figure := StreetImp.new(imps[i].id, anchor.position if anchor else Vector3.ZERO, i,
+		var figure := StreetImp.new(visual, _mats, imps[i].body_color, imps[i].prop, i, imps.size(),
 				float(stall.board_position.x) * 1.9 + float(i))
 		visual.root.add_child(figure)
 		figures.append(figure)
 	entry["imps"] = figures
+
+
+## The Imps on a stall (show_imps), oldest first.
+func _imps_on(stall: StallInstance) -> Array:
+	return _stalls.get(stall.board_position, {}).get("imps", [])
 
 
 ## Hover rows naming each mark on a slot: "Bright Star · A stall on this spot: +1 Fulfillment."
@@ -1352,8 +1377,6 @@ func _render_frame(dt: float) -> void:
 		var steam: StreetFX = entry["steam"]
 		if steam:
 			steam.update_steam(clock, visual.steam_anchors, visual.levels["steam"], true)
-		for figure: Node3D in entry.get("imps", []):
-			figure.update(clock)
 	for entry: Dictionary in _relics.values():
 		var node: Node3D = entry["node"]
 		var lamp := node.position + StreetModels.RELIC_LIGHT
@@ -1376,6 +1399,7 @@ func _render_frame(dt: float) -> void:
 	shadows.resize(16)
 	shadows.fill(Vector4.ZERO)
 	var spirits: Array = []
+	var guest_points := PackedVector3Array()
 	var n_shadow := 0
 	for entity: StreetGuest in _guests.values():
 		if not is_instance_valid(entity.node):
@@ -1385,10 +1409,16 @@ func _render_frame(dt: float) -> void:
 			continue
 		if not entity.is_beast:
 			spirits.append(entity.spirit)  # spirit sparkles and hem motes (a beast is no spirit)
+		if not entity.leaving:
+			guest_points.append(entity.spirit.root_world)
 		if n_shadow < 16:
 			var root: Vector3 = entity.spirit.root_world
 			shadows[n_shadow] = Vector4(root.x + 0.06, entity.pos.y, root.z + 0.06, 0.5 * entity.fade * entity.size())
 			n_shadow += 1
+
+	for entry: Dictionary in _stalls.values():
+		for figure: StreetImp in entry.get("imps", []):
+			figure.update(clock, guest_points)
 
 	var terrain := _kit.terrain
 	terrain.set_shader_parameter("pools", pools)

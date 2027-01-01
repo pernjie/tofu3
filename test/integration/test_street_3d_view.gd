@@ -179,3 +179,28 @@ func test_spider_lady_changes_form_at_midnight_in_the_live_view():
 	var clone: GuestInstance = clone_result.modified_targets[0]
 	assert_eq(view.get_guest_entity(clone).form, "midnight", "her clone arrives changed")
 	TurnSystem._midnight_emitted = false
+
+
+func test_an_imp_floats_over_its_stall_and_calls_the_guest_its_reach_lets_in():
+	## The real path: the Barker's reach lets a guest one tile away in (TurnSystem STALL_ENTRY),
+	## the guest walks over and the stall serves it; the stall's Imp calls, then gloats.
+	await start_session(true, view)
+	assert_true(await session.play_card(give_card("barley_tea"), Vector2i(3, 1)))
+	var tea: StallInstance = BoardSystem.stalls[Vector2i(3, 1)]
+	assert_true(session.imp_system.attach(CardInstance.new(ContentRegistry.get_card_definition("barker")), tea))
+	var imps: Array = view._imps_on(tea)
+	assert_eq(imps.size(), 1, "the Barker is on the street")
+	var imp: Node3D = imps[0]
+	var visual := view.get_stall_visual(tea.board_position)
+	assert_eq(imp.get_parent(), visual.root, "it leaves with the stall's visuals")
+	assert_gt(imp.position.y, visual.roof_top().y, "floating over the roof")
+	var path: Path = BoardSystem.board.paths[0]
+	var guest := BoardSystem.summon_guest(ContentRegistry.get_definition("guests", "hungry_traveler") as GuestDefinition,
+			"", path.get_tile_index(BoardSystem.board.get_tile_at(Vector2i(4, 0))))
+	guest.arrived_this_turn = false
+	await session.settle()
+	await TurnSystem._execute_stall_entry()
+	TurnSystem.current_phase = TurnSystem.Phase.IDLE
+	assert_true(guest.entered_stalls.has(tea), "the reach let the guest in")
+	assert_gt(imp.called_at, -INF, "the Imp called the guest over")
+	assert_gt(imp.served_at, imp.called_at, "then gloated over the serve")

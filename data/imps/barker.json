@@ -11,5 +11,7 @@
   "status": "barker",
   "target_filter": {},
 
+  "visual": { "body_color": "#f2a93b", "prop": "pellet_drum" },
+
   "tags": ["imp", "entry"]
 }

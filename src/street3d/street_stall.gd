@@ -98,6 +98,10 @@ var _coal_breath: float = 0.0
 var _served_at: float = -INF
 var _markers: MeshInstance3D
 var _marker_key: Array = []
+## The model's own nodes (its body), as instanced, before anything is added to root.
+var _model_parts: Array[Node] = []
+var _top: Vector3 = Vector3.ZERO
+var _top_key: Array = []
 
 
 func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spec: Dictionary, lane_index: int,
@@ -109,6 +113,7 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	root = scene.instantiate() as Node3D
 	root.name = "Stall_L%d_S%d" % [lane + 1, slot + 1]
 	root.position = origin
+	_model_parts = root.get_children()
 	parent.add_child(root)
 	var tofu := kind == "tofu"
 	material = mats.make_stall(LookdevMaterials.TOFU_PIP_ON if tofu else LookdevMaterials.THEATRE_PIP_ON,
@@ -193,6 +198,36 @@ func set_tier(value: int) -> void:
 	_roofs[1].visible = tier >= 3
 	levels = _target_levels()
 	_update_markers()
+
+
+## The top of the stall as it stands now, local to root: the centre of its visible geometry's
+## footprint, at the height of its highest point (the roof ridge). Read from the meshes of the
+## body and the current roof with only its shown tiers, so any stall model, roof or tier works
+## without an anchor node; cached until the roof or tier changes. StreetImp floats above it.
+func roof_top() -> Vector3:
+	var key := [need, tier]
+	if key != _top_key:
+		_top_key = key
+		var bounds: Array[AABB] = []
+		for node: Node in _model_parts + [_roof]:
+			if node is Node3D:
+				_visible_bounds(node, (node as Node3D).transform, bounds)
+		var box := bounds[0]
+		for b in bounds:
+			box = box.merge(b)
+		var centre := box.get_center()
+		_top = Vector3(centre.x, box.end.y, centre.z)
+	return _top
+
+
+static func _visible_bounds(node: Node, xform: Transform3D, out: Array[AABB]) -> void:
+	if node is Node3D and not (node as Node3D).visible:
+		return
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh:
+		out.append(xform * (node as MeshInstance3D).get_aabb())
+	for child in node.get_children():
+		if child is Node3D:
+			_visible_bounds(child, xform * (child as Node3D).transform, out)
 
 
 ## The shared slot markers replace the model's own pip bar, at its Anchor_Markers.

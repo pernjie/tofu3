@@ -45,6 +45,23 @@
       "type": "object",
       "description": "Which of your stalls it may be played on (StallTargetFilter: need_type, operation_model, has_tag, can_upgrade). Empty = any stall."
     },
+    "visual": {
+      "type": "object",
+      "description": "How the Imp looks on the 3D street: the shared Imp model (assets/models/imp_base.glb, driven by src/street3d/street_imp.gd) in body_color, holding prop. Art only. Optional: without it the Imp is jade and empty-handed.",
+      "additionalProperties": false,
+      "properties": {
+        "body_color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Body colour, #rrggbb. Keep it off lavender / purple (the guests' colour)."
+        },
+        "prop": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]*$",
+          "description": "The prop in its right hand: an id of StreetModels.IMP_PROPS (src/street3d/street_models.gd; the models are built by tools/blender/build_imp.py); \"\" = none. A new prop is a model there plus its id in IMP_PROPS."
+        }
+      }
+    },
     "tags": {
       "type": "array",
       "items": { "type": "string" }

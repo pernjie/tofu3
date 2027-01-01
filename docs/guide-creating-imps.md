@@ -64,7 +64,26 @@ STALL_ENTRY (`TurnSystem._execute_stall_entry`) asks `EntryReach.get_enterable_s
 ## Visuals
 
 - The `BoardView` is told about every change: `show_imps(stall, imps)` (oldest first; `[]` = none left). The 2D `BoardVisual` draws nothing (the stall's status row shows the Imp).
-- On the 3D street (`src/street3d/street_imp.gd`) each Imp is a small glowing orb with two eyes, floating just past the right end of its stall's marker bar (`Anchor_Markers`), off the stall's face; a second one takes the left corner. Its look comes from `STYLES` keyed by the Imp's id, with `DEFAULT_STYLE` for any Imp without one. Art only. Keep Imps off lavender (the guests' colour).
+- On the 3D street every Imp is the same small round creature: one model, `assets/models/imp_base.glb`, driven by `StreetImp` (`src/street3d/street_imp.gd`). It has no legs (its round body narrows underneath into a little curled drip and it floats with a gentle bob), two stubby arms, tiny horn nubs (a dokkaebi nod) and a sly, impish face. It fits beside the guests without their lavender: the body, horns and arms wear the guests' arm finish (`EdoMaterials.make_spirit`: `edo_toon` spirit mode without the cloak billow, soft painted terminator, self-lit, cool rim, their plum sumi ink, at their line weight) in a gradient of the Imp's body colour (`StreetImp.body_gradient`); the prop takes the stalls' toon finish and ink.
+- **The model pipeline** is the one every street model uses: `tools/blender/build_imp.py` (headless Blender 4.3, `bash tools/blender/build_all.sh imp`) writes `imp_base.glb` and one `imp_prop_<id>.glb` per prop, and `StreetModels` (`src/street3d/street_models.gd`) loads them: `IMP` and `IMP_PROPS` (prop id → scene). The body is a loft with analytic normals like the guests' and the critters' (so the inverted-hull ink never cracks), nearly a sphere above the drip so face shells slid round its centre stay on the surface. Nodes: `Body`, `Horns`, `Arm_R` / `Arm_L` (shoulder hinges, as the guests'), `Anchor_Hand_R` (the grip the prop hangs from) and `Face`. glTF extras on `ImpBase`: `rig_scale` (the guests' 0.66), `radius` and `bottom` (how far the drip's tip hangs below the origin, which the hover gap is measured from).
+- **The face is the guests' technique**: flat sumi-ink shells wrapped flush on the body (`build_spirit.py`'s templates), one set per expression, under `Face`. `StreetImp.FACES` says which shells each mood shows: the eyes (`Eye_*`: sly, the upper lid cut flat and slanted; `WideEye_*`: round, calling out; `SmugEye_*`: ^ arcs for the wink; `DroopEye_*`: half-lidded), the brows (`Brow_*`, raised and tilted per mood) and one mouth (`Mouth_Smirk` with its fang, `Mouth_Grin` with teeth, `Mouth_Shout`, `Mouth_Pout`). As `SpiritRig._place` does, the shells slide round the body centre for the gaze and scale for a blink. No shader of its own.
+- **Its look is data**, the optional `visual` block of the Imp's JSON (parsed into `ImpDefinition.body_color` / `prop`). Imps differ only by body colour and prop; a new Imp with an existing prop needs no code and no model:
+
+  ```jsonc
+  "visual": { "body_color": "#f2a93b", "prop": "pellet_drum" }   // the Barker: saffron, pellet drum
+  ```
+
+  | Field | Meaning |
+  |---|---|
+  | `body_color` | `#rrggbb`; the crown is paler, the drip and the horn tips deeper and a touch toward lacquer red. Default `ImpDefinition.DEFAULT_BODY_COLOR` (jade). Keep it off lavender / purple (the guests' colour) |
+  | `prop` | The id of the prop in its right hand, a key of `StreetModels.IMP_PROPS`; `""` or absent = empty-handed (an unknown id warns and is empty-handed; `test_street_imp.gd` checks every data Imp's prop has a model). A new prop is a builder in `build_imp.py`'s `IMP_PROPS` plus its line in `StreetModels.IMP_PROPS`. A prop is built in the stall channel layout with its grip at the origin, pointing up +Y; its moving parts go by node name: `Spin` (everything that turns when the Imp twirls it, about its Y) and `Swing_N` inside it (pivots whose +X points away from the stick; what hangs from them is flung out as `Spin` turns fast: the pellet drum's beads) |
+
+- **Where:** a little above its stall's roof, `StreetStall.roof_top()`: the top of the stall's visible meshes (body plus the current roof with only its shown tiers), centred on their footprint. No anchor node and no per-stall numbers, so every stall model, roof (Food, Joy, any) and tier works, and the Imp rises when the stall is upgraded; it never covers the stall's face, roof tiers or lanterns. Several Imps on one stall share the ridge, side by side (`SPREAD`). `test_street_imp.gd` checks every body × roof × tier.
+- **Moods** (`StreetImp.mood`), all small and subtle; the motion is transforms (the bob, lean, tilt, spin, the arms and the prop's twirl), the face is which shells show:
+  - *idle*: hovers and bobs, turns a little and slides its eyes toward the nearest guest, blinks, smirks with one fang; every few seconds a sly look (narrowed eyes, one brow up, a tilt, a flick of the prop).
+  - *calling*: `Street3DView.queue_guest_move` sees a guest already let into a stall walking along the street (a reach walk, `TurnSystem._walk_to_entry_tile`) and the stall's Imps `call_guest()`: they lean toward the guest, open their eyes wide, shout, beckon with the free arm and twirl the prop overhead (the drum's beads fly out).
+  - *smug*: `queue_need_fulfilled` at its stall calls `serve()`: a quick spin with a hop, a wink and a toothy grin.
+  - *sulky*: while its stall can offer nothing (dim, not usable) and no guest is inside, i.e. out of Stock and restocking: it droops and bobs slower, lets its arms and the prop hang, looks down and away with half-lidded eyes and a pout. A full Service or Crowd stall is busy, not sulky.
 - Card face: `kind: "imp"`, label **Imp**, the jade frame (`FRAMES["imp"]` in `src/ui/hanafuda/hanafuda_style.gd`) and the hover type row.
 
 ## Sacrifice and other removals (designed for, not built)
@@ -87,12 +106,13 @@ None of these exist yet, on purpose: they are added with the first card that use
 
 - `test/integration/test_imps.gd` is the **generic contract** for every Imp in `data/imps/`: the data rules, the card face, targets (your stalls only, none before a stall stands), the play (uses the play, no other cost, PLAYED, no slot, not a Spell), Merges, replacement and `max_imps`, the silent Night end with the card back next Night, immunities, and the view calls. A new Imp gets all of it for free.
 - Add a test file for the Imp's own rule. `test/integration/test_barker_reach.gd` covers the reach shape (same lane, 1 tile, not Conch), the entry order and Lost, live Stock and seats in turn order, one visit, the walk (no pass, no Moved, the view's walk then entry), arrivals and Encounters, the Hungry Traveler's pass rule, the Child's skip, the Pilgrim, Bright / Dark Star, Sushi, Crowds and Merges.
+- The 3D figure: `test/integration/test_street_imp.gd` (every data Imp's prop has a model with its `Spin`, the body colour and finish, the roof anchor on every body × roof × tier, moods and the face shells each shows, the twirl, the glance) and `test_street_3d_view.gd` (a real reach call and serve reach the stall's Imp). A new Imp with an existing prop needs nothing more.
 
 ## Checklist
 
 1. Status JSON (stall-only, not cleansable, passive, unlimited stacks) with its granted skills.
 2. Skill JSON with existing triggers, conditions and effects (or one new generic `SkillEffect`).
 3. Imp card JSON (`data/imps/`) and its locale key (`IMP_<ID>_NAME`).
-4. Optionally a `STYLES` entry in `street_imp.gd` (the default covers it).
+4. Its `visual` block (body colour, prop) in the Imp JSON; without one it is jade and empty-handed. A new prop also needs its model (`IMP_PROPS` in `tools/blender/build_imp.py`, then `bash tools/blender/build_all.sh imp`) and its line in `StreetModels.IMP_PROPS`.
 5. Its own test; the contract test covers the rest.
 6. Update `docs/content-catalog.md` and, if it adds a term, `docs/glossary.md`.

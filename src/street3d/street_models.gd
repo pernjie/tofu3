@@ -38,6 +38,13 @@ const BEASTS: Dictionary = {
 	"akashita": preload("res://assets/models/beast_akashita.glb"),
 	"kappa": preload("res://assets/models/beast_kappa.glb"),
 }
+## Imps (tools/blender/build_imp.py): every Imp is the one shared body (StreetImp), in its own body
+## colour, holding its own prop, both from its data (ImpDefinition.body_color / prop). A new prop is
+## a model there plus its id here.
+const IMP: PackedScene = preload("res://assets/models/imp_base.glb")
+const IMP_PROPS: Dictionary = {
+	"pellet_drum": preload("res://assets/models/imp_prop_pellet_drum.glb"),
+}
 ## StreetStall kinds by operation model (unknown models use the product baseline).
 const STALL_KINDS: Dictionary = {"product": "tofu", "service": "theatre", "bulk_service": "theatre"}
 const STALL_SCENES: Dictionary = {"tofu": PRODUCT_STALL, "theatre": SERVICE_STALL}
