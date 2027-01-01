@@ -21,6 +21,11 @@
       "type": "string",
       "enum": ["common", "rare", "epic", "legendary"]
     },
+    "hidden": {
+      "type": "boolean",
+      "default": false,
+      "description": "An internal status (Hopscotch): its mechanics run as usual, but the player never sees it (no popups, badges, hover or keyword rows). Has no display_name_key / description_key (tools/validate_data.py)"
+    },
     "effect_type": {
       "type": "string",
       "enum": ["buff", "debuff"],

@@ -1,9 +1,6 @@
 {
   "$schema": "./_schema.json",
   "id": "hopscotch_hop",
-  "display_name_key": "SKILL_HOPSCOTCH_HOP_NAME",
-  "description_key": "SKILL_HOPSCOTCH_HOP_DESC",
-  "description": "Moves: spend every Hopscotch.",
   "icon_path": "",
 
   "owner_types": ["guest"],

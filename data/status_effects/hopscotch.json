@@ -1,9 +1,8 @@
 {
   "$schema": "./_schema.json",
   "id": "hopscotch",
-  "display_name_key": "STATUS_HOPSCOTCH_NAME",
-  "description_key": "STATUS_HOPSCOTCH_DESC",
   "icon_path": "",
+  "hidden": true,
 
   "effect_type": "buff",
   "stack_type": "trigger",

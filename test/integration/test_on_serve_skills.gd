@@ -1,6 +1,8 @@
 # test/integration/test_on_serve_skills.gd
 extends "res://test/helpers/test_base.gd"
 
+const RecordingBoardView = preload("res://test/helpers/recording_board_view.gd")
+
 
 class TestPeddlerRestock:
 	extends "res://test/helpers/test_base.gd"
@@ -617,21 +619,37 @@ class TestPlayfulChildServedSkip:
 
 	func test_hopscotch_is_an_uncapped_speed_charge():
 		var status := ContentRegistry.get_definition("status_effects", HOPSCOTCH) as StatusEffectDefinition
-		assert_eq(status.get_display_name(), "Hopscotch")
 		assert_eq(status.stack_type, "trigger", "a charge, spent by a skill, not a timer")
 		assert_eq(status.max_stacks, StatusEffectDefinition.NO_STACK_LIMIT, "not capped")
 		assert_eq(status.effect_type, "buff")
 
 
-	func test_the_child_hover_explains_hopscotch():
+	func test_hopscotch_is_hidden_the_card_text_is_the_only_text():
+		## Hopscotch is internal (hidden): no keyword row on the card, no hover row on the
+		## guest, and no status popup while it is gained and spent. Its granted skill has no
+		## card text either.
 		var def := ContentRegistry.get_definition("guests", "playful_child") as GuestDefinition
 		var status := ContentRegistry.get_definition("status_effects", HOPSCOTCH) as StatusEffectDefinition
-		assert_has(HanafudaCardAdapter.status_rows(def), ["Hopscotch", status.get_description()])
+		assert_true(status.hidden)
+		assert_eq(status.display_name_key, "")
+		assert_eq(status.description_key, "")
+		var hop := ContentRegistry.get_definition("skills", "hopscotch_hop") as SkillDefinition
+		assert_eq(hop.get_description(), "", "no card line for the internal skill")
+		assert_eq(HanafudaCardAdapter.status_rows(def), [], "no keyword row")
+		var view := RecordingBoardView.new()
+		BoardSystem.set_board_view(view)
 		var child := _guest("playful_child", 1)
 		var stone := _place("stone_stacking", 1)
 		await _serve_event(child, stone)
 		await _serve_event(child, stone)
-		assert_eq(HanafudaCardAdapter.active_status_rows(child), [["Hopscotch 2", status.get_description()]])
+		assert_eq(_hops(child), 2, "the mechanics run as usual")
+		assert_eq(HanafudaCardAdapter.active_status_rows(child), [], "no hover row")
+		await _movement()
+		assert_eq(_hops(child), 0, "spent")
+		BoardSystem.set_board_view(null)
+		for method in ["queue_status_applied", "queue_status_stacks_changed", "queue_status_removed"]:
+			assert_eq(view.calls_to(method), [] as Array[Dictionary], "%s: nothing shown" % method)
+		view.free()
 
 
 	# =============================================================================

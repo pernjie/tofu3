@@ -1,7 +1,7 @@
 # test/integration/test_on_pass_stall_skills.gd
 extends "res://test/helpers/turn_test_base.gd"
 
-## Hungry Traveler: "Passes a restocking Food stall: +1 Food need." (pass_restocking_food_need,
+## Hungry Traveler: "Passes a Restocking Food stall: +1 Food need." (pass_restocking_food_need,
 ## on_pass_stall). Rulings (Pern Jie, 2027-01-01):
 ## - Every pass counts: no once-limit (no hidden rule). Each restocking Food stall it passes,
 ##   and the same one again on a later turn, adds +1 Food need.
@@ -68,7 +68,7 @@ func _assert_no_extra_need(guest: GuestInstance, food: int, why: String) -> void
 
 func test_traveler_card_text_is_the_decided_wording():
 	var def := ContentRegistry.get_definition("guests", "hungry_traveler") as GuestDefinition
-	assert_eq(def.get_description(), "Passes a restocking Food stall: +1 Food need.")
+	assert_eq(def.get_description(), "Passes a Restocking Food stall: +1 Food need.")
 
 
 func test_the_skill_has_no_once_limit():

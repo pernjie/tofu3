@@ -101,17 +101,17 @@ What one trigger is, per debuff:
 |---|---|---|
 | Wet | per stall entry it blocks (`on_pre_enter_stall`) | Only stalls that could serve the guest are tried (`can_serve_guest`: need, Coins, stock, capacity; checked after the Fee step `on_pre_fee_check`, so a guest Money Toad tops up counts as able to pay), so a Wet is never spent on a full, out-of-stock or wrong-need stall. **Kept if another rule also blocked that entry** (a Closed stall, the Noble refusing a Free stall, the Taster's Serving rule, Trance): `block_entry` records `entry_result.blocked_by`, and Wet's spend (`unless_blocked_by_other`) checks it after the trigger, so the order doesn't matter. 1 Wet = skips exactly the next stall the guest would have entered, from any source (Paper Boats, Hanzaki, Akashita) |
 | Lost | per movement check (`on_pre_move`), reversed or not | `on_pre_move` fires once per guest per GUEST_MOVEMENT, before `advance_guest_on_path` moves the whole `movement_speed`. One movement = one turn's walk: a Ninja (speed 2) risks both tiles on one roll and spends 1 stack. Not checked while in a stall, or on a turn the guest was Encountered (it doesn't move). Beasts never fire `on_pre_move` |
-
-The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "Served: Skip the next tile.", 2027-01-01), spends **every** stack at once:
-
-| Status | Spends | Notes |
-|---|---|---|
-| Hopscotch | every stack, on the guest's next move (`on_move`, `consume_status_stacks` `"all"`) | +1 `movement_speed` per stack (`value_per_stack`), read by `get_movement_speed` like the Ninja's speed 2: the guest moves 1 + stacks tiles and only the landing tile counts for entry and passes (skipped tiles are never passed). Uncapped: each completed serve (`on_serve`) adds 1, so two serves before a move skip 2 tiles. `on_move` fires only for a guest that changed tile and is still on the street, so it waits while the guest is seated, has just arrived or was Encountered; past the end of the street the guest simply leaves (no `on_move`, the status goes with it) |
 | Bewitched | per serve checked (`on_pre_serve`), blocked or not | `on_pre_serve` fires once per serve for every operation model: Stocked stalls on entry, Service and Crowd stalls when the service completes (not on entry) |
 | Spooked | per Joy fulfillment it lowers (`on_pre_fulfill`) | `on_pre_fulfill` runs for every fulfillment (stall serves, spells, Encounter boons, Cat's Ascend). Spent only when there is Joy to lower: amount > 0 and the guest still needs Joy (a Bewitched-zeroed serve or a full Joy need spends nothing) |
 | Numb | per Food fulfillment it lowers | Same rule for Food |
 
 A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Numb. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Numb has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
+
+The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "Served: Skip the next tile.", 2027-01-01), spends **every** stack at once. It is a hidden status (`"hidden": true`): the player never sees it, only the Child's card line (see [Hidden statuses](#hidden-statuses)).
+
+| Status | Spends | Notes |
+|---|---|---|
+| Hopscotch | every stack, on the guest's next move (`on_move`, `consume_status_stacks` `"all"`) | +1 `movement_speed` per stack (`value_per_stack`), read by `get_movement_speed` like the Ninja's speed 2: the guest moves 1 + stacks tiles and only the landing tile counts for entry and passes (skipped tiles are never passed). Uncapped: each completed serve (`on_serve`) adds 1, so two serves before a move skip 2 tiles. `on_move` fires only for a guest that changed tile and is still on the street, so it waits while the guest is seated, has just arrived or was Encountered; past the end of the street the guest simply leaves (no `on_move`, the status goes with it) |
 
 ### Turn Ticking
 
@@ -158,6 +158,15 @@ Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, 
 - **Before its Arrive.** The copies are in place before `guest_spawned`, so the clone's Arrive skills and every listener see it with its statuses. It still can't act on its arrival turn.
 - **Aura statuses are not copied.** A status some aura record holds on the original (`AuraSystem.get_held_status_ids`) is derived from where the guest stands. The clone stands on the same tile and gains its own holds when it Arrives (`AuraSystem._on_guest_spawned`, an ordinary aura application), so the status isn't doubled, isn't left without a hold that would ever revoke it, and follows the clone's position afterwards.
 - **Visuals.** The view refreshes the clone and shows each copy on it (`queue_status_applied`, visual only); the hover rows list them.
+
+### Hidden statuses
+
+**A status with `"hidden": true` is internal** (`StatusEffectDefinition.hidden`; Hopscotch, 2027-01-01): its stacks, modifiers and granted skills work exactly as usual, but the player never sees it. Use it when a status is only the mechanism behind another card's text (the Child's "Served: Skip the next tile.").
+
+- **No popups or badges.** `BoardView.queue_status_applied` / `_removed` / `_stacks_changed` / `_blocked` drop a hidden status before any view sees it (the views implement `_show_status_*`), so the 2D board, the 3D street and any future view agree.
+- **No hover or keyword rows.** `HanafudaCardAdapter.status_rows` (card and Hub keyword rows) and `active_status_rows` (a guest's or stall's live hover rows) leave it out.
+- **No player-facing text.** A hidden status has no `display_name_key` / `description_key`, and the skills it grants have no `description` / keys; `tools/validate_data.py` rejects them. Debug tools (the debug console and info panel) still list it by id.
+- **Everything else is unchanged:** events (`status_applied`, `status_removed`), clone copying, cleanses and immunities treat it like any status of its `effect_type`.
 
 ## Granted Skills
 
@@ -239,6 +248,7 @@ Create `data/status_effects/<id>.json`:
   "description_key": "STATUS_MY_EFFECT_DESC",
   "icon_path": "res://assets/sprites/effects/my_effect.png",
 
+  "hidden": false,
   "effect_type": "debuff",
   "stack_type": "trigger",
   "max_stacks": 5,

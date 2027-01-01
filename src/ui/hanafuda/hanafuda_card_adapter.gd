@@ -91,6 +91,7 @@ static func tooltip_rows(card: CardInstance, street_stalls: Array = []) -> Array
 ## or names in its text, in tier then skill order, each status once (Moonlit's three tier ids
 ## share one name). Applied statuses come from the data: apply_status / spawn effects and aura
 ## parameters (status_id, status_effect_id), resolved through the skill entry's overrides.
+## Hidden statuses (StatusEffectDefinition.hidden) never get a row.
 static func status_rows(def: BaseDefinition) -> Array:
 	var ids: Array[String] = []
 	var entries: Array = []
@@ -112,13 +113,13 @@ static func status_rows(def: BaseDefinition) -> Array:
 	var statuses: Dictionary = ContentRegistry.status_effects
 	for status_id: String in statuses:
 		var status := statuses[status_id] as StatusEffectDefinition
-		if status and status_id not in ids and _mentions(text, status.get_display_name()):
+		if status and not status.hidden and status_id not in ids and _mentions(text, status.get_display_name()):
 			ids.append(status_id)
 	var rows: Array = []
 	var seen: Array[String] = []
 	for status_id: String in ids:
 		var status := ContentRegistry.get_definition("status_effects", status_id) as StatusEffectDefinition
-		if status == null:
+		if status == null or status.hidden:
 			continue
 		var status_name := status.get_display_name()
 		if status_name in seen:
@@ -129,14 +130,14 @@ static func status_rows(def: BaseDefinition) -> Array:
 
 
 ## Hover rows for the statuses currently on a guest or stall: [[name, description], ...],
-## with the stack count after the name when it is above 1.
+## with the stack count after the name when it is above 1. Hidden statuses are left out.
 static func active_status_rows(entity: BaseInstance) -> Array:
 	var rows: Array = []
 	if entity == null:
 		return rows
 	for effect: Variant in entity.status_effects:
 		var instance := effect as StatusEffectInstance
-		if instance == null or instance.definition == null:
+		if instance == null or instance.definition == null or instance.definition.hidden:
 			continue
 		var status_name := instance.definition.get_display_name()
 		if instance.stacks > 1:

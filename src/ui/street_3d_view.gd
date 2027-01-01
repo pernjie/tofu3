@@ -760,19 +760,19 @@ func _queue_popup(world: Vector3, text: String, color: Color) -> void:
 # Status effects (queued)
 # =============================================================================
 
-func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
+func _show_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
 	_queue_status(target, "+%s %d" % [status_def.get_display_name(), stacks], status_def)
 
 
-func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	_queue_status(target, "−%s" % status_def.get_display_name(), status_def)
 
 
-func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
+func _show_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
 	_queue_status(target, "%s %s%d" % [status_def.get_display_name(), "+" if delta > 0 else "", delta], status_def)
 
 
-func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	if target is GuestInstance:
 		var entity := get_guest_entity(target)
 		if entity:

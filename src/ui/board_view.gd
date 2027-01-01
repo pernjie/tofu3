@@ -140,19 +140,42 @@ signal slot_clicked(pos: Vector2i)
 # =============================================================================
 # Status effects on any guest / stall / relic (queued)
 # =============================================================================
+# The simulation reports every status change here; a hidden status
+# (StatusEffectDefinition.hidden, Hopscotch) stops at these calls, so no view ever
+# shows it. Views implement the _show_status_* methods.
 
-@abstract func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void
+func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
+	if not status_def.hidden:
+		_show_status_applied(target, status_def, stacks)
 
 
-@abstract func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void
+func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+	if not status_def.hidden:
+		_show_status_removed(target, status_def)
 
 
-@abstract func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition,
-		delta: int) -> void
+func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
+	if not status_def.hidden:
+		_show_status_stacks_changed(target, status_def, delta)
 
 
 ## A status was prevented from applying (e.g. by an on_pre_status skill).
-@abstract func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void
+func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+	if not status_def.hidden:
+		_show_status_blocked(target, status_def)
+
+
+@abstract func _show_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void
+
+
+@abstract func _show_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void
+
+
+@abstract func _show_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition,
+		delta: int) -> void
+
+
+@abstract func _show_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void
 
 
 # =============================================================================

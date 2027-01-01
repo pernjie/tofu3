@@ -703,6 +703,7 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
 
 def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[str, set[str]]) -> int:
     checked = 0
+    index_skills = {d.data.get("id"): d for d in defs.get("skills", [])}
     for kind, src in [("effect", "src/skill_effects/skill_effect_factory.gd"),
                       ("condition", "src/skill_conditions/skill_condition_factory.gd"),
                       ("turn_end", "src/systems/status_effect_system.gd"),
@@ -759,6 +760,17 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
             report.add(WARNING, "types", d.path,
                        f'on_turn_end_effects only run for stack_type "time" (this is '
                        f'"{d.data.get("stack_type")}"); these effects do nothing')
+        # A hidden status is never shown (StatusEffectDefinition.hidden): no player-facing text
+        # for it or for the skills it grants.
+        if d.data.get("hidden"):
+            for key in ("display_name_key", "description_key"):
+                if d.data.get(key):
+                    report.add(ERROR, "types", d.path, f"{key}: a hidden status has no player-facing text")
+            for g in d.data.get("granted_skills", []) or []:
+                skill = index_skills.get(g.get("skill_id", "")) if isinstance(g, dict) else None
+                if skill and any(skill.data.get(k) for k in ("description", "display_name_key", "description_key")):
+                    report.add(ERROR, "types", skill.path,
+                               f"granted by hidden status {d.data.get('id')}: an internal skill has no card text")
         # on_apply_effects / on_remove_effects are parsed but never executed by src/.
         for key in ("on_apply_effects", "on_remove_effects"):
             if d.data.get(key):

@@ -309,25 +309,25 @@ func _floating_text(entity: Node2D, text: String, color: Color) -> FloatingTextA
 # Status effects
 # =============================================================================
 
-func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
+func _show_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
 	var entity = _entity_for(target)
 	if entity:
 		_queue(entity.create_status_applied_animation(status_def, stacks))
 
 
-func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	var entity = _entity_for(target)
 	if entity:
 		_queue(entity.create_status_removed_animation(status_def))
 
 
-func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
+func _show_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
 	var entity = _entity_for(target)
 	if entity:
 		_queue(entity.create_status_stacks_changed_animation(status_def, delta))
 
 
-func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	# Only guests show a "blocked" popup.
 	if target is GuestInstance:
 		var entity := get_guest_entity(target)

@@ -26,7 +26,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_descended` | `Drifted back:` |
 | `on_encounter` | `Encounter:` |
 | `on_enter_stall` | `Enter:` |
-| `on_pass_stall` | `Passes a [kind of] stall:` (Hungry Traveler: `Passes a restocking Food stall:`) |
+| `on_pass_stall` | `Passes a [kind of] stall:` (Hungry Traveler: `Passes a Restocking Food stall:`) |
 | `on_turn_start` | `Each turn:` |
 | `on_place` / `on_play` | `Play:` |
 | `on_level_start` | `Night start:` |
@@ -101,9 +101,9 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `cat_lady_summon` | `Arrive: Summon a Cat.` |
 | `lantern_summon` | `Arrive: Summon 2 copies of 1 random Arriving guest type (not a boss or Lantern Bearer), each with 1 Need and 1 Coin. Arriving is unchanged.` |
 | `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
-| `pass_restocking_food_need` | `Passes a restocking Food stall: +{amount} Food need.` (every pass while it still needs Food; no once-limit) |
+| `pass_restocking_food_need` | `Passes a Restocking Food stall: +{amount} Food need.` |
 | `served_new_stall_bonus` | `First guest at a new or upgraded stall: +{bonus} Serving.` |
-| `served_skip_next_tile` | `Served: Skip the next tile.` (applies 1 Hopscotch per completed serve) |
+| `served_skip_next_tile` | `Served: Skip the next tile.` |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
 | `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to guests within {range} {range\|tile\|tiles}.` |
@@ -131,9 +131,14 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `trance_double_encounter` | `Double encounter benefits.` |
 | `numb_reduce_food` | `Food fulfillment -1, then spend 1 Numb.` |
 | `spooked_reduce_joy` | `Joy fulfillment -1, then spend 1 Spooked.` |
-| `hopscotch_hop` | `Moves: spend every Hopscotch.` |
+| `hopscotch_hop` | _(internal: granted by the hidden Hopscotch status, no description)_ |
 | `refreshed_double_fulfillment` | `Double fulfillment.` |
 | `restock_on_deplete` | `Serve: Restock stall. If stock is empty.` |
+
+Notes:
+- `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit).
+- `served_new_stall_bonus`: the stall's first serve since it was built or upgraded, any guest's; `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece).
+- `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
 
 ### Relic Skills
 

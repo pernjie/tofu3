@@ -4,6 +4,8 @@ extends BoardView
 ## BoardView that renders nothing and records every call as
 ## {"method": String, "args": Array}. Proves the simulation drives the board
 ## only through the BoardView contract (a non-2D view works unchanged).
+## Status calls are recorded as shown (queue_status_*, after BoardView drops hidden
+## statuses).
 ## Tiles map to 10x10 viewport squares.
 
 const TILE_PX: float = 10.0
@@ -134,19 +136,19 @@ func queue_stall_need_type_changed(stall: StallInstance, old_type: String, new_t
 	_record("queue_stall_need_type_changed", [stall, old_type, new_type])
 
 
-func queue_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
+func _show_status_applied(target: BaseInstance, status_def: StatusEffectDefinition, stacks: int) -> void:
 	_record("queue_status_applied", [target, status_def, stacks])
 
 
-func queue_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_removed(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	_record("queue_status_removed", [target, status_def])
 
 
-func queue_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
+func _show_status_stacks_changed(target: BaseInstance, status_def: StatusEffectDefinition, delta: int) -> void:
 	_record("queue_status_stacks_changed", [target, status_def, delta])
 
 
-func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
+func _show_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	_record("queue_status_blocked", [target, status_def])
 
 
