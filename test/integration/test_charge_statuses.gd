@@ -13,6 +13,7 @@ extends "res://test/helpers/test_base.gd"
 
 const RecordingBoardView = preload("res://test/helpers/recording_board_view.gd")
 const CHARGES: Array[String] = ["wet", "lost", "bewitched", "spooked", "numb"]
+const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
 
 
 class TestChargeRules:
@@ -317,12 +318,12 @@ class TestChargeRules:
 
 
 class TestChargesThroughTurns:
-	## Real turns through TurnSystem. The Pilgrim (F2 J2) spawns on turn 1 at route
-	## index 0 and walks 1 tile a turn, so on turn t it stands on index t - 1 and
+	## Real turns through TurnSystem. A plain guest (PlainGuest: F3 J3, no ability) spawns
+	## on turn 1 at route index 0 and walks 1 tile a turn, so on turn t it stands on index t - 1 and
 	## tries the stall behind it in STALL_ENTRY.
 	extends "res://test/helpers/turn_test_base.gd"
 
-	var pilgrim: GuestInstance = null
+	var plain: GuestInstance = null
 	var watched: String = ""
 	var apply_on_turn_one: Dictionary = {}  # status id -> stacks, applied on turn apply_turn
 	var apply_turn: int = 1
@@ -332,7 +333,8 @@ class TestChargesThroughTurns:
 
 	func before_each():
 		super.before_each()
-		pilgrim = null
+		PlainGuest.register()
+		plain = null
 		watched = ""
 		apply_on_turn_one = {}
 		apply_turn = 1
@@ -343,19 +345,20 @@ class TestChargesThroughTurns:
 		EventBus.guest_entered_stall.connect(_on_entered)
 
 	func after_each():
+		PlainGuest.unregister()
 		EventBus.turn_ended.disconnect(_on_turn_ended)
 		EventBus.guest_entered_stall.disconnect(_on_entered)
 		await super.after_each()
 
 	func _stacks() -> int:
-		var status = pilgrim.get_status(watched) if pilgrim else null
+		var status = plain.get_status(watched) if plain else null
 		return status.stacks if status else 0
 
 	func _on_turn_ended(turn: int) -> void:
-		if pilgrim:
+		if plain:
 			after_turn_end[turn] = {
-				"stacks": _stacks(), "index": pilgrim.path_index,
-				"food": pilgrim.get_remaining_need("food"), "joy": pilgrim.get_remaining_need("joy"),
+				"stacks": _stacks(), "index": plain.path_index,
+				"food": plain.get_remaining_need("food"), "joy": plain.get_remaining_need("joy"),
 			}
 
 	func _on_entered(_guest, stall) -> void:
@@ -363,18 +366,18 @@ class TestChargesThroughTurns:
 
 	func _player_action(turn: int) -> void:
 		if turn == 1:
-			pilgrim = BoardSystem.active_guests[0]
+			plain = BoardSystem.active_guests[0]
 		if turn != apply_turn:
 			return
 		for status_id in apply_on_turn_one:
-			BoardSystem.inflict_status(pilgrim, status_id, apply_on_turn_one[status_id])
+			BoardSystem.inflict_status(plain, status_id, apply_on_turn_one[status_id])
 		if chance >= 0.0:
-			_set_chance(pilgrim, "lost_reverse_movement", chance)
-			_set_chance(pilgrim, "bewitched_block_fulfillment", chance)
+			_set_chance(plain, "lost_reverse_movement", chance)
+			_set_chance(plain, "bewitched_block_fulfillment", chance)
 
-	func _grab_pilgrim(turn: int) -> void:
+	func _grab_guest(turn: int) -> void:
 		if turn == 1:
-			pilgrim = BoardSystem.active_guests[0]
+			plain = BoardSystem.active_guests[0]
 
 	static func _set_chance(who: GuestInstance, skill_id: String, value: float) -> void:
 		for skill in who.skill_instances:
@@ -387,11 +390,11 @@ class TestChargesThroughTurns:
 		## Serve lands in SERVICE_RESOLUTION of turn 5, the guest walks to index 2
 		## that turn: the Barley Tea there is skipped, the next one is entered.
 		watched = "wet"
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("paper_boats", slot_behind_path(1))
 		for i in [2, 3, 4]:
 			await place_stall("barley_tea", slot_behind_path(i))
-		await run_level(_grab_pilgrim)
+		await run_level(_grab_guest)
 
 		assert_eq(entries.size(), 3, "Paper Boats, then the Barley Teas at 3 and 4: %s" % [entries])
 		assert_eq(entries[0].slice(1), ["paper_boats", 1])
@@ -402,11 +405,11 @@ class TestChargesThroughTurns:
 
 	func test_paper_boats_wet_persists_across_empty_tiles_until_a_stall():
 		watched = "wet"
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("paper_boats", slot_behind_path(1))
 		await place_stall("barley_tea", slot_behind_path(4))
 		await place_stall("barley_tea", slot_behind_path(5))
-		await play_turns(8, _grab_pilgrim)
+		await play_turns(8, _grab_guest)
 
 		assert_eq(after_turn_end[5].stacks, 1, "turn 5: Wet lands, index 2 is empty")
 		assert_eq(after_turn_end[6].stacks, 1, "turn 6: index 3 empty, still Wet")
@@ -419,7 +422,7 @@ class TestChargesThroughTurns:
 	func test_two_wet_skip_two_stalls_then_the_guest_enters():
 		watched = "wet"
 		apply_on_turn_one = {"wet": 2}
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		for i in [2, 3, 4]:
 			await place_stall("barley_tea", slot_behind_path(i))
 		await play_turns(6, _player_action)
@@ -435,7 +438,7 @@ class TestChargesThroughTurns:
 		watched = "lost"
 		apply_on_turn_one = {"lost": 1}
 		chance = 0.0
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await play_turns(4, _player_action)
 		assert_eq(after_turn_end[1].stacks, 1, "applied after turn 1's move")
 		assert_eq(after_turn_end[2].index, 1, "turn 2: forward")
@@ -458,7 +461,7 @@ class TestChargesThroughTurns:
 		apply_on_turn_one = {"lost": 1}
 		apply_turn = 2  # after entering on turn 2
 		chance = 0.0
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("stone_stacking", slot_behind_path(1))  # Service, duration 3
 		await play_turns(7, _player_action)
 		assert_eq(entries, [[2, "stone_stacking", 1]])
@@ -474,14 +477,14 @@ class TestChargesThroughTurns:
 		watched = "bewitched"
 		apply_on_turn_one = {"bewitched": 1}
 		chance = 1.0
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("barley_tea", slot_behind_path(4))
 		await place_stall("barley_tea", slot_behind_path(5))
 		await play_turns(7, _player_action)
 		for turn in [1, 2, 3, 4]:
 			assert_eq(after_turn_end[turn].stacks, 1, "turn %d: no serve yet" % turn)
 		assert_eq(after_turn_end[5].stacks, 0, "spent by the Barley Tea serve at 4")
-		var food := base_need("pilgrim", "food")
+		var food := base_need(PlainGuest.ID, "food")
 		assert_eq(after_turn_end[5].food, food, "and that serve fulfilled nothing")
 		assert_eq(after_turn_end[6].food, food - 1, "the next serve fulfills normally")
 		assert_no_violations()
@@ -490,7 +493,7 @@ class TestChargesThroughTurns:
 		watched = "bewitched"
 		apply_on_turn_one = {"bewitched": 2}
 		chance = 0.0
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("stone_stacking", slot_behind_path(1))  # Service, duration 3
 		await play_turns(6, _player_action)
 		assert_eq(entries, [[2, "stone_stacking", 1]])
@@ -503,26 +506,26 @@ class TestChargesThroughTurns:
 	func test_spooked_waits_through_food_serves_and_is_spent_by_joy():
 		watched = "spooked"
 		apply_on_turn_one = {"spooked": 2}
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("barley_tea", slot_behind_path(2))
 		await place_stall("stone_stacking", slot_behind_path(3))  # Joy 2, duration 3
 		await play_turns(8, _player_action)
-		assert_eq(after_turn_end[3].food, base_need("pilgrim", "food") - 1, "turn 3: Food served")
+		assert_eq(after_turn_end[3].food, base_need(PlainGuest.ID, "food") - 1, "turn 3: Food served")
 		assert_eq(after_turn_end[3].stacks, 2, "Food doesn't spend Spooked")
 		assert_eq(after_turn_end[6].stacks, 2, "still in Stone Stacking")
-		assert_eq(after_turn_end[7].joy, base_need("pilgrim", "joy") - 1, "turn 7: Joy 2 - 1 Spooked")
+		assert_eq(after_turn_end[7].joy, base_need(PlainGuest.ID, "joy") - 1, "turn 7: Joy 2 - 1 Spooked")
 		assert_eq(after_turn_end[7].stacks, 1, "one lowered Joy, one stack")
 		assert_no_violations()
 
 	func test_numb_lowers_one_food_serve_then_is_gone():
 		watched = "numb"
 		apply_on_turn_one = {"numb": 1}
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await place_stall("barley_tea", slot_behind_path(2))
 		await place_stall("barley_tea", slot_behind_path(3))
 		await play_turns(5, _player_action)
 		assert_eq(after_turn_end[2].stacks, 1, "turn 2: nothing served yet")
-		var food := base_need("pilgrim", "food")
+		var food := base_need(PlainGuest.ID, "food")
 		assert_eq(after_turn_end[3].food, food, "turn 3: 1 Food - 1 = 0")
 		assert_eq(after_turn_end[3].stacks, 0)
 		assert_eq(after_turn_end[4].food, food - 1, "turn 4: full Food")

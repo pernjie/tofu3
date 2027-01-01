@@ -21,6 +21,7 @@ const GRANTED_SKILL_ID: String = "snacking_food_on_joy"
 const STACKS: Array[int] = [1, 2, 3]
 const CARD_TEXT: String = "Serve: the guest gains %d Snacking."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
+const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
 
 
 class TestRoastedChestnutsData:
@@ -306,6 +307,7 @@ class TestRoastedChestnutsTurns:
 
 	func before_each():
 		super.before_each()
+		PlainGuest.register()
 		spawn_needs.clear()
 		events.clear()
 		serves.clear()
@@ -315,6 +317,7 @@ class TestRoastedChestnutsTurns:
 		EventBus.guest_served.connect(_on_served)
 
 	func after_each():
+		PlainGuest.unregister()
 		EventBus.guest_spawned.disconnect(_on_spawned)
 		EventBus.guest_need_fulfilled.disconnect(_on_need_fulfilled)
 		EventBus.guest_served.disconnect(_on_served)
@@ -349,20 +352,20 @@ class TestRoastedChestnutsTurns:
 		return events.filter(func(e: Array) -> bool: return e[3] == source)
 
 	func test_serves_no_food_and_grants_stacks(tier = use_parameters([1, 2, 3])):
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		var stall := await _place_chestnuts(1, tier)
 		await play_turns(3)
 		assert_eq(serves.size(), 1, "one serve: %s" % [serves])
 		var serve: Array = serves[0]
 		assert_eq(serve[1], 4, "Fee 1 (5 -> 4)")
 		assert_eq(serve[2], 1, "Stock 2 -> 1")
-		assert_eq(serve[3], base_need("pilgrim", "food"), "serves 0 Food: the Pilgrim's Food is untouched")
+		assert_eq(serve[3], base_need(PlainGuest.ID, "food"), "serves 0 Food: the guest's Food is untouched")
 		assert_eq(serve[4], STACKS[tier - 1], "T%d grants %d Snacking" % [tier, STACKS[tier - 1]])
 		assert_eq(_events_from(stall), [], "no Need fulfilled from the stall itself")
 		assert_no_violations()
 
 	func test_a_second_visit_adds_stacks():
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_chestnuts(1, 2)
 		await _place_chestnuts(2, 1)
 		await play_turns(4)
@@ -372,7 +375,7 @@ class TestRoastedChestnutsTurns:
 	func test_stock_runs_out_and_the_third_guest_walks_past():
 		## Three guests one turn apart: Stock 2 empties on turn 3; the third reaches it on
 		## turn 4 while it restocks (start of turn 5) and gets no Snacking.
-		setup_custom_queue(["pilgrim", "pilgrim", "pilgrim"])
+		setup_custom_queue([PlainGuest.ID, PlainGuest.ID, PlainGuest.ID])
 		await _place_chestnuts(1)
 		await play_turns(5)
 		assert_eq(serves.map(func(s: Array) -> int: return s[2]), [1, 0], "1 Stock per serve")
@@ -385,7 +388,7 @@ class TestRoastedChestnutsTurns:
 		## Stone Stacking (Joy 2) given a 3-hit course (the generic multi_hit_serve that Sushi
 		## uses): each hit is its own Joy fulfillment, so each one adds Food = stacks.
 		spawn_needs = [{"food": 9, "joy": 9}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_chestnuts(1, 2)
 		var stones := await place_stall("stone_stacking", slot_behind_path(2))
 		var course := SkillInstance.new(ContentRegistry.get_definition("skills", "sushi_course"), stones)

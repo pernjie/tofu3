@@ -742,6 +742,11 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
                            f'description: placeholder "{{{token}}}" names no parameter of this skill')
         check_blocks(d, "effects")
         check_blocks(d, "conditions")
+        # A once-per-serve bonus goes into service_result.serve_bonus (ModifyFulfillmentEffect)
+        for _kind, loc, block in _blocks(d.data, "effects"):
+            if block.get("once_per_serve") and d.data.get("trigger_type") != "on_pre_serve":
+                report.add(ERROR, "types", d.path,
+                           f"{loc}: once_per_serve only applies to on_pre_serve (service_result.serve_bonus)")
     for d in defs.get("spells", []):
         check_blocks(d, "effects")
     for d in defs.get("status_effects", []):

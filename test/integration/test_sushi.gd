@@ -27,6 +27,7 @@ const SKILL_ID: String = "sushi_course"
 const PIECES: Array[int] = [3, 4, 5]
 const CARD_TEXT: String = "Serves %d pieces of 1 Serving each."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
+const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
 
 
 class TestSushiData:
@@ -198,6 +199,7 @@ class TestSushiTurns:
 
 	func before_each():
 		super.before_each()
+		PlainGuest.register()
 		sushi = null
 		visits.clear()
 		ledger_errors.clear()
@@ -219,6 +221,7 @@ class TestSushiTurns:
 		EventBus.stall_restocked.connect(_on_restocked)
 
 	func after_each():
+		PlainGuest.unregister()
 		EventBus.guest_spawned.disconnect(_on_spawned)
 		EventBus.guest_entered_stall.disconnect(_on_entered)
 		EventBus.guest_need_fulfilled.disconnect(_on_need_fulfilled)
@@ -381,9 +384,9 @@ class TestSushiTurns:
 	func test_serve_triggers_fire_once_after_the_last_piece():
 		## Spicy Skewers' Serve: Apply 4 Numb, attached to Sushi: it fires once, after
 		## the course, so no piece of this visit is lowered.
-		## (The Samurai is status-immune, so the status tests use the Pilgrim, F2 J2, 5 Coins.)
+		## (The Samurai is status-immune, so the status tests use a plain guest, F3 J3, 5 Coins.)
 		spawn_setups = [{"needs": {"food": 5, "joy": 2}}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(1)
 		var skill := SkillInstance.new(ContentRegistry.get_definition("skills", "spicy_skewers_apply_numb"), sushi)
 		skill.parameter_overrides["stacks"] = 4
@@ -396,7 +399,7 @@ class TestSushiTurns:
 		EventBus.guest_served.connect(count_serves)
 		await play_turns(3)
 		EventBus.guest_served.disconnect(count_serves)
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [1, 1, 1], "no piece lowered: Numb lands after the course")
 		assert_eq(served_at, [4], "Served once; its Numb lands then")
 		_assert_clean()
@@ -421,20 +424,20 @@ class TestSushiTurns:
 		## Refreshed (x2 per fulfillment), Food 3 and Joy 2 left at T1: 2, then 2 more on
 		## Food 1 (not clamped: -1); the third piece finds Food full and fulfills nothing.
 		spawn_setups = [{"needs": {"food": 3, "joy": 2}, "statuses": {"refreshed": 1}}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(1)
 		await run_level()
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [2, 2], "every piece doubled")
 		assert_eq(visit.food_after, -1, "needs are not clamped")
 		_assert_clean()
 
 	func test_refreshed_doubles_a_long_course():
 		spawn_setups = [{"needs": {"food": 12, "joy": 2}, "statuses": {"refreshed": 1}}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(3)
 		await run_level()
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [2, 2, 2, 2, 2], "five pieces of 2")
 		assert_eq(visit.food_after, 2)
 		_assert_clean()
@@ -443,10 +446,10 @@ class TestSushiTurns:
 		## 2 Numb, Food 6 at T1: pieces 1 and 2 are lowered to 0 (2 stacks spent), the
 		## third fulfills 1.
 		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"numb": 2}}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(1)
 		await run_level()
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [1], "two pieces lowered to 0, one fulfills 1")
 		assert_eq(visit.food_after, 5)
 		assert_false(visit.guest.has_status("numb"), "both stacks spent")
@@ -454,10 +457,10 @@ class TestSushiTurns:
 
 	func test_numb_spends_one_stack_per_piece_not_per_visit():
 		spawn_setups = [{"needs": {"food": 6, "joy": 1}, "statuses": {"numb": 4}}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(1)
 		await play_turns(3)
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [], "all three pieces lowered to 0")
 		assert_eq(visit.food_after, 6)
 		assert_eq(visit.guest.get_status("numb").stacks, 1, "4 - 3: one stack per piece")
@@ -466,20 +469,20 @@ class TestSushiTurns:
 	func test_bewitched_is_checked_once_and_zeroes_every_piece():
 		## Bewitched is an on_pre_serve check: one stack per serve, and a blocked
 		## fulfillment zeroes the whole course; the Fee and Stock are still spent.
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		var bewitch := func(turn: int) -> void:
 			if turn != 1:
 				return
-			var pilgrim: GuestInstance = BoardSystem.active_guests[0]
-			BoardSystem.inflict_status(pilgrim, "bewitched", 2)
-			for skill in pilgrim.skill_instances:
+			var plain: GuestInstance = BoardSystem.active_guests[0]
+			BoardSystem.inflict_status(plain, "bewitched", 2)
+			for skill in plain.skill_instances:
 				if skill.definition.id == "bewitched_block_fulfillment":
 					skill.parameter_overrides["chance"] = 1.0
 		await _place_at_tier(1)
 		await play_turns(3, bewitch)
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [], "no piece fulfills anything")
-		assert_eq(visit.food_after, base_need("pilgrim", "food"))
+		assert_eq(visit.food_after, base_need(PlainGuest.ID, "food"))
 		assert_eq(visit.coins_after, 3, "the Fee 2 is paid (5 -> 3)")
 		assert_eq(visit.stock_after, 1)
 		assert_eq(visit.guest.get_status("bewitched").stacks, 1, "one stack spent for the whole course")
@@ -524,11 +527,11 @@ class TestSushiTurns:
 		var banished: Array = []
 		var record_banish := func(guest) -> void: banished.append(guest)
 		EventBus.guest_banished.connect(record_banish)
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		await _place_at_tier(3)
 		await run_level()
 		EventBus.guest_banished.disconnect(record_banish)
-		var visit := _visit("pilgrim")
+		var visit := _visit(PlainGuest.ID)
 		assert_eq(visit.pieces, [1], "no piece after the Banish")
 		assert_eq(visit.food_after, 8)
 		assert_eq(banished, [visit.guest])
@@ -601,7 +604,7 @@ class TestSushiTurns:
 		## The generic effect on a Service stall: Footbath (Joy 2, Fee 2, 3 turns at T1)
 		## given sushi_course (3 hits) serves 2 + 2 + 2 Joy at the end of the round, for one Fee.
 		spawn_setups = [{"needs": {"joy": 7, "food": 1}, "money": 5}]
-		setup_custom_queue(["pilgrim"])
+		setup_custom_queue([PlainGuest.ID])
 		var footbath := await place_stall("footbath", slot_behind_path(1))
 		var skill := SkillInstance.new(ContentRegistry.get_definition("skills", SKILL_ID), footbath)
 		footbath.skill_instances.append(skill)

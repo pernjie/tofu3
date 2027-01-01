@@ -8,8 +8,8 @@ extends RefCounted
 ##
 ## Which result holds which key:
 ##   service_result      (on_pre_serve)        BLOCKED, FULFILLMENT_MULTIPLIER,
-##                                             FULFILLMENT_BONUS, COINS_INSTEAD_OF_STOCK,
-##                                             REPEAT_SERVICE, HITS
+##                                             FULFILLMENT_BONUS, SERVE_BONUS,
+##                                             COINS_INSTEAD_OF_STOCK, REPEAT_SERVICE, HITS
 ##   fulfillment_result  (on_pre_fulfill)      BLOCKED, FULFILLMENT_BONUS,
 ##                                             FULFILLMENT_MULTIPLIER
 ##   movement_result     (on_pre_move)         DIRECTION
@@ -26,6 +26,10 @@ const BLOCKED_BY := "blocked_by"
 ## int: added to the fulfillment before the multiplier (on_pre_serve) or after it
 ## (on_pre_fulfill). Default 0.
 const FULFILLMENT_BONUS := "fulfillment_bonus"
+## int: added once per serve, to the first hit only, before the multiplier (on_pre_serve:
+## modify_fulfillment "once_per_serve", the Pilgrim's). FULFILLMENT_BONUS instead lands on
+## every hit of a multi-hit serve (Sushi). Default 0.
+const SERVE_BONUS := "serve_bonus"
 ## float: scales the fulfillment. Default 1.0.
 const FULFILLMENT_MULTIPLIER := "fulfillment_multiplier"
 ## int: extra Coins the guest pays so a Stocked stall keeps its Stock. Default 0 (no offer).

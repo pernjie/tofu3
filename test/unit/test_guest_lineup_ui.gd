@@ -5,6 +5,8 @@ extends GutTest
 ## strip under each guest, the guest info panel (tags, needs, ability, boss line) and the modal
 ## the kōsatsu opens, and the lineup view's selection / zoom state.
 
+const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
+
 
 func _def(id: String) -> GuestDefinition:
 	return ContentRegistry.get_definition("guests", id)
@@ -93,7 +95,7 @@ func test_info_panel_shows_counts_and_a_fallback_ability():
 	panel.show_entry(_entries(["playful_child"], [3])[0])
 	assert_eq(panel.get_count_text(), "×3")
 	assert_eq(panel.get_boss_line(), "", "not a boss")
-	assert_eq(GuestInfoPanel.ability_text(_def("pilgrim")), "No special ability.", "no skills, no text")
+	assert_eq(GuestInfoPanel.ability_text(PlainGuest.definition()), "No special ability.", "no skills, no text")
 	assert_eq(GuestInfoPanel.ability_text(null), "No special ability.")
 
 

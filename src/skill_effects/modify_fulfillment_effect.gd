@@ -9,6 +9,9 @@ extends SkillEffect
 ##   type: "modify_fulfillment"
 ##   bonus: int or "{parameter_name}" (added to fulfillment)
 ##   multiplier: float or "{parameter_name}" (optional, multiplies fulfillment)
+##   once_per_serve: bool (optional, on_pre_serve only): the bonus lands once per visit, on
+##     the serve's first hit (service_result.serve_bonus: the Pilgrim's), instead of on
+##     every hit of a multi-hit serve (fulfillment_bonus: Zen Garden, Mochi)
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -24,8 +27,14 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	else:
 		return SkillEffectResult.failed("No result dict available")
 
+	var bonus_key := InterceptResult.FULFILLMENT_BONUS
+	if effect_data.get("once_per_serve", false):
+		if not context.fulfillment_result.is_empty():
+			return SkillEffectResult.failed("once_per_serve needs an on_pre_serve trigger")
+		bonus_key = InterceptResult.SERVE_BONUS
+
 	if bonus != 0:
-		result_dict[InterceptResult.FULFILLMENT_BONUS] = result_dict.get(InterceptResult.FULFILLMENT_BONUS, 0) + bonus
+		result_dict[bonus_key] = result_dict.get(bonus_key, 0) + bonus
 
 	if multiplier != 1.0:
 		var current = result_dict.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0)

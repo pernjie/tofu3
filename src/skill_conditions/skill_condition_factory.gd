@@ -18,6 +18,7 @@ static var _types: Dictionary = {
 	"stall_stock_check": StallStockCheckCondition,
 	"stall_stat_check": StallStatCheckCondition,
 	"stall_restocking": StallRestockingCondition,
+	"stall_unserved": StallUnservedCondition,
 	"stall_need_type": StallNeedTypeCondition,
 	"has_debuff": HasDebuffCondition,
 	"compare_needs": CompareNeedsCondition,

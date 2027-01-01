@@ -100,7 +100,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ## Starter guest abilities (Decided)
 
-**Decided (Pern Jie, 2026-12-31 and 2027-01-01). The Hungry Traveler's and the Playful Child's are built (2027-01-01); the Pilgrim's is not.** These are intrinsic guest skills (the Child's skill applies a status, Hopscotch, that does the skip). The card shows no ability name.
+**Decided (Pern Jie, 2026-12-31 and 2027-01-01). All three are built (2027-01-01).** These are intrinsic guest skills (the Child's skill applies a status, Hopscotch, that does the skip). The card shows no ability name.
 
 ### Hungry Traveler (Food)
 
@@ -150,12 +150,25 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ### Pilgrim (both needs)
 
-**Decided (Pern Jie, 2027-01-01).** "First offering". Draft wording: "Gets +1 as a stall's first guest after it's built or upgraded." The wording can still be trimmed. "First offering" is only a designer-side label; the card shows no ability name.
+**Decided (Pern Jie, 2027-01-01). Built 2027-01-01.** "First guest at a new or upgraded stall: +1 Serving." "First offering" is only a designer-side label; the card shows no ability name.
 
-- **Rulings:** an upgrade by Merge or by a spell such as Roof Raising counts as new. A Restock does not.
-- **Needs: Food 3, Joy 3** (from Food 2, Joy 2) to pay for the bonus. Coins are unchanged (5). **Decided, built in data 2027-01-01** (`data/guests/pilgrim.json`; the ability itself is not built). Tested in the [Night 1 balance study](night1-balance-study.md) with a perfect-information model, not the sim's `greedy` bot, which favors merging (it scores upgrades above new stalls, `tools/sim/bot_policy.gd`) and so misreads Night 1. The Pilgrim's 3/3 also applies on Nights 2–3, where it appears in five groups.
+- **Needs: Food 3, Joy 3** (from Food 2, Joy 2) to pay for the bonus. Coins are unchanged (5). Tested in the [Night 1 balance study](night1-balance-study.md) with a perfect-information model, not the sim's `greedy` bot, which favors merging (it scores upgrades above new stalls, `tools/sim/bot_policy.gd`) and so misreads Night 1. The Pilgrim's 3/3 also applies on Nights 2–3, where it appears in five groups.
 - **Teaches:** card timing and upgrading. Solutions: save a card to place just ahead of the Pilgrim; Merge a stall just before it arrives; build where the guests ahead won't reach the stall first.
 - It also gives Merge a real job on Night 1.
+- **Rulings (Pern Jie, 2027-01-01):**
+  1. **New or upgraded:** a stall is new from when it is built until a guest is served there; an upgrade by Merge or by a spell such as Roof Raising makes it new again. A Restock does not.
+  2. **Any guest's serve uses it up**, a Serving-0 or Bewitched-zeroed one too. A blocked serve (a Closed stall) doesn't.
+  3. **Several guests finishing at a multi-seat stall on the same turn:** only the first in seating order gets the bonus.
+  4. **A stall upgraded while a guest is seated:** that guest's later serve is the first since the upgrade, so it gets the bonus.
+  5. **Multi-piece serves** (Sushi): +1 per visit, not per piece. **Hotpot:** each round is its own serve, so round 1 uses it up.
+  6. **Clones** get their own copy of the skill; the state lives on the stall.
+- **Exact definition (built):** the skill `served_new_stall_bonus` (`on_pre_serve`, condition `stall_unserved`, effect `modify_fulfillment` `bonus` 1 with `once_per_serve`). The stall holds the state: `StallInstance.has_served` is false when the stall is created, cleared by `StallInstance.upgrade()` (the one method Merge, `BoardSystem.deploy_stall`, and Roof Raising, `upgrade_stall`, both use) and never touched by `restock()`. `ServeResolver` sets it on every unblocked serve, for every guest, as the serve settles: Stocked serves one guest at a time in STALL_ENTRY, Service and Crowd serves in seating order in SERVICE_RESOLUTION Phase 1, so the next guest's `on_pre_serve` already sees the stall served (ruling 3). `once_per_serve` puts the bonus in `service_result.serve_bonus`, which `ServeResolver` adds to the serve's first hit only, before the multiplier: a Sushi course is (1 + 1), 1, 1 (ruling 5), while `fulfillment_bonus` (Zen Garden, Mochi) still lands on every piece. Like Zen Garden's bonus it is scaled by the serve's multiplier (Bewitched zeroes it) and doubled by Refreshed on that hit.
+- **Edge cases (built):**
+  - **Two Pilgrims at a Stocked stall:** only the first gets it (Stocked stalls fully resolve one guest before the next).
+  - **Paper Offerings (serves any need):** the bonus goes to whichever need the serve picks. Its Banish-triggered Restock doesn't make it new again.
+  - **Summons and clones:** the arrival rule applies unchanged. A clone's copy and the original compete for each stall's first serve.
+  - **The player can't see which stalls are still new** on the board; it follows from what they built or upgraded and who has been served since.
+- **Balance note:** the sim's `greedy` bot (Hustler, seeds 1-500) goes from 2.18 to 2.348 avg Nights won (runs won 2 → 3; Night 2 won 450 → 478, Night 3 120 → 161, Night 4 18 → 32). Night 1 stays 100% for the bot. The bot doesn't time cards for the Pilgrim; its merges and fresh builds simply hit the bonus sometimes.
 
 ---
 

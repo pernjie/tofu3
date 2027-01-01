@@ -32,6 +32,7 @@ func test_for_pre_serve():
 		InterceptResult.BLOCKED: false,
 		InterceptResult.FULFILLMENT_MULTIPLIER: 1.0,
 		InterceptResult.FULFILLMENT_BONUS: 0,
+		InterceptResult.SERVE_BONUS: 0,
 		InterceptResult.COINS_INSTEAD_OF_STOCK: 0,
 		InterceptResult.REPEAT_SERVICE: false,
 		InterceptResult.HITS: 1,
