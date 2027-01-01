@@ -3,7 +3,7 @@
 # then refresh Godot's import cache so the .import files stay in sync.
 #
 #   bash tools/blender/build_all.sh              # all assets
-#   bash tools/blender/build_all.sh spirit tofu  # a subset (spirit roofs tofu theatre unagi ghost sumo barley stones lanterns plinth props street beasts)
+#   bash tools/blender/build_all.sh spirit tofu  # a subset (spirit roofs tofu theatre unagi ghost sumo barley stones hotpot lanterns plinth props street beasts)
 #
 # Environment: BLENDER (default: blender on PATH), GODOT (default: godot on PATH),
 #              SKIP_IMPORT=1 to skip the `godot --headless --import` step.
@@ -23,6 +23,7 @@ declare -A SCRIPTS=(
 	[sumo]=build_stall_sumo.py
 	[barley]=build_stall_barley.py
 	[stones]=build_stall_stones.py
+	[hotpot]=build_stall_hotpot.py
 	[roofs]=build_stall_roofs.py
 	[lanterns]=build_lanterns.py
 	[plinth]=build_plinth.py
@@ -30,7 +31,7 @@ declare -A SCRIPTS=(
 	[street]=build_street.py
 	[beasts]=build_beast.py
 )
-ORDER=(spirit roofs tofu theatre unagi ghost sumo barley stones lanterns plinth props street beasts)
+ORDER=(spirit roofs tofu theatre unagi ghost sumo barley stones hotpot lanterns plinth props street beasts)
 targets=("$@")
 [[ ${#targets[@]} -eq 0 ]] && targets=("${ORDER[@]}")
 

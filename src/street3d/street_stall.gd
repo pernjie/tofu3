@@ -24,6 +24,7 @@ extends RefCounted
 ## (pivoted on its handle: flaps a few times when a guest is served, serve()). Its spec's
 ## coal_breath lets the charcoal's glow rise and fall slowly.
 
+const GuestArea = preload("res://src/street3d/guest_area.gd")
 const LookdevMaterials = preload("res://src/street3d/edo_materials.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
 const StallMarkers = preload("res://src/street3d/stall_markers.gd")
@@ -75,6 +76,8 @@ var levels: Dictionary = {}
 var light_main: Vector3
 var light_aux: Vector3
 var guest_anchor: Vector3
+## The area guests stand in (GuestArea.from_node; {} when the model marks none), local to the model.
+var guest_area: Dictionary = {}
 var steam_anchors: Array[Vector3] = []
 
 var _hooks: Array[Node3D] = []
@@ -142,6 +145,7 @@ func _init(scene: PackedScene, parent: Node3D, mats: LookdevMaterials, stall_spe
 	else:
 		light_aux = origin + (root.find_child("Anchor_LightAccent") as Node3D).position
 		guest_anchor = origin + (root.find_child("Anchor_Guest") as Node3D).position
+		guest_area = GuestArea.from_node(root.find_child("GuestArea") as Node3D)
 	_build_markers()
 	var si := maxi(STOCK.find(spec.get("stock", "full")), 0)
 	fill = [1.0, 0.5, 0.0][si]

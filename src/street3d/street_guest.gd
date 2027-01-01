@@ -49,6 +49,9 @@ var pos: Vector3 = Vector3.ZERO
 var yaw: float = REST_YAW
 ## 0..1 fade (spawn / exit), multiplied with the look scale.
 var fade: float = 1.0
+## Below 1 only while the guest stands in a crowded stall area (GuestArea); only walk_animation
+## changes it, and every walk that ends on the street brings it back to 1.
+var crowd: float = 1.0
 ## Expression the guest rests in (idle / peeking); "happy" overrides it until happy_until.
 var mood: String = "idle"
 var happy_until: float = -1.0
@@ -131,9 +134,14 @@ func is_shown() -> bool:
 	return is_instance_valid(node) and fade * look_scale > 0.01
 
 
+## The guest's size now: its look scale, and a little smaller in a crowded stall.
+func size() -> float:
+	return look_scale * crowd
+
+
 ## Head centre (world), for picking and floating feedback.
 func head_world() -> Vector3:
-	return pos + Vector3(0.0, spirit.head_y * look_scale, 0.0)
+	return pos + Vector3(0.0, spirit.head_y * size(), 0.0)
 
 
 func set_happy(now: float) -> void:
@@ -154,7 +162,7 @@ func update(now: float) -> void:
 		var mid := Vector3(0.0, spirit.head_y * 0.55, 0.0)
 		node.transform = (node.transform * Transform3D(Basis.IDENTITY, mid) * Transform3D(Basis(Vector3.RIGHT, flip))
 				* Transform3D(Basis.IDENTITY, -mid))
-	var s := maxf(fade * look_scale, 0.001)
+	var s := maxf(fade * size(), 0.001)
 	# a beast's head is turned toward the camera side of its body, so it is mirrored when it walks
 	# the other way (toward +X)
 	var mirror := -1.0 if is_beast and sin(yaw) > 0.0 else 1.0
@@ -216,11 +224,14 @@ static func _overshoot(t: float) -> float:
 
 ## Walk along `points` (world, points[0] is replaced by wherever the spirit is when the
 ## animation starts). fade_in / fade_out ramp the spirit's scale over the first / last 40%.
+## to_crowd is the size the walk eases to: 1 (the default, so every walk that ends on the street
+## restores full size), or less for a place in a crowded stall area.
 func walk_animation(host: Node, points: PackedVector3Array, duration: float, end_mood: String = "idle",
-		end_yaw: float = INF, fade_in: bool = false, fade_out: bool = false) -> MethodAnimation:
+		end_yaw: float = INF, fade_in: bool = false, fade_out: bool = false,
+		to_crowd: float = 1.0) -> MethodAnimation:
 	goal = points[points.size() - 1]
 	# lambdas capture locals by value: the path lives in a shared dictionary
-	var walk := {"path": Array(points), "lengths": [], "total": 0.0}
+	var walk := {"path": Array(points), "lengths": [], "total": 0.0, "crowd": crowd}
 	var start := func() -> void:
 		var path: Array = walk["path"]
 		path[0] = pos
@@ -231,6 +242,7 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 			lengths.append(total)
 		walk["lengths"] = lengths
 		walk["total"] = total
+		walk["crowd"] = crowd
 		mood = "idle"
 		if fade_in:
 			fade = 0.0
@@ -254,6 +266,7 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 			fade = smoothstep(0.0, 0.4, k)
 		if fade_out:
 			fade = 1.0 - smoothstep(0.6, 1.0, k)
+		crowd = lerpf(float(walk["crowd"]), to_crowd, smoothstep(0.0, 1.0, k))
 	var finish := func() -> void:
 		var path: Array = walk["path"]
 		pos = path[path.size() - 1]
@@ -261,6 +274,7 @@ func walk_animation(host: Node, points: PackedVector3Array, duration: float, end
 		mood = end_mood
 		yaw = end_yaw if end_yaw != INF else rest_yaw()
 		fade = 0.0 if fade_out else 1.0
+		crowd = to_crowd
 	return MethodAnimation.create(host, duration, step, start, finish)
 
 

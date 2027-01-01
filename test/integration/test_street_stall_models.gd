@@ -9,6 +9,7 @@ extends GutTest
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetStall = preload("res://src/street3d/street_stall.gd")
 const EdoMaterials = preload("res://src/street3d/edo_materials.gd")
+const GuestArea = preload("res://src/street3d/guest_area.gd")
 
 ## Node names StreetStall needs on a product stall model.
 const PRODUCT_NODES: Array[String] = ["LanternHook_L", "LanternHook_R", "Anchor_LightMain",
@@ -103,6 +104,43 @@ func test_stone_stacking_has_its_own_model_on_the_service_baseline():
 	for t in [1, 2, 3]:
 		stall.set_tier(t)
 		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+
+
+## Hotpot's shared pot, an oval (build_stall_hotpot.py: HEARTH x / z, and POT rx / rz with the
+## handles' reach added).
+const HOTPOT_POT := Vector2(0.0, 0.62)
+const HOTPOT_POT_R := Vector2(0.68, 0.4)
+
+
+func test_hotpot_has_its_own_model_and_seats_any_crowd_behind_the_pot():
+	var def := _stall_def("hotpot")
+	assert_eq(StreetModels.stall_kind(def), "theatre", "Hotpot is driven as a service stall")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_hotpot.glb")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in SERVICE_NODES + ["GuestArea"]:
+		assert_not_null(node.find_child(part), "Hotpot has %s" % part)
+	var stall := _place(def)
+	assert_eq(stall.need, "food", "it wears the Food roof")
+	for t in [1, 2, 3]:
+		stall.set_tier(t)
+		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+	var area := stall.guest_area
+	assert_false(area.is_empty(), "the stall reads its guest area from the model")
+	assert_gt(float(area["bow"]), 0.0, "the area curves round the pot")
+	# far more guests than its 3 seats (rule-breakers): all behind the pot, none in it
+	for n in [1, 3, 6, 12, 30]:
+		for i in n:
+			var p: Vector3 = GuestArea.place(area, i, n)["pos"]
+			assert_lte(absf(p.x), float(area["hw"]) + 0.001, "%d guests: guest %d within the stall's width" % [n, i])
+			var d := (Vector2(p.x, p.z) - HOTPOT_POT) / HOTPOT_POT_R
+			assert_gt(d.length(), 1.0, "%d guests: guest %d stands clear of the pot" % [n, i])
+			assert_lt(p.z, HOTPOT_POT.y, "%d guests: guest %d is behind the pot's middle" % [n, i])
+
+
+func test_a_service_stall_without_an_area_keeps_its_single_row():
+	var stall := _place(_stall_def("stone_stacking"))
+	assert_true(stall.guest_area.is_empty(), "Stone Stacking marks no area, so the view keeps its centred row")
 
 
 func test_other_stalls_keep_their_baseline():

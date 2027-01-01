@@ -30,6 +30,7 @@ const StreetStall = preload("res://src/street3d/street_stall.gd")
 const StreetCamera = preload("res://src/street3d/street_camera.gd")
 const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetGuest = preload("res://src/street3d/street_guest.gd")
+const GuestArea = preload("res://src/street3d/guest_area.gd")
 const StreetFX = preload("res://src/street3d/street_fx.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
 const StreetSlotMarks = preload("res://src/street3d/street_slot_marks.gd")
@@ -443,7 +444,11 @@ func _stall_slot_world(slot: GuestSlot) -> Vector3:
 	var origin := slot_origin(slot.tile)
 	var index := maxi(slot.index, 0)
 	if not entry.is_empty() and (entry["visual"] as StreetStall).kind == "theatre":
-		var anchor: Vector3 = (entry["visual"] as StreetStall).guest_anchor
+		var visual := entry["visual"] as StreetStall
+		if not visual.guest_area.is_empty():
+			# the stall marks where guests stand: the shared rule fits any number into it
+			return origin + GuestArea.place(visual.guest_area, index, slot.count)["pos"]
+		var anchor: Vector3 = visual.guest_anchor
 		var n := maxi(slot.count, 1)
 		var spread := minf(0.66, 1.9 / n)
 		return Vector3(origin.x + (index - (n - 1) * 0.5) * spread, anchor.y, anchor.z)
@@ -451,6 +456,17 @@ func _stall_slot_world(slot: GuestSlot) -> Vector3:
 	var side := -dir if index % 2 == 0 else dir
 	var dx := PEEK_DX + (index / 2) * 0.75
 	return Vector3(origin.x + side * dx, origin.y + layout.walk_y, origin.z + PEEK_Z)
+
+
+## A guest's size in its stall slot: below 1 only when a stall's marked area is crowded
+## (GuestArea); everywhere else, and on the street, full size.
+func _stall_slot_scale(slot: GuestSlot) -> float:
+	if slot.anchor != GuestSlot.Anchor.STALL:
+		return 1.0
+	var entry: Dictionary = _stalls.get(slot.tile, {})
+	if entry.is_empty() or (entry["visual"] as StreetStall).guest_area.is_empty():
+		return 1.0
+	return GuestArea.place((entry["visual"] as StreetStall).guest_area, maxi(slot.index, 0), slot.count)["scale"]
 
 
 func _stall_slot_yaw(slot: GuestSlot, at: Vector3) -> float:
@@ -602,7 +618,7 @@ func queue_guest_enter_stall(guest: GuestInstance, slot: GuestSlot) -> void:
 	points.append(target)
 	entity.set_meta("in_stall", true)
 	_queue(entity.walk_animation(self, points, 0.55, "idle" if service else "peeking",
-			_stall_slot_yaw(slot, target)))
+			_stall_slot_yaw(slot, target), false, false, _stall_slot_scale(slot)))
 
 
 func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void:
@@ -614,7 +630,8 @@ func queue_guest_reposition(guest: GuestInstance, slot: GuestSlot) -> void:
 	var visual := get_stall_visual(slot.tile) if in_stall else null
 	var mood := "peeking" if visual != null and visual.kind == "tofu" else "idle"
 	var yaw := _stall_slot_yaw(slot, target) if in_stall else INF
-	_queue(entity.walk_animation(self, PackedVector3Array([entity.goal, target]), 0.3, mood, yaw))
+	_queue(entity.walk_animation(self, PackedVector3Array([entity.goal, target]), 0.3, mood, yaw, false, false,
+			_stall_slot_scale(slot)))
 
 
 func queue_guest_ascend(guest: GuestInstance) -> void:
@@ -1023,7 +1040,7 @@ func _pick(viewport_pos: Vector2, with_guests: bool) -> Dictionary:
 		for entity: StreetGuest in _guests.values():
 			if entity.leaving or not entity.is_shown():
 				continue
-			var t := _ray_sphere(origin, dir, entity.head_world() + Vector3(0.0, -0.3, 0.0), 0.72 * entity.look_scale)
+			var t := _ray_sphere(origin, dir, entity.head_world() + Vector3(0.0, -0.3, 0.0), 0.72 * entity.size())
 			if t < best and entity.guest.current_tile:
 				best = t
 				out = {"cell": entity.guest.current_tile.position, "guest": entity.guest}
@@ -1342,7 +1359,7 @@ func _render_frame(dt: float) -> void:
 			spirits.append(entity.spirit)  # spirit sparkles and hem motes (a beast is no spirit)
 		if n_shadow < 16:
 			var root: Vector3 = entity.spirit.root_world
-			shadows[n_shadow] = Vector4(root.x + 0.06, entity.pos.y, root.z + 0.06, 0.5 * entity.fade * entity.look_scale)
+			shadows[n_shadow] = Vector4(root.x + 0.06, entity.pos.y, root.z + 0.06, 0.5 * entity.fade * entity.size())
 			n_shadow += 1
 
 	var terrain := _kit.terrain
