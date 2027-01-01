@@ -529,7 +529,7 @@ func _execute_stall_entry_phase() -> void:
     await AnimationCoordinator.play_batch()
 
     # 7. Process service (product stalls serve immediately)
-    var service_data = _complete_service(guest_a, stall)
+    var service_data = serve_resolver.serve_stocked(guest_a, stall)
 
     # 8. Play service animations
     await AnimationCoordinator.play_batch()

@@ -4,7 +4,7 @@ extends "res://test/helpers/turn_test_base.gd"
 ## Oden (Hustler Common Stocked Food stall): Fee 1 · Fulfillment 2/3/4 · Stock 1 · Restock 3.
 ## "Serve: If the guest can, it pays +1 Coin instead of using Stock." (oden_coins_instead_of_stock,
 ## the generic pay_coins_instead_of_stock effect: on_pre_serve records the offer in
-## service_result, ServeResolver._complete_service settles it after the Fee.)
+## service_result, ServeResolver._use_stock_for_serve settles it after the Fee.)
 ##
 ## Turn timing (turn_test_base): a guest spawns at route index 0 and walks 1 tile a
 ## turn, so the first guest enters the stall behind index 1 on turn 2. A Stock 1 stall
@@ -375,7 +375,7 @@ class TestOdenTurns:
 
 	func test_a_blocked_serve_charges_nothing_and_keeps_the_stock():
 		## Closed lands between entry and service (on_enter_stall timing), so
-		## on_pre_serve blocks the serve and _complete_service never runs.
+		## on_pre_serve blocks the serve and it never settles (no Fee, no Stock use).
 		setup_custom_queue(["hungry_traveler"])
 		oden = await place_stall("oden", slot_behind_path(1))
 		var guest_ref: Array = []

@@ -55,39 +55,75 @@ func _settle_serve_fulfillment(guest: GuestInstance, stall: StallInstance, servi
 
 
 func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## Fire on_pre_serve, fulfill need (the course's first hit), charge cost, queue animations.
-	## Returns service event data dict (includes "blocked" key, "repeat_service": the
-	## serve's offer of another round, settled in Phase 3 of _execute_service_resolution;
-	## a blocked serve never offers one, and "hits" / "hit_fulfillment" for the follow-up hits,
-	## settled by emit_serve_events).
-	var service_result = _resolve_pre_serve(guest, stall)
-
-	var need_type = stall.resolve_need_type_for_guest(guest)
-
+	## A Service or Crowd serve (SERVICE_RESOLUTION Phase 1): on_pre_serve, then the need,
+	## the course's first hit and the Fee (_settle_serve). Returns the serve event
+	## (_blocked_serve_event if a skill blocked it); a settled one adds "repeat_service",
+	## the serve's offer of another round, settled in Phase 3 of _execute_service_resolution
+	## (a blocked serve never offers one). Its events are emitted by emit_serve_events.
+	var service_result := _resolve_pre_serve(guest, stall)
+	var need_type := stall.resolve_need_type_for_guest(guest)
 	if service_result.get(InterceptResult.BLOCKED, false):
-		if board_view:
-			board_view.queue_service_blocked(guest)
-		return {
-			"guest": guest,
-			"stall": stall,
-			"need_type": need_type,
-			"fulfilled": 0,
-			"blocked": true
-		}
+		return _blocked_serve_event(guest, stall, need_type)
 
+	var event := _settle_serve(guest, stall, need_type, service_result)
+	event["repeat_service"] = service_result.get(InterceptResult.REPEAT_SERVICE, false)
+	return event
+
+
+func serve_stocked(guest: GuestInstance, stall: StallInstance) -> Dictionary:
+	## A Stocked (product) serve (STALL_ENTRY, right after entry): on_pre_serve, then the
+	## need, the course's first hit and the Fee (_settle_serve), then the Stock use
+	## (_use_stock_for_serve). Blocked (_blocked_serve_event) if a skill blocked it or by the
+	## Stock backstop (Pern Jie, 2026-12-31): no Stock left and no Coins paid instead means
+	## no serve and no Fee. Legal, not an error. A settled event adds "stall_depleted"
+	## (this serve used the last Stock). Either way the guest leaves next
+	## SERVICE_RESOLUTION.
+	var service_result := _resolve_pre_serve(guest, stall)
+	var need_type := stall.resolve_need_type_for_guest(guest)
+	var event: Dictionary
+	if service_result.get(InterceptResult.BLOCKED, false) or not _has_stock_for_serve(guest, stall, service_result):
+		event = _blocked_serve_event(guest, stall, need_type)
+	else:
+		event = _settle_serve(guest, stall, need_type, service_result)
+		event["stall_depleted"] = _use_stock_for_serve(guest, stall, service_result)
+	if guest in board_system.active_guests:
+		guest.service_turns_remaining = 1
+	return event
+
+
+func _blocked_serve_event(guest: GuestInstance, stall: StallInstance, need_type: String) -> Dictionary:
+	## A serve that doesn't happen (blocked on on_pre_serve, or a Stocked stall out of
+	## Stock): shows it over the guest and returns its event. Nothing is fulfilled or
+	## charged and no serve events are emitted for it.
+	if board_view:
+		board_view.queue_service_blocked(guest)
+	return {
+		"guest": guest,
+		"stall": stall,
+		"need_type": need_type,
+		"fulfilled": 0,
+		"blocked": true,
+	}
+
+
+func _settle_serve(guest: GuestInstance, stall: StallInstance, need_type: String,
+		service_result: Dictionary) -> Dictionary:
+	## The part every unblocked serve shares: its Fulfillment (_settle_serve_fulfillment),
+	## the course's first hit on the need (board_system.fulfill_guest_need: state and
+	## animation), then the Fee, charged once per visit. No on_pre_fee_check here: the Fee
+	## was checked on entry / for this round; a Fee the guest can't pay by now is waived
+	## (spend_money), so there is nothing to top up. Returns the serve event: {guest, stall,
+	## need_type, fulfilled, hits, hit_fulfillment}; the follow-up hits land in
+	## emit_serve_events. Emits nothing: the caller controls timing.
 	var value := _settle_serve_fulfillment(guest, stall, service_result)
 	var cost = stall.get_cost_to_guest()
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_fulfillment, stall)
-	# No on_pre_fee_check here: the Fee was checked on entry / for this round; a Fee the
-	# guest can't pay by now is waived (spend_money), so there is nothing to top up.
 	guest.spend_money(cost)
-
 	return {
 		"guest": guest,
 		"stall": stall,
 		"need_type": need_type,
 		"fulfilled": fulfilled,
-		"repeat_service": service_result.get(InterceptResult.REPEAT_SERVICE, false),
 		"hits": service_result.get(InterceptResult.HITS, 1),
 		"hit_fulfillment": value.hit_fulfillment,
 	}
@@ -147,25 +183,6 @@ func _can_take_next_hit(guest: GuestInstance, stall: StallInstance) -> bool:
 	return guest.is_in_stall and guest.current_stall == stall
 
 
-func serve_stocked(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## on_pre_serve, then the Fee, need and Stock (_complete_service); "blocked" if a skill
-	## blocked it or by the Stock backstop (Pern Jie, 2026-12-31): no Stock left and no
-	## Coins paid instead means no serve and no Fee. Legal, not an error. Either way the
-	## guest leaves next SERVICE_RESOLUTION.
-	var service_result = _resolve_pre_serve(guest, stall)
-	var event: Dictionary
-	if service_result.get(InterceptResult.BLOCKED, false) or not _has_stock_for_serve(guest, stall, service_result):
-		if board_view:
-			board_view.queue_service_blocked(guest)
-		event = {"guest": guest, "stall": stall, "fulfilled": 0, "blocked": true,
-			"need_type": stall.resolve_need_type_for_guest(guest)}
-	else:
-		event = _complete_service(guest, stall, service_result)
-	if guest in board_system.active_guests:
-		guest.service_turns_remaining = 1
-	return event
-
-
 func _has_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
 	## Stock left, or the guest will pay Coins instead (an offer the Coins left after the
 	## Fee cover, as _pay_coins_instead_of_stock settles it).
@@ -175,38 +192,13 @@ func _has_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_re
 	return coins > 0 and guest.get_money_after_spending(stall.get_cost_to_guest()) >= coins
 
 
-func _complete_service(guest: GuestInstance, stall: StallInstance, service_result: Dictionary = {}) -> Dictionary:
-	## Complete service for a guest at a stall (used by product stalls for immediate service).
-	## Fulfills the course's first hit, charges the Fee once and uses Stock once per visit.
-	## Returns service data: {need_type, fulfilled, guest, stall, stall_depleted, hits,
-	## hit_fulfillment}; the follow-up hits land in emit_serve_events.
-	## Does NOT emit events — caller controls timing.
-	var need_type = stall.resolve_need_type_for_guest(guest)
-	var value := _settle_serve_fulfillment(guest, stall, service_result)
-	var cost = stall.get_cost_to_guest()
-
-	# Fulfill the need (state + animation)
-	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_fulfillment, stall)
-
-	# Charge the guest. No on_pre_fee_check here: the Fee was checked on entry (where
-	# on_pre_fee_check fired); a Fee the guest can't pay by now is waived (spend_money).
-	guest.spend_money(cost)
-
-	# Product stalls consume stock, unless the guest pays Coins instead
-	var stall_depleted = false
-	if stall.get_operation_model() == "product":
-		if not _pay_coins_instead_of_stock(guest, service_result):
-			stall_depleted = stall.use_stock()
-
-	return {
-		"guest": guest,
-		"stall": stall,
-		"need_type": need_type,
-		"fulfilled": fulfilled,
-		"stall_depleted": stall_depleted,
-		"hits": service_result.get(InterceptResult.HITS, 1),
-		"hit_fulfillment": value.hit_fulfillment,
-	}
+func _use_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
+	## A settled Stocked serve's Stock use, once per visit, after the Fee: none if the guest
+	## pays Coins instead (_pay_coins_instead_of_stock). Returns true if this used the
+	## stall's last Stock (Depleted).
+	if _pay_coins_instead_of_stock(guest, service_result):
+		return false
+	return stall.use_stock()
 
 
 func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionary) -> bool:

@@ -16,9 +16,8 @@ extends SkillEffect
 ##
 ## Fee timing: use on on_pre_serve. Nothing has been charged yet: no stall charges its
 ## Fee on entry (StallInstance.can_serve_guest only checks the guest can afford it), and
-## TurnSystem charges it with guest.spend_money(stall.get_cost_to_guest()) right after
-## fulfilling the need (_resolve_service_for_guest for Service / Crowd stalls,
-## _complete_service for Stocked ones). So "remaining" Coins are read as
+## ServeResolver charges it with guest.spend_money(stall.get_cost_to_guest()) right after
+## fulfilling the need (_settle_serve, for Service, Crowd and Stocked stalls alike). So "remaining" Coins are read as
 ## guest.get_money_after_spending(live Fee): the Coins left once that Fee is paid,
 ## with the Fee as modified on the stall right now. Nothing is deducted here, so the
 ## Fee is subtracted exactly once. If the guest can no longer afford the Fee (they lost

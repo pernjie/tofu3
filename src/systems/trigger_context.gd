@@ -190,7 +190,7 @@ func with_service_result() -> TriggerContext:
 	## Initialize default service result for on_pre_serve triggers.
 	## coins_instead_of_stock: extra Coins the guest pays, if able after the Fee,
 	## so a Stocked stall keeps its Stock (pay_coins_instead_of_stock; settled in
-	## ServeResolver._complete_service). 0 = no offer.
+	## ServeResolver._use_stock_for_serve). 0 = no offer.
 	## repeat_service: the guest starts another round at this Service stall after the
 	## serve, if the stall can still serve them (repeat_service; settled in
 	## TurnSystem._execute_service_resolution). false = leave as usual.

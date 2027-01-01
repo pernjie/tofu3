@@ -8,13 +8,13 @@ extends SkillEffect
 ## Use on on_pre_serve. The effect only records the offer in
 ## context.service_result["coins_instead_of_stock"]; nothing is charged here, because
 ## a later on_pre_serve skill may still block the serve and the Fee has not been paid
-## yet. ServeResolver._complete_service settles it after charging the Fee: if the guest
+## yet. ServeResolver._use_stock_for_serve settles it after charging the Fee: if the guest
 ## still has N Coins, they pay N more and no Stock is used (no depletion, so no
 ## Restock and no Restock: triggers); otherwise Stock is used as normal. A blocked
-## serve never reaches _complete_service, so it charges nothing and keeps the Stock.
+## serve never reaches it, so it charges nothing and keeps the Stock.
 ##
 ## Only Stocked (product) stalls have Stock to waive. On any other operation model
-## the effect fails and records nothing, and TurnSystem only reads the key on the
+## the effect fails and records nothing, and ServeResolver only reads the key on the
 ## Stocked serve path, so a Service or Crowd stall charges just its Fee.
 ##
 ## Several offers on one serve don't stack: the dearest offer is kept (each one
