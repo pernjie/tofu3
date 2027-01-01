@@ -174,6 +174,25 @@ func test_teahouse_has_its_own_model_on_the_service_baseline():
 	assert_almost_eq(float(f["step"]), GuestArea.PLACE_W * float(f["scale"]), 0.001, "4 guests sit side by side")
 
 
+func test_footbath_has_its_own_model_with_guests_in_the_tub():
+	var def := _stall_def("footbath")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_footbath.glb")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in SERVICE_NODES + ["GuestArea"]:
+		assert_not_null(node.find_child(part), "Footbath has %s" % part)
+	var stall := _place(def)
+	assert_eq(stall.need, "joy", "it wears the Joy roof")
+	for t in [1, 2, 3]:
+		stall.set_tier(t)
+		assert_eq((stall.root.find_child("Roof_T3", true, false) as Node3D).visible, t >= 3, "tier %d roof" % t)
+	# its 2 guests stand side by side in the tub, clear of the spout at the right (x 0.68 and out)
+	for i in 2:
+		var p: Vector3 = GuestArea.place(stall.guest_area, i, 2)["pos"]
+		var half := 0.5 * GuestArea.PLACE_W * GuestArea.size(2)
+		assert_lt(p.x + half, 0.68, "guest %d stands clear of the spout" % i)
+
+
 func test_other_stalls_keep_their_baseline():
 	for id in ["roasted_chestnuts", "zen_garden"]:
 		var def := _stall_def(id)

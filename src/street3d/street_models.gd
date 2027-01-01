@@ -66,6 +66,7 @@ const STALL_MODELS: Dictionary = {
 	"stone_stacking": {"scene": preload("res://assets/models/stall_stones.glb"), "kind": "theatre"},
 	"hotpot": {"scene": preload("res://assets/models/stall_hotpot.glb"), "kind": "theatre"},
 	"teahouse": {"scene": preload("res://assets/models/stall_teahouse.glb"), "kind": "theatre"},
+	"footbath": {"scene": preload("res://assets/models/stall_footbath.glb"), "kind": "theatre"},
 }
 ## Spirit looks: scale and body gradient (top, mid, bottom); empty colours = baseline palette.
 const GUEST_LOOKS: Dictionary = {
