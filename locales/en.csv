@@ -134,6 +134,7 @@ UI_HUD_MIDNIGHT_ACTIVE,Midnight active
 UI_HUD_MIDNIGHT_LINE,Midnight effects trigger; the Parade's Beasts arrive each turn.
 UI_STALL_NEW,New
 UI_STALL_NEW_LINE,No one served yet.
+UI_GUEST_VISITED,Visited
 UI_SPOT_LINE,A stall on this spot: {effect}
 UI_SETTINGS_TITLE,Settings
 UI_SETTINGS_MASTER_VOLUME,Master Volume

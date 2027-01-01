@@ -23,7 +23,8 @@ extends SkillEffect
 ## Otherwise they leave as usual. A blocked serve (Closed) never offers a round.
 ##
 ## The new round is not a new entry: no Enter: triggers fire (a Drunkard does not reset
-## the stall again), and the round ticks from the next turn, so it lasts its full duration.
+## the stall again) and the one-visit rule does not apply (it is the same visit). The
+## round ticks from the next turn, so it lasts its full duration.
 ##
 ## Only Service stalls seat guests for timed rounds. On any other operation model the
 ## effect fails and records nothing, and TurnSystem only settles the offer on Service

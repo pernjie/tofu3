@@ -21,6 +21,15 @@ var current_stall = null  # StallInstance
 var service_turns_remaining: int = 0
 var wait_turns_remaining: int = 0  # Bulk service: countdown to timeout exit
 
+# One visit per Night (docs/game-loop.md "Each guest enters each stall once"): every stall
+# this guest has entered this Night, in entry order, served or not. Only a successful
+# entry counts (TurnSystem._try_enter_stall); a refusal (no need it serves, no Stock, no
+# seat, the Fee, an entry refusal) does not. Kept by stall instance: a Merge keeps the
+# stall (still entered), a new stall in the same slot is a new instance. A clone or other
+# summon starts with none (it is a new guest). Guests never outlive their Night, so this
+# never needs resetting.
+var entered_stalls: Array[StallInstance] = []
+
 # Exit state
 var is_exiting: bool = false
 var is_banished: bool = false
@@ -165,6 +174,18 @@ func can_act() -> bool:
 	## area effect still clones). The single gate for every guest-action phase: a new action
 	## phase must check it, never arrived_this_turn directly.
 	return not arrived_this_turn
+
+
+func has_entered_stall(stall: StallInstance) -> bool:
+	## Whether this guest has entered `stall` this Night (entered_stalls): that stall no
+	## longer takes it.
+	return stall in entered_stalls
+
+
+func record_stall_entry(stall: StallInstance) -> void:
+	## Note a successful entry into `stall` (TurnSystem._try_enter_stall, the only caller,
+	## which never admits a guest to a stall it has entered).
+	entered_stalls.append(stall)
 
 
 func has_flag(flag: String) -> bool:

@@ -194,7 +194,8 @@ func _starts_another_round(guest: GuestInstance, stall: StallInstance, round_ful
 	## entering, so a Wet guest keeps its Wet and is not turned away (Pern Jie,
 	## 2026-12-29). Closed is kept because it also blocks the serve itself
 	## (closed_block_service): another round there would only hold the seat for a serve
-	## that fulfills nothing. The new round is not a new entry: no Enter: triggers fire.
+	## that fulfills nothing. The new round is not a new entry: no Enter: triggers fire, and
+	## the one-visit rule (GuestInstance.entered_stalls) does not apply: it is the same visit.
 	if round_fulfilled <= 0:
 		return false
 	if stall.get_operation_model() != "service":
@@ -1057,8 +1058,14 @@ func _may_enter_a_stall(guest: GuestInstance) -> bool:
 
 
 func _try_enter_stall(guest: GuestInstance, stall: StallInstance) -> bool:
-	## Entry check and, if it passes, the entry (state only, no events): the Fee step
-	## first (on_pre_fee_check), then entry refusals (on_pre_enter_stall).
+	## Entry check and, if it passes, the entry (state only, no events): one visit per
+	## Night first (a stall the guest has already entered never takes it again, whether that
+	## entry served anything or not: GuestInstance.entered_stalls), then the Fee step
+	## (on_pre_fee_check), then entry refusals (on_pre_enter_stall). So a stall already
+	## visited fires no Fee or refusal skills (no Money Toad top-up, no Wet spent); the guest
+	## passes it like any other stall it doesn't get into. A successful entry is recorded.
+	if guest.has_entered_stall(stall):
+		return false
 	if not _passes_fee_check(guest, stall, "entry"):
 		return false
 	if _resolve_pre_enter_stall(guest, stall).get(InterceptResult.BLOCKED, false):
@@ -1068,6 +1075,7 @@ func _try_enter_stall(guest: GuestInstance, stall: StallInstance) -> bool:
 	guest.is_in_stall = true
 	guest.current_stall = stall
 	stall.add_occupant(guest)
+	guest.record_stall_entry(stall)
 	return true
 
 
@@ -1098,9 +1106,9 @@ func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
 	## One guest at a Stocked stall, fully resolved before the next guest's entry check:
 	## entry check on the live Stock, entry, entry events, the serve and its events (and
 	## their triggers: a Peddler or Gourd restock, a Banish, clones), then flush & sweep.
-	## A guest that may still try the stall but fails the entry check (no Stock, e.g.
-	## restocking; no need it serves; the Fee; a refusal) passes it instead: its on_pass_stall
-	## skills (Hungry Traveler) resolve here, before the next guest's check.
+	## A guest that may still try the stall but fails the entry check (already visited; no
+	## Stock, e.g. restocking; no need it serves; the Fee; a refusal) passes it instead: its
+	## on_pass_stall skills (Hungry Traveler) resolve here, before the next guest's check.
 	if not _may_enter_a_stall(guest):
 		return
 	if not _try_enter_stall(guest, stall):

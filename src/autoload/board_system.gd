@@ -202,9 +202,10 @@ func clone_guest(original: GuestInstance) -> GuestInstance:
 	## (StatusEffectSystem.copy_statuses: an exact copy, not an application, so no
 	## on_pre_status / status_applied and no fresh-application grace). Aura statuses
 	## are not copied: they belong to the aura's holds (AuraSystem), which give the
-	## clone its own when it Arrives on the same tile. The clone has its statuses
-	## before guest_spawned (its Arrive), and can't act on its arrival turn like any
-	## arrival.
+	## clone its own when it Arrives on the same tile. Nor are the stalls the original
+	## has entered (GuestInstance.entered_stalls): the clone is a new guest, so every
+	## stall takes it once. The clone has its statuses before guest_spawned (its Arrive),
+	## and can't act on its arrival turn like any arrival.
 	if not original:
 		return null
 	var clone := _spawn_summoned(original.definition, _path_id_at(original.current_tile),

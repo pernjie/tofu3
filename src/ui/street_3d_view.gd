@@ -1203,6 +1203,8 @@ func _info_rows(hit: Dictionary) -> Array:
 		parts.append(_coins_text(guest.get_effective_money()))
 		var rows: Array = [[guest.definition.get_display_name(), "  ·  ".join(parts)]]
 		rows.append_array(HanafudaCardAdapter.active_status_rows(guest))
+		if not guest.entered_stalls.is_empty():
+			rows.append([tr("UI_GUEST_VISITED"), _visited_text(guest)])
 		return rows
 	if hit.has("stall"):
 		var stall: StallInstance = hit["stall"]
@@ -1241,6 +1243,15 @@ func _info_rows(hit: Dictionary) -> Array:
 static func _night_lineup_has_skill_condition(condition_type: String) -> bool:
 	return BoardSystem.night_lineup.any(
 			func(def: GuestDefinition) -> bool: return def.has_skill_condition(condition_type))
+
+
+## The stalls a guest has entered this Night, in entry order (GuestInstance.entered_stalls):
+## each takes it only once (docs/glossary.md "Visited").
+static func _visited_text(guest: GuestInstance) -> String:
+	var names: Array[String] = []
+	for stall: StallInstance in guest.entered_stalls:
+		names.append(stall.definition.get_display_name())
+	return ", ".join(names)
 
 
 ## Guest currency in player-facing text (docs/glossary.md): "1 coin", "3 coins".

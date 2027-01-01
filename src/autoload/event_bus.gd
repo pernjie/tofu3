@@ -10,7 +10,8 @@ signal guest_spawned(guest)
 signal guest_moved(guest, from_tile, to_tile)
 signal guest_entered_stall(guest, stall)
 # A guest able to act stood in front of a stall in STALL_ENTRY and did not get in
-# (TurnSystem._execute_stall_entry; any reason: need, Stock, seat, Fee, a refusal).
+# (TurnSystem._execute_stall_entry; any reason: already visited, need, Stock, seat, Fee,
+# a refusal).
 signal guest_passed_stall(guest, stall)
 signal guest_exited_stall(guest, stall)
 signal guest_served(guest, stall)

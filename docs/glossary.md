@@ -70,7 +70,8 @@ Usage: "the stall on the Bright Star", "Both spots move every Night." The spots 
 | Rule | Short wording | Meaning |
 |---|---|---|
 | Self-trigger | A skill **can't set itself off** | A skill never fires again from something it caused itself, however indirectly (Snacking's Food can't, via another card's Joy, trigger the same Snacking). Each separate hit, guest or fulfillment still triggers it, and the same card on another guest or stall fires as usual. Engine rule since 2026-12-31 (`TriggerSystem`) |
-| Clone | A clone is a **copy** | A clone (Monkey King) has the original's remaining needs, Coins and every status, with the same stacks and remaining duration, bad ones (Numb, Spooked) included. It doesn't count as gaining them. It still can't act on the turn it appears. Since 2026-12-31 (`BoardSystem.clone_guest`) |
+| Clone | A clone is a **copy** | A clone (Monkey King) has the original's remaining needs, Coins and every status, with the same stacks and remaining duration, bad ones (Numb, Spooked) included. It doesn't count as gaining them. It still can't act on the turn it appears. It has **visited** nothing: every stall takes it once. Since 2026-12-31 (`BoardSystem.clone_guest`) |
+| One visit | Each guest enters each stall **once per Night** | A guest that has entered a stall (served or not) is **Visited** there, and that stall won't take it again this Night: it passes it instead. Being turned away (no need, no Stock, no seat, the Fee, Wet) isn't a visit. A Merged stall is the same stall, still visited; a Sushi course or a Hotpot's another round is one visit. Shown as the **Visited** row on a guest's hover; a core rule, never printed on cards. Since 2027-01-01 (`GuestInstance.entered_stalls`) |
 
 ## Optional ideas (not chosen, not locked)
 
