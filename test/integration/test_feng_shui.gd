@@ -261,11 +261,16 @@ class TestInNight:
 		add_child_autofree(view)
 		await start_session(true, view)
 		var marks := view._pad_marks
-		var quads: Array = marks._root.get_children()
-		assert_eq(quads.size(), 2, "one mark per spot")
-		var modes := quads.map(func(q): return (q.material_override as ShaderMaterial).get_shader_parameter("mode"))
+		var spots: Array = marks._root.get_children()
+		assert_eq(spots.size(), 2, "one mark per spot")
+		var modes: Array = []
+		for mark: Node3D in spots:
+			var mode: int = (mark.get_node("Ground").material_override as ShaderMaterial).get_shader_parameter("mode")
+			var particles: GPUParticles3D = mark.get_node("Particles")
+			assert_eq(particles.amount, marks.PARTICLES[mode]["amount"], "each mark has its look's particles")
+			modes.append(mode)
 		modes.sort()
-		assert_eq(modes, [marks.MODE_COIN, marks.MODE_CRACKS], "each spot in its own look")
+		assert_eq(modes, [marks.MODE_GLOW, marks.MODE_POOL], "each spot in its own look")
 		assert_true(await session.play_card(give_card("barley_tea"), bright))
 		assert_eq(marks._root.get_child_count(), 2, "a stall on a spot keeps its mark")
 
