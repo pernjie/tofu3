@@ -165,7 +165,7 @@ A status with `"cleansable": false` (`StatusEffectDefinition.cleansable`) is nev
 **A status can belong to a placement slot for a Night** (`SlotStatusSystem`, a child of `GameSession`; the Hustler's Bright Star / Dark Star, 2027-01-01). A hero mechanic marks the slot (`mark_slot(pos, status_id)`; [guide-creating-hero-mechanics.md](guide-creating-hero-mechanics.md)), and whatever stall stands there holds the status:
 
 - **Applied on placement.** `stall_placed` on a marked slot applies each of its statuses through `BoardSystem.inflict_status`, an ordinary application with the popup and `on_pre_status`. A stall already on the slot when it is marked gets them at once.
-- **A Merge keeps them.** `StallInstance.upgrade` never touches statuses, so the tier-2 Tea on the Bright Star is still on it.
+- **A Merge keeps them.** `StallInstance.upgrade` never touches statuses, and keeps the skills statuses grant (an Imp's, the Closed Teahouse's; before 2027-01-01 a Merge dropped them), so the tier-2 Tea on the Bright Star is still on it.
 - **Stalls only.** Only `stall_placed` is read, and the statuses are `"applicable_to": ["stall"]`, so a relic on a spot gets nothing.
 - **Not cleansable.** Spot statuses are `"cleansable": false`. They last the whole Night, until the board is cleared.
 - **The numbers are ordinary modifiers.** Bright Star is `+1 fulfillment` `add` (Dark Star −1), in the usual ADD → MULTIPLY → SET order. `get_fulfillment` floors the total at 0. Sushi reads Fulfillment per piece, so the spot counts on every piece.

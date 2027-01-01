@@ -292,16 +292,17 @@ func can_upgrade() -> bool:
 
 func upgrade() -> bool:
 	if can_upgrade():
-		# Separate enhancement-granted skills from tier skills for preservation
+		# Separate enhancement- and status-granted skills (an Imp's, a spot's) from tier
+		# skills: a Merge keeps them, with their statuses
 		var enhancement_skill_ids: Dictionary = {}
 		for enhancement in enhancements:
 			for skill_id in enhancement.added_skills:
 				enhancement_skill_ids[skill_id] = true
-		var enhancement_skills: Array = []
+		var kept_skills: Array = []
 		var tier_skills: Array = []
 		for skill in skill_instances:
-			if skill.definition and enhancement_skill_ids.has(skill.definition.id):
-				enhancement_skills.append(skill)
+			if skill.granted_by_status_id or (skill.definition and enhancement_skill_ids.has(skill.definition.id)):
+				kept_skills.append(skill)
 			else:
 				tier_skills.append(skill)
 
@@ -354,8 +355,8 @@ func upgrade() -> bool:
 				if skill not in tier_skills:
 					trigger_system.register_skill(skill)
 
-		# Preserve enhancement-granted skills alongside rebuilt tier skills
-		skill_instances = new_skill_instances + enhancement_skills
+		# Keep enhancement- and status-granted skills alongside the rebuilt tier skills
+		skill_instances = new_skill_instances + kept_skills
 		return true
 	return false
 
