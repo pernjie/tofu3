@@ -179,11 +179,17 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 **Decided: identity.** A superstitious merchant. A "ruthless" angle was considered and dropped as a weak gameplay theme. Its pieces:
 - **Feng shui**, with omens folded in, as the core.
 - **Staff** as its starter action (a starter spell card).
-- The existing charms shop.
+- Relics bought in the shop (called the charms shop by Pern Jie; no separate shop exists yet).
 
 **Decided: the core.** The feng shui reading marks a good spot and a bad spot on the street. A stall on the good spot gets a bonus; one on the bad spot gets a penalty. Chosen because it's simple and suits a starter hero.
 - **Decided (Pern Jie, 2027-01-01):** the good and bad spots move every Night, not every turn.
-- **Proposed (not decided):** the omen could vary what kind of bonus applies (for example faster serving one time, extra Stock another), so the same stall isn't always the right answer.
+- **Decided (Pern Jie, 2027-01-01):** the good spot gives +1 to what the stall serves; the bad spot gives −1. A Barley Tea (1 Food per visit) serves 2 Food on the good spot and 0 on the bad spot. The bad spot can hold something that doesn't serve, such as a relic.
+- Variety in the bonus comes later, through upgrades and relics, not from the omen.
+
+**Future design space (logged, not core):**
+- Feng shui upgrades and relics.
+- Stalls that feng shui affects more strongly.
+- Staff cards that interact with the spots.
 
 **Future relic ideas (logged, not core):**
 - Yin and yang: an effect when your stalls are balanced.
@@ -200,7 +206,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 
 None of these is settled. Pern Jie will settle them unhurriedly.
 
-1. **Open: Heroes.** The Hustler's core and its cadence (every Night) are decided ([Hero redesign](#hero-redesign-from-scratch)). Still open: the Hustler's bonus kinds and its starter Staff card, and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). Still open: the Hustler's starter Staff card and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -213,3 +219,4 @@ None of these is settled. Pern Jie will settle them unhurriedly.
 
 - 2027-01-01: created. Records the Night 1 goal, the verified current state, the starter guest abilities (Hungry Traveler and Playful Child decided 2026-12-31; Pilgrim decided 2027-01-01, needs untested; none implemented), the rejected ideas and the open decisions. Docs only.
 - 2027-01-01: added [Hero redesign (from scratch)](#hero-redesign-from-scratch) (Pern Jie): the heroes are redesigned from scratch and the old hero backlogs are reference only; the split by what each hero changes (Hustler supply, hero 2 demand, hero 3 restraint); the Hustler as a superstitious merchant with a feng shui core whose good and bad spots move every Night. Logged the omen bonus-kind proposal, future relic ideas and ideas considered but not core. Open decision 1 updated; a pointer added to the Heroes section of [docs/archetypes-and-themes.md](archetypes-and-themes.md#heroes). Docs only.
+- 2027-01-01: decided the Hustler's feng shui bonus (Pern Jie): +1 to what the stall serves on the good spot, −1 on the bad spot; the bad spot can hold a non-serving card such as a relic. Replaced the omen bonus-kind proposal (variety comes later, through upgrades and relics), logged future feng shui design space and clarified that the charms shop means relics bought in the shop. Open decision 1 updated. Docs only.
