@@ -15,6 +15,9 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 
 uniform float anim_time = 0.0;
 uniform float glow : hint_range(0.0, 1.5) = 1.0;
+// 0..1: the stall can't take a guest now (full): the screen goes dark toward closed_glow
+uniform float closed : hint_range(0.0, 1.0) = 0.0;
+uniform float closed_glow = 0.3;
 uniform float show : hint_range(0.0, 1.0) = 1.0;
 uniform float aspect = 1.45;
 uniform vec3 paper_a = vec3(0.9, 0.55, 0.24);
@@ -127,7 +130,7 @@ void fragment() {
 	col *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.005 + fwidth(sx), sx));
 	vec2 e = min(uv, 1.0 - uv);
 	col *= 0.7 + 0.3 * smoothstep(0.0, 0.2, min(e.x * aspect, e.y));
-	col *= mix(0.6, 1.1, glow);
+	col *= mix(0.6, 1.1, glow) * mix(1.0, closed_glow, closed);
 
 	// soft distant scenery: hill, tiered pine / pagoda, cloud (further from the paper -> softer)
 	float hill = p.y - (0.12 + 0.035 * sin(p.x * 4.6 + 0.6) + 0.018 * sin(p.x * 12.0));

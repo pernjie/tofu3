@@ -149,13 +149,18 @@ func test_a_stall_is_lit_while_a_guest_can_use_it_and_dim_when_not():
 	var empty: float = theatre.levels["screen"]
 	theatre.set_state(1, 0.5, Vector3(1, 2, 0.0), 0, true, true)
 	assert_eq(theatre.levels["screen"], empty, "empty and part full are lit the same")
+	assert_eq(theatre.levels["closed"], 0.0, "an open stall isn't closed")
 	theatre.set_state(1, 1.0, Vector3(2, 2, 0.0), 0, true, false)
 	assert_lt(theatre.levels["screen"], empty, "a full service stall dims")
+	assert_eq(theatre.levels["closed"], 1.0, "and darkens its screen and panels")
+	assert_eq(theatre.levels["screen"], StreetStall.CLOSED_LEVEL + EdoMaterials.TIER_BOOST[1] * 0.6,
+			"to the shared dark level")
 	var tofu := _place(_stall_def("smelly_tofu"))
 	tofu.set_state(1, 0.25, Vector3(1, 4, 0.0), 0, false, true)
 	var last_piece: float = tofu.levels["tofu_interior"]
 	tofu.set_state(1, 0.0, Vector3(0, 4, 0.5), 0, false, false)
 	assert_lt(tofu.levels["tofu_interior"], last_piece - 0.4, "out of stock is clearly dimmer than one piece left")
+	assert_eq(tofu.levels["closed"], 1.0, "an empty product stall darkens like a full service stall")
 
 
 func test_the_view_calls_a_stall_usable_by_its_stock_and_free_places():

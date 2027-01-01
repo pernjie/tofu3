@@ -43,6 +43,10 @@ const SERVE_FLAP: float = 0.45
 const SERVE_FLAPS: float = 3.0
 const SERVE_TIME: float = 0.9
 const SERVE_FLARE: float = 0.6
+## A stall no guest can use now (out of stock, full): the one dark level every stall drops to,
+## its interior glow turned down and its glowing panels, coals and puppet screen darkened
+## (the shaders' `closed`).
+const CLOSED_LEVEL: float = 0.3
 
 var kind: String
 var lane: int
@@ -264,11 +268,14 @@ func update(t: float, midnight: float, flick: float) -> Array:
 		var hot: Vector3 = light("tofu_hot", midnight) * (0.35 * levels["tofu_hot"] * flick * coals)
 		StreetLights.set_color(_interior, light("tofu_glow", midnight) * (1.05 * levels["tofu_interior"] * k) + hot * k)
 		material.set_shader_parameter("glow", Vector3(levels["tofu_interior"], levels["tofu_hot"] * coals, 1.0))
+		material.set_shader_parameter("closed", levels["closed"])
 	else:
 		var accent: Vector3 = light("theatre_accent", midnight) * (0.3 * (0.5 + 0.5 * levels["screen"]))
 		StreetLights.set_color(_interior, (light("screen_glow", midnight) * levels["screen"] + accent) * k)
 		material.set_shader_parameter("glow", Vector3(levels["screen"], 0.0, 1.0))
+		material.set_shader_parameter("closed", levels["closed"])
 		screen.set_shader_parameter("glow", levels["screen"])
+		screen.set_shader_parameter("closed", levels["closed"])
 		screen.set_shader_parameter("show", levels["show"])
 	var lit: Array = []
 	for i in 2:
@@ -323,10 +330,11 @@ func _target_levels() -> Dictionary:
 	var boost: float = LookdevMaterials.TIER_BOOST[tier]
 	var f := fill
 	return {
-		"tofu_interior": (lerpf(0.88, 1.0, f) if usable else 0.34) + boost,
+		"tofu_interior": (lerpf(0.88, 1.0, f) if usable else CLOSED_LEVEL) + boost,
 		"tofu_hot": lerpf(0.72, 1.0, f) if usable else 0.12,
 		"steam": lerpf(0.6, 1.0, f) if usable else 0.0,
-		"screen": (1.0 if usable else 0.3) + boost * 0.6,
+		"screen": (1.0 if usable else CLOSED_LEVEL) + boost * 0.6,
+		"closed": 0.0 if usable else 1.0,
 		"show": 1.0 if occupied else 0.0,
 		"guest": 1 if occupied else 0,
 	}

@@ -56,6 +56,10 @@ uniform float light_gain = 0.62;
 uniform float emissive_hdr = 1.0;
 // x interior glow · y hot coals · z lantern paper
 uniform vec3 glow = vec3(1.0, 1.0, 1.0);
+// 0..1: a stall no guest can use now (full, out of stock): its glowing interior panels and coals
+// go dark, toward closed_glow of their lit colour (the same level on every stall)
+uniform float closed : hint_range(0.0, 1.0) = 0.0;
+uniform float closed_glow = 0.3;
 uniform float pip_lit = 5.0;
 uniform vec3 pip_on = vec3(1.0, 0.9, 0.62);
 uniform vec3 pip_off = vec3(0.16, 0.1, 0.09);
@@ -180,13 +184,15 @@ vec3 shade_stall(vec3 N, vec3 V, vec3 key_dir, vec4 vcol, vec2 uv, vec2 uv2, vec
 	if (mat == 1.0) {
 		// interior stage-box glow panels
 		vec3 e = base * (0.42 + 0.78 * glow.x) * (0.93 + 0.12 * n_a) * mix(1.0, emissive_hdr, 0.35);
+		e *= mix(1.0, closed_glow, closed);
 		float k = clamp(emis * (0.35 + 0.75 * glow.x), 0.0, 1.0);
-		col = mix(col, e, k);
+		// a closed stall's pale panels darken all over, not only their glow
+		col = mix(col * mix(1.0, closed_glow, closed), e, k);
 		recv = 1.0 - k;
 	} else if (mat == 2.0) {
 		// charcoal / sizzling oil: flickering ember glow
 		float fl = 0.82 + 0.18 * sin(anim_time * 8.0 + v_world_pos.x * 17.0 + n_b * 6.0);
-		vec3 e = base * (0.25 + 1.05 * glow.y * fl) * emissive_hdr;
+		vec3 e = base * (0.25 + 1.05 * glow.y * fl) * emissive_hdr * mix(1.0, closed_glow, closed);
 		float k = clamp(emis * (0.25 + 0.9 * glow.y), 0.0, 1.0);
 		col = mix(col, e, k);
 		recv = 1.0 - k;
