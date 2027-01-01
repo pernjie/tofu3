@@ -382,8 +382,6 @@ def _skill_entries(d: Definition) -> Iterable[tuple[str, dict]]:
                 lists.append((f"tiers[{i}]/skills", tier.get("skills", [])))
     if d.type_name == "status_effects":
         lists.append(("granted_skills", data.get("granted_skills", [])))
-    if d.type_name == "heroes":
-        lists.append(("passive_skills", data.get("passive_skills", [])))
     if d.type_name == "enhancements":
         lists.append(("added_skills", data.get("added_skills", [])))
     for loc, lst in lists:
@@ -554,6 +552,16 @@ def check_references(report: Report, defs: dict[str, list[Definition]],
             checked += 1
             if cid not in card_ids:
                 report.add(ERROR, "references", d.path, f'exclusive_cards[{i}]: unknown card id "{cid}"')
+        # Mechanic ids key RunState.level_plan.mechanics and their GameRng streams. The
+        # script path is checked by the assets pass; its parameters by the script itself
+        # (HeroMechanic.get_parameter_errors, test_hero_mechanics.gd).
+        mechanic_ids: set[str] = set()
+        for i, entry in enumerate(d.data.get("mechanics", []) or []):
+            mid = entry.get("id", "") if isinstance(entry, dict) else ""
+            checked += 1
+            if mid in mechanic_ids:
+                report.add(ERROR, "references", d.path, f'mechanics[{i}]/id: duplicate mechanic id "{mid}"')
+            mechanic_ids.add(mid)
 
     # --- hero_id on cards / enhancements: "" (neutral) or a hero in data/heroes/ ---
     for t in CARD_TYPES + ["enhancements"]:

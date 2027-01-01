@@ -37,6 +37,16 @@ Rules:
 
 Stall, Relic, Spell, Stock, Restock, Tier (T1–T3), Merge, Food, Joy, Reputation, Turn, End Turn, Midnight, Guest (UI; "spirit" in flavour text), Beast, Summon, Reroll, Remove a Card.
 
+## Spots (the Hustler's feng shui)
+
+| Term | Meaning | Code |
+|---|---|---|
+| **Spot** | A placement slot marked for one Night. The stall on it gains the spot's status. The player noun ("slot" stays internal) | `SlotStatusSystem.mark_slot` |
+| **Bright Star** | The good spot, and the status its stall has: +1 Fulfillment | `bright_star` |
+| **Dark Star** | The bad spot, and its status: −1 Fulfillment (never below 0) | `dark_star` |
+
+Usage: "the stall on the Bright Star", "Both spots move every Night." The spots move every Night, never turn to turn (the Hustler's text, `HERO_HUSTLER_DESC`). Since 2027-01-01.
+
 ## Tightenings (old → new)
 
 | Old | New | Note |

@@ -11,6 +11,9 @@ var effect_type: String  # buff, debuff
 ## player-facing surface shows it (BoardView's status calls skip it; no hover or keyword
 ## row, HanafudaCardAdapter), so it has no display name or description to show.
 var hidden: bool = false
+## False for a status no cleanse can remove ("cleansable": false): one held by where its
+## holder stands (a spot's Bright Star, SlotStatusSystem). remove_status skips it.
+var cleansable: bool = true
 var stack_type: String  # time, trigger, passive
 var max_stacks: int  # a positive cap, or NO_STACK_LIMIT ("max_stacks": "unlimited")
 var initial_stacks: int = 1
@@ -64,6 +67,7 @@ static func from_dict(data: Dictionary) -> StatusEffectDefinition:
 
 	def.effect_type = data.get("effect_type", "buff")
 	def.hidden = data.get("hidden", false)
+	def.cleansable = data.get("cleansable", true)
 	def.stack_type = data.get("stack_type", "time")
 	def.max_stacks = _parse_max_stacks(data.get("max_stacks", 1), def.id)
 	def.initial_stacks = data.get("initial_stacks", 1)

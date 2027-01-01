@@ -24,6 +24,11 @@ const TERRACE_FILL := Color(0.16, 0.15, 0.22)
 const TERRACE_WALL := Color(0.32, 0.29, 0.38)
 const ENTRY_FILL := Color(0.22, 0.32, 0.36)
 const EXIT_FILL := Color(0.38, 0.33, 0.22)
+## Slot marks (show_slot_marks): a good spot (buff) in vermilion-gold, a bad one (debuff)
+## in ash, drawn as an inset border so the placement fill stays readable.
+const GOOD_SPOT_BORDER := Color(0.96, 0.55, 0.22)
+const BAD_SPOT_BORDER := Color(0.55, 0.55, 0.6)
+const SPOT_INSET := 8.0
 
 var board: Board
 var stall_slots: Array[Vector2i] = []
@@ -34,6 +39,7 @@ var _placement_targets: Dictionary = {}  # Vector2i -> true (GameSession.get_tar
 var aura_system: AuraSystem = null
 var _selected_aura_source: BaseInstance = null
 var _selected_aura_tiles: Dictionary = {}  # Vector2i -> true
+var slot_marks: Dictionary = {}  # Vector2i -> Array[StatusEffectDefinition] (show_slot_marks)
 
 ## Everything 2D hangs off this; its position frames the board in the viewport.
 @onready var canvas: Node2D = $Canvas
@@ -62,6 +68,7 @@ func setup(p_board: Board, p_aura_system: AuraSystem) -> void:
 	board = p_board
 	stall_slots = board.get_valid_stall_positions()
 	occupied_slots.clear()
+	slot_marks.clear()
 	_set_aura_system(p_aura_system)
 	canvas.queue_redraw()
 
@@ -511,6 +518,15 @@ func pick_target(viewport_pos: Vector2) -> Variant:
 # Drawing & input
 # =============================================================================
 
+func show_slot_marks(marks: Dictionary) -> void:
+	slot_marks = marks
+	canvas.queue_redraw()
+
+
+static func _spot_color(status_def: StatusEffectDefinition) -> Color:
+	return GOOD_SPOT_BORDER if status_def.effect_type == "buff" else BAD_SPOT_BORDER
+
+
 func _draw_aura_tiles() -> void:
 	if not aura_system:
 		return
@@ -582,6 +598,8 @@ func _draw_board() -> void:
 
 		canvas.draw_rect(rect, fill_color)
 		canvas.draw_rect(rect, border_color, false, 2.0)
+		for status_def: StatusEffectDefinition in slot_marks.get(slot_pos, []):
+			canvas.draw_rect(rect.grow(-SPOT_INSET), _spot_color(status_def), false, 4.0)
 
 	# Aura range overlay
 	_draw_aura_tiles()

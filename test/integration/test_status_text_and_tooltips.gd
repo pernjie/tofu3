@@ -26,7 +26,7 @@ func _row(rows: Array, header: String) -> Array:
 func test_every_shown_status_has_a_description():
 	## Hidden statuses (Hopscotch) are never shown, so they have no text at all.
 	var statuses: Dictionary = ContentRegistry.status_effects
-	assert_eq(statuses.size(), 15, "15 status files")
+	assert_eq(statuses.size(), 17, "17 status files")
 	for id: String in statuses:
 		var status := statuses[id] as StatusEffectDefinition
 		if status.hidden:

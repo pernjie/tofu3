@@ -51,14 +51,26 @@
       "items": { "type": "string" },
       "description": "Card ids only this hero can find in the shop"
     },
-    "passive_skills": {
+    "mechanics": {
       "type": "array",
+      "description": "The hero's own rules, each a HeroMechanic script (docs/guide-creating-hero-mechanics.md). Run in data order; none = the base rules",
       "items": {
         "type": "object",
-        "required": ["skill_id"],
+        "required": ["id", "script"],
+        "additionalProperties": false,
         "properties": {
-          "skill_id": { "type": "string" },
-          "parameters": { "type": "object" }
+          "id": {
+            "type": "string",
+            "description": "Unique within the hero: keys the mechanic's plan on RunState.level_plan.mechanics and names its GameRng stream"
+          },
+          "script": {
+            "type": "string",
+            "description": "Path to a script extending HeroMechanic: res://... for the game, user://mods/<mod>/... for a mod"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Passed to the mechanic as HeroMechanic.parameters; the script documents its own keys"
+          }
         }
       }
     },

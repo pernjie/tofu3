@@ -21,7 +21,15 @@
   ],
 
   "exclusive_cards": [],
-  "passive_skills": [],
+  "mechanics": [
+    {
+      "id": "feng_shui",
+      "script": "res://src/hero_mechanics/feng_shui_mechanic.gd",
+      "parameters": {
+        "spots": ["bright_star", "dark_star"]
+      }
+    }
+  ],
   "unlock_condition": {},
   "progression": {}
 }

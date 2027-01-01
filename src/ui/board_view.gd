@@ -185,6 +185,18 @@ func queue_status_blocked(target: BaseInstance, status_def: StatusEffectDefiniti
 
 
 # =============================================================================
+# Slot marks (SlotStatusSystem)
+# =============================================================================
+
+## Show the Night's marked placement slots (the Hustler's spots): Vector2i ->
+## Array[StatusEffectDefinition] (buffs are good spots, debuffs bad ones). Replaces any
+## earlier marks; {} clears them. Called when the Night is set up, before the player
+## builds, and whenever the marks change. Marks belong to the slot, so they show on empty
+## slots and stay under whatever is placed there.
+@abstract func show_slot_marks(marks: Dictionary) -> void
+
+
+# =============================================================================
 # Placement & aura highlighting (input layer)
 # =============================================================================
 

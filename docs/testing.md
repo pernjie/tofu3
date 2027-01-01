@@ -59,7 +59,7 @@ The validator checks every content file that `ContentRegistry` would load: `data
 - **Ids**: each file has an `id`. Ids are unique per type and across stall/spell/relic card ids. An id that doesn't match its filename is a WARNING.
 - **Assets**: every `res://` path (and relative asset-like path) exists on disk. A missing art/audio file (images, audio, fonts, or anything under `visual`, `particle_effect`, `sprite_sheet`, `icon_path`, `portrait_path`) is a WARNING, since WIP content uses placeholder art. Any other missing resource is an ERROR.
 - **Cross-references**:
-  - skill ids (guest/stall-tier/relic/spell skills, `granted_skills`, `added_skills`, `passive_skills`)
+  - skill ids (guest/stall-tier/relic/spell skills, `granted_skills`, `added_skills`); hero `mechanics` ids are unique per hero (a mechanic checks its own `parameters`: `HeroMechanic.get_parameter_errors`, `test_hero_mechanics.gd`)
   - status effect ids (`apply_status`, `spawn_next_from_queue`, `modify_reputation.per_stack_of`, `has_status`, aura `status_effect_id`, spell `target_filter.has_status`)
   - guest ids (`summon_guest`, `add_to_beast_queue`, `discover`/`summon_beast_choice` pools, level `guest_groups`/`boss_guests`)
   - hero `starting_deck`/`exclusive_cards` card ids, card `hero_id`s, run act levels/bosses

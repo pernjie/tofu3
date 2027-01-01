@@ -755,7 +755,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | Stalls | Product (stock and restock, 11), service (duration and capacity, 12), bulk service (1). Tiers T1–T3, about +50% per tier on one stat. Place a copy onto a stall to upgrade it. A product stall serves the guests in front of it one at a time, each seeing the Stock the previous one left, so it serves at most its Stock per turn (plus restocks that happen meanwhile) | docs/game-balance.md |
 | Enhancements | Permanent card modifiers with an upside and downside, limit 1 per card. 2 exist | data/enhancements/ |
 | Shop | Between levels: 3 stall slots + 1 extra (spell, relic or enhancement). Rarity weights 60/30/8/2, prices 3/5/8/12 tokens with a random -2 to +1 offset. Reroll 1, 2, 4, 8… Remove a card for 2 tokens, once per visit. 5% of stalls come pre-enhanced | src/systems/shop_system.gd |
-| Heroes | Angry Bull (10 reputation, 8 tokens) and Fat Cat (10, 10). No passives or exclusive cards yet | data/heroes/ |
+| Heroes | Angry Bull (10 reputation, 8 tokens) and Fat Cat (10, 10). No exclusive cards yet. A hero's own rule is a hero mechanic (`mechanics` in the hero JSON: one script on the generic `HeroMechanic` hook, docs/guide-creating-hero-mechanics.md). The Hustler's feng shui is the first (2027-01-01): each Night the stall on the Bright Star spot gets +1 Fulfillment and the one on the Dark Star −1, and the spots move every Night | data/heroes/ src/hero_mechanics/ |
 
 docs/shop-system.md is out of date: it still describes the old “2 of 3 stalls guaranteed” rule.
 
@@ -920,10 +920,10 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | --- | --- | --- | --- |
 | Angry Bull hero | Partial | data/heroes/tamer.json | Starting deck and 22 exclusive stalls; no hero power or passive |
 | Bull: +1 action per health lost | Not started | — | Plays fixed at 1 per turn |
-| Fat Cat hero | Partial | data/heroes/hustler.json | Generic starting deck only; no luck or gambling |
+| Fat Cat hero | Partial | data/heroes/hustler.json | Generic starting deck; feng shui built (Bright Star +1 / Dark Star −1 Fulfillment on one slot each per Night, 2027-01-01); no luck or gambling |
 | Fat Cat: random prices | Partial | src/systems/shop_system.gd | Random price offsets apply to every hero |
 | Monk Frog hero | Not started | — | No hero file |
-| Imperial hero (feng shui) | Not started | — | No hero file or quadrants |
+| Imperial hero (feng shui) | Partial | src/hero_mechanics/feng_shui_mechanic.gd | Feng shui went to the Hustler (a good and a bad spot each Night, 2027-01-01); no quadrants |
 | Relic: negative effect gives +1 fun | Not started | — | Idea; not built |
 | Relic: leaked units return once | Not started | — | Idea; not built |
 | Relic: midnight comes earlier | Built | data/relics/midnight_bell.json | Midnight at 50% |
@@ -932,7 +932,7 @@ Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero i
 | Relics: add a monster | Partial | data/relics/parade_scroll.json data/relics/parade_offering.json | Chosen beast queued each level; beasts +2 interact |
 | Relic: lucky cat / luck | Partial | data/relics/money_toad.json data/relics/beckoning_cat.json | Money Toad (Jin Chan): guests within 1 tile who are 1 Coin short of a Fee get 1 Coin; Beckoning Cat: +1 Coin on Arrive; no luck stat |
 | Other relic ideas (about 25) | Not started | — | Shadow merchant, fountain, exile gate, swords… |
-| Hero powers (6 ideas) | Not started | src/definitions/hero_definition.gd | No hero power field |
+| Hero powers (6 ideas) | Not started | src/hero_mechanics/hero_mechanic.gd | No hero power (an active ability) yet; hero mechanics (always-on rules) are built, and the Hustler's feng shui uses one |
 | Spell: food stalls grant fun | Not started | — | — |
 | Spell: on-serve effect to all, then shut down | Not started | — | — |
 | Spell: upgrade a random stall in hand | Partial | data/spells/roof_raising.json | Upgrades a targeted board stall instead |

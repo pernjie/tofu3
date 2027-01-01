@@ -6,7 +6,8 @@ extends Node
 ##
 ## game.gd creates one per level scene and forwards clicks to it; tests and
 ## tools/sim create one per level directly. The session owns the per-level
-## systems (DeckSystem, StatusEffectSystem, AuraSystem) as children, wires
+## systems (DeckSystem, StatusEffectSystem, AuraSystem, SlotStatusSystem) and the
+## hero's mechanics (HeroMechanic, one node each) as children, wires
 ## them into the BoardSystem/TurnSystem/TriggerSystem autoloads, and
 ## unwires them in teardown().
 ##
@@ -38,6 +39,9 @@ const DEFAULT_MAX_WAIT_FRAMES: int = 2000
 var deck_system: DeckSystem
 var status_effect_system: StatusEffectSystem
 var aura_system: AuraSystem
+var slot_status_system: SlotStatusSystem
+## The current hero's mechanics (HeroMechanic.create_all), started in setup_level.
+var hero_mechanics: Array[HeroMechanic] = []
 var board_view: BoardView = null  # null when headless
 var choice_provider: ChoiceProvider = null
 var level_definition: LevelDefinition = null
@@ -79,6 +83,7 @@ func setup_level(view: BoardView = null) -> bool:
 		for pos in BoardSystem.relics:
 			view.add_relic(BoardSystem.relics[pos], pos)
 	_set_board_view(view)
+	_start_hero_mechanics(run)
 
 	deck_system.opening_hand_size = GameManager.current_hero.opening_hand_size
 	deck_system.setup_from_instances(run.deck)
@@ -107,6 +112,11 @@ func teardown() -> void:
 	if TurnSystem.is_running:
 		TurnSystem.stop_level()
 	TurnSystem.waiting_for_player = false
+	for mechanic in hero_mechanics:
+		mechanic.free()
+	hero_mechanics.clear()
+	if slot_status_system:
+		slot_status_system.clear()
 	BoardSystem.clear_level()
 	TurnSystem.set_board_system(null)
 	_set_board_view(null)
@@ -127,6 +137,8 @@ func _set_board_view(view: BoardView) -> void:
 	TileOccupancyManager.set_board_view(view)
 	if status_effect_system:
 		status_effect_system.set_board_view(view)
+	if slot_status_system:
+		slot_status_system.set_board_view(view)
 
 
 func _create_systems() -> void:
@@ -141,6 +153,20 @@ func _create_systems() -> void:
 	aura_system = AuraSystem.new()
 	aura_system.name = "AuraSystem"
 	add_child(aura_system)
+	slot_status_system = SlotStatusSystem.new()
+	slot_status_system.name = "SlotStatusSystem"
+	add_child(slot_status_system)
+
+
+func _start_hero_mechanics(run: GameManager.RunState) -> void:
+	## Hook 2 of every mechanic of the run's hero (HeroMechanic.start_night), with the
+	## plan prepare_level stored for this Night.
+	var plans: Dictionary = RunProgression.get_level_plan(run).get("mechanics", {})
+	hero_mechanics = HeroMechanic.create_all(run.hero)
+	for mechanic in hero_mechanics:
+		mechanic.session = self
+		add_child(mechanic)
+		mechanic.start_night(plans.get(mechanic.mechanic_id, {}))
 
 
 func _wire_systems() -> void:

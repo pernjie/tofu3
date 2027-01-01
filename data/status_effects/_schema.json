@@ -26,6 +26,11 @@
       "default": false,
       "description": "An internal status (Hopscotch): its mechanics run as usual, but the player never sees it (no popups, badges, hover or keyword rows). Has no display_name_key / description_key (tools/validate_data.py)"
     },
+    "cleansable": {
+      "type": "boolean",
+      "default": true,
+      "description": "false: no cleanse (remove_status) can remove it. For a status held by where its holder stands, e.g. a spot's Bright Star (SlotStatusSystem): only moving the spot removes it"
+    },
     "effect_type": {
       "type": "string",
       "enum": ["buff", "debuff"],

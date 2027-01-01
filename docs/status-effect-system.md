@@ -144,6 +144,7 @@ When an effect is removed (expired, its last charge spent, or explicitly):
 3. `EventBus.status_removed` is emitted
 
 Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, every charge at once.
+A status with `"cleansable": false` (`StatusEffectDefinition.cleansable`) is never removed by a cleanse: `remove_status` skips it. Use it for a status held by where its holder stands (the spots below), so only the hold ends it.
 
 ### Guest Exit Cleanup
 
@@ -158,6 +159,17 @@ Cleanses (`remove_status`: Baku's Encounter, Footbath) remove the whole status, 
 - **Before its Arrive.** The copies are in place before `guest_spawned`, so the clone's Arrive skills and every listener see it with its statuses. It still can't act on its arrival turn.
 - **Aura statuses are not copied.** A status some aura record holds on the original (`AuraSystem.get_held_status_ids`) is derived from where the guest stands. The clone stands on the same tile and gains its own holds when it Arrives (`AuraSystem._on_guest_spawned`, an ordinary aura application), so the status isn't doubled, isn't left without a hold that would ever revoke it, and follows the clone's position afterwards.
 - **Visuals.** The view refreshes the clone and shows each copy on it (`queue_status_applied`, visual only); the hover rows list them.
+
+### Slot-held statuses (spots)
+
+**A status can belong to a placement slot for a Night** (`SlotStatusSystem`, a child of `GameSession`; the Hustler's Bright Star / Dark Star, 2027-01-01). A hero mechanic marks the slot (`mark_slot(pos, status_id)`; [guide-creating-hero-mechanics.md](guide-creating-hero-mechanics.md)), and whatever stall stands there holds the status:
+
+- **Applied on placement.** `stall_placed` on a marked slot applies each of its statuses through `BoardSystem.inflict_status`, an ordinary application with the popup and `on_pre_status`. A stall already on the slot when it is marked gets them at once.
+- **A Merge keeps them.** `StallInstance.upgrade` never touches statuses, so the tier-2 Tea on the Bright Star is still on it.
+- **Stalls only.** Only `stall_placed` is read, and the statuses are `"applicable_to": ["stall"]`, so a relic on a spot gets nothing.
+- **Not cleansable.** Spot statuses are `"cleansable": false`. They last the whole Night, until the board is cleared.
+- **The numbers are ordinary modifiers.** Bright Star is `+1 fulfillment` `add` (Dark Star −1), in the usual ADD → MULTIPLY → SET order. `get_fulfillment` floors the total at 0. Sushi reads Fulfillment per piece, so the spot counts on every piece.
+- **Shown by the view.** `BoardView.show_slot_marks(marks)` is called at Night setup, before the player builds. The 3D street tints the pad, and its hover names the spot on an empty pad ("Bright Star · A stall on this spot: +1 Fulfillment."); a stall's hover lists the status row.
 
 ### Hidden statuses
 

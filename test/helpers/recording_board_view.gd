@@ -15,6 +15,7 @@ var board: Board = null
 var guests: Dictionary = {}  # instance_id -> GuestInstance
 var placement_card: CardDefinition = null
 var aura_source: BaseInstance = null
+var slot_marks: Dictionary = {}  # the last show_slot_marks()
 
 
 func calls_to(method: String) -> Array[Dictionary]:
@@ -154,6 +155,11 @@ func _show_status_stacks_changed(target: BaseInstance, status_def: StatusEffectD
 
 func _show_status_blocked(target: BaseInstance, status_def: StatusEffectDefinition) -> void:
 	_record("queue_status_blocked", [target, status_def])
+
+
+func show_slot_marks(marks: Dictionary) -> void:
+	slot_marks = marks
+	_record("show_slot_marks", [marks])
 
 
 func set_placement_mode(enabled: bool, card_def: CardDefinition = null, targets: Array = []) -> void:

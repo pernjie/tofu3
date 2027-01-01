@@ -36,6 +36,8 @@ JSON files → ContentRegistry (autoload) → Definition classes (Resources)
 - `StatusEffectSystem` - Buff/debuff lifecycle (apply, tick, remove)
 - `AuraSystem` - Proximity-based status effects (see `docs/aura-system.md`)
 - `DeckSystem` - Card draw, play, and deck management
+- `SlotStatusSystem` - Slot-held statuses: a status marked on a placement slot for the Night is held on whatever stall stands there (placed later or Merged; never a relic). The Hustler's Bright Star / Dark Star spots; the view shows them through `BoardView.show_slot_marks` (see `docs/status-effect-system.md` "Slot-held statuses")
+- Hero mechanics (`HeroMechanic`, `src/hero_mechanics/`) - A hero's own rule: `"mechanics": [{id, script, parameters}]` in the hero JSON, one script each (`res://` or a mod's `user://mods/<mod>/...`). `plan_night` runs in `RunProgression.prepare_level` on its own GameRng stream (`hero_mechanic/<id>`) and its plan is stored on `RunState.level_plan.mechanics`; `start_night` runs as a child of `GameSession` in `setup_level`. Core code never names a hero or mechanic (Hustler: `FengShuiMechanic`). See `docs/guide-creating-hero-mechanics.md`
 
 ### Run & Level Flow (headless, `src/game/`)
 - `RunProgression` (static) - Run rules independent of scenes: `start_run(hero, run, seed)` seeds `GameRng` and resets run state, `prepare_level()` picks each level's guest group/boss (stored on `RunState.level_plan`), `build_guest_queue()`, `complete_level(won)` grants win tokens, resets cards and advances (`Outcome.NEXT_LEVEL / VICTORY / DEFEAT`)
@@ -73,7 +75,7 @@ session.end_turn()
 - Prefer typed arrays: `Array[String]` over `Array`
 
 ### Randomness & Determinism
-- Never call global `randi()`/`randf()`/`randi_range()`, `Array.shuffle()` or `Array.pick_random()` in gameplay code. Use a `GameRng` domain stream: `GameRng.shuffle(GameRng.DECK, pile)`, `GameRng.chance(GameRng.EFFECTS, p)`, `GameRng.pick_random(...)`, `GameRng.pick_weighted(...)`. Domains: `LEVEL`, `DECK`, `SHOP`, `EFFECTS`
+- Never call global `randi()`/`randf()`/`randi_range()`, `Array.shuffle()` or `Array.pick_random()` in gameplay code. Use a `GameRng` domain stream: `GameRng.shuffle(GameRng.DECK, pile)`, `GameRng.chance(GameRng.EFFECTS, p)`, `GameRng.pick_random(...)`, `GameRng.pick_weighted(...)`. Domains: `RUN`, `LEVEL`, `DECK`, `SHOP`, `EFFECTS`, plus one per hero mechanic (`HeroMechanic.get_rng_domain()`)
 - `GameRng.seed_run(seed)` (via `RunProgression.start_run`) reseeds every stream and resets `IdGenerator`, so instance ids (`guest_12`, `card_3`) are reproducible
 - Don't rely on filesystem order: `ContentRegistry` loads files sorted by name; sort any other directory listing
 - Bots/tests keep their own `RandomNumberGenerator` so they never consume game streams

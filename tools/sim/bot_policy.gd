@@ -5,7 +5,9 @@ extends RefCounted
 ##   greedy        plays the highest-scoring legal card every time it can
 ##                 (upgrades > new stalls covering demanded needs > relics >
 ##                 spells), buys the best affordable shop cards, first option
-##                 on every choice.
+##                 on every choice. Marked slots (SlotStatusSystem, the Hustler's
+##                 spots) count by the Fulfillment their statuses give a stall
+##                 there: stalls and Merges go to good spots, relics to bad ones.
 ##   random_legal  uniformly random legal play (ends the turn 20% of the
 ##                 time), random shop actions, random choices.
 ##
@@ -17,6 +19,8 @@ const RARITY_SCORE: Dictionary = {"common": 1, "rare": 2, "epic": 3, "legendary"
 const RANDOM_END_TURN_CHANCE: float = 0.2
 const RANDOM_SHOP_STOP_CHANCE: float = 0.35
 const MAX_SHOP_STEPS: int = 12
+## Score per point of Fulfillment a marked slot gives the stall on it.
+const SPOT_FULFILLMENT_WEIGHT: float = 1.5
 
 var name: String
 var rng := RandomNumberGenerator.new()
@@ -61,8 +65,9 @@ func _score(session: GameSession, action: Dictionary) -> float:
 	var def := card.definition
 	if def is StallDefinition:
 		var pos: Vector2i = action.target
+		var spot := _spot_fulfillment(session, pos) * SPOT_FULFILLMENT_WEIGHT
 		if BoardSystem.get_stall_at(pos):
-			return 20.0
+			return 20.0 + spot
 		# Prefer slots whose walkway tile guests reach early on the route.
 		var front := BoardSystem.board.get_tile_in_front_of(pos)
 		var earliest := 999
@@ -71,12 +76,23 @@ func _score(session: GameSession, action: Dictionary) -> float:
 				var idx := path.get_tile_index(front)
 				if idx >= 0:
 					earliest = mini(earliest, idx)
-		return 11.0 + _need_demand(def.need_type) * 0.5 - earliest * 0.1
+		return 11.0 + _need_demand(def.need_type) * 0.5 - earliest * 0.1 + spot
 	if def is RelicDefinition:
-		return 9.0
+		return 9.0 - _spot_fulfillment(session, action.target) * SPOT_FULFILLMENT_WEIGHT
 	if def is SpellDefinition:
 		return 6.0
 	return 0.0
+
+
+static func _spot_fulfillment(session: GameSession, pos: Vector2i) -> float:
+	## The flat Fulfillment the statuses marked on `pos` give a stall there (their
+	## "fulfillment" add modifiers, per initial stack), read from the data, never by id.
+	var total := 0.0
+	for status_def: StatusEffectDefinition in session.slot_status_system.get_marks().get(pos, []):
+		for mod: Dictionary in status_def.stat_modifiers:
+			if mod.get("stat") == "fulfillment" and mod.get("operation", "add") == "add":
+				total += float(mod.get("value_per_stack", mod.get("value", 0))) * status_def.initial_stacks
+	return total
 
 
 func _need_demand(need_type: String) -> int:

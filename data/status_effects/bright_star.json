@@ -1,0 +1,28 @@
+{
+  "$schema": "./_schema.json",
+  "id": "bright_star",
+  "display_name_key": "STATUS_BRIGHT_STAR_NAME",
+  "description_key": "STATUS_BRIGHT_STAR_DESC",
+  "icon_path": "",
+
+  "effect_type": "buff",
+  "stack_type": "passive",
+  "cleansable": false,
+
+  "applicable_to": ["stall"],
+
+  "stat_modifiers": [
+    {
+      "stat": "fulfillment",
+      "operation": "add",
+      "value_per_stack": 1
+    }
+  ],
+
+  "granted_skills": [],
+  "on_apply_effects": [],
+  "on_turn_end_effects": [],
+  "on_remove_effects": [],
+
+  "tags": ["buff", "spot"]
+}

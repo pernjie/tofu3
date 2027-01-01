@@ -7,7 +7,9 @@ var opening_hand_size: int = 4
 var select_order: int = 0
 var starting_deck: Array[Dictionary]  # [{ card_id, count }]
 var exclusive_cards: Array[String]
-var passive_skills: Array[Dictionary]  # [{ skill_id, parameters }]
+## The hero's own rules (HeroMechanic, docs/guide-creating-hero-mechanics.md), in data order:
+## [{ id, script, parameters }]. Empty for a hero that plays the base rules.
+var mechanics: Array[Dictionary]
 var unlock_condition: Dictionary
 var progression: Dictionary  # levels array with xp_required and unlocks
 
@@ -28,10 +30,10 @@ static func from_dict(data: Dictionary) -> HeroDefinition:
 
 	def.exclusive_cards = Array(data.get("exclusive_cards", []), TYPE_STRING, "", null)
 
-	var passive_arr: Array[Dictionary] = []
-	for entry in data.get("passive_skills", []):
-		passive_arr.append(entry)
-	def.passive_skills = passive_arr
+	var mechanic_arr: Array[Dictionary] = []
+	for entry in data.get("mechanics", []):
+		mechanic_arr.append(entry)
+	def.mechanics = mechanic_arr
 
 	def.unlock_condition = data.get("unlock_condition", {})
 	def.progression = data.get("progression", {})

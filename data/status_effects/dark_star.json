@@ -1,0 +1,28 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dark_star",
+  "display_name_key": "STATUS_DARK_STAR_NAME",
+  "description_key": "STATUS_DARK_STAR_DESC",
+  "icon_path": "",
+
+  "effect_type": "debuff",
+  "stack_type": "passive",
+  "cleansable": false,
+
+  "applicable_to": ["stall"],
+
+  "stat_modifiers": [
+    {
+      "stat": "fulfillment",
+      "operation": "add",
+      "value_per_stack": -1
+    }
+  ],
+
+  "granted_skills": [],
+  "on_apply_effects": [],
+  "on_turn_end_effects": [],
+  "on_remove_effects": [],
+
+  "tags": ["debuff", "spot"]
+}

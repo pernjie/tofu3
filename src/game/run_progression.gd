@@ -94,11 +94,14 @@ static func get_act_boss_night(run: GameManager.RunState, act: int = 0) -> int:
 
 
 static func prepare_level(run: GameManager.RunState) -> Dictionary:
-	## Choose the guest group (weighted) and boss for the run's current level.
+	## Choose the guest group (weighted) and boss for the run's current level, and let the
+	## hero's mechanics plan the Night (HeroMechanic.plan_night, each on its own GameRng
+	## stream, so the guest picks never change with the hero).
 	## Stored on run.level_plan so the interlude preview and the level agree.
 	## The act's boss Night brings the boss rolled at run start (roll_act_bosses).
 	var level_id := run.get_current_level_id()
-	var plan := {"level_id": level_id, "group_index": -1, "boss_id": ""}
+	var plan := {"level_id": level_id, "group_index": -1, "boss_id": "",
+		"mechanics": HeroMechanic.plan_all(run, run.level_plan.get("mechanics", {}))}
 	var level_def: LevelDefinition = ContentRegistry.get_definition("levels", level_id)
 	if level_def:
 		if not level_def.guest_groups.is_empty():

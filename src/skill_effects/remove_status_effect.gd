@@ -10,6 +10,7 @@ extends SkillEffect
 ##   status_filter: "debuff", "buff", or a specific status_id
 ##   count: int or "{parameter_name}" (default 1, -1 for all)
 ##   exclude_tags: string or Array[String] — skip statuses whose definition has any of these tags
+## A status with "cleansable": false (StatusEffectDefinition.cleansable) is never removed.
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
@@ -30,7 +31,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	# Collect matching status effects
 	var matches: Array[StatusEffectInstance] = []
 	for effect in target_entity.status_effects:
-		if not effect or not effect.definition:
+		if not effect or not effect.definition or not effect.definition.cleansable:
 			continue
 		if status_filter == "debuff" or status_filter == "buff":
 			if effect.definition.effect_type != status_filter:

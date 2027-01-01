@@ -48,6 +48,8 @@ GUEST_NINE_TAILED_FOX_NAME,Nine-Tailed Fox
 GUEST_MATCHMAKER_NAME,Matchmaker
 GUEST_NOBLE_NAME,Noble
 GUEST_TASTER_NAME,Taster
+STATUS_BRIGHT_STAR_NAME,Bright Star
+STATUS_DARK_STAR_NAME,Dark Star
 STATUS_BEWITCHED_NAME,Bewitched
 STATUS_TRANCE_NAME,Trance
 STATUS_HIGH_HOPES_NAME,High Hopes
@@ -60,6 +62,8 @@ STATUS_SMELLY_NAME,Smelly
 STATUS_SNACKING_NAME,Snacking
 STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
+STATUS_BRIGHT_STAR_DESC,+1 Fulfillment.
+STATUS_DARK_STAR_DESC,-1 Fulfillment.
 STATUS_BEWITCHED_DESC,Each serve has a 25% chance to fulfill nothing. Spends 1 stack per serve either way.
 STATUS_CLOSED_DESC,"Guests can't enter this, and it serves no one."
 STATUS_HIGH_HOPES_DESC,"If this Drifts back, -1 Reputation per stack."
@@ -77,7 +81,7 @@ GUEST_MONKEY_KING_DESC,"After this has a need fulfilled, if it still has needs, 
 GUEST_TENGU_NOTICE,"Mind the mountain winds: the Tengu descends on Night {night}"
 GUEST_MONKEY_KING_NOTICE,"Beware: the Monkey King comes on Night {night}"
 HERO_HUSTLER_NAME,Hustler
-HERO_HUSTLER_DESC,"The Night-Market Tycoon. Plays the base loop straight, with extra Jade for the Shop."
+HERO_HUSTLER_DESC,"The Night-Market Tycoon. Each Night, the stall on the Bright Star gets +1 Fulfillment and the stall on the Dark Star gets -1 Fulfillment. Both spots move every Night."
 HERO_TAMER_NAME,Tamer
 HERO_TAMER_DESC,"The Pact-Maker of the Night Parade. Calls Mythical Beasts, whose boons come with downsides."
 UI_HERO_SELECT_TITLE,Choose a Hero
@@ -130,6 +134,7 @@ UI_HUD_MIDNIGHT_ACTIVE,Midnight active
 UI_HUD_MIDNIGHT_LINE,Midnight effects trigger; the Parade's Beasts arrive each turn.
 UI_STALL_NEW,New
 UI_STALL_NEW_LINE,No one served yet.
+UI_SPOT_LINE,A stall on this spot: {effect}
 UI_SETTINGS_TITLE,Settings
 UI_SETTINGS_MASTER_VOLUME,Master Volume
 UI_SETTINGS_MUSIC_VOLUME,Music Volume
