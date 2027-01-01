@@ -1253,7 +1253,7 @@ func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
 	## their triggers: a Peddler or Gourd restock, a Banish, clones), then flush & sweep.
 	## A guest that may still try the stall but fails the entry check (no Stock, e.g.
 	## restocking; no need it serves; the Fee; a refusal) passes it instead: its on_pass_stall
-	## skills (Hangry) resolve here, before the next guest's check.
+	## skills (Hungry Traveler) resolve here, before the next guest's check.
 	if not _may_enter_a_stall(guest):
 		return
 	if not _try_enter_stall(guest, stall):

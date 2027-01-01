@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "pass_restocking_food_need",
+  "display_name_key": "SKILL_PASS_RESTOCKING_FOOD_NEED_NAME",
+  "description_key": "SKILL_PASS_RESTOCKING_FOOD_NEED_DESC",
+  "description": "Passes a restocking Food stall: +{amount} Food need.",
+  "owner_types": ["guest"],
+  "trigger_type": "on_pass_stall",
+  "parameters": {
+    "amount": { "type": "int", "default": 1 }
+  },
+  "conditions": [
+    { "type": "stall_need_type", "need_type": "food" },
+    { "type": "stall_restocking" },
+    { "type": "need_threshold", "target": "self", "need_type": "food", "comparison": "greater_than", "value": 0 }
+  ],
+  "effects": [
+    { "type": "modify_need", "target": "self", "need_type": "food", "amount": "{amount}" }
+  ],
+  "tags": ["need_growth"]
+}

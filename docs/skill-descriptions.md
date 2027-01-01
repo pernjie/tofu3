@@ -101,7 +101,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `cat_lady_summon` | `Arrive: Summon a Cat.` |
 | `lantern_summon` | `Arrive: Summon 2 copies of 1 random Arriving guest type (not a boss or Lantern Bearer), each with 1 Need and 1 Coin. Arriving is unchanged.` |
 | `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
-| `hangry_pass_restocking` | `Passes a restocking Food stall: +{amount} Food need.` (once per guest: the Hangry mark it applies is the limit, not in the text) |
+| `pass_restocking_food_need` | `Passes a restocking Food stall: +{amount} Food need.` (every pass while it still needs Food; no once-limit) |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
 | `dancer_ascend_bewitch` | `Ascend: Apply 8 Bewitched to guests within {range} {range\|tile\|tiles}.` |

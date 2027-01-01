@@ -64,7 +64,7 @@ const ON_ENTER_STALL := "on_enter_stall"
 ## guest per stall it passes, where that guest's entry check resolves (a Stocked stall
 ## after the guests ahead of it drained it). Tiles a fast guest walks over without
 ## stopping are not passed: it never stands in front of their stalls. Conditions say
-## which passes count (Hangry: a restocking Food stall, stall_restocking).
+## which passes count (Hungry Traveler: a restocking Food stall, stall_restocking).
 const ON_PASS_STALL := "on_pass_stall"
 ## Entity-scoped [guest, stall], on EventBus.guest_served.
 const ON_SERVE := "on_serve"

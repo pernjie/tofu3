@@ -103,6 +103,13 @@ signal slot_clicked(pos: Vector2i)
 @abstract func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: String) -> void
 
 
+## A guest's need grew or shrank by `delta` (ModifyNeedEffect, e.g. the Hungry Traveler's
+## +1 Food need). Not a fulfillment: the guest needs more (or less) than before. Views that
+## show it override this; the default shows nothing.
+func queue_need_changed(_guest: GuestInstance, _need_type: String, _delta: int) -> void:
+	pass
+
+
 ## The guest changed form (SetFormEffect): its look changes, nothing else.
 @abstract func queue_guest_form_changed(guest: GuestInstance, form: String) -> void
 

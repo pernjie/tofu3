@@ -23,8 +23,8 @@
     },
     "effect_type": {
       "type": "string",
-      "enum": ["buff", "debuff", "marker"],
-      "description": "Whether this is positive or negative. marker: neither, it only marks a fact about its holder and does nothing itself (Hangry: a once-limit a skill checks with has_status); buff/debuff filters, checks and cleanses never touch it"
+      "enum": ["buff", "debuff"],
+      "description": "Whether this is positive or negative"
     },
     "stack_type": {
       "type": "string",

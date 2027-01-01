@@ -50,7 +50,6 @@ GUEST_NOBLE_NAME,Noble
 GUEST_TASTER_NAME,Taster
 STATUS_BEWITCHED_NAME,Bewitched
 STATUS_TRANCE_NAME,Trance
-STATUS_HANGRY_NAME,Hangry
 STATUS_HIGH_HOPES_NAME,High Hopes
 STATUS_MOONLIT_NAME,Moonlit
 STATUS_CLOSED_NAME,Closed
@@ -63,7 +62,6 @@ STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
 STATUS_BEWITCHED_DESC,"25% chance a serve fulfills nothing. Spends 1 stack per serve, fulfilled or not."
 STATUS_CLOSED_DESC,"Guests can't enter, and it serves no one."
-STATUS_HANGRY_DESC,Got hungrier passing a restocking stall. Won't again.
 STATUS_HIGH_HOPES_DESC,Drifted back: -1 Reputation per stack.
 STATUS_LOST_DESC,"25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not."
 STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."

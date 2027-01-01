@@ -90,7 +90,7 @@ func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
 	## Barley Tea (Free, Serving 1) with 1 Stock and 3 hungry guests in front: the first
 	## (arrival order) is served and empties it; the other two see 0 Stock and walk on. The
 	## Tea now waits to Restock, so each of them passes a restocking Food stall on its own
-	## entry check and gets Hangry (+1 Food need, hangry_pass_restocking).
+	## entry check and gains +1 Food need (pass_restocking_food_need).
 	_place("barley_tea", 1)
 	var guests := [_guest("hungry_traveler"), _guest("hungry_traveler"), _guest("hungry_traveler")]
 	await _stall_entry()
@@ -101,10 +101,9 @@ func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
 	assert_eq(depleted, 1)
 	assert_eq(stall.restock_cooldown, stall.get_restock_duration(), "the Restock timer started once")
 	for guest: GuestInstance in guests.slice(1):
-		assert_eq(guest.get_remaining_need("food"), 4, "%s was not fed, and got Hangry" % guest.instance_id)
-		assert_true(guest.has_status("hangry"), "%s is marked Hangry" % guest.instance_id)
+		assert_eq(guest.get_remaining_need("food"), 4, "%s was not fed, and gained +1 Food need" % guest.instance_id)
 		assert_false(guest.is_in_stall)
-	assert_false(guests[0].has_status("hangry"), "the guest served never passed it")
+	assert_eq(guests[0].initial_needs["food"], 3, "the guest served never passed it")
 
 
 func test_stock_left_admits_the_next_guests_in_arrival_order():

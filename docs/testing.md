@@ -279,7 +279,7 @@ test/
     test_on_serve_skills.gd         # on_serve, on_pre_serve triggers
     test_on_ascend_skills.gd        # on_ascend triggers
     test_on_enter_stall_skills.gd   # on_enter_stall triggers
-    test_on_pass_stall_skills.gd    # on_pass_stall triggers (Hungry Traveler's Hangry)
+    test_on_pass_stall_skills.gd    # on_pass_stall triggers (Hungry Traveler's +1 Food need)
     test_on_encounter_skills.gd     # on_encounter, on_interact triggers
     test_on_need_fulfilled_skills.gd # on_need_fulfilled triggers
     test_on_restock_skills.gd       # on_restock triggers (relic skills)

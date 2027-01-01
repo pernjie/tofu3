@@ -3,7 +3,8 @@ class_name ModifyNeedEffect
 extends SkillEffect
 
 ## Adds or subtracts from a guest's needs.
-## Modifies both current_needs and initial_needs so the UI denominator stays correct.
+## Modifies both current_needs and initial_needs so the UI denominator stays correct, and
+## shows the change (BoardView.queue_need_changed).
 ##
 ## Effect data:
 ##   type: "modify_need"
@@ -33,6 +34,10 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 
 	guest.current_needs[need_type] = old_current + amount
 	guest.initial_needs[need_type] = old_initial + amount
+
+	if BoardSystem.board_view and amount != 0:
+		BoardSystem.board_view.refresh(guest)
+		BoardSystem.board_view.queue_need_changed(guest, need_type, amount)
 
 	var result = SkillEffectResult.succeeded()
 	result.add_modified_target(guest)

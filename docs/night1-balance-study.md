@@ -32,7 +32,7 @@ Player-facing terms follow [docs/glossary.md](glossary.md). Entity stats live in
 | Night 1 groups (below) | **Built** (`data/levels/level_1.json`) |
 | Reach card ("Guests 1 tile away can enter this stall too, once each") | **Decided, not built** |
 | Feng shui good / bad spot (+1 / −1 to what the stall serves, moves every Night) | **Decided, not built** |
-| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)); the other two **decided, not built** |
+| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)), then changed the same day to **every pass counts** (no once-limit), which this study did not model; the other two **decided, not built** |
 
 Night 1 groups (`level_1.json`):
 
@@ -72,7 +72,7 @@ Constraints (Pern Jie): no card strictly better or worse than another; a stall s
 A scratch re-implementation of one Act 1 Night (one lane, 6 slots), written for this study and not part of the repo. It follows `TurnSystem`'s phase order: turn start (Restock countdowns tick, draw), service, movement, stall entry (Service stalls seat first, then each guest at a Stocked stall resolves in arrival order), guest spawn, then the player's one play.
 
 What it models: Stock and Restock, seats and duration, Free stalls and Fees, the draw rules (opening hand 3, +1 at turn 1, +1 per turn, no reshuffle), Merges (which also refill Stock and clear the Restock countdown, as `StallInstance.upgrade` does), Reputation lost per guest who reaches the end with needs left. Decided but unbuilt pieces were modelled from their wording:
-- **Hangry** (Traveler): passes an empty Food stall, +1 Food need, once. Only the Food stall behind its own tile counts. (The draft wording at the time; built 2027-01-01 as "Passes a restocking Food stall: +1 Food need.", once per Traveler through its Hangry mark, only while it needs Food, which matches this model.)
+- **Hangry** (Traveler): passes an empty Food stall, +1 Food need, once. Only the Food stall behind its own tile counts. (The draft wording at the time; built 2027-01-01 as "Passes a restocking Food stall: +1 Food need.", only while it needs Food. First built once per Traveler, matching this model; Pern Jie then removed the once-limit (2027-01-01, no hidden rule), so every pass counts and a Traveler can gain more than +1. This study was not rerun for that, so its Night 1 numbers may shift.)
 - **Skip** (Child): after being served, its next move is 2 tiles.
 - **First offering** (Pilgrim): +1 to what a stall serves it if it is the stall's first guest after the stall is built or upgraded.
 - **Feng shui:** a random good and bad slot each Night, +1 / −1 to what a stall there serves, floored at 0 (a 0-Serving stall still admits guests and spends Stock, as the engine does for value-0 stalls).
