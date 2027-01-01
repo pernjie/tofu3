@@ -259,10 +259,11 @@ class TestFireworksBurst:
 		var front := _guest_at("playful_child", Vector2i(3, 0))
 		var right := _guest_at("pilgrim", Vector2i(4, 0))
 		_burst()
-		assert_eq(_joy(left), 2)
-		assert_eq(_joy(front), 2)
-		assert_eq(_joy(right), 1, "Pilgrim Joy 2 -> 1")
-		assert_eq(right.get_remaining_need("food"), 2, "only Joy")
+		var child_joy := base_need("playful_child", "joy")
+		assert_eq(_joy(left), child_joy - 1)
+		assert_eq(_joy(front), child_joy - 1)
+		assert_eq(_joy(right), base_need("pilgrim", "joy") - 1, "Pilgrim: 1 Joy")
+		assert_eq(right.get_remaining_need("food"), base_need("pilgrim", "food"), "only Joy")
 
 	func test_guests_2_or_more_tiles_away_get_nothing():
 		var far: Array[GuestInstance] = []
@@ -365,7 +366,7 @@ class TestFireworksBurst:
 		bather.is_in_stall = true
 		bather.current_stall = footbath
 		_burst()
-		assert_eq(_joy(bather), 1)
+		assert_eq(_joy(bather), base_need("pilgrim", "joy") - 1)
 
 	func test_two_fireworks_hit_twice():
 		var second := _relic_at(Vector2i(4, 1))

@@ -176,7 +176,7 @@ class TestChargeRules:
 		assert_eq(BoardSystem.fulfill_guest_need(guest, "joy", 1, stall), 1, "full Joy again")
 
 	func test_spooked_is_not_spent_when_joy_is_already_full():
-		guest.fulfill_need("joy", 2)
+		guest.fulfill_need("joy", guest.get_remaining_need("joy"))
 		BoardSystem.inflict_status(guest, "spooked", 1)
 		BoardSystem.fulfill_guest_need(guest, "joy", 2, stall)
 		assert_eq(_stacks("spooked"), 1, "no Joy left to lower")
@@ -481,8 +481,9 @@ class TestChargesThroughTurns:
 		for turn in [1, 2, 3, 4]:
 			assert_eq(after_turn_end[turn].stacks, 1, "turn %d: no serve yet" % turn)
 		assert_eq(after_turn_end[5].stacks, 0, "spent by the Barley Tea serve at 4")
-		assert_eq(after_turn_end[5].food, 2, "and that serve fulfilled nothing")
-		assert_eq(after_turn_end[6].food, 1, "the next serve fulfills normally")
+		var food := base_need("pilgrim", "food")
+		assert_eq(after_turn_end[5].food, food, "and that serve fulfilled nothing")
+		assert_eq(after_turn_end[6].food, food - 1, "the next serve fulfills normally")
 		assert_no_violations()
 
 	func test_bewitched_is_spent_when_a_service_stall_serves_not_on_entry():
@@ -506,10 +507,10 @@ class TestChargesThroughTurns:
 		await place_stall("barley_tea", slot_behind_path(2))
 		await place_stall("stone_stacking", slot_behind_path(3))  # Joy 2, duration 3
 		await play_turns(8, _player_action)
-		assert_eq(after_turn_end[3].food, 1, "turn 3: Food served")
+		assert_eq(after_turn_end[3].food, base_need("pilgrim", "food") - 1, "turn 3: Food served")
 		assert_eq(after_turn_end[3].stacks, 2, "Food doesn't spend Spooked")
 		assert_eq(after_turn_end[6].stacks, 2, "still in Stone Stacking")
-		assert_eq(after_turn_end[7].joy, 1, "turn 7: Joy 2 - 1")
+		assert_eq(after_turn_end[7].joy, base_need("pilgrim", "joy") - 1, "turn 7: Joy 2 - 1 Spooked")
 		assert_eq(after_turn_end[7].stacks, 1, "one lowered Joy, one stack")
 		assert_no_violations()
 
@@ -521,9 +522,10 @@ class TestChargesThroughTurns:
 		await place_stall("barley_tea", slot_behind_path(3))
 		await play_turns(5, _player_action)
 		assert_eq(after_turn_end[2].stacks, 1, "turn 2: nothing served yet")
-		assert_eq(after_turn_end[3].food, 2, "turn 3: 1 Food - 1 = 0")
+		var food := base_need("pilgrim", "food")
+		assert_eq(after_turn_end[3].food, food, "turn 3: 1 Food - 1 = 0")
 		assert_eq(after_turn_end[3].stacks, 0)
-		assert_eq(after_turn_end[4].food, 1, "turn 4: full Food")
+		assert_eq(after_turn_end[4].food, food - 1, "turn 4: full Food")
 		assert_no_violations()
 
 

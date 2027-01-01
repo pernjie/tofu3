@@ -18,21 +18,21 @@
 	  "cost_to_guest": 0,
 	  "value": 1,
 	  "restock_amount": 2,
-	  "restock_duration": 2
+	  "restock_duration": 3
 	},
 	{
 	  "tier": 2,
 	  "cost_to_guest": 0,
-	  "value": 1,
-	  "restock_amount": 3,
-	  "restock_duration": 2
+	  "value": 2,
+	  "restock_amount": 2,
+	  "restock_duration": 3
 	},
 	{
 	  "tier": 3,
 	  "cost_to_guest": 0,
-	  "value": 1,
-	  "restock_amount": 4,
-	  "restock_duration": 2
+	  "value": 3,
+	  "restock_amount": 2,
+	  "restock_duration": 3
 	}
   ],
 

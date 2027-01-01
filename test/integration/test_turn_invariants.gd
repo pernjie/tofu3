@@ -57,24 +57,18 @@ class TestLevelWin:
 	extends "res://test/helpers/turn_test_base.gd"
 
 	func _build_market(turn: int) -> void:
-		# Starter stalls only (barley tea = food product, stone stacking = joy
-		# service), one per slot (behind route tiles 1-6): four T2 waters (stock
-		# 3) for the five hungry ghosts (food 3 each), then two stone stackings
-		# (joy 2 each) for the playful spirit's 3 joy.
-		if turn == 1:
-			for i in [1, 2, 3, 4]:
-				await place_stall("barley_tea", slot_behind_path(i))
-				await place_stall("barley_tea", slot_behind_path(i))
-			for i in [5, 6]:
-				await place_stall("stone_stacking", slot_behind_path(i))
+		# Starter stalls only, all built on turn 1 (behind route tiles 1-4):
+		# two T3 Barley Teas (Serving 3, Stock 2) feed the four Hungry Travelers
+		# (Food 3 each) between them, then two T3 Stone Stackings (Joy 2, 1 turn)
+		# give each Playful Child 2 + 2 Joy for its 3.
+		if turn != 1:
 			return
-		# Like a player, upgrade a water to T3 once it sells out: upgrading
-		# restocks it (stock 4), so the last ghosts are fed before the 2-turn
-		# auto-restock would kick in.
-		for i in [1, 2, 3, 4]:
-			var water := BoardSystem.get_stall_at(slot_behind_path(i))
-			if water.current_stock == 0 and water.can_upgrade():
+		for i in [1, 2]:
+			for _tier in 3:
 				await place_stall("barley_tea", slot_behind_path(i))
+		for i in [3, 4]:
+			for _tier in 3:
+				await place_stall("stone_stacking", slot_behind_path(i))
 
 	func test_market_serves_level_to_win():
 		setup_level("level_1", "hungry_crowd")

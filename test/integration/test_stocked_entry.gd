@@ -97,7 +97,7 @@ func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
 	assert_eq(stall.current_occupants.size(), 1)
 	assert_eq(stall.current_stock, 0)
 	assert_eq(depleted, 1)
-	assert_eq(stall.restock_cooldown, 2, "the Restock timer started once")
+	assert_eq(stall.restock_cooldown, stall.get_restock_duration(), "the Restock timer started once")
 	for guest: GuestInstance in guests.slice(1):
 		assert_eq(guest.get_remaining_need("food"), 3, "%s was not fed" % guest.instance_id)
 		assert_false(guest.is_in_stall)

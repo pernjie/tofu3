@@ -356,7 +356,7 @@ class TestRoastedChestnutsTurns:
 		var serve: Array = serves[0]
 		assert_eq(serve[1], 4, "Fee 1 (5 -> 4)")
 		assert_eq(serve[2], 1, "Stock 2 -> 1")
-		assert_eq(serve[3], 2, "serves 0 Food: the Pilgrim still needs 2")
+		assert_eq(serve[3], base_need("pilgrim", "food"), "serves 0 Food: the Pilgrim's Food is untouched")
 		assert_eq(serve[4], STACKS[tier - 1], "T%d grants %d Snacking" % [tier, STACKS[tier - 1]])
 		assert_eq(_events_from(stall), [], "no Need fulfilled from the stall itself")
 		assert_no_violations()

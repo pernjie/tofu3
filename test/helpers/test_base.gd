@@ -63,6 +63,12 @@ func create_guest(guest_id: String) -> GuestInstance:
 	var def = ContentRegistry.get_definition("guests", guest_id)
 	return GuestInstance.new(def)
 
+func base_need(guest_id: String, need_type: String) -> int:
+	## A guest's starting need from data, so tests that use a guest as a generic
+	## body (the Pilgrim needs both) don't hard-code its tuning.
+	var def := ContentRegistry.get_definition("guests", guest_id) as GuestDefinition
+	return int(def.base_needs.get(need_type, 0))
+
 func create_stall(stall_id: String) -> StallInstance:
 	var def = ContentRegistry.get_definition("stalls", stall_id)
 	return StallInstance.new(def)

@@ -5,12 +5,12 @@
     {
       "id": "hungry_crowd",
       "weight": 3,
-      "guests": ["hungry_traveler", "hungry_traveler", "hungry_traveler", "hungry_traveler", "hungry_traveler", "playful_child"]
+      "guests": ["hungry_traveler", "hungry_traveler", "hungry_traveler", "hungry_traveler", "playful_child", "playful_child"]
     },
     {
       "id": "playful_crowd",
       "weight": 3,
-      "guests": ["playful_child", "playful_child", "playful_child", "playful_child", "playful_child", "hungry_traveler"]
+      "guests": ["playful_child", "playful_child", "playful_child", "playful_child", "hungry_traveler", "hungry_traveler"]
     },
     {
       "id": "mixed",
@@ -20,7 +20,7 @@
     {
       "id": "wanderers",
       "weight": 2,
-      "guests": ["pilgrim", "pilgrim", "pilgrim", "pilgrim", "pilgrim"]
+      "guests": ["pilgrim", "pilgrim", "pilgrim", "hungry_traveler", "playful_child"]
     }
   ],
   "boss_guests": [],

@@ -479,7 +479,7 @@ class TestSushiTurns:
 		await play_turns(3, bewitch)
 		var visit := _visit("pilgrim")
 		assert_eq(visit.pieces, [], "no piece fulfills anything")
-		assert_eq(visit.food_after, 2)
+		assert_eq(visit.food_after, base_need("pilgrim", "food"))
 		assert_eq(visit.coins_after, 3, "the Fee 2 is paid (5 -> 3)")
 		assert_eq(visit.stock_after, 1)
 		assert_eq(visit.guest.get_status("bewitched").stacks, 1, "one stack spent for the whole course")
