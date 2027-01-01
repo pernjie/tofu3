@@ -130,6 +130,19 @@ static func _append_range_reference(result: Array[String], raw: Variant) -> void
 			result.append(param_name)
 
 
+static func normalize_entries(raw: Array) -> Array[Dictionary]:
+	## A definition's "skills" list as skill entries ([{ "skill_id", "parameters" }]):
+	## a Dictionary is kept as is (not copied), a bare String id becomes
+	## { "skill_id": id }, anything else is dropped. Data order is kept.
+	var entries: Array[Dictionary] = []
+	for skill: Variant in raw:
+		if skill is Dictionary:
+			entries.append(skill)
+		elif skill is String:
+			entries.append({ "skill_id": skill })
+	return entries
+
+
 static func describe_entries(entries: Array[Dictionary], range_bonus: int = 0) -> String:
 	## Concatenated card text for skill entries ([{ "skill_id", "parameters" }]),
 	## one line per skill that has text, with parameters filled in and area ranges

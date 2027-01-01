@@ -25,12 +25,6 @@ static func from_dict(data: Dictionary) -> StallTierData:
 	tier_data.capacity = data.get("capacity", 0)
 	tier_data.auto_restock = data.get("auto_restock", true)
 
-	var skills_arr: Array[Dictionary] = []
-	for skill in data.get("skills", []):
-		if skill is Dictionary:
-			skills_arr.append(skill)
-		elif skill is String:
-			skills_arr.append({ "skill_id": skill })
-	tier_data.skill_data = skills_arr
+	tier_data.skill_data = SkillDefinition.normalize_entries(data.get("skills", []))
 
 	return tier_data

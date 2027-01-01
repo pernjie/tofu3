@@ -38,11 +38,4 @@ func _populate_card_fields(data: Dictionary) -> void:
 	hero_id = data.get("hero_id", "")
 	shopable = data.get("shopable", true)
 
-	var skills_data = data.get("skills", [])
-	var skill_data_arr: Array[Dictionary] = []
-	for skill in skills_data:
-		if skill is Dictionary:
-			skill_data_arr.append(skill)
-		elif skill is String:
-			skill_data_arr.append({ "skill_id": skill })
-	skill_data = skill_data_arr
+	skill_data = SkillDefinition.normalize_entries(data.get("skills", []))

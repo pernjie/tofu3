@@ -61,13 +61,8 @@ func _initialize_from_definition(def: StallDefinition) -> void:
 func _build_skills_from_tier(tier_data: StallTierData) -> void:
 	## Build skill instances from a tier's skill_data array.
 	for entry in tier_data.skill_data:
-		var skill_id = entry.get("skill_id", "")
-		var skill_def = ContentRegistry.get_definition("skills", skill_id)
-		if skill_def:
-			var skill_instance = SkillInstance.new(skill_def, self)
-			var param_overrides = entry.get("parameters", {})
-			for param_name in param_overrides:
-				skill_instance.parameter_overrides[param_name] = param_overrides[param_name]
+		var skill_instance := SkillInstance.from_entry(entry, self)
+		if skill_instance:
 			skill_instances.append(skill_instance)
 
 
@@ -190,9 +185,8 @@ func _register_enhancement_skills(enhancement_list: Array, register_with_trigger
 	var trigger_system = _get_trigger_system() if register_with_trigger_system else null
 	for enhancement in enhancement_list:
 		for skill_id in enhancement.added_skills:
-			var skill_def = ContentRegistry.get_definition("skills", skill_id)
-			if skill_def:
-				var skill_instance = SkillInstance.new(skill_def, self)
+			var skill_instance := SkillInstance.from_id(skill_id, self)
+			if skill_instance:
 				skill_instances.append(skill_instance)
 				if trigger_system:
 					trigger_system.register_skill(skill_instance)
@@ -334,23 +328,18 @@ func upgrade() -> bool:
 		if new_tier_data:
 			for entry in new_tier_data.skill_data:
 				var skill_id = entry.get("skill_id", "")
-				var param_overrides = entry.get("parameters", {})
 
 				if old_skills_by_id.has(skill_id):
-					# Carry over existing skill, update parameters
-					var existing_skill = old_skills_by_id[skill_id]
-					existing_skill.parameter_overrides = {}
-					for param_name in param_overrides:
-						existing_skill.parameter_overrides[param_name] = param_overrides[param_name]
+					# Carry over the existing instance (keeps its state), with the new tier's
+					# parameters. Never rebuilt through from_entry.
+					var existing_skill: SkillInstance = old_skills_by_id[skill_id]
+					existing_skill.set_parameter_overrides(entry.get("parameters", {}))
 					new_skill_instances.append(existing_skill)
 					old_skills_by_id.erase(skill_id)
 				else:
 					# New skill — create fresh
-					var skill_def = ContentRegistry.get_definition("skills", skill_id)
-					if skill_def:
-						var skill_instance = SkillInstance.new(skill_def, self)
-						for param_name in param_overrides:
-							skill_instance.parameter_overrides[param_name] = param_overrides[param_name]
+					var skill_instance := SkillInstance.from_entry(entry, self)
+					if skill_instance:
 						new_skill_instances.append(skill_instance)
 
 		# Unregister removed tier skills (anything left in old_skills_by_id)

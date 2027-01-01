@@ -36,14 +36,7 @@ static func from_dict(data: Dictionary) -> GuestDefinition:
 	def.move_direction = data.get("move_direction", "forward")
 	def.boss_notice_key = data.get("boss_notice_key", "")
 
-	var skills_data = data.get("skills", [])
-	var skill_data_arr: Array[Dictionary] = []
-	for skill in skills_data:
-		if skill is Dictionary:
-			skill_data_arr.append(skill)
-		elif skill is String:
-			skill_data_arr.append({ "skill_id": skill })
-	def.skill_data = skill_data_arr
+	def.skill_data = SkillDefinition.normalize_entries(data.get("skills", []))
 
 	return def
 

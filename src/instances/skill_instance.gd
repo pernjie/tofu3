@@ -28,6 +28,32 @@ func _init(def: SkillDefinition = null, skill_owner: BaseInstance = null) -> voi
 	owner = skill_owner
 
 
+static func from_entry(entry: Dictionary, skill_owner: BaseInstance) -> SkillInstance:
+	## The instance for one skill entry ({ "skill_id", "parameters" }, as
+	## SkillDefinition.normalize_entries builds them), owned by skill_owner (null for a
+	## card's own skills), with the entry's parameters as overrides. Null when the skill
+	## id is unknown (ContentRegistry warns). Only builds: the caller appends it to its
+	## skill_instances and registers it, in its own order.
+	return from_id(entry.get("skill_id", ""), skill_owner, entry.get("parameters", {}))
+
+
+static func from_id(skill_id: String, skill_owner: BaseInstance, overrides: Dictionary = {}) -> SkillInstance:
+	## from_entry for a bare skill id (an enhancement's added_skills).
+	var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
+	if not skill_def:
+		return null
+	var skill_instance := SkillInstance.new(skill_def, skill_owner)
+	skill_instance.set_parameter_overrides(overrides)
+	return skill_instance
+
+
+func set_parameter_overrides(overrides: Dictionary) -> void:
+	## Replace this instance's overrides with a copy of overrides (instance level: the
+	## shared entry / definition is never mutated). A Merge calls this on the tier
+	## skills it carries over, keeping their state.
+	parameter_overrides = overrides.duplicate()
+
+
 func get_parameter(param_name: String) -> Variant:
 	## Get a parameter value.
 	## Resolution order: instance overrides → definition defaults → derived

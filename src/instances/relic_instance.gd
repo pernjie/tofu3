@@ -18,13 +18,8 @@ func _init(def: RelicDefinition = null) -> void:
 func _build_skills(def: RelicDefinition) -> void:
 	## Build skill instances from the definition's skill_data.
 	for entry in def.skill_data:
-		var skill_id = entry.get("skill_id", "")
-		var skill_def = ContentRegistry.get_definition("skills", skill_id)
-		if skill_def:
-			var skill_instance = SkillInstance.new(skill_def, self)
-			var param_overrides = entry.get("parameters", {})
-			for param_name in param_overrides:
-				skill_instance.parameter_overrides[param_name] = param_overrides[param_name]
+		var skill_instance := SkillInstance.from_entry(entry, self)
+		if skill_instance:
 			skill_instances.append(skill_instance)
 
 

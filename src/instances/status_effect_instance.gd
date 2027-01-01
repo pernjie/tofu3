@@ -113,18 +113,11 @@ func grant_skills(trigger_system) -> void:
 		if skill_id.is_empty():
 			continue
 
-		var skill_def = ContentRegistry.get_definition("skills", skill_id)
-		if not skill_def:
+		var skill_instance := SkillInstance.from_entry(skill_data, target)
+		if not skill_instance:
 			push_warning("StatusEffectInstance: granted skill not found: %s" % skill_id)
 			continue
-
-		var skill_instance = SkillInstance.new(skill_def, target)
 		skill_instance.granted_by_status_id = definition.id
-
-		# Apply parameter overrides at instance level (don't mutate shared definition)
-		var param_overrides = skill_data.get("parameters", {})
-		for param_name in param_overrides:
-			skill_instance.parameter_overrides[param_name] = param_overrides[param_name]
 
 		_granted_skill_instances.append(skill_instance)
 		target.skill_instances.append(skill_instance)
