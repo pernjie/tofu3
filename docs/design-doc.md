@@ -94,6 +94,7 @@ Each hero is a living stallholder who wears an animal festival mask. The hero is
 - All three acts take place in the same festival market. Later acts can change the mood (busier nights, stranger guests, a bigger parade), but not the place.
 - The heavenly court is a bonus level: the imperial palace, reached by an exceptional run.
 - Night 1 (the opening level), its starter guest puzzles and its open decisions: see [docs/opening-level.md](opening-level.md).
+- Night 1's balance study (why going wide used to win, the options compared and the approved package): see [docs/night1-balance-study.md](night1-balance-study.md).
 
 ### Content guidelines
 
@@ -978,7 +979,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Kappa | Beast | Steals 1 money on encounter | data/guests/kappa.json |
 | Hungry Traveler (`hungry_traveler`) | Guest, tier 1 | Food 3, money 3 | data/guests/ |
 | Playful Child (`playful_child`) | Guest, tier 1 | Joy 3, money 3 | data/guests/ |
-| Pilgrim (`pilgrim`) | Guest, tier 1 | Food 2, joy 2, money 5 | data/guests/ |
+| Pilgrim (`pilgrim`) | Guest, tier 1 | Food 3, joy 3, money 5 | data/guests/ |
 | Cat Lady | Guest, tier 2 | Summons a Cat on spawn | data/guests/ |
 | Dancer | Guest, tier 2 | Ascend: 8 bewitched nearby | data/guests/ |
 | Drunkard | Guest, tier 3 | Resets stall service timers on enter | data/guests/ |

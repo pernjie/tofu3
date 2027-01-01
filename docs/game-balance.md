@@ -171,7 +171,9 @@ Service stalls trade **throughput** against **exclusion**. The bottleneck is how
 
 **~50% improvement per tier, always along the same axis.** A stall's identity determines which stat it scales — and every tier deepens that same strength. A stock-focused product stall gets more stock at T2 *and* T3, not stock at T2 then restock at T3. You're sharpening an identity, not rounding out weaknesses.
 
-The tradeoff against going wide: a T2 stall is ~50% better than T1, but placing a second T1 copy gives 100% more output at double the board space. Early game, go wide. Late game when space is scarce, upgrade.
+The tradeoff against going wide: a T2 stall is ~50% better than T1, but placing a second T1 copy gives 100% more output at double the board space. When slots are free and a stall scales on Stock or speed, going wide wins; upgrade when space is scarce.
+
+**Night 1 is no longer "go wide"** (Pern Jie, 2027-01-01). With Stock-scaled starters, going wide won every Night 1 because each guest passes each stall once and its needs were bigger than one visit serves, so the number of stops limited everything. The [Night 1 package](opening-level.md#night-1-package-decided) makes Barley Tea scale on Serving (1 / 2 / 3, Stock 2, Restock 3), so one tall Tea and several small ones compete. With the package's unbuilt pieces in (feng shui spots, the reach card, the starter guest abilities), the [Night 1 balance study](night1-balance-study.md) found going wide never matched best play. Value scaling here keeps the stall Free: an upgrade never worsens the downside, so the "cost scales" note under the value-focused examples below does not apply to the starters.
 
 | Tier | Role | Improvement |
 |---|---|---|
@@ -285,7 +287,7 @@ Both carry the same risk: if a guest walks past a stall that can't serve (out of
 
 Board placement slots are scarce and permanent. Relics occupy the same slots as stalls and cannot be removed, so every relic placed is one fewer stall the player can ever have on that board. This is the resource that makes every other decision interesting:
 
-- **Wide vs. tall** — Two T1 product stalls eliminate denials entirely. One T2 product stall has 50% more stock but still has downtime. The player only upgrades when they can't afford another board slot.
+- **Wide vs. tall** — Two T1 product stalls eliminate denials entirely. One T2 product stall has 50% more stock but still has downtime. For Stock- and speed-scaled stalls, the player upgrades when they can't afford another board slot. Value-scaled stalls (Barley Tea since 2027-01-01) make tall a choice even with slots free: see [Tier Progression](#tier-progression).
 - **Product vs. service** — Service stalls need 3 copies for zero denial vs. product's 2, but deliver more VU per slot. With tight board space, product is safer. With open board space, service pays off.
 - **Relics** — Permanent investments that shrink available stall space for every future level. A powerful relic is worth less if it costs the player a denial-preventing stall slot.
 
