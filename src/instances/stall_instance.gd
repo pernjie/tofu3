@@ -32,10 +32,10 @@ var bulk_phase: BulkPhase = BulkPhase.IDLE
 # Runtime override for need_type (set by skills like silk_market_midnight_shift)
 var need_type_override: String = ""
 
-# Whether any guest has been served here since the stall was built or last upgraded
-# (Merge, Roof Raising: upgrade()). Set by ServeResolver on every unblocked serve, a
-# Serving-0 or Bewitched-zeroed one too; a blocked serve leaves it. A Restock never
-# clears it. Read through is_unserved() (the stall_unserved condition: the Pilgrim).
+# Whether any guest has been served here since the stall was built. Set by ServeResolver
+# on the stall's first unblocked serve, a Serving-0 or Bewitched-zeroed one too (a blocked
+# serve leaves it), and never cleared: not by upgrade() (Merge, Roof Raising), not by a
+# Restock. Read through is_unserved() (the stall_unserved condition).
 var has_served: bool = false
 
 
@@ -275,7 +275,7 @@ func is_restocking() -> bool:
 
 
 func is_unserved() -> bool:
-	## No guest served here yet since the stall was built or last upgraded (has_served).
+	## No guest served here yet since the stall was built (has_served).
 	return not has_served
 
 
@@ -312,7 +312,6 @@ func upgrade() -> bool:
 				old_skills_by_id[skill.definition.id] = skill
 
 		current_tier += 1
-		has_served = false
 
 		# Refresh stock for product stalls (new tier may have more stock)
 		if get_operation_model() == "product":

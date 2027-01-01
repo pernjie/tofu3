@@ -678,6 +678,12 @@ func queue_need_changed(guest: GuestInstance, need_type: String, delta: int) -> 
 		_queue_guest_popup(entity, "%+d %s need" % [delta, need_type.capitalize()], INFO_COLOR)
 
 
+func queue_serve_bonus(guest: GuestInstance, amount: int) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue_guest_popup(entity, "%+d" % amount, INFO_COLOR)
+
+
 func queue_guest_form_changed(guest: GuestInstance, form: String) -> void:
 	var entity := get_guest_entity(guest)
 	if entity == null:
@@ -1135,7 +1141,9 @@ func _clear_hover() -> void:
 	_hover_info = null
 
 
-## Hover info rows for the guest / stall / relic under the mouse.
+## Hover info rows for the guest / stall / relic under the mouse. A stall no one has been
+## served at yet gets a "New" row, only in a Night whose lineup has a skill that reads it
+## (the stall_unserved condition).
 func _info_rows(hit: Dictionary) -> Array:
 	if hit.has("guest"):
 		var guest: GuestInstance = hit["guest"]
@@ -1160,6 +1168,8 @@ func _info_rows(hit: Dictionary) -> Array:
 		var fee_text: String = "Free" if fee == 0 else _coins_text(fee)
 		line += "  ·  %d %s for %s" % [stall.get_value(), stall.get_need_type(), fee_text]
 		var stall_rows: Array = [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
+		if stall.is_unserved() and _night_lineup_has_skill_condition(StallUnservedCondition.TYPE):
+			stall_rows.append([tr("UI_STALL_NEW"), tr("UI_STALL_NEW_LINE")])
 		stall_rows.append_array(HanafudaCardAdapter.active_status_rows(stall))
 		return stall_rows
 	if hit.has("relic"):
@@ -1170,6 +1180,14 @@ func _info_rows(hit: Dictionary) -> Array:
 			relic_line += "  ·  " + countdown
 		return [[relic.definition.get_display_name(), relic_line]]
 	return []
+
+
+## Whether a guest in this Night's lineup (BoardSystem.night_lineup, fixed for the whole
+## Night so the row never flickers as guests arrive) has a skill with a condition of
+## `condition_type`, read from the skills (GuestDefinition.has_skill_condition).
+static func _night_lineup_has_skill_condition(condition_type: String) -> bool:
+	return BoardSystem.night_lineup.any(
+			func(def: GuestDefinition) -> bool: return def.has_skill_condition(condition_type))
 
 
 ## Guest currency in player-facing text (docs/glossary.md): "1 coin", "3 coins".

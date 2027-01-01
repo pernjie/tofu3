@@ -65,6 +65,31 @@ func test_relic_hover_row_shows_the_live_range():
 		"Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.")
 
 
+func test_an_unserved_stall_shows_new_only_in_a_night_that_reads_it():
+	## The "New" row follows the whole Night's lineup (a guest skill with the stall_unserved
+	## condition), read from the data, and goes once someone is served there.
+	await start_session(true, view)
+	var pos := free_slot()
+	assert_true(await session.play_card(give_card("barley_tea"), pos))
+	var tea: StallInstance = BoardSystem.stalls[pos]
+	var new_row := ["New", "No one served yet."]
+	BoardSystem.night_lineup = [ContentRegistry.get_definition("guests", "hungry_traveler")]
+	assert_false(view._info_rows({"stall": tea}).has(new_row), "no guest tonight reads it")
+	BoardSystem.night_lineup.append(ContentRegistry.get_definition("guests", "pilgrim"))
+	assert_eq(view._info_rows({"stall": tea})[1], new_row, "right after the stall's own row")
+	tea.has_served = true
+	assert_false(view._info_rows({"stall": tea}).has(new_row), "served: no longer new")
+
+
+func test_a_serve_bonus_pops_over_the_guest_in_the_live_view():
+	await start_session(true, view)
+	var guest: GuestInstance = BoardSystem.active_guests[0]
+	view._overlay.clear_popups()
+	view.queue_serve_bonus(guest, 1)
+	await AnimationCoordinator.play_batch()
+	assert_eq(view._overlay._popups.map(func(p: Dictionary) -> String: return p["text"]), ["+1"])
+
+
 func test_board_fits_between_the_hud_and_the_hand():
 	await start_session(false, view)
 	var size := view.get_viewport().get_visible_rect().size

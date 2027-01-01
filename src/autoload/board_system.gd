@@ -13,6 +13,7 @@ var active_guests: Array[GuestInstance] = []
 var stalls: Dictionary = {}  # Vector2i -> StallInstance
 var relics: Dictionary = {}  # Vector2i -> RelicInstance (persists across levels)
 var guest_queue: Array = []  # Array of GuestDefinition (remaining to spawn)
+var night_lineup: Array = []  # Array of GuestDefinition: the whole Night's queue as set up (never shrinks; UI reads it)
 var beast_queue: Array = []  # Array of GuestDefinition (beasts waiting to spawn after midnight)
 
 # Note: Economy (tokens, reputation) is managed by GameManager.
@@ -64,6 +65,7 @@ func setup_level(level_def: LevelDefinition, initial_queue: Array = [], p_board:
 
 	# Set up guest queue
 	guest_queue = initial_queue.duplicate()
+	night_lineup = initial_queue.duplicate()
 
 	# Restore persistent relics from previous levels
 	restore_relics()
@@ -89,6 +91,7 @@ func clear_level() -> void:
 	active_guests.clear()
 	stalls.clear()
 	guest_queue.clear()
+	night_lineup.clear()
 	beast_queue.clear()
 	# Note: relics dict is NOT cleared — relics persist across levels
 

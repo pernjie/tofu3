@@ -56,3 +56,13 @@ func get_description() -> String:
 	# Auto-concat skill descriptions (same pattern as CardDefinition), area ranges
 	# at their live reach
 	return SkillDefinition.describe_entries(skill_data, AreaOfEffect.get_range_bonus())
+
+
+func has_skill_condition(condition_type: String) -> bool:
+	## Whether any of this guest's skills has a condition of `condition_type`
+	## (SkillDefinition.uses_condition).
+	for entry: Dictionary in skill_data:
+		var skill_def := ContentRegistry.get_definition("skills", entry.get("skill_id", "")) as SkillDefinition
+		if skill_def and skill_def.uses_condition(condition_type):
+			return true
+	return false

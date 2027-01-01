@@ -38,17 +38,20 @@ func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary, f
 	return int(total * service_result.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0))
 
 
-func _settle_serve_value(stall: StallInstance, service_result: Dictionary) -> Dictionary:
+func _settle_serve_value(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> Dictionary:
 	## An unblocked serve's Serving, decided once: "first_value" for the first hit,
-	## "hit_value" for each follow-up hit (_serve_follow_up_hits). Also uses up the
-	## stall's first serve since it was built or upgraded (StallInstance.has_served), for
-	## every guest and whatever the serve fulfills, so the next guest's on_pre_serve (the
-	## next seat finishing this phase, or the next Stocked entrant) sees it served.
+	## "hit_value" for each follow-up hit (_serve_follow_up_hits). What the first hit gets
+	## over the others is the once-per-serve bonus (after the multiplier, so a
+	## Bewitched-zeroed one is 0), shown over the guest (BoardView.queue_serve_bonus).
+	## Also uses up the stall's first serve (StallInstance.has_served), for every guest and
+	## whatever the serve fulfills, so the next guest's on_pre_serve (the next seat
+	## finishing this phase, or the next Stocked entrant) sees it served.
 	stall.has_served = true
-	return {
-		"first_value": _apply_fulfillment_modifiers(stall.get_value(), service_result, true),
-		"hit_value": _apply_fulfillment_modifiers(stall.get_value(), service_result, false),
-	}
+	var first_value := _apply_fulfillment_modifiers(stall.get_value(), service_result, true)
+	var hit_value := _apply_fulfillment_modifiers(stall.get_value(), service_result, false)
+	if board_view and first_value != hit_value:
+		board_view.queue_serve_bonus(guest, first_value - hit_value)
+	return {"first_value": first_value, "hit_value": hit_value}
 
 
 func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
@@ -72,7 +75,7 @@ func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Di
 			"blocked": true
 		}
 
-	var value := _settle_serve_value(stall, service_result)
+	var value := _settle_serve_value(guest, stall, service_result)
 	var cost = stall.get_cost_to_guest()
 	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_value, stall)
 	# No on_pre_fee_check here: the Fee was checked on entry / for this round; a Fee the
@@ -179,7 +182,7 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	## hit_value}; the follow-up hits land in emit_serve_events.
 	## Does NOT emit events — caller controls timing.
 	var need_type = stall.resolve_need_type_for_guest(guest)
-	var value := _settle_serve_value(stall, service_result)
+	var value := _settle_serve_value(guest, stall, service_result)
 	var cost = stall.get_cost_to_guest()
 
 	# Fulfill the need (state + animation)

@@ -100,6 +100,10 @@ func queue_need_transformed(guest: GuestInstance, from_type: String, to_type: St
 	_record("queue_need_transformed", [guest, from_type, to_type])
 
 
+func queue_serve_bonus(guest: GuestInstance, amount: int) -> void:
+	_record("queue_serve_bonus", [guest, amount])
+
+
 func queue_need_changed(guest: GuestInstance, need_type: String, delta: int) -> void:
 	_record("queue_need_changed", [guest, need_type, delta])
 

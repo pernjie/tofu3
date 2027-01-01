@@ -116,6 +116,12 @@ func get_area_range_parameters() -> Array[String]:
 	return result
 
 
+func uses_condition(condition_type: String) -> bool:
+	## Whether any of this skill's conditions is of `condition_type` (e.g.
+	## StallUnservedCondition.TYPE), read from the data, never from a skill id.
+	return conditions.any(func(condition: Dictionary) -> bool: return condition.get("type", "") == condition_type)
+
+
 static func _append_range_reference(result: Array[String], raw: Variant) -> void:
 	## Add the parameter a "{param}" range names, once; a literal range names none.
 	if SkillParams.is_reference(raw):

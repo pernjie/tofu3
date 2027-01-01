@@ -128,6 +128,8 @@ UI_HUD_GUESTS_UNTIL_MIDNIGHT,{count} guests until Midnight
 UI_HUD_MIDNIGHT,Midnight
 UI_HUD_MIDNIGHT_ACTIVE,Midnight active
 UI_HUD_MIDNIGHT_LINE,Midnight effects trigger; the Parade's Beasts arrive each turn.
+UI_STALL_NEW,New
+UI_STALL_NEW_LINE,No one served yet.
 UI_SETTINGS_TITLE,Settings
 UI_SETTINGS_MASTER_VOLUME,Master Volume
 UI_SETTINGS_MUSIC_VOLUME,Music Volume

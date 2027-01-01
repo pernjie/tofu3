@@ -3,7 +3,7 @@
   "id": "served_new_stall_bonus",
   "display_name_key": "SKILL_SERVED_NEW_STALL_BONUS_NAME",
   "description_key": "SKILL_SERVED_NEW_STALL_BONUS_DESC",
-  "description": "First guest at a new or upgraded stall: +{bonus} Serving.",
+  "description": "First guest at a new stall: fulfills {bonus} more.",
   "owner_types": ["guest"],
   "trigger_type": "on_pre_serve",
   "parameters": {

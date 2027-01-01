@@ -278,7 +278,7 @@ test/
     test_on_spawn_skills.gd         # on_spawn triggers
     test_noble_and_taster.gd        # Full turns: Noble skips Free stalls, Taster Serving-1 entry
     test_on_serve_skills.gd         # on_serve, on_pre_serve triggers (Playful Child's hidden Hopscotch skip)
-    test_pilgrim_first_serve.gd     # Pilgrim: +1 Serving as a stall's first guest since built/upgraded
+    test_pilgrim_first_serve.gd     # Pilgrim: fulfills 1 more as a new stall's first guest
     test_on_ascend_skills.gd        # on_ascend triggers
     test_on_enter_stall_skills.gd   # on_enter_stall triggers
     test_on_pass_stall_skills.gd    # on_pass_stall triggers (Hungry Traveler's +1 Food need)

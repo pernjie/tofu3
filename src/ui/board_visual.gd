@@ -254,6 +254,12 @@ func queue_need_changed(guest: GuestInstance, need_type: String, delta: int) -> 
 		_queue(_floating_text(entity, "%+d %s need" % [delta, need_type.capitalize()], Color.ORANGE_RED))
 
 
+func queue_serve_bonus(guest: GuestInstance, amount: int) -> void:
+	var entity := get_guest_entity(guest)
+	if entity:
+		_queue(_floating_text(entity, "%+d" % amount, Color.GOLD))
+
+
 func queue_service_blocked(guest: GuestInstance) -> void:
 	var entity := get_guest_entity(guest)
 	if entity:

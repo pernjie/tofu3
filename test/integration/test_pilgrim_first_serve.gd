@@ -1,20 +1,21 @@
 # test/integration/test_pilgrim_first_serve.gd
 extends "res://test/helpers/test_base.gd"
 
-## The Pilgrim: "First guest at a new or upgraded stall: +1 Serving." (served_new_stall_bonus:
+## The Pilgrim: "First guest at a new stall: fulfills 1 more." (served_new_stall_bonus:
 ## on_pre_serve, the stall_unserved condition, modify_fulfillment "once_per_serve"). The
-## state lives on the stall (StallInstance.has_served): false when built, cleared by
-## upgrade() (Merge, Roof Raising), never by a Restock; ServeResolver sets it on every
-## unblocked serve, for any guest, a Serving-0 or Bewitched-zeroed one too. Rulings (Pern
-## Jie, 2027-01-01):
+## state lives on the stall (StallInstance.has_served): false when built, set by the
+## stall's first unblocked serve, for any guest, a Serving-0 or Bewitched-zeroed one too,
+## and never reset (not by an upgrade, Merge or Roof Raising, nor a Restock). The bonus
+## pops over the guest (BoardView.queue_serve_bonus). Rulings (Pern Jie, 2027-01-01):
+## - Only new stalls count: a stall merged before anyone was served there is still new.
 ## - Several guests finishing at a multi-seat stall the same turn: only the first in
 ##   seating order gets it.
-## - A stall upgraded while a guest is seated: that guest's later serve is the first.
 ## - A multi-piece serve (Sushi) gets +1 per visit, on the first piece, not per piece.
 ## - Each Hotpot round is its own serve: round 1 uses it up.
 ## - Clones get their own copy of the skill; the state is the stall's.
 
 const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
+const RecordingBoardView = preload("res://test/helpers/recording_board_view.gd")
 const SKILL_ID: String = "served_new_stall_bonus"
 
 
@@ -23,18 +24,20 @@ class TestData:
 
 	func test_card_text_is_the_decided_wording():
 		var def := ContentRegistry.get_definition("guests", "pilgrim") as GuestDefinition
-		assert_eq(def.get_description(), "First guest at a new or upgraded stall: +1 Serving.")
+		assert_eq(def.get_description(), "First guest at a new stall: fulfills 1 more.")
 
 
-	func test_a_stall_is_unserved_until_served_and_again_after_an_upgrade_not_a_restock():
+	func test_a_stall_is_unserved_until_served_and_never_new_again():
 		var tea := create_stall("barley_tea")
 		assert_true(tea.is_unserved(), "new")
+		assert_true(tea.upgrade())
+		assert_true(tea.is_unserved(), "upgraded before anyone was served: still new")
 		tea.has_served = true
 		tea.use_stock(tea.current_stock)
 		tea.restock()
-		assert_false(tea.is_unserved(), "a Restock is not an upgrade")
+		assert_false(tea.is_unserved(), "a Restock doesn't make it new")
 		assert_true(tea.upgrade())
-		assert_true(tea.is_unserved(), "upgraded")
+		assert_false(tea.is_unserved(), "nor does an upgrade")
 
 
 	func test_stall_unserved_condition_and_its_invert():
@@ -48,6 +51,24 @@ class TestData:
 		assert_false(unserved.evaluate(context, null))
 		assert_true(served.evaluate(context, null))
 		assert_false(unserved.evaluate(TriggerContext.create("on_pre_serve"), null), "no stall")
+
+
+	func test_which_guests_have_a_skill_with_the_condition_is_read_from_the_skills():
+		## The stall hover's "New" row follows this over the Night's lineup (Street3DView).
+		var pilgrim := ContentRegistry.get_definition("guests", "pilgrim") as GuestDefinition
+		var traveler := ContentRegistry.get_definition("guests", "hungry_traveler") as GuestDefinition
+		assert_true(pilgrim.has_skill_condition(StallUnservedCondition.TYPE))
+		assert_false(traveler.has_skill_condition(StallUnservedCondition.TYPE))
+
+
+	func test_the_night_lineup_is_the_whole_queue_as_set_up():
+		var traveler := ContentRegistry.get_definition("guests", "hungry_traveler") as GuestDefinition
+		var pilgrim := ContentRegistry.get_definition("guests", "pilgrim") as GuestDefinition
+		BoardSystem.setup_level(null, [traveler, pilgrim])
+		BoardSystem.guest_queue.clear()
+		assert_eq(BoardSystem.night_lineup, [traveler, pilgrim], "not only who is still to arrive")
+		BoardSystem.clear_level()
+		assert_eq(BoardSystem.night_lineup, [])
 
 
 class TestFirstServeThroughTurns:
@@ -218,26 +239,7 @@ class TestFirstServeThroughTurns:
 		assert_eq(_amounts(second), [footbath.get_value()], "finished the same turn, seated second")
 
 
-	func test_an_upgrade_while_seated_makes_the_next_serve_the_first():
-		## Ruling 2: a plain guest finishes first (uses it up); Roof Raising upgrades the
-		## Footbath while the Pilgrim is still seated; the Pilgrim's serve is then the first.
-		var footbath := await _place("footbath")
-		var plain := _guest(PlainGuest.ID)
-		var pilgrim := _guest("pilgrim")
-		await _stall_entry()
-		plain.service_turns_remaining = 1
-		pilgrim.service_turns_remaining = 2
-		await _service()
-		assert_eq(_amounts(plain), [footbath.get_value()])
-		assert_false(footbath.is_unserved())
-		await _roof_raising(footbath)
-		assert_true(footbath.is_unserved(), "upgraded")
-		assert_true(pilgrim.is_in_stall and pilgrim.current_stall == footbath, "still seated")
-		await _finish_all(footbath)
-		assert_eq(_amounts(pilgrim), [footbath.get_value() + 1], "tier 2 Serving + 1")
-
-
-	func test_a_merge_makes_the_stall_new_again():
+	func test_a_merge_does_not_make_a_served_stall_new_again():
 		var tea := await _place("barley_tea")
 		_guest(PlainGuest.ID)
 		await _stall_entry()
@@ -245,7 +247,27 @@ class TestFirstServeThroughTurns:
 		var merged := await _place("barley_tea")
 		assert_eq(merged, tea, "merged into the same stall")
 		assert_eq(tea.current_tier, 2)
-		assert_true(tea.is_unserved(), "a Merge is an upgrade")
+		assert_false(tea.is_unserved(), "only new stalls count")
+		var pilgrim := _guest("pilgrim")
+		await _stall_entry()
+		assert_eq(_amounts(pilgrim), [tea.get_value()], "no bonus at the upgraded stall")
+
+
+	func test_roof_raising_does_not_make_a_served_stall_new_again():
+		var stone := await _place("stone_stacking")
+		_guest(PlainGuest.ID)
+		await _stall_entry()
+		await _finish_all(stone)
+		assert_false(stone.is_unserved())
+		await _roof_raising(stone)
+		assert_eq(stone.current_tier, 2)
+		assert_false(stone.is_unserved(), "only new stalls count")
+
+
+	func test_a_stall_merged_before_anyone_was_served_is_still_new():
+		var tea := await _place("barley_tea")
+		assert_eq(await _place("barley_tea"), tea, "merged")
+		assert_eq(tea.current_tier, 2)
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
 		assert_eq(_amounts(pilgrim), [tea.get_value() + 1], "tier 2 Serving + 1")
@@ -286,3 +308,42 @@ class TestFirstServeThroughTurns:
 		await _stall_entry()
 		assert_eq(_amounts(pilgrim), [tea.get_value() + 1], "the original is first at the Tea")
 		assert_eq(_amounts(clone), [tea.get_value()], "the clone comes second: no bonus")
+
+
+	# --- Feedback ------------------------------------------------------------------
+
+	func _record_views() -> RecordingBoardView:
+		var view: RecordingBoardView = autofree(RecordingBoardView.new())
+		BoardSystem.set_board_view(view)
+		TurnSystem.set_board_view(view)
+		return view
+
+
+	func _detach_views() -> void:
+		BoardSystem.set_board_view(null)
+		TurnSystem.set_board_view(null)
+
+
+	func test_the_bonus_pops_over_the_guest_before_its_need_fulfilled():
+		await _place("barley_tea")
+		var pilgrim := _guest("pilgrim")
+		var second := _guest("pilgrim")
+		var view := _record_views()
+		await _stall_entry()
+		_detach_views()
+		var shown: Array = view.calls_to("queue_serve_bonus").map(func(c): return c.args)
+		assert_eq(shown, [[pilgrim, 1]], "one +1 popup, for the first guest only")
+		var order: Array = view.calls.map(func(c): return c.method).filter(
+				func(m: String) -> bool: return m in ["queue_serve_bonus", "queue_need_fulfilled"])
+		assert_eq(order.slice(0, 2), ["queue_serve_bonus", "queue_need_fulfilled"], "the bonus first")
+		assert_true(second.is_in_stall, "the second Pilgrim was served too, with no popup")
+
+
+	func test_no_popup_when_bewitched_zeroes_the_bonus():
+		await _place("barley_tea")
+		var pilgrim := _guest("pilgrim")
+		_always_bewitch(pilgrim)
+		var view := _record_views()
+		await _stall_entry()
+		_detach_views()
+		assert_eq(view.calls_to("queue_serve_bonus"), [], "(Serving + 1) x 0 adds nothing")

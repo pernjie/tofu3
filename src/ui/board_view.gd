@@ -108,6 +108,12 @@ signal slot_clicked(pos: Vector2i)
 @abstract func queue_need_changed(guest: GuestInstance, need_type: String, delta: int) -> void
 
 
+## A once-per-serve bonus (modify_fulfillment "once_per_serve", e.g. the Pilgrim's on a
+## stall's first serve) added `amount` to this serve (ServeResolver). Queued just before
+## the serve's Need fulfilled, whose amount already includes it.
+@abstract func queue_serve_bonus(guest: GuestInstance, amount: int) -> void
+
+
 ## The guest changed form (SetFormEffect): its look changes, nothing else.
 @abstract func queue_guest_form_changed(guest: GuestInstance, form: String) -> void
 

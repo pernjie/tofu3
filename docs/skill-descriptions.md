@@ -102,7 +102,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `lantern_summon` | `Arrive: Summon 2 copies of 1 random Arriving guest type (not a boss or Lantern Bearer), each with 1 Need and 1 Coin. Arriving is unchanged.` |
 | `akashita_restock_all` | `Arrive: Restock every Stocked Stall that isn't full.` |
 | `pass_restocking_food_need` | `Passes a Restocking Food stall: +{amount} Food need.` |
-| `served_new_stall_bonus` | `First guest at a new or upgraded stall: +{bonus} Serving.` |
+| `served_new_stall_bonus` | `First guest at a new stall: fulfills {bonus} more.` |
 | `served_skip_next_tile` | `Served: Skip the next tile.` |
 | `disruptive_entrance` | `Enter: Reset service durations at this stall.` |
 | `cat_ascend_aoe_joy` | `Ascend: Fulfill 1 Joy for guests within {range} {range\|tile\|tiles}.` |
@@ -137,7 +137,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 Notes:
 - `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit).
-- `served_new_stall_bonus`: the stall's first serve since it was built or upgraded, any guest's; `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece).
+- `served_new_stall_bonus`: the stall's first serve since it was built, any guest's; an upgrade (Merge, Roof Raising) doesn't make it new again. `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). "fulfills {bonus} more", not "+{bonus} Serving", which reads like an extra portion; the bonus is fixed at 1 in shipped data, so no plural token is needed.
 - `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
 
 ### Relic Skills
