@@ -13,7 +13,7 @@ extends "res://test/helpers/test_base.gd"
 ##                       (StallInstance.can_serve_guest_ignoring_fee)
 ##       "another_round" repeat_service (Hotpot: TurnSystem._starts_another_round)
 ##     Fees only (Pern Jie, 2026-12-31): Oden's extra Coin
-##     (TurnSystem._pay_coins_instead_of_stock) is not a Fee and never fires it. Never for
+##     (ServeResolver._pay_coins_instead_of_stock) is not a Fee and never fires it. Never for
 ##     a Free stall, never from StallInstance.can_serve_guest (read-only)
 ##   - condition fee_shortfall {shortfall} = 1: exactly 1 Coin short, read live (a second
 ##     toad sees the guest is no longer short)
@@ -373,7 +373,7 @@ class TestMoneyToadEntry:
 		var spy_skill := SkillInstance.new(spy, create_relic(RELIC_ID))
 		TriggerSystem.register_skill(spy_skill)
 		var guest := guest_at(Vector2i(2, 0), 0)
-		assert_false(TurnSystem._pay_coins_instead_of_stock(guest, {"coins_instead_of_stock": 1}),
+		assert_false(TurnSystem.serve_resolver._pay_coins_instead_of_stock(guest, {"coins_instead_of_stock": 1}),
 			"0 Coins: the extra Coin is not paid")
 		assert_eq(spy_skill.get_state("fee_checks", 0), 0, "no on_pre_fee_check for the extra Coin")
 		assert_eq(guest.current_money, 0, "no Coin from the toad for a charge that is not a Fee")

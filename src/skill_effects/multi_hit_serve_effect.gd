@@ -21,7 +21,7 @@ extends SkillEffect
 ## triggers. The course is forced: a hit on a need that is already full fulfills nothing
 ## (GuestInstance.fulfill_need) and the guest keeps eating while it has other needs. It
 ## stops early only when the guest can no longer take a hit
-## (TurnSystem._can_take_next_hit): Banished, Ascending (all needs met or force_ascend),
+## (ServeResolver._can_take_next_hit): Banished, Ascending (all needs met or force_ascend),
 ## exiting, off the street, or out of this stall.
 ##
 ## Several offers on one serve don't stack: the longest course is kept.

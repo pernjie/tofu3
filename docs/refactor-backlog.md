@@ -156,6 +156,7 @@ Ranking is value against risk. Value means "makes adding content easier or safer
   - **Plan:** move stall entry and serve resolution into their own classes (e.g. `StallEntryResolver`, `ServeResolver`) that `TurnSystem` calls per phase, keeping phase order, `can_act()` gating and the `NightStateSnapshot` contract unchanged. Pure move: identical per-seed sim hashes.
   - **Risk:** medium (large move in the core loop); split into verified steps.
   - **Size:** M.
+  - **Progress (2027-01-01):** serve resolution is out: `ServeResolver` (`src/systems/serve_resolver.gd`, `TurnSystem.serve_resolver`) holds the on_pre_serve step, the serve's Serving, need / Fee / Stock and the serve's events; a pure move (identical per-seed sim hashes). Stall entry (`StallEntryResolver`) is still to do.
 
 **Non-goals (for now):** renaming the internal `tokens` → Jade and `money` → Coins. The glossary explicitly allows internal names to differ, and the churn (10+ files, save data, sim traces) outweighs the gain.
 

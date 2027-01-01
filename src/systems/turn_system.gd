@@ -78,6 +78,7 @@ var board_system = null  # Set via set_board_system()
 var board_view: BoardView = null  # Set via set_board_view(); null when headless
 var status_effect_system: StatusEffectSystem = null  # Set via set_status_effect_system()
 var trigger_system = null  # Set via set_trigger_system()
+var serve_resolver := ServeResolver.new()  # Serves a guest; shares the references above
 
 
 func _ready() -> void:
@@ -86,10 +87,12 @@ func _ready() -> void:
 
 func set_board_system(system) -> void:
 	board_system = system
+	serve_resolver.board_system = system
 
 
 func set_board_view(view: BoardView) -> void:
 	board_view = view
+	serve_resolver.board_view = view
 
 
 func set_status_effect_system(system: StatusEffectSystem) -> void:
@@ -98,25 +101,7 @@ func set_status_effect_system(system: StatusEffectSystem) -> void:
 
 func set_trigger_system(system) -> void:
 	trigger_system = system
-
-
-func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## Fire on_pre_serve triggers and return the full service_result dictionary.
-	## Callers check service_result.get("blocked", false) and apply fulfillment modifiers.
-	var context = TriggerContext.for_pre_serve(guest, stall)
-
-	if trigger_system:
-		trigger_system.trigger_entity_skills(SkillTriggers.ON_PRE_SERVE, context, [guest, stall])
-
-	return context.service_result
-
-
-func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary) -> int:
-	## This serve's Serving: the stall's Serving plus every on_pre_serve fulfillment_bonus,
-	## times the serve's fulfillment_multiplier. The multiplier scales the bonuses too, so
-	## a serve that fulfills nothing (Bewitched: multiplier 0) gets no bonus either.
-	var total: int = base_value + service_result.get(InterceptResult.FULFILLMENT_BONUS, 0)
-	return int(total * service_result.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0))
+	serve_resolver.trigger_system = system
 
 
 func _resolve_pre_move(guest: GuestInstance) -> Dictionary:
@@ -156,7 +141,7 @@ func _resolve_pre_fee_check(guest: GuestInstance, stall: StallInstance, charge: 
 	## The one Fee hook: fire on_pre_fee_check right before the guest's Coins are checked
 	## against a stall's Fee of `charge` Coins (context.amount; context.extra
 	## "fee_check" = check: "entry" or "another_round"). Only Fees fire it: other stall
-	## charges, such as Oden's extra Coin (_pay_coins_instead_of_stock), are not Fees
+	## charges, such as Oden's extra Coin (ServeResolver._pay_coins_instead_of_stock), are not Fees
 	## (Pern Jie, 2026-12-31). Skills may change the guest's Coins (Money Toad: 1 Coin to
 	## a guest exactly 1 short); the caller's affordability check reads them afterwards.
 	## Nothing fires for a Free stall (0). Only called where a guest is really about to be
@@ -186,106 +171,13 @@ func _passes_fee_check(guest: GuestInstance, stall: StallInstance, check: String
 	return stall.can_serve_guest(guest)
 
 
-func _resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## Fire on_pre_serve, fulfill need (the course's first hit), charge cost, queue animations.
-	## Returns service event data dict (includes "blocked" key, "repeat_service": the
-	## serve's offer of another round, settled in Phase 3 of _execute_service_resolution;
-	## a blocked serve never offers one, and "hits" / "hit_value" for the follow-up hits,
-	## settled by _emit_serve_events).
-	var service_result = _resolve_pre_serve(guest, stall)
-
-	var need_type = stall.resolve_need_type_for_guest(guest)
-
-	if service_result.get(InterceptResult.BLOCKED, false):
-		if board_view:
-			board_view.queue_service_blocked(guest)
-		return {
-			"guest": guest,
-			"stall": stall,
-			"need_type": need_type,
-			"fulfilled": 0,
-			"blocked": true
-		}
-
-	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
-	var cost = stall.get_cost_to_guest()
-	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)
-	# No on_pre_fee_check here: the Fee was checked on entry / for this round; a Fee the
-	# guest can't pay by now is waived (spend_money), so there is nothing to top up.
-	guest.spend_money(cost)
-
-	return {
-		"guest": guest,
-		"stall": stall,
-		"need_type": need_type,
-		"fulfilled": fulfilled,
-		"repeat_service": service_result.get(InterceptResult.REPEAT_SERVICE, false),
-		"hits": service_result.get(InterceptResult.HITS, 1),
-		"hit_value": final_value,
-	}
-
-
-func _emit_serve_events(event: Dictionary) -> int:
-	## Emit one settled (not blocked) serve's events, in order: the first hit's Need
-	## fulfilled, the follow-up hits of a multi-hit course (_serve_follow_up_hits, each with
-	## its own Need fulfilled), then Served once and, on a Stocked serve that used the last
-	## Stock, Depleted once. Shared by Stocked serves (STALL_ENTRY) and Service / Crowd
-	## serves (SERVICE_RESOLUTION Phase 2), while the guest is still in the stall.
-	## Returns what the whole serve fulfilled: the first hit plus every follow-up hit.
-	if event.fulfilled > 0:
-		EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
-	var fulfilled: int = event.fulfilled + _serve_follow_up_hits(event)
-	EventBus.guest_served.emit(event.guest, event.stall)
-	if event.get("stall_depleted", false):
-		EventBus.stall_depleted.emit(event.stall)
-	return fulfilled
-
-
-func _serve_follow_up_hits(event: Dictionary) -> int:
-	## Land hits 2..N of a multi-hit serve (service_result.hits, multi_hit_serve: Sushi).
-	## The first hit resolved with the Fee and the Stock use; each follow-up hit is a separate
-	## fulfillment of the serve's Serving (event.hit_value: the stall's Serving plus its
-	## on_pre_serve bonuses, times the serve's multiplier, decided once) for the need type
-	## resolved once for the visit, through board_system.fulfill_guest_need (on_pre_fulfill:
-	## Refreshed, Numb), and emits its own Need fulfilled right away, so its
-	## on_need_fulfilled triggers (Monkey King, Tengu, Tea Master) land before the next hit.
-	## The Fee, Stock and Serve: triggers are not repeated. The course is forced: a hit on a
-	## full need fulfills nothing and emits nothing. It stops once the guest can't take
-	## another hit (_can_take_next_hit). Returns what the follow-up hits fulfilled in total.
-	var guest: GuestInstance = event.guest
-	var stall: StallInstance = event.stall
-	var total: int = 0
-	for _hit in range(1, event.get("hits", 1)):
-		if not _can_take_next_hit(guest, stall):
-			break
-		var fulfilled = board_system.fulfill_guest_need(guest, event.need_type, event.hit_value, stall)
-		if fulfilled > 0:
-			total += fulfilled
-			EventBus.guest_need_fulfilled.emit(guest, event.need_type, fulfilled, stall)
-	return total
-
-
-func _can_take_next_hit(guest: GuestInstance, stall: StallInstance) -> bool:
-	## Whether a guest mid-course can take the next hit of a multi-hit serve: still on the
-	## street, not Banished, not Ascending (all needs met, or force_ascend: the Tea Master),
-	## not exiting, and still in this stall. A full Food need alone does not stop the
-	## course while other needs remain (the course is forced).
-	if guest not in board_system.active_guests:
-		return false
-	if guest.is_banished or guest.force_ascend or guest.is_exiting:
-		return false
-	if guest.are_all_needs_fulfilled():
-		return false
-	return guest.is_in_stall and guest.current_stall == stall
-
-
 func _starts_another_round(guest: GuestInstance, stall: StallInstance, round_fulfilled: int) -> bool:
 	## Whether a guest whose serve offered another round (service_result.repeat_service,
 	## Hotpot) stays seated for it. Runs after the round fulfilled the need, charged the
 	## live Fee and fired its Serve: / Need fulfilled: triggers; the caller has already
 	## skipped guests who are Ascending, Banished or off the street. The guest stays only
 	## if the round that just finished fulfilled something (round_fulfilled: what its serve
-	## actually fulfilled, after on_pre_fulfill and every hit, from _emit_serve_events), it
+	## actually fulfilled, after on_pre_fulfill and every hit, from ServeResolver.emit_serve_events), it
 	## is still seated in this Service stall, the stall can still serve it
 	## (StallInstance.can_serve_guest: the stall's need is unmet, the live Fee is
 	## affordable, a seat: the guest keeps their own) and the stall is not Closed. The
@@ -609,7 +501,7 @@ func _execute_service_resolution() -> void:
 
 			if guest.service_turns_remaining <= 0:
 				if is_service:
-					var event = _resolve_service_for_guest(guest, stall)
+					var event = serve_resolver.resolve_service_for_guest(guest, stall)
 					service_events.append(event)
 					if event.get("repeat_service", false):
 						repeat_offers[guest] = event
@@ -640,7 +532,7 @@ func _execute_service_resolution() -> void:
 		elif event.get("blocked", false):
 			pass  # Blocked service — no events emitted
 		else:
-			event["round_fulfilled"] = _emit_serve_events(event)
+			event["round_fulfilled"] = serve_resolver.emit_serve_events(event)
 
 	# Phase 2b: Fire on_bulk_serve for completed bulk_service stalls
 	for bulk_event in bulk_serve_events:
@@ -720,51 +612,6 @@ func _execute_service_resolution() -> void:
 	# Check level completion after ascensions
 	_check_level_complete()
 
-
-func _complete_service(guest: GuestInstance, stall: StallInstance, service_result: Dictionary = {}) -> Dictionary:
-	## Complete service for a guest at a stall (used by product stalls for immediate service).
-	## Fulfills the course's first hit, charges the Fee once and uses Stock once per visit.
-	## Returns service data: {need_type, fulfilled, guest, stall, stall_depleted, hits,
-	## hit_value}; the follow-up hits land in _emit_serve_events.
-	## Does NOT emit events — caller controls timing.
-	var need_type = stall.resolve_need_type_for_guest(guest)
-	var final_value = _apply_fulfillment_modifiers(stall.get_value(), service_result)
-	var cost = stall.get_cost_to_guest()
-
-	# Fulfill the need (state + animation)
-	var fulfilled = board_system.fulfill_guest_need(guest, need_type, final_value, stall)
-
-	# Charge the guest. No on_pre_fee_check here: the Fee was checked on entry (where
-	# on_pre_fee_check fired); a Fee the guest can't pay by now is waived (spend_money).
-	guest.spend_money(cost)
-
-	# Product stalls consume stock, unless the guest pays Coins instead
-	var stall_depleted = false
-	if stall.get_operation_model() == "product":
-		if not _pay_coins_instead_of_stock(guest, service_result):
-			stall_depleted = stall.use_stock()
-
-	return {
-		"guest": guest,
-		"stall": stall,
-		"need_type": need_type,
-		"fulfilled": fulfilled,
-		"stall_depleted": stall_depleted,
-		"hits": service_result.get(InterceptResult.HITS, 1),
-		"hit_value": final_value,
-	}
-
-
-func _pay_coins_instead_of_stock(guest: GuestInstance, service_result: Dictionary) -> bool:
-	## Settle a pay_coins_instead_of_stock offer (service_result["coins_instead_of_stock"])
-	## on a Stocked serve, after the Fee is charged: if the guest can still pay the extra
-	## Coins they pay them and the stall keeps its Stock. Returns true if Stock is waived.
-	## The extra Coins are not a Fee, so no on_pre_fee_check fires: a Money Toad never
-	## covers them (Pern Jie, 2026-12-31).
-	var coins: int = service_result.get(InterceptResult.COINS_INSTEAD_OF_STOCK, 0)
-	if coins <= 0:
-		return false
-	return guest.spend_money(coins)
 
 
 func _handle_guest_ascension(guest: GuestInstance) -> void:
@@ -1269,39 +1116,11 @@ func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
 	EventBus.guest_entered_stall.emit(guest, stall)
 	await AnimationCoordinator.play_batch()
 
-	var event := _serve_stocked(guest, stall)
+	var event := serve_resolver.serve_stocked(guest, stall)
 	await AnimationCoordinator.play_batch()
 	if not event.get("blocked", false):
-		_emit_serve_events(event)  # follow-up hits of a multi-hit course land here
+		serve_resolver.emit_serve_events(event)  # follow-up hits of a multi-hit course land here
 	await flush_and_sweep()
-
-
-func _serve_stocked(guest: GuestInstance, stall: StallInstance) -> Dictionary:
-	## on_pre_serve, then the Fee, need and Stock (_complete_service); "blocked" if a skill
-	## blocked it or by the Stock backstop (Pern Jie, 2026-12-31): no Stock left and no
-	## Coins paid instead means no serve and no Fee. Legal, not an error. Either way the
-	## guest leaves next SERVICE_RESOLUTION.
-	var service_result = _resolve_pre_serve(guest, stall)
-	var event: Dictionary
-	if service_result.get(InterceptResult.BLOCKED, false) or not _has_stock_for_serve(guest, stall, service_result):
-		if board_view:
-			board_view.queue_service_blocked(guest)
-		event = {"guest": guest, "stall": stall, "fulfilled": 0, "blocked": true,
-			"need_type": stall.resolve_need_type_for_guest(guest)}
-	else:
-		event = _complete_service(guest, stall, service_result)
-	if guest in board_system.active_guests:
-		guest.service_turns_remaining = 1
-	return event
-
-
-func _has_stock_for_serve(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> bool:
-	## Stock left, or the guest will pay Coins instead (an offer the Coins left after the
-	## Fee cover, as _pay_coins_instead_of_stock settles it).
-	if stall.current_stock > 0:
-		return true
-	var coins: int = service_result.get(InterceptResult.COINS_INSTEAD_OF_STOCK, 0)
-	return coins > 0 and guest.get_money_after_spending(stall.get_cost_to_guest()) >= coins
 
 
 func _execute_guest_spawn() -> void:

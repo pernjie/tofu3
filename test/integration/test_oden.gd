@@ -4,7 +4,7 @@ extends "res://test/helpers/turn_test_base.gd"
 ## Oden (Hustler Common Stocked Food stall): Fee 1 · Serving 2/3/4 · Stock 1 · Restock 3.
 ## "Serve: Guest pays 1 extra Coin instead of Stock, if able." (oden_coins_instead_of_stock,
 ## the generic pay_coins_instead_of_stock effect: on_pre_serve records the offer in
-## service_result, TurnSystem._complete_service settles it after the Fee.)
+## service_result, ServeResolver._complete_service settles it after the Fee.)
 ##
 ## Turn timing (turn_test_base): a guest spawns at route index 0 and walks 1 tile a
 ## turn, so the first guest enters the stall behind index 1 on turn 2. A Stock 1 stall

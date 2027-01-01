@@ -7,7 +7,7 @@ extends "res://test/helpers/test_base.gd"
 ## Locked by Pern Jie 2026-12-29: Serving = 1 + floor(remaining Coins / 3 / 2 / 1), where
 ## remaining Coins are the guest's Coins after paying this stall's live Fee.
 ##
-## Fee timing: no stall charges its Fee on entry. TurnSystem._resolve_service_for_guest
+## Fee timing: no stall charges its Fee on entry. ServeResolver.resolve_service_for_guest
 ## fires on_pre_serve, fulfills the need, then charges stall.get_cost_to_guest(). The effect
 ## reads guest.get_money_after_spending(live Fee) in on_pre_serve, so the Fee is subtracted
 ## once, before the bonus is computed, and the guest then pays it once.
@@ -132,7 +132,7 @@ class TestPortraitsData:
 
 
 class TestServingFromCoins:
-	## One Portraits serve through the real service path (TurnSystem._resolve_service_for_guest:
+	## One Portraits serve through the real service path (ServeResolver.resolve_service_for_guest:
 	## on_pre_serve, fulfill, then charge the Fee). The guest sits in Portraits at slot (3, 1)
 	## with plenty of Joy left, so the Joy fulfilled is the serve's whole Serving.
 	extends "res://test/helpers/test_base.gd"
@@ -170,7 +170,7 @@ class TestServingFromCoins:
 	func _serve(served: GuestInstance = guest, stall: StallInstance = null) -> int:
 		## Resolve one serve; returns the Joy fulfilled.
 		var before: int = served.get_remaining_need("joy")
-		var event: Dictionary = TurnSystem._resolve_service_for_guest(served, stall if stall else portraits)
+		var event: Dictionary = TurnSystem.serve_resolver.resolve_service_for_guest(served, stall if stall else portraits)
 		assert_eq(before - served.get_remaining_need("joy"), event.fulfilled, "event matches the guest")
 		return event.fulfilled
 
@@ -346,7 +346,7 @@ class TestServingFromCoins:
 	func test_a_closed_stall_charges_nothing():
 		guest.current_money = 8
 		BoardSystem.inflict_status(portraits, "closed", 1)
-		var event: Dictionary = TurnSystem._resolve_service_for_guest(guest, portraits)
+		var event: Dictionary = TurnSystem.serve_resolver.resolve_service_for_guest(guest, portraits)
 		assert_true(event.blocked)
 		assert_eq(guest.current_money, 8)
 		assert_eq(guest.get_remaining_need("joy"), JOY_NEED)

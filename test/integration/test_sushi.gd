@@ -13,10 +13,10 @@ extends "res://test/helpers/test_base.gd"
 ## its own Need fulfilled (the Monkey King clones, Tengu flips, the Tea Master Ascends on
 ## exactly 2) before the next piece. The first piece lands with the Fee in STALL_ENTRY's
 ## service pass; the follow-up pieces land when the serve's events are emitted
-## (TurnSystem._emit_serve_events / _serve_follow_up_hits). The course is forced: a piece
+## (ServeResolver.emit_serve_events / _serve_follow_up_hits). The course is forced: a piece
 ## on a full Food need fulfills nothing and the guest keeps eating while other needs
 ## remain. It stops when the guest is Banished, Ascending, exiting, off the street or out
-## of the stall (TurnSystem._can_take_next_hit).
+## of the stall (ServeResolver._can_take_next_hit).
 ##
 ## Turn timing (turn_test_base): a guest spawns at route index 0 and walks 1 tile a turn,
 ## so the first guest enters the stall behind index 1 on turn 2. A Stock 2 stall emptied on

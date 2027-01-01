@@ -8,7 +8,7 @@ extends SkillEffect
 ## Use on on_pre_serve. The effect only records the offer in
 ## context.service_result["coins_instead_of_stock"]; nothing is charged here, because
 ## a later on_pre_serve skill may still block the serve and the Fee has not been paid
-## yet. TurnSystem._complete_service settles it after charging the Fee: if the guest
+## yet. ServeResolver._complete_service settles it after charging the Fee: if the guest
 ## still has N Coins, they pay N more and no Stock is used (no depletion, so no
 ## Restock and no Restock: triggers); otherwise Stock is used as normal. A blocked
 ## serve never reaches _complete_service, so it charges nothing and keeps the Stock.

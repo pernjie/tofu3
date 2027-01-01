@@ -54,7 +54,7 @@ static func for_spell_cast(spell_def: SpellDefinition, target_tile: Tile,
 
 
 static func for_pre_serve(p_guest: GuestInstance, p_stall: StallInstance) -> TriggerContext:
-	## on_pre_serve (TurnSystem._resolve_pre_serve): `guest` is served by `stall`.
+	## on_pre_serve (ServeResolver._resolve_pre_serve): `guest` is served by `stall`.
 	## guest/source/target = the guest, stall = the stall; service_result seeded.
 	var ctx = create(SkillTriggers.ON_PRE_SERVE)
 	ctx.with_guest(p_guest)
@@ -190,12 +190,12 @@ func with_service_result() -> TriggerContext:
 	## Initialize default service result for on_pre_serve triggers.
 	## coins_instead_of_stock: extra Coins the guest pays, if able after the Fee,
 	## so a Stocked stall keeps its Stock (pay_coins_instead_of_stock; settled in
-	## TurnSystem._complete_service). 0 = no offer.
+	## ServeResolver._complete_service). 0 = no offer.
 	## repeat_service: the guest starts another round at this Service stall after the
 	## serve, if the stall can still serve them (repeat_service; settled in
 	## TurnSystem._execute_service_resolution). false = leave as usual.
 	## hits: how many times the serve's Serving lands, each hit a separate fulfillment
-	## (multi_hit_serve; settled in TurnSystem._serve_follow_up_hits). 1 = a single hit.
+	## (multi_hit_serve; settled in ServeResolver._serve_follow_up_hits). 1 = a single hit.
 	service_result = {
 		InterceptResult.BLOCKED: false,
 		InterceptResult.FULFILLMENT_MULTIPLIER: 1.0,
