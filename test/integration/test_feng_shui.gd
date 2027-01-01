@@ -256,6 +256,30 @@ class TestInNight:
 		assert_has(rows, ["Bright Star", "+1 Fulfillment."], "the stall hover names the spot")
 		assert_string_contains(rows[0][1], "%d food" % stall.get_fulfillment())
 
+	func test_street_paints_each_spot_on_its_pad():
+		var view: Street3DView = Street3DViewScene.instantiate()
+		add_child_autofree(view)
+		await start_session(true, view)
+		var marks := view._pad_marks
+		var quads: Array = marks._root.get_children()
+		assert_eq(quads.size(), 2, "one mark per spot")
+		var modes := quads.map(func(q): return (q.material_override as ShaderMaterial).get_shader_parameter("mode"))
+		modes.sort()
+		assert_eq(modes, [marks.MODE_GILT_CORNERS, marks.MODE_SOOT], "each spot in its own look")
+		assert_true(await session.play_card(give_card("barley_tea"), bright))
+		assert_eq(marks._root.get_child_count(), 2, "a stall on a spot keeps its mark")
+
+	func test_a_slot_status_without_a_look_of_its_own_takes_its_effect_types():
+		var own := StatusEffectDefinition.new()
+		own.id = DARK
+		own.effect_type = "buff"
+		assert_eq(Street3DView.StreetSlotMarks.style_id(own), DARK, "an entry of its own wins")
+		var other := StatusEffectDefinition.new()
+		other.id = "some_new_spot"
+		for effect_type in ["buff", "debuff"]:
+			other.effect_type = effect_type
+			assert_eq(Street3DView.StreetSlotMarks.style_id(other), BRIGHT if effect_type == "buff" else DARK)
+
 
 class TestSushi:
 	extends "res://test/helpers/turn_test_base.gd"

@@ -32,6 +32,7 @@ const StreetModels = preload("res://src/street3d/street_models.gd")
 const StreetGuest = preload("res://src/street3d/street_guest.gd")
 const StreetFX = preload("res://src/street3d/street_fx.gd")
 const StreetLights = preload("res://src/street3d/street_lights.gd")
+const StreetSlotMarks = preload("res://src/street3d/street_slot_marks.gd")
 const HIGHLIGHT_SHADER: Shader = preload("res://assets/shaders/slot_highlight.gdshader")
 
 ## Safe margins at the 720 px reference height (scaled with the viewport): the floating Top
@@ -74,10 +75,6 @@ const VALID_HOT: Color = Color(1.0, 0.94, 0.74)
 const MERGE: Color = Color(1.0, 0.74, 0.3)
 const INVALID: Color = Color(0.95, 0.42, 0.48)
 const AURA: Color = Color(0.66, 0.9, 1.0)
-## Slot marks (show_slot_marks) on the pad highlight quads until the street kit draws pad
-## marks of its own: a good spot (buff) vermilion-gold, a bad one (debuff) ash.
-const GOOD_SPOT: Color = Color(1.0, 0.5, 0.2)
-const BAD_SPOT: Color = Color(0.48, 0.48, 0.55)
 const PAD_Y: float = 0.045
 const MERGE_LABEL_Y: float = 5.0
 const STALL_BOX: Vector3 = Vector3(4.0, StreetLayout.STALL_TOP, 3.2)
@@ -111,6 +108,7 @@ var _aura_source: BaseInstance = null
 var _aura_tiles: Dictionary = {}
 var _hover_info: Variant = null
 var _slot_marks: Dictionary = {}  # Vector2i -> Array[StatusEffectDefinition] (show_slot_marks)
+var _pad_marks: StreetSlotMarks
 
 @onready var _camera: Camera3D = $World/Camera3D
 @onready var _sky: ShaderMaterial = ($World/WorldEnvironment as WorldEnvironment).environment.sky.sky_material
@@ -127,6 +125,7 @@ func _ready() -> void:
 	_sky.set_shader_parameter("roofline_strength", 0.0)
 	_mats = EdoMaterials.new()
 	_rig = StreetCamera.new()
+	_pad_marks = StreetSlotMarks.new($World, _mats.all_materials)
 	_overlay.camera = _camera
 	get_viewport().size_changed.connect(fit_to_viewport)
 	EventBus.midnight_reached.connect(_on_midnight_reached)
@@ -239,6 +238,7 @@ func _clear_entities() -> void:
 	_aura_source = null
 	_aura_tiles.clear()
 	_slot_marks.clear()
+	_pad_marks.clear()
 
 
 # =============================================================================
@@ -817,16 +817,14 @@ func _entity_top(target: BaseInstance) -> Vector3:
 # Slot marks
 # =============================================================================
 
+## Each mark is painted on its pad (StreetSlotMarks), under whatever stands there.
 func show_slot_marks(marks: Dictionary) -> void:
 	_slot_marks = marks
-
-
-## The tint of a marked slot's first mark (its spot), or null for an unmarked slot.
-func _spot_tint(pos: Vector2i) -> Variant:
-	var defs: Array = _slot_marks.get(pos, [])
-	if defs.is_empty():
-		return null
-	return GOOD_SPOT if (defs[0] as StatusEffectDefinition).effect_type == "buff" else BAD_SPOT
+	_pad_marks.clear()
+	for pos: Vector2i in marks:
+		for status_def: StatusEffectDefinition in marks[pos]:
+			if not status_def.hidden:
+				_pad_marks.add(status_def, slot_origin(pos) + Vector3(0.0, 0.0, layout.pad_cz), layout.pad_half)
 
 
 ## Hover rows naming each mark on a slot: "Bright Star · A stall on this spot: +1 Fulfillment."
@@ -951,9 +949,6 @@ func _update_highlights() -> void:
 					"text": "Merge → Tier %d" % (tier + 1)})
 			else:
 				var c := VALID_HOT if hot else VALID
-				var spot: Variant = _spot_tint(pos)
-				if spot != null:  # a marked pad keeps its spot's tint under the placement glow
-					c = (spot as Color).lerp(VALID_HOT, 0.35) if hot else spot
 				_show_highlight(pos, c, 0.26 if hot else 0.07 + 0.05 * pulse, 0.95 if hot else 0.55 + 0.2 * pulse, false,
 						pulse)
 			shown[pos] = true
@@ -965,10 +960,6 @@ func _update_highlights() -> void:
 			if pos is Vector2i and (board.is_slot(pos) or board.tiles.has(pos)):
 				_show_highlight(pos, AURA, 0.12, 0.55, false, pulse)
 				shown[pos] = true
-	for pos: Vector2i in _slot_marks:
-		if not shown.has(pos) and _spot_tint(pos) != null:
-			_show_highlight(pos, _spot_tint(pos), 0.1, 0.7, false, 0.0)
-			shown[pos] = true
 	for pos: Vector2i in _highlights:
 		if not shown.has(pos):
 			(_highlights[pos] as Node3D).visible = false

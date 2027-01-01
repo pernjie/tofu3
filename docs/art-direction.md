@@ -656,6 +656,9 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - cyan: selected aura range
 
   Valid targets come from `GameSession.get_targets`.
+- **Slot marks** (a hero's spots, `BoardView.show_slot_marks`). Painted on the terrace under the pad, one flat quad per mark (`src/street3d/street_slot_marks.gd`, `src/street3d/slot_mark.gdshader`, lit like the terrain), shown from the start of the Night. Each reaches a little past the pad, so it still peeks out round the stall built there; nothing goes on the stall itself. The look is keyed on the status id (`STYLES`; a status without an entry takes its effect type's):
+  - Bright Star: vermilion lacquer corner brackets with gold lines, a soft gilt glow round the pad edge and a gold mon coin at its centre
+  - Dark Star: a ragged soot scorch ringed by smudged ash, in warm greys (the moonlight turns neutral grey lavender)
 - **Fallbacks (`src/street3d/street_models.gd`).** One lookup covers content without its own model:
   - stalls with a model of their own use it (`STALL_MODELS`, by stall id: the Unagi); the rest map by `operation_model` (`product` → Product Stall, `service` / `bulk_service` → Service Stall)
   - bosses are legends on the boss body (`boss_base.glb`), larger and in their own body colour (`BOSS_COLORS`); beasts are tinted, larger Basic Spirits
