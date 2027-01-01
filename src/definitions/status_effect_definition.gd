@@ -6,7 +6,8 @@ const UNLIMITED_STACKS_KEY: String = "unlimited"
 ## has_stack_limit() / clamp_stacks(), never by comparing max_stacks.
 const NO_STACK_LIMIT: int = -1
 
-var effect_type: String  # buff, debuff
+var effect_type: String  # buff, debuff, or marker (neither: marks a fact a skill checks,
+# e.g. Hangry; buff/debuff filters, has_debuff and cleanses never match it)
 var stack_type: String  # time, trigger, passive
 var max_stacks: int  # a positive cap, or NO_STACK_LIMIT ("max_stacks": "unlimited")
 var initial_stacks: int = 1

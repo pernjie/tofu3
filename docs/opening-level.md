@@ -33,7 +33,7 @@ Rules for each starter guest:
 
 ## Current state (verified)
 
-Checked against `data/` and the code on 2027-01-01, after the data part of the [Night 1 package](#night-1-package-decided) landed. None of the abilities in [Starter guest abilities](#starter-guest-abilities-decided) are in data or code yet: all three starter guests have `"skills": []`.
+Checked against `data/` and the code on 2027-01-01, after the data part of the [Night 1 package](#night-1-package-decided) landed. Of the [Starter guest abilities](#starter-guest-abilities-decided), only the Hungry Traveler's is built (2027-01-01, `hangry_pass_restocking`); the Playful Child and the Pilgrim still have `"skills": []`.
 
 ### Run flow
 
@@ -100,15 +100,29 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 
 ## Starter guest abilities (Decided)
 
-**Decided (Pern Jie, 2026-12-31 and 2027-01-01). Not yet implemented.** These are intrinsic guest skills, not statuses. The card shows no ability name.
+**Decided (Pern Jie, 2026-12-31 and 2027-01-01). The Hungry Traveler's is built (2027-01-01); the Playful Child's and the Pilgrim's are not.** These are intrinsic guest skills, not statuses (the Traveler's applies a status, its Hangry mark). The card shows no ability name.
 
 ### Hungry Traveler (Food)
 
-**Decided (Pern Jie, 2026-12-31).** "Passes an empty Food stall: +1 Food need. Once."
+**Decided (Pern Jie, 2026-12-31; wording and rulings 2027-01-01). Built 2027-01-01.** "Passes a restocking Food stall: +1 Food need." (was "Passes an empty Food stall: +1 Food need. Once.")
 
 - **Teaches:** Stock and Restock timing.
 - **Solutions:** more Teas; upgrading Tea for Stock; spacing Teas so their Restocks line up.
-- "Once" prevents snowballing.
+- **Rulings (Pern Jie, 2027-01-01):**
+  1. **Once per Traveler**, which prevents snowballing. The limit is not in the card text: the Traveler gets a visible **Hangry** mark when it triggers, and a marked Traveler never triggers again.
+  2. **Only while it still needs Food** (> 0). A fed Traveler passing a restocking stall gets nothing and no mark.
+  3. **"Restocking"**: a Stocked stall serving Food, at 0 Stock and waiting for its Restock. A full Service stall, an unaffordable stall, a stall skipped for another reason and a stall with Stock don't count.
+  4. **"Passes"**: the stall behind the tile the Traveler is on, which it doesn't get into.
+- **Exact definition (built):** in STALL_ENTRY the Traveler could try the stall behind its walkway tile (it is on the street, not seated, not Encountered this turn and able to act) and doesn't get in; that is a pass (`EventBus.guest_passed_stall`, trigger `on_pass_stall`, see [docs/game-loop.md](game-loop.md#passing-a-stall)). It counts if the stall serves Food and is restocking (`StallInstance.is_restocking()`: Stocked, 0 Stock, Restock countdown running), the Traveler still needs Food and has no Hangry mark. It then gets +1 Food need (the need itself grows: 0/3 becomes 0/4) and the mark. The check runs at the Traveler's own entry check, so a Tea the guests ahead drained in the same phase counts. The mark shows on the guest's hover rows and pops up when applied.
+- **Edge cases (built):**
+  - **Speed 2+ / skipped tiles:** only the tile where the Traveler ends its move counts. It never stands in front of the stalls on tiles it walks over, so it had no chance to enter them whatever their Stock.
+  - **Walking backwards (Lost) or not moving:** it passes the stall on the tile it is on again; the mark stops a second trigger.
+  - **Never stopping at a tile, leaving the board:** nothing; the entry and exit tiles have no stall.
+  - **A stall that Restocks this turn:** Restocks happen at TURN_START, so the stall has Stock by STALL_ENTRY and the Traveler enters it. A stall that runs out during STALL_ENTRY counts for every guest checked after it ran out.
+  - **A stall that serves 0** (the planned bad feng-shui spot) still spends Stock, so once emptied it counts like any other. Nothing blocks this.
+  - **Both empty and unaffordable:** counts. The Stock is checked before the Fee, so the stall is restocking whatever the Traveler's Coins.
+  - **The mark:** the `hangry` status is a `marker` (neither buff nor debuff, no effect of its own), passive, 1 stack, so applying it twice adds nothing. Debuff cleanses (Footbath, Healthy) and debuff checks (Zen Garden) ignore it. It goes when the Traveler leaves; a clone copies it (a copy is a copy).
+  - **Summons and clones:** the arrival rule applies unchanged. A guest makes no entry try on the turn it arrives, so it passes nothing that turn; from the next turn it reacts normally.
 
 ### Playful Child (Joy)
 
@@ -142,7 +156,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 | Night 1 groups | As in [Night 1 guests](#night-1-guests-datalevelslevel_1json-dataguests) above | **Built** (`level_1.json`) |
 | Reach card | A card played onto a stall: "Guests 1 tile away can enter too" (the study assumed once each, own tile first) | **Decided, not built** |
 | Feng shui good / bad spot | +1 / −1 to what the stall serves, moves every Night ([The Hustler](#the-hustler)) | **Decided, not built** |
-| Starter guest abilities | Hangry, skip, First offering ([above](#starter-guest-abilities-decided)) | **Decided, not built** |
+| Starter guest abilities | Hangry, skip, First offering ([above](#starter-guest-abilities-decided)) | Hangry **built** (`hangry_pass_restocking`, 2027-01-01); skip and First offering **decided, not built** |
 
 **Why:** the stop count limited every guest (needs of 3, Tea Serving 1 and a single pass), so a Merge always cost more than it gave. Scaling the Tea on Serving makes "one tall Tea or several small ones" a real choice. The Stone keeps its speed curve, which already gives Joy crowds a Merge decision. Restock 3 keeps the Tea's empty turns longer than the reach card's one-tile window, so reach helps without erasing the Traveler's Stock lesson. With all pieces in, best play in the model is flawless in 92–100% of seeds, while fixed rules that don't know the arrival order miss best play in most seeds.
 
@@ -150,7 +164,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 - A stall on the bad spot may serve 0. It still uses Stock, and a Tea emptied that way still triggers hangry. There is no minimum: placing it there is the player's own mistake.
 - **Dropped:** a test of the package without feng shui and without the reach card. Each hero will have its own modification to help it; it is enough that the package works for the Hustler.
 
-**Until the unbuilt pieces land,** Night 1 runs the new numbers without feng shui, the reach card or the guest abilities, a setup the study did not test.
+**Until the unbuilt pieces land,** Night 1 runs the new numbers and the Traveler's hangry without feng shui, the reach card or the other two guest abilities, a setup the study did not test.
 
 ---
 
@@ -248,3 +262,4 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-01: decided the Hustler's feng shui bonus (Pern Jie): +1 to what the stall serves on the good spot, −1 on the bad spot; the bad spot can hold a non-serving card such as a relic. Replaced the omen bonus-kind proposal (variety comes later, through upgrades and relics), logged future feng shui design space and clarified that the charms shop means relics bought in the shop. Open decision 1 updated. Docs only.
 - 2027-01-01: corrected the Hustler's charms mention: it is the Charms stall idea from the old backlog ([docs/archetypes-and-themes.md](archetypes-and-themes.md), Tamer Beasts row), not a shop. Where Charms belongs added to open decision 1. Docs only.
 - 2027-01-01: recorded the [Night 1 package](#night-1-package-decided) (Pern Jie): Barley Tea Serving 1 / 2 / 3 with Stock 2 and Restock 3, Pilgrim Food 3 / Joy 3, Night 1 groups regrouped (open decision 5 settled). Data built; the reach card, feng shui and the guest abilities are decided but not built. Recorded the bad-spot ruling (a stall there may serve 0) and the dropped no-feng-shui test. Evidence in the new [docs/night1-balance-study.md](night1-balance-study.md).
+- 2027-01-01: **built the Hungry Traveler's ability** (Pern Jie's final wording and rulings): "Passes a restocking Food stall: +1 Food need." (was "Passes an empty Food stall: +1 Food need. Once."), once per Traveler shown by the Hangry mark, only while it needs Food, restocking and passes defined in [Hungry Traveler](#hungry-traveler-food) with the edge cases. Current state, the Night 1 package table and its "until the unbuilt pieces land" note updated. Sim (greedy Hustler, seeds 1–500, indicative): avg Nights won 2.456 → 2.406; Night 1 stays 100%, Night 2 94.2% → 93.6%, Night 3 41.0% → 38.7%, Night 4 30.6% → 27.6%, Night 5 8.5% → 8.0%.

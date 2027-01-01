@@ -88,7 +88,9 @@ func _seated(guests: Array) -> Array:
 
 func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
 	## Barley Tea (Free, Serving 1) with 1 Stock and 3 hungry guests in front: the first
-	## (arrival order) is served and empties it; the other two see 0 Stock and walk on.
+	## (arrival order) is served and empties it; the other two see 0 Stock and walk on. The
+	## Tea now waits to Restock, so each of them passes a restocking Food stall on its own
+	## entry check and gets Hangry (+1 Food need, hangry_pass_restocking).
 	_place("barley_tea", 1)
 	var guests := [_guest("hungry_traveler"), _guest("hungry_traveler"), _guest("hungry_traveler")]
 	await _stall_entry()
@@ -99,8 +101,10 @@ func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
 	assert_eq(depleted, 1)
 	assert_eq(stall.restock_cooldown, stall.get_restock_duration(), "the Restock timer started once")
 	for guest: GuestInstance in guests.slice(1):
-		assert_eq(guest.get_remaining_need("food"), 3, "%s was not fed" % guest.instance_id)
+		assert_eq(guest.get_remaining_need("food"), 4, "%s was not fed, and got Hangry" % guest.instance_id)
+		assert_true(guest.has_status("hangry"), "%s is marked Hangry" % guest.instance_id)
 		assert_false(guest.is_in_stall)
+	assert_false(guests[0].has_status("hangry"), "the guest served never passed it")
 
 
 func test_stock_left_admits_the_next_guests_in_arrival_order():
@@ -165,8 +169,8 @@ func test_a_sushi_course_uses_one_stock_per_visit():
 	## Sushi (Fee 2, 3 pieces of Serving 1, Stock 1): the first guest eats all 3 pieces for
 	## 1 Stock; the second finds 0 Stock.
 	_place("sushi", 1)
-	var first := _guest("hungry_traveler", 5, {"food": 5})
-	var second := _guest("hungry_traveler", 5, {"food": 5})
+	var first := _guest("playful_child", 5, {"food": 5})
+	var second := _guest("playful_child", 5, {"food": 5})
 	await _stall_entry()
 	assert_eq(served, [first] as Array[GuestInstance])
 	assert_eq(first.get_remaining_need("food"), 2, "3 pieces")

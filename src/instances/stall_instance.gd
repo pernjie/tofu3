@@ -260,6 +260,14 @@ func use_stock(amount: int = 1) -> bool:
 	return just_depleted
 
 
+func is_restocking() -> bool:
+	## A Stocked stall out of Stock and waiting for its Restock countdown
+	## (restock_cooldown, set by use_stock when it runs out). A stall that never
+	## Restocks on its own (auto_restock off, e.g. Paper Offerings) is sold out, not
+	## restocking.
+	return get_operation_model() == "product" and current_stock <= 0 and restock_cooldown > 0
+
+
 func restock() -> void:
 	current_stock = get_restock_amount()
 

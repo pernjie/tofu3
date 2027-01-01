@@ -15,7 +15,9 @@
     "money": 3,
     "movement_speed": 1
   },
-  "skills": [],
+  "skills": [
+    { "skill_id": "hangry_pass_restocking" }
+  ],
   "animations": {
     "idle": {
       "frames": [

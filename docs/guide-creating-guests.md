@@ -163,6 +163,7 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `on_pre_fee_check` | Right before a guest's Coins are checked against a stall's Fee (entry, another round; never for a Free stall, never for other charges such as Oden's extra Coin) | guest, stall | guest, stall, amount (the Fee), extra.fee_check |
 | `on_pre_enter_stall` | Before a guest enters a stall it can afford and has a need for (can block via `block_entry`) | guest, stall | guest, stall, entry_result |
 | `on_enter_stall` | Guest enters a stall | guest, stall | guest, stall |
+| `on_pass_stall` | In STALL_ENTRY, a guest that could try a stall (on a walkway tile, not seated, not a Beast, not Encountered this turn, able to act) stands in front of it and doesn't get in, for any reason: need, Stock, seat, Fee, an entry refusal (`EventBus.guest_passed_stall`). Once per stall per STALL_ENTRY; a Stocked pass fires at that guest's own entry check, so a stall drained by the guests ahead counts. Tiles a fast guest walks over are not passed. Use conditions to say which passes count (Hungry Traveler: `stall_need_type` + `stall_restocking`) | guest, stall | guest, stall |
 | `on_ascend` | Guest leaves satisfied | guest | guest |
 | `on_descended` | Guest leaves unsatisfied | guest | guest |
 | `on_place` | Stall/relic is placed | stall/relic | stall/relic, tile |
@@ -187,7 +188,9 @@ These are the trigger types available for skills. Each corresponds to an EventBu
 | `need_threshold` | Guest's remaining need vs threshold | `target`, `need_type`, `comparison`, `value` |
 | `stall_stock_check` | Stall's current stock vs threshold | `comparison`, `value` |
 | `stall_stat_check` | A live stall stat vs threshold: `value` (Serving), `cost_to_guest` (Fee), `capacity`, `service_duration`, `restock_amount`, `restock_duration`. Modifiers count (auras, statuses, Midnight, enhancements). The Taster (Serving) and the Noble (Fee) use it with `block_entry` | `stat`, `comparison`, `value`, `invert` |
-| `has_status` | Whether target has a status effect | `target`, `status_id` |
+| `stall_restocking` | The context stall is restocking (`StallInstance.is_restocking`): Stocked, 0 Stock, Restock countdown running. A stall with Stock, a Service / Crowd stall and a sold-out stall that never Restocks on its own (Paper Offerings) fail | `invert` |
+| `stall_need_type` | The context stall serves a need type (`StallInstance.get_need_type`, live: Silk Market's switch counts); an `any` stall serves every type. Never draws the serve-time random pick | `need_type` |
+| `has_status` | Whether target has a status effect. With `invert`, the once-limit pattern: a skill that applies a marker status and skips holders of it (Hungry Traveler's Hangry) | `target`, `status_id`, `invert` |
 | `state_greater_than` | Skill state counter > threshold | `state_key`, `value` |
 | `state_less_than` | Skill state counter < threshold | `state_key`, `value` |
 | `has_debuff` | Whether target has any debuff | `target` |

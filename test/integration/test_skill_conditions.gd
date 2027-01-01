@@ -295,6 +295,59 @@ class TestStallStatCheck:
 		assert_false(_check(tea, {"stat": "no_such_stat", "comparison": "equal", "value": 1}))
 
 
+
+class TestStallRestocking:
+	extends "res://test/helpers/test_base.gd"
+
+	## Restocking (StallInstance.is_restocking): Stocked, 0 Stock, Restock countdown running.
+
+	func _check(stall: StallInstance, invert: bool = false) -> bool:
+		var ctx = TriggerContext.create("on_pass_stall").with_stall(stall)
+		return StallRestockingCondition.new({"type": "stall_restocking", "invert": invert}).evaluate(ctx, null)
+
+	func test_an_emptied_tea_is_restocking_until_it_restocks():
+		var tea = create_stall("barley_tea")
+		assert_false(_check(tea), "a full Tea is not restocking")
+		tea.use_stock(tea.current_stock)
+		assert_eq(tea.restock_cooldown, tea.get_restock_duration(), "running out starts the countdown")
+		assert_true(_check(tea))
+		assert_false(_check(tea, true), "invert")
+		tea.restock()
+		tea.restock_cooldown = 0
+		assert_false(_check(tea), "restocked")
+
+	func test_service_stalls_and_sold_out_stalls_are_not_restocking():
+		assert_false(_check(create_stall("hotpot")), "a Service stall has no Stock")
+		var offerings = create_stall("paper_offerings")  # no auto Restock
+		offerings.use_stock(offerings.current_stock)
+		assert_eq(offerings.restock_cooldown, 0)
+		assert_false(_check(offerings), "sold out, never Restocks on its own")
+
+	func test_fails_without_a_stall():
+		var ctx = TriggerContext.create("on_pass_stall")
+		assert_false(StallRestockingCondition.new({"type": "stall_restocking"}).evaluate(ctx, null))
+
+
+class TestStallNeedType:
+	extends "res://test/helpers/test_base.gd"
+
+	func _check(stall: StallInstance, need_type: String) -> bool:
+		var ctx = TriggerContext.create("on_pass_stall").with_stall(stall)
+		return StallNeedTypeCondition.new({"type": "stall_need_type", "need_type": need_type}).evaluate(ctx, null)
+
+	func test_matches_the_live_need_type():
+		var tea = create_stall("barley_tea")
+		assert_true(_check(tea, "food"))
+		assert_false(_check(tea, "joy"))
+		tea.need_type_override = "joy"
+		assert_true(_check(tea, "joy"), "a need change counts (Silk Market)")
+		assert_false(_check(tea, "food"))
+
+	func test_an_any_stall_serves_every_need_type():
+		var offerings = create_stall("paper_offerings")
+		assert_true(_check(offerings, "food"))
+		assert_true(_check(offerings, "joy"))
+
 class TestMissingParameterReference:
 	extends "res://test/helpers/test_base.gd"
 

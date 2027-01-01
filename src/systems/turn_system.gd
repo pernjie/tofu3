@@ -1155,6 +1155,9 @@ func _execute_stall_entry() -> void:
 	## STALL_ENTRY: Guests enter the stall behind their walkway tile, in arrival order.
 	## Service and Crowd stalls seat their entrants in one pass (seats are taken on entry);
 	## then each guest at a Stocked stall resolves on its own (_resolve_stocked_entry).
+	## A guest that could try a stall here and doesn't get in passes it
+	## (EventBus.guest_passed_stall, on_pass_stall): Service / Crowd passes right after
+	## the seating, a Stocked pass where that guest's own entry check fails.
 	_set_phase(Phase.STALL_ENTRY)
 
 	if not board_system:
@@ -1162,19 +1165,32 @@ func _execute_stall_entry() -> void:
 
 	var stocked: Array = []  # [{guest, stall}] guests in front of a Stocked stall
 	var entries: Array = []  # [{guest, stall}] Service / Crowd entrants, seated
+	var passes: Array = []  # [{guest, stall}] Service / Crowd stalls a guest didn't get into
 	for guest in board_system.active_guests:
 		if not _may_enter_a_stall(guest):
 			continue
+		var refused: Array = []  # Service / Crowd stalls behind the tile that refused it
+		var settled := false  # seated, or left to _resolve_stocked_entry (which decides its pass)
 		for stall in board_system.get_stalls_behind(guest.current_tile.position):
 			if stall.get_operation_model() == "product":
 				stocked.append({"guest": guest, "stall": stall})
+				settled = true
 				break
 			if _try_enter_stall(guest, stall):
 				entries.append({"guest": guest, "stall": stall})
+				settled = true
 				break
+			refused.append(stall)
+		if not settled:
+			for stall in refused:
+				passes.append({"guest": guest, "stall": stall})
 
 	if not entries.is_empty():
 		await _seat_service_entrants(entries)
+	if not passes.is_empty():
+		for candidate in passes:
+			EventBus.guest_passed_stall.emit(candidate.guest, candidate.stall)
+		await flush_and_sweep()
 	for candidate in stocked:
 		await _resolve_stocked_entry(candidate.guest, candidate.stall)
 
@@ -1235,7 +1251,14 @@ func _resolve_stocked_entry(guest: GuestInstance, stall: StallInstance) -> void:
 	## One guest at a Stocked stall, fully resolved before the next guest's entry check:
 	## entry check on the live Stock, entry, entry events, the serve and its events (and
 	## their triggers: a Peddler or Gourd restock, a Banish, clones), then flush & sweep.
-	if not _may_enter_a_stall(guest) or not _try_enter_stall(guest, stall):
+	## A guest that may still try the stall but fails the entry check (no Stock, e.g.
+	## restocking; no need it serves; the Fee; a refusal) passes it instead: its on_pass_stall
+	## skills (Hangry) resolve here, before the next guest's check.
+	if not _may_enter_a_stall(guest):
+		return
+	if not _try_enter_stall(guest, stall):
+		EventBus.guest_passed_stall.emit(guest, stall)
+		await flush_and_sweep()
 		return
 	if board_view:
 		board_view.queue_guest_enter_stall(guest, TileOccupancyManager.get_stall_slot(guest, stall))

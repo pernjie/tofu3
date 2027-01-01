@@ -15,7 +15,7 @@ StatusEffectSystem               TriggerSystem
 (lifecycle: apply, tick, remove)  (fires skills on events)
 ```
 
-Status effects are buffs or debuffs applied to entities (guests, stalls). They can modify stats via `stat_modifiers`, and they can grant temporary skills to their target via `granted_skills`. The `StatusEffectSystem` manages the full lifecycle.
+Status effects are buffs or debuffs applied to entities (guests, stalls), or markers. They can modify stats via `stat_modifiers`, and they can grant temporary skills to their target via `granted_skills`. The `StatusEffectSystem` manages the full lifecycle.
 
 ### Key Files
 
@@ -219,6 +219,12 @@ Fulfillment interception flow:
 
 For stall service, `on_pre_serve` and `on_pre_fulfill` compose: pre-serve modifiers produce a `final_value`, which is then passed to `fulfill_guest_need()` where pre-fulfill triggers further modify it.
 
+## Markers (`effect_type: "marker"`)
+
+A marker is neither a buff nor a debuff: it only shows a fact about its holder and does nothing itself (no `stat_modifiers`, no `granted_skills`). A skill reads it with `has_status`. Filters that pick buffs or debuffs never match one (`remove_status` with `"debuff"` / `"buff"`, so Footbath's and Healthy's cleanses keep it; `has_debuff`; `status_is_debuff`), and the 2D and 3D popups show it in the non-debuff colour. Use `stack_type: "passive"` and `max_stacks: 1`: applying it again adds nothing. Like every guest status it is removed when the guest leaves (Ascend, drift back, Banish) and a clone copies it.
+
+**Hangry** (`hangry`, Pern Jie 2027-01-01) is the Hungry Traveler's once-limit: `hangry_pass_restocking` applies it when the Traveler gets +1 Food need from passing a restocking Food stall, and skips a Traveler that has it (`has_status` with `invert`). The limit is not in the card text; the mark shows it. It shows on the guest's hover rows (`HanafudaCardAdapter.active_status_rows`) and as a "+Hangry" popup when applied. A status immunity (Samurai) would block the mark and so the limit, but no immune guest has the skill.
+
 ## Authoring a New Status Effect
 
 ### 1. Create the JSON definition
@@ -283,7 +289,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 |------|----------|
 | `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
 | `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb. |
-| `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)), and by guest statuses that last the Night (High Hopes, Refreshed, Snacking). |
+| `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)), and by guest statuses that last the Night (High Hopes, Refreshed, Snacking, Hangry). |
 
 ## Example: Bewitched
 

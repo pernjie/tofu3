@@ -81,6 +81,7 @@ func _connect_event_bus_signals() -> void:
 	EventBus.status_removed.connect(_on_status_removed)
 
 	EventBus.guest_entered_stall.connect(_on_guest_entered_stall)
+	EventBus.guest_passed_stall.connect(_on_guest_passed_stall)
 
 	# Beast events
 	EventBus.beast_interacted.connect(_on_beast_interacted)
@@ -488,6 +489,15 @@ func _on_guest_entered_stall(guest, stall) -> void:
 	context.with_stall(stall)
 	context.with_source(guest)
 	trigger_entity_skills(SkillTriggers.ON_ENTER_STALL, context, [guest, stall])
+
+
+func _on_guest_passed_stall(guest, stall) -> void:
+	var context = TriggerContext.create(SkillTriggers.ON_PASS_STALL)
+	context.with_guest(guest)
+	context.with_stall(stall)
+	context.with_source(guest)
+	context.with_target(guest)
+	trigger_entity_skills(SkillTriggers.ON_PASS_STALL, context, [guest, stall])
 
 
 func _on_relic_placed(relic, tile) -> void:

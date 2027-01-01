@@ -409,6 +409,7 @@ Scaling dimension: **skill power**. Base stats stay flat — the stall serves th
 | `on_pre_fee_check` | Right before a guest's Coins are checked against a stall's Fee: entry, another round (`repeat_service`) | guest + stall | No result dict: skills change the guest's Coins (`give_money`) and the check reads them afterwards. `context.amount` = the Fee, `context.extra["fee_check"]` = `entry` / `another_round`. Fees only: never for other charges (Oden's extra Coin, `pay_coins_instead_of_stock`), never for a Free stall, never from `can_serve_guest` (read-only). Money Toad |
 | `on_pre_fulfill` | Before need fulfillment resolves | guest + source | Universal interception — fires for ALL fulfillment, not just stall service |
 | `on_enter_stall` | Guest enters stall | guest + stall | Both entities' skills fire |
+| `on_pass_stall` | A guest that could try the stall in STALL_ENTRY doesn't get in (any reason) | guest + stall | Both entities' skills fire; see the [guest guide](guide-creating-guests.md#reference-trigger-types) |
 | `on_bulk_serve` | All guests in a bulk_service stall complete service | stall only | `context.guests` has the full group. Fires once after individual `on_serve` events |
 | `on_remove` | Stall removed from board | stall only | Cleanup effects |
 | `on_turn_start` / `on_turn_end` | Turn boundaries | global | Any skill can react regardless of owner |

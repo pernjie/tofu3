@@ -57,6 +57,15 @@ const ON_SPAWN := "on_spawn"
 const ON_MOVE := "on_move"
 ## Entity-scoped [guest, stall], on EventBus.guest_entered_stall.
 const ON_ENTER_STALL := "on_enter_stall"
+## Entity-scoped [guest, stall], on EventBus.guest_passed_stall: in STALL_ENTRY, a guest
+## that could try a stall (TurnSystem._may_enter_a_stall: on a walkway tile, not seated,
+## not a Beast, not Encountered this turn, able to act) stands in front of it and does
+## not get in, for any reason (need, Stock, seat, Fee, an entry refusal). Fired once per
+## guest per stall it passes, where that guest's entry check resolves (a Stocked stall
+## after the guests ahead of it drained it). Tiles a fast guest walks over without
+## stopping are not passed: it never stands in front of their stalls. Conditions say
+## which passes count (Hangry: a restocking Food stall, stall_restocking).
+const ON_PASS_STALL := "on_pass_stall"
 ## Entity-scoped [guest, stall], on EventBus.guest_served.
 const ON_SERVE := "on_serve"
 ## Entity-scoped [guest, source], on EventBus.guest_need_fulfilled.
@@ -147,6 +156,7 @@ const ALL: Array[String] = [
 	ON_SPAWN,
 	ON_MOVE,
 	ON_ENTER_STALL,
+	ON_PASS_STALL,
 	ON_SERVE,
 	ON_NEED_FULFILLED,
 	ON_ASCEND,

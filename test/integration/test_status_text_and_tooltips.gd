@@ -25,7 +25,7 @@ func _row(rows: Array, header: String) -> Array:
 
 func test_every_status_has_a_description():
 	var statuses: Dictionary = ContentRegistry.status_effects
-	assert_eq(statuses.size(), 14, "14 status files")
+	assert_eq(statuses.size(), 15, "15 status files")
 	for id: String in statuses:
 		var status := statuses[id] as StatusEffectDefinition
 		assert_false(status.get_description().is_empty(), "%s has a description" % id)

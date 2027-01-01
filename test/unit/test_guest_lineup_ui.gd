@@ -93,7 +93,7 @@ func test_info_panel_shows_counts_and_a_fallback_ability():
 	panel.show_entry(_entries(["playful_child"], [3])[0])
 	assert_eq(panel.get_count_text(), "×3")
 	assert_eq(panel.get_boss_line(), "", "not a boss")
-	assert_eq(GuestInfoPanel.ability_text(_def("hungry_traveler")), "No special ability.", "no skills, no text")
+	assert_eq(GuestInfoPanel.ability_text(_def("pilgrim")), "No special ability.", "no skills, no text")
 	assert_eq(GuestInfoPanel.ability_text(null), "No special ability.")
 
 
