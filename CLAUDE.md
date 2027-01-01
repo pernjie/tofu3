@@ -100,7 +100,7 @@ var card = CardInstance.new(card_def)
 **Getting modified stats:**
 ```gdscript
 guest.get_effective_money()  # Returns money with modifiers applied
-stall.get_value()            # Returns service value with modifiers
+stall.get_fulfillment()      # Returns Fulfillment with modifiers
 guest.get_stat("speed", base_value)  # Generic stat calculation
 ```
 

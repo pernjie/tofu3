@@ -8,18 +8,18 @@ extends RefCounted
 ##   amount (stock for Products, capacity for Services) and turns ("—" = no auto-restock).
 
 const HAND: Array[Dictionary] = [
-	{"name": "Smelly Tofu", "kind": "product", "need": "food", "value": "3", "price": "2", "amount": "3",
+	{"name": "Smelly Tofu", "kind": "product", "need": "food", "fulfillment": "3", "price": "2", "amount": "3",
 		"turns": "2", "charms": ["fresh", "exotic"], "text": "Adjacent stalls +1 value.", "street": "tofu",
 		"keywords": ["product", "fresh", "exotic", "merge"]},
-	{"name": "Mooncakes", "kind": "product", "need": "food", "value": "2", "price": "2", "amount": "4",
+	{"name": "Mooncakes", "kind": "product", "need": "food", "fulfillment": "2", "price": "2", "amount": "4",
 		"turns": "2", "keywords": ["product"]},
-	{"name": "Paper Boats", "kind": "service", "need": "joy", "value": "3", "price": "2", "amount": "2",
+	{"name": "Paper Boats", "kind": "service", "need": "joy", "fulfillment": "3", "price": "2", "amount": "2",
 		"turns": "2", "keywords": ["service"]},
 	{"name": "Stone Guardian", "kind": "relic", "text": "Adjacent stalls +1 capacity.", "keywords": ["relic", "adjacent"]},
-	{"name": "Shadow Puppets", "kind": "service", "need": "joy", "value": "*", "price": "3", "amount": "3",
+	{"name": "Shadow Puppets", "kind": "service", "need": "joy", "fulfillment": "*", "price": "3", "amount": "3",
 		"turns": "2", "text": "Value equals guests in lane.", "street": "theatre",
 		"keywords": ["service", "dynamic", "merge"]},
-	{"name": "Red Bean", "kind": "product", "need": "food", "value": "2", "price": "1", "amount": "3",
+	{"name": "Red Bean", "kind": "product", "need": "food", "fulfillment": "2", "price": "1", "amount": "3",
 		"turns": "1", "keywords": ["product"]},
 	{"name": "Forge Ahead", "kind": "spell", "text": "Restock all stalls in a lane.", "keywords": ["spell", "restock"]},
 	{"name": "Beast Call", "kind": "spell", "bold": "Instant.", "text": "Summon 2 hungry spirits.",

@@ -6,7 +6,7 @@ var stat_modifiers: Array[Dictionary]
 ## { "operation_models": Array[String], "min_stats": { stat_name: int } }
 ## min_stats: the stall's printed stat must be at least this value at every
 ## tier (enhancements carry through Merges), e.g. Economical needs a Fee to
-## lower and Serving to spare.
+## lower and Fulfillment to spare.
 var applicable_to: Dictionary
 var added_skills: Array[String]
 

@@ -87,7 +87,7 @@ func _seated(guests: Array) -> Array:
 # =============================================================================
 
 func test_a_1_stock_barley_tea_serves_exactly_one_of_three():
-	## Barley Tea (Free, Serving 1) with 1 Stock and 3 hungry guests in front: the first
+	## Barley Tea (Free, Fulfillment 1) with 1 Stock and 3 hungry guests in front: the first
 	## (arrival order) is served and empties it; the other two see 0 Stock and walk on. The
 	## Tea now waits to Restock, so each of them passes a restocking Food stall on its own
 	## entry check and gains +1 Food need (pass_restocking_food_need).
@@ -165,7 +165,7 @@ func test_a_gourd_double_restock_during_the_phase_lets_even_more_guests_in():
 
 
 func test_a_sushi_course_uses_one_stock_per_visit():
-	## Sushi (Fee 2, 3 pieces of Serving 1, Stock 1): the first guest eats all 3 pieces for
+	## Sushi (Fee 2, 3 pieces of Fulfillment 1, Stock 1): the first guest eats all 3 pieces for
 	## 1 Stock; the second finds 0 Stock.
 	_place("sushi", 1)
 	var first := _guest("playful_child", 5, {"food": 5})
@@ -217,7 +217,7 @@ func _take_the_last_stock_on_entry() -> Callable:
 
 
 func test_a_serve_with_no_stock_left_serves_nothing_and_charges_no_fee():
-	## Red Bean (Fee 1, Serving 1): its 1 Stock is gone when the serve resolves. No serve,
+	## Red Bean (Fee 1, Fulfillment 1): its 1 Stock is gone when the serve resolves. No serve,
 	## no Fee, no Depleted; the guest leaves next SERVICE_RESOLUTION like a blocked serve.
 	_place("red_bean", 1)
 	var guest := _guest("hungry_traveler", 3)
@@ -252,7 +252,7 @@ func test_the_backstop_lets_a_guest_paying_coins_instead_of_stock_through():
 	EventBus.guest_entered_stall.disconnect(take)
 	assert_eq(served, [rich] as Array[GuestInstance])
 	assert_eq(rich.current_money, 1, "Fee 1 + 1 extra Coin")
-	assert_eq(rich.get_remaining_need("food"), 1, "Serving 2")
+	assert_eq(rich.get_remaining_need("food"), 1, "Fulfillment 2")
 	assert_eq(stall.current_stock, 0)
 	assert_eq(depleted, 0)
 

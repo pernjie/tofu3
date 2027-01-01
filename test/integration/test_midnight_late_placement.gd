@@ -37,7 +37,7 @@ class TestLateMidnightPlacement:
 		_reach_midnight()
 		var mooncake = _deploy("mooncakes", Vector2i(2, 1))
 		var base = mooncake.get_current_tier_data()
-		assert_eq(mooncake.get_value(), base.value * 2, "Late Mooncake doubles Serving")
+		assert_eq(mooncake.get_fulfillment(), base.fulfillment * 2, "Late Mooncake doubles Fulfillment")
 		assert_eq(mooncake.get_cost_to_guest(), 0, "Late Mooncake becomes Free")
 
 	func test_silk_market_placed_after_midnight_serves_food():
@@ -48,13 +48,13 @@ class TestLateMidnightPlacement:
 	func test_already_placed_stall_not_double_fired_by_late_placement():
 		var early = _deploy("mooncakes", Vector2i(2, 1))
 		_reach_midnight()
-		var base_value: int = early.get_current_tier_data().value
-		assert_eq(early.get_value(), base_value * 2, "Early Mooncake doubled at Midnight")
+		var base_value: int = early.get_current_tier_data().fulfillment
+		assert_eq(early.get_fulfillment(), base_value * 2, "Early Mooncake doubled at Midnight")
 
 		var late = _deploy("mooncakes", Vector2i(4, 1))
-		assert_eq(early.get_value(), base_value * 2,
+		assert_eq(early.get_fulfillment(), base_value * 2,
 			"Placing another Midnight stall must not re-fire the early one (no ×4)")
-		assert_eq(late.get_value(), base_value * 2, "Late Mooncake doubled once")
+		assert_eq(late.get_fulfillment(), base_value * 2, "Late Mooncake doubled once")
 
 	func test_late_placement_does_not_fire_other_entities_midnight_skills():
 		# Spider Lady's Midnight: skill already fired; a late stall must not re-run it.
@@ -75,7 +75,7 @@ class TestLateMidnightPlacement:
 		_reach_midnight()
 		var upgraded = _deploy("mooncakes", Vector2i(2, 1))
 		assert_eq(upgraded.current_tier, 2, "Second card merges")
-		assert_eq(upgraded.get_value(), upgraded.get_current_tier_data().value * 2,
+		assert_eq(upgraded.get_fulfillment(), upgraded.get_current_tier_data().fulfillment * 2,
 			"Merged Mooncake keeps one ×2, not ×4")
 		assert_eq(mooncake, upgraded, "Merge upgrades the same instance")
 
@@ -124,4 +124,4 @@ class TestLateMoonTerrace:
 
 		assert_true(target.has_status("moonlit_1"),
 			"Moon Terrace placed after Midnight buffs its neighbour at once")
-		assert_eq(target.get_value(), target.get_current_tier_data().value + 1)
+		assert_eq(target.get_fulfillment(), target.get_current_tier_data().fulfillment + 1)

@@ -3,7 +3,7 @@ class_name StallUnservedCondition
 extends SkillCondition
 ## Passes when the context stall has served no guest yet since it was built
 ## (StallInstance.is_unserved: an upgrade by Merge or Roof Raising and a Restock don't make
-## it new again). Any guest's unblocked serve uses it up, a Serving-0 or Bewitched-zeroed
+## it new again). Any guest's unblocked serve uses it up, a Fulfillment-0 or Bewitched-zeroed
 ## one too (ServeResolver); a blocked serve doesn't. On on_pre_serve it reads the stall
 ## before this serve counts, so only the first guest served there passes. A Night whose
 ## lineup has a skill with this condition shows unserved stalls in the stall hover rows

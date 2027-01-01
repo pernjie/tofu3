@@ -58,7 +58,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["tier", "cost_to_guest", "value"],
+        "required": ["tier", "cost_to_guest", "fulfillment"],
         "properties": {
           "tier": {
             "type": "integer",
@@ -69,10 +69,10 @@
             "minimum": 0,
             "description": "Money cost to guest"
           },
-          "value": {
+          "fulfillment": {
             "type": "integer",
             "minimum": 0,
-            "description": "How much need it fulfills"
+            "description": "Fulfillment: how much of the need one serve fulfills"
           },
           "restock_amount": {
             "type": "integer",

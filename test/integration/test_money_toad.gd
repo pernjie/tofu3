@@ -440,7 +440,7 @@ class TestMoneyToadAnotherRound:
 		place_toad(Vector2i(3, 1))
 		hotpot = place("hotpot", Vector2i(2, 1))
 
-	## The round that just finished fed the guest (Serving 2), unless a test says otherwise.
+	## The round that just finished fed the guest (Fulfillment 2), unless a test says otherwise.
 	const FED: int = 2
 
 	func test_a_broke_seated_guest_gets_1_coin_for_another_round():
@@ -540,7 +540,7 @@ class TestMoneyToadTurns:
 	# --- Hotpot: all you can eat -----------------------------------------------
 
 	func test_hotpot_all_you_can_eat_ends_when_food_is_full():
-		## A broke guest (0 Coins, Food 8) next to Hotpot (Fee 1, Serving 2, 2 turns): the
+		## A broke guest (0 Coins, Food 8) next to Hotpot (Fee 1, Fulfillment 2, 2 turns): the
 		## toad pays the Fee at entry and before every round. Four rounds fill Food and the
 		## guest Ascends; the loop ends on its own, well within the turn cap.
 		spawn_setups = [{"money": 0, "needs": {"food": 8}}]
@@ -552,7 +552,7 @@ class TestMoneyToadTurns:
 		assert_eq(rounds.map(func(s): return s.turn), [4, 6, 8, 10], "a round every 2 turns")
 		assert_eq(rounds.map(func(s): return s.food_after), [6, 4, 2, 0], "eats until Food is full")
 		assert_eq(rounds.map(func(s): return s.coins_after), [0, 0, 0, 0], "each round paid its Fee 1")
-		assert_lte(rounds.size(), 4, "round cap: Food 8 / Serving 2")
+		assert_lte(rounds.size(), 4, "round cap: Food 8 / Fulfillment 2")
 		assert_eq(entries.size(), 1, "one entry; the rest are rounds")
 		assert_eq(entries[0].coins, 1, "entered with the toad's Coin")
 		assert_has(ascended, "hungry_traveler")
@@ -594,7 +594,7 @@ class TestMoneyToadTurns:
 		assert_eq(served[0].turn, 2)
 		assert_eq(served[0].coins_before, 1, "the toad's Coin")
 		assert_eq(served[0].coins_after, 0, "paid the Fee 1")
-		assert_eq(served[0].food_after, 1, "Serving 2 of Food 3")
+		assert_eq(served[0].food_after, 1, "Fulfillment 2 of Food 3")
 		assert_no_violations()
 
 	func test_a_guest_2_short_walks_past():
@@ -647,7 +647,7 @@ class TestMoneyToadTurns:
 	# --- Sushi, Oden -----------------------------------------------------------
 
 	func test_sushi_charges_its_fee_once():
-		## 1 Coin at Sushi (Fee 2, 3 pieces of 1 Serving): the toad tops up to 2, the guest
+		## 1 Coin at Sushi (Fee 2, 3 pieces of 1 Fulfillment): the toad tops up to 2, the guest
 		## pays once and eats every piece.
 		spawn_setups = [{"money": 1}]
 		setup_custom_queue(["hungry_traveler"])

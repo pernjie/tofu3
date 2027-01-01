@@ -2,8 +2,8 @@
 extends "res://test/helpers/turn_test_base.gd"
 
 ## Full turns through the real TurnSystem for the Noble (never enters Free stalls) and
-## the Taster (enters only Serving-1 stalls). Trigger-level cases live in
-## test_on_enter_stall_skills.gd (TestNobleRefusesFree, TestTasterServingOneOnly).
+## the Taster (enters only Fulfillment-1 stalls). Trigger-level cases live in
+## test_on_enter_stall_skills.gd (TestNobleRefusesFree, TestTasterFulfillmentOneOnly).
 
 
 class TestNobleTurns:
@@ -48,7 +48,7 @@ class TestNobleTurns:
 		cheap.enhancements = [economical]
 		cheap.apply_enhancements([economical])
 		assert_eq(cheap.get_cost_to_guest(), 0, "Economical drops Fee 1 to Free")
-		await place_stall("spicy_skewers", slot_behind_path(3))  # plain: Fee 1, Serving 2
+		await place_stall("spicy_skewers", slot_behind_path(3))  # plain: Fee 1, Fulfillment 2
 		await run_level()
 
 		var stalls: Array = served.map(func(s): return s.stall)
@@ -92,27 +92,27 @@ class TestTasterTurns:
 	func _on_need_fulfilled(_guest, need_type, amount, _source = null) -> void:
 		fulfilled[need_type] = fulfilled.get(need_type, 0) + amount
 
-	func test_skips_serving_2_and_enters_serving_1():
+	func test_skips_fulfillment_2_and_enters_fulfillment_1():
 		setup_custom_queue(["taster"])
-		await place_stall("stone_stacking", slot_behind_path(1))  # Joy, Serving 2
-		await place_stall("barley_tea", slot_behind_path(2))  # Food, Serving 1
-		await place_stall("spicy_skewers", slot_behind_path(4))  # Food, Serving 2
-		await place_stall("red_bean", slot_behind_path(6))  # Food, Serving 1
+		await place_stall("stone_stacking", slot_behind_path(1))  # Joy, Fulfillment 2
+		await place_stall("barley_tea", slot_behind_path(2))  # Food, Fulfillment 1
+		await place_stall("spicy_skewers", slot_behind_path(4))  # Food, Fulfillment 2
+		await place_stall("red_bean", slot_behind_path(6))  # Food, Fulfillment 1
 		await run_level()
 
-		assert_eq(served, ["barley_tea", "red_bean"], "only the Serving-1 stalls serve the Taster")
+		assert_eq(served, ["barley_tea", "red_bean"], "only the Fulfillment-1 stalls serve the Taster")
 		assert_eq(fulfilled.get("food", 0), 2, "F2 fulfilled")
-		assert_eq(fulfilled.get("joy", 0), 0, "Stone Stacking (Serving 2) never served its Joy")
+		assert_eq(fulfilled.get("joy", 0), 0, "Stone Stacking (Fulfillment 2) never served its Joy")
 		assert_eq(GameManager.reputation, 9, "J1 left wanting: drifts back, -1 Reputation")
 		assert_no_violations()
 
 	func test_smelly_tofu_neighbour_opens_stone_stacking():
 		setup_custom_queue(["taster"])
 		var stones := await place_stall("stone_stacking", slot_behind_path(1))
-		await place_stall("smelly_tofu", slot_behind_path(2))  # Serving 3: the Taster skips it
-		await place_stall("barley_tea", slot_behind_path(4))  # not Smelly's neighbour: Serving 1
-		await place_stall("pickles", slot_behind_path(6))  # Free Food, Serving 1
-		assert_eq(stones.get_value(), 1, "Smelly drops Stone Stacking to 1")
+		await place_stall("smelly_tofu", slot_behind_path(2))  # Fulfillment 3: the Taster skips it
+		await place_stall("barley_tea", slot_behind_path(4))  # not Smelly's neighbour: Fulfillment 1
+		await place_stall("pickles", slot_behind_path(6))  # Free Food, Fulfillment 1
+		assert_eq(stones.get_fulfillment(), 1, "Smelly drops Stone Stacking to 1")
 		await run_level()
 
 		assert_eq(served, ["stone_stacking", "barley_tea", "pickles"])

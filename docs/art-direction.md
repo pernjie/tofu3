@@ -496,7 +496,7 @@ On the 150 × 240 design grid: art field to y 128, with the fixed 44 × 12.5 typ
 
 | Slot | Shows |
 |---|---|
-| 1 | Need and value |
+| 1 | Need and Fulfillment |
 | 2 | Guest price, on a bronze coin |
 | 3 | Stock (Product) or capacity (Service). Its icon (crate or guests) is the only place the card face tells Product from Service |
 | 4 | Restock turns (Product) or service turns (Service) |
@@ -661,7 +661,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - bosses are legends on the boss body (`boss_base.glb`), larger and in their own body colour (`BOSS_COLORS`); beasts are tinted, larger Basic Spirits
   - guest props come from `assets/models/guest_props.json` (see [Guest props](#guest-props-variant-rules)); guests without an entry are the plain spirit
   - relics share a procedural stone tōrō
-- **Hand (`CardHandDisplay`, `src/ui/card_hand_display.gd`).** The Tall Hanafuda hand, Deck and gong, fed by live `CardInstance`s through `HanafudaCardAdapter`. The adapter maps real definition data: the stat row (`*` for dynamic 0 value, `—` for no auto-restock), bold `Bulk.` / `Instant.`, enhancement charms, and the hover stack rows.
+- **Hand (`CardHandDisplay`, `src/ui/card_hand_display.gd`).** The Tall Hanafuda hand, Deck and gong, fed by live `CardInstance`s through `HanafudaCardAdapter`. The adapter maps real definition data: the stat row (`*` for dynamic 0 Fulfillment, `—` for no auto-restock), bold `Bulk.` / `Instant.`, enhancement charms, and the hover stack rows.
   - Cards play by drag-to-place or by click-card-then-click-target.
   - Right-click opens the tier / card preview.
   - Unplayable cards dim and lose their lantern rim.

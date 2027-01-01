@@ -1,7 +1,7 @@
 # test/integration/test_roasted_chestnuts.gd
 extends "res://test/helpers/test_base.gd"
 
-## Roasted Chestnuts (Neutral Common Stocked Food stall): Fee 1 · Serving 0 · Stock 2 ·
+## Roasted Chestnuts (Neutral Common Stocked Food stall): Fee 1 · Fulfillment 0 · Stock 2 ·
 ## Restock 2. "Serve: the guest gains 1 / 2 / 3 Snacking." (roasted_chestnuts_apply_snacking:
 ## on_serve, apply_status snacking "{stacks}", Beasts skipped by guest_flag_check.)
 ##
@@ -55,7 +55,7 @@ class TestRoastedChestnutsData:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 1, "T%d Fee 1" % (i + 1))
-			assert_eq(tier.value, 0, "T%d serves no Food itself" % (i + 1))
+			assert_eq(tier.fulfillment, 0, "T%d serves no Food itself" % (i + 1))
 			assert_eq(tier.restock_amount, 2, "T%d Stock 2" % (i + 1))
 			assert_eq(tier.restock_duration, 2, "T%d Restock 2" % (i + 1))
 			assert_eq(tier.skill_data.map(func(e: Dictionary) -> String: return e.skill_id), [APPLY_SKILL_ID])

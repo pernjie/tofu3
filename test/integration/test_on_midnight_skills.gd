@@ -5,15 +5,15 @@ extends "res://test/helpers/test_base.gd"
 class TestMooncakesMidnightFeast:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_doubles_value_after_midnight():
+	func test_doubles_fulfillment_after_midnight():
 		var stall = create_stall("mooncakes")
 		register_stall(stall, Vector2i(2, 1))
 
-		var value_before = stall.get_value()
+		var value_before = stall.get_fulfillment()
 
 		fire("on_midnight", TriggerContext.create("on_midnight"))
 
-		assert_eq(stall.get_value(), value_before * 2,
+		assert_eq(stall.get_fulfillment(), value_before * 2,
 			"Value should double after midnight")
 
 	func test_cost_becomes_zero_after_midnight():
@@ -33,7 +33,7 @@ class TestMooncakesMidnightFeast:
 		register_stall(stall, Vector2i(2, 1))
 
 		var tier_data = stall.get_current_tier_data()
-		assert_eq(stall.get_value(), tier_data.value,
+		assert_eq(stall.get_fulfillment(), tier_data.fulfillment,
 			"Value should be base tier value before midnight")
 		assert_eq(stall.get_cost_to_guest(), tier_data.cost_to_guest,
 			"Cost should be base tier cost before midnight")
@@ -46,7 +46,7 @@ class TestMooncakesMidnightFeast:
 		register_stall(stall, Vector2i(2, 1))
 
 		var tier_data = stall.get_current_tier_data()
-		assert_eq(stall.get_value(), tier_data.value,
+		assert_eq(stall.get_fulfillment(), tier_data.fulfillment,
 			"Stall placed after midnight should have base value")
 		assert_eq(stall.get_cost_to_guest(), tier_data.cost_to_guest,
 			"Stall placed after midnight should have base cost")

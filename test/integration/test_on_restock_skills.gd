@@ -432,7 +432,7 @@ class TestGourdFiresRestockSkills:
 		_timer_restock(mochi)
 
 		var store: Dictionary = GameManager.persistent_data.get("mochi", {})
-		assert_eq(store.get("bonus_value", 0), 2,
+		assert_eq(store.get("bonus_fulfillment", 0), 2,
 			"Mochi grows for the timer restock and the Gourd's bonus")
 		GameManager.persistent_data = saved
 

@@ -20,8 +20,8 @@ const CARD_SHADER: Shader = preload("res://assets/shaders/hanafuda_card.gdshader
 ## Every stall reads plain "Stall"; Product vs Service is read from slot 3's icon (crate / guests).
 const TYPE_LABELS: Dictionary = {"product": "Stall", "service": "Stall", "relic": "Relic", "spell": "Spell"}
 const AMOUNT_ICONS: Dictionary = {"product": "stock", "service": "capacity"}
-## Stat row slot values, left to right: need value, guest price, stock / capacity, turns.
-const STAT_KEYS: Array[String] = ["value", "price", "amount", "turns"]
+## Stat row slot values, left to right: Fulfillment, guest price (Fee), stock / capacity, turns.
+const STAT_KEYS: Array[String] = ["fulfillment", "price", "amount", "turns"]
 const TITLE_SIZE: float = 14.5
 const TITLE_MIN: float = 9.0
 const TITLE_MAX_W: float = 120.0
@@ -201,7 +201,7 @@ func _draw_seam(s: float, frame: Dictionary) -> void:
 			roundi(BADGE_TEXT * s), frame["badge_text"])
 
 
-## Fixed 4 slots: [need + value] [coin + price] [stock / capacity] [turns].
+## Fixed 4 slots: [need + fulfillment] [coin + price] [stock / capacity] [turns].
 func _draw_stat_row(s: float, frame: Dictionary) -> void:
 	var inner_l := Style.WRAP + Style.HAIR
 	var slot_w := (Style.DESIGN_W - 2.0 * inner_l) / 4.0

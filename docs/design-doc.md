@@ -431,12 +431,12 @@ More beast ideas: beast explosion; beast march (spawn a random beast every turn,
 | Guest | Ability |
 | --- | --- |
 | Heavenly maiden | Resets all surrounding needs |
-| Judge Yanluo | Shuts down the first stall that serves 1 value or less |
+| Judge Yanluo | Shuts down the first stall with 1 Fulfillment or less |
 | No-Face | Adds 1 hunger every turn |
 | Imperial emissaries (朝使) | Seek increasingly higher-value stalls |
 | Ancestor | Needs fulfilled for nearby units go to this unit instead |
 | Exorcist | Visited stall is cursed for 2 turns (tune) |
-| Plaguebearer | Stall’s stock is poisoned and has 0 value until the next restock |
+| Plaguebearer | Stall’s stock is poisoned and has 0 Fulfillment until the next restock |
 | Samurai | Tier 3. Immune to statuses and banish |
 | Spider | Tier 4. At midnight, joy needs become food |
 | Tengu | Tier 5 boss guest. On fulfil, swaps joy and food needs |
@@ -537,7 +537,7 @@ These ideas still need a hero, a category or a decision.
 
 ### Stalls and cards
 
-- ☐ Shadow puppets: value is the average of adjacent stalls each turn
+- ☐ Shadow puppets: Fulfillment is the average of adjacent stalls each turn
 - ☐ Cards that stay in hand and gain value?
 - ☐ A cursed stall you are forced to play
 - ☐ More value when capacity is full
@@ -814,7 +814,7 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 | Healthy | Price +1, guests gain healthy | Price +1, removes 1 debuff on serve; plan says any stall, code is product only | data/enhancements/healthy.json | Update design |
 | Red bean | Big value with a downside | Value 1; restock spawns a guest with 3 bewitched | red_bean.json | Update design |
 | Rest pods / rest house | Delay until midnight | Applies Refreshed; closes at midnight | teahouse.json | Update design |
-| Shadow puppets | Lock value when placed | Value = average of adjacent stalls each turn | shadow_puppets.json | Update design |
+| Shadow puppets | Lock Fulfillment when placed | Fulfillment = average of adjacent stalls each turn | shadow_puppets.json | Update design |
 | Gourd | Stall that restocks an adjacent stall | Relic: double restock once per level | data/relics/gourd.json | Update design |
 | Bull starting deck | Upgrade + discard, discover a monster, magic house | 3 warm water, 3 stone stacking, forge ahead, beast call | tamer.json | Update design |
 | Tanuki | Shared: 1 food + stun. Bull: food, takes money | 2 food + 5 lost; no stun, no money steal (the beast guide says steal) | data/guests/tanuki.json | Update design |
@@ -854,11 +854,11 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 | Shop: combine or merge cards | Not started | src/autoload/board_system.gd | Merging only on the board |
 | Shop: adjacent item free; stock-market rondel | Not started | — | — |
 | Breeder (auto restock) | Not started | data/skills/restock_on_deplete.json | Skill exists; no stall uses it |
-| Small restock, big value | Partial | data/stalls/hustler/rare/unagi.json | Restock 1, value 3, grows per restock |
+| Small restock, big Fulfillment | Partial | data/stalls/hustler/rare/unagi.json | Restock 1, Fulfillment 3, grows per restock |
 | Tentacles; first item after restock doubled; eat entire stock | Not started | — | — |
 | Monster circus, cucumber rolls | Not started | — | Pickle stand summons a Kappa (related?) |
 | Rest pods (delay until midnight) | Built | data/stalls/tamer/common/teahouse.json | Design updated to match code |
-| Mooncake (value after midnight) | Built | data/stalls/tamer/common/mooncakes.json | Midnight: double value, cost 0 |
+| Mooncake (Fulfillment after midnight) | Built | data/stalls/tamer/common/mooncakes.json | Midnight: double Fulfillment, cost 0 |
 | Rice cake | Partial | data/stalls/tamer/epic/mochi.json | Mochi grows after midnight (same idea?) |
 | Water puppets | Partial | data/stalls/tamer/common/paper_boats.json | Paper boats apply wet (closest match) |
 | Theatre | Built | data/stalls/tamer/rare/ghost_stories.json | Applies 4 spooked |
@@ -966,13 +966,13 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 
 | Item | Type | What it does | Where |
 | --- | --- | --- | --- |
-| Smelly Tofu (`smelly_tofu`) | Stall, common, food | Aura: smelly (-1 value) on nearby stalls | data/stalls/tamer/common/ |
+| Smelly Tofu (`smelly_tofu`) | Stall, common, food | Aura: smelly (-1 Fulfillment) on nearby stalls | data/stalls/tamer/common/ |
 | Spicy Skewers (`spicy_skewers`) | Stall, common, food | Serve: 2 numb | data/stalls/tamer/common/ |
 | Pickles (`pickles`) | Stall, common, food | Restock: adds a Kappa to the beast queue | data/stalls/tamer/common/ |
 | Candied Fruit (`candied_fruit`) | Stall, epic, food | Fulfils the rest of food if 50% or more is done | data/stalls/tamer/epic/ |
 | Moon Terrace (`moon_terrace`) | Stall, epic, joy | After midnight: moonlit aura on nearby stalls | data/stalls/tamer/epic/ |
 | Spirit Medium (`spirit_medium`) | Stall, epic, joy | Serve: Trance | data/stalls/tamer/epic/ |
-| Parade Deck (`parade_deck`) | Stall, rare, joy | +1 value per beast each turn | data/stalls/tamer/rare/ |
+| Parade Deck (`parade_deck`) | Stall, rare, joy | +1 Fulfillment per beast each turn | data/stalls/tamer/rare/ |
 | Silk market | Stall, rare, joy | Midnight: switches to food | data/stalls/tamer/rare/ |
 | Pufferfish (`pufferfish`) | Stall, rare, food | Banishes the guest when stock runs out | data/stalls/tamer/rare/ |
 | Barley Tea (`barley_tea`), Stone Stacking (`stone_stacking`) | Stall, starter | No skill; not in the shop | data/stalls/neutral/common/ |
@@ -992,8 +992,8 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Refreshed | Status | Double fulfilment (Teahouse) | data/status_effects/ |
 | Numb | Status | -1 food fulfilment | data/status_effects/ |
 | Closed | Stall status | Blocks service and entry | data/status_effects/ |
-| Smelly | Stall status | -1 value | data/status_effects/ |
-| Moonlit 1–3 | Stall status | +1 to +3 value | data/status_effects/ |
+| Smelly | Stall status | -1 Fulfillment | data/status_effects/ |
+| Moonlit 1–3 | Stall status | +1 to +3 Fulfillment | data/status_effects/ |
 | Weaver's Shuttle (`weavers_shuttle`) | Relic | +1 card play on turn 1 | data/relics/ |
 | Money Toad (`money_toad`) | Relic | Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin (the Jin Chan; replaced Lucky Frog 2026-12-31) | data/relics/ |
 | Vine basket | Relic | First Restock each turn draws 1 card | data/relics/ |

@@ -36,7 +36,7 @@ const FULFILLMENT_MULTIPLIER := "fulfillment_multiplier"
 const COINS_INSTEAD_OF_STOCK := "coins_instead_of_stock"
 ## bool: the guest starts another round at this Service stall after the serve. Default false.
 const REPEAT_SERVICE := "repeat_service"
-## int: how many times the serve's Serving lands. Default 1.
+## int: how many times the serve's Fulfillment lands. Default 1.
 const HITS := "hits"
 ## int: movement direction, 1 = forward, -1 = reverse. Default 1.
 const DIRECTION := "direction"

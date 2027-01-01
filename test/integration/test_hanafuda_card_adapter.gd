@@ -16,7 +16,7 @@ func test_product_stall_stat_row_comes_from_tier_one_data():
 	var spec := HanafudaCardAdapter.spec_for(card)
 	assert_eq(spec["kind"], "product")
 	assert_eq(spec["need"], def.need_type)
-	assert_eq(spec["value"], str(tier.value))
+	assert_eq(spec["fulfillment"], str(tier.fulfillment))
 	assert_eq(spec["price"], str(tier.cost_to_guest))
 	assert_eq(spec["amount"], str(tier.restock_amount))
 	assert_eq(spec["turns"], str(tier.restock_duration))
@@ -34,9 +34,9 @@ func test_service_stall_uses_capacity_and_service_duration():
 	assert_eq(HanafudaCardAdapter.tooltip_rows(card)[0][0], "Service Stall")
 
 
-func test_dynamic_zero_value_shows_star():
+func test_dynamic_zero_fulfillment_shows_star():
 	var spec := HanafudaCardAdapter.spec_for(_card("shadow_puppets"))
-	assert_eq(spec["value"], HanafudaCardAdapter.DYNAMIC_VALUE)
+	assert_eq(spec["fulfillment"], HanafudaCardAdapter.DYNAMIC_FULFILLMENT)
 	var headers := _headers(HanafudaCardAdapter.tooltip_rows(_card("shadow_puppets")))
 	assert_has(headers, "Dynamic  *")
 

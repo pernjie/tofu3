@@ -58,7 +58,7 @@ class TestLevelWin:
 
 	func _build_market(turn: int) -> void:
 		# Starter stalls only, all built on turn 1 (behind route tiles 1-4 and 6):
-		# three T3 Barley Teas (Serving 3, Stock 2) feed the four Hungry Travelers
+		# three T3 Barley Teas (Fulfillment 3, Stock 2) feed the four Hungry Travelers
 		# (Food 3 each), with a Tea to spare for Travelers that pass a restocking
 		# Tea (+1 Food need each pass), then two T3 Stone Stackings (Joy 2, 1 turn)
 		# give each Playful Child 2 + 2 Joy for its 3. The second Stone sits one

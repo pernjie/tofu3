@@ -30,7 +30,7 @@ class TestMochiBonusValue:
 		register_stall(stall, Vector2i(2, 1))
 
 		# Pre-seed persistent data as if growth happened in prior levels
-		GameManager.persistent_data["mochi"] = { "bonus_value": 3 }
+		GameManager.persistent_data["mochi"] = { "bonus_fulfillment": 3 }
 
 		var context = TriggerContext.create("on_pre_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
@@ -59,7 +59,7 @@ class TestMochiPermanentGrowth:
 			.with_stall(stall).with_source(stall))
 
 		var store = GameManager.persistent_data.get("mochi", {})
-		assert_eq(store.get("bonus_value", 0), 0,
+		assert_eq(store.get("bonus_fulfillment", 0), 0,
 			"No growth before midnight")
 
 	func test_grows_on_restock_after_midnight():
@@ -73,7 +73,7 @@ class TestMochiPermanentGrowth:
 			.with_stall(stall).with_source(stall))
 
 		var store = GameManager.persistent_data.get("mochi", {})
-		assert_eq(store.get("bonus_value", 0), 1,
+		assert_eq(store.get("bonus_fulfillment", 0), 1,
 			"Should gain +1 bonus on restock after midnight")
 
 	func test_accumulates_over_multiple_restocks():
@@ -86,7 +86,7 @@ class TestMochiPermanentGrowth:
 				.with_stall(stall).with_source(stall))
 
 		var store = GameManager.persistent_data["mochi"]
-		assert_eq(store["bonus_value"], 3,
+		assert_eq(store["bonus_fulfillment"], 3,
 			"Should accumulate +1 per restock after midnight")
 
 	func test_two_stands_share_persistent_state():
@@ -103,7 +103,7 @@ class TestMochiPermanentGrowth:
 			.with_stall(stall_b).with_source(stall_b), [stall_b])
 
 		var store = GameManager.persistent_data["mochi"]
-		assert_eq(store["bonus_value"], 2,
+		assert_eq(store["bonus_fulfillment"], 2,
 			"Both stands should contribute to shared bonus")
 
 	func test_growth_persists_across_clear():

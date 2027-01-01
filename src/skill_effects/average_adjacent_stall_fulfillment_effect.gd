@@ -1,11 +1,11 @@
 # src/skill_effects/average_adjacent_stall_values_effect.gd
-class_name AverageAdjacentStallValuesEffect
+class_name AverageAdjacentStallFulfillmentEffect
 extends SkillEffect
 
 ## Sets a stat on the owner stall to the average value of adjacent stalls.
 ##
 ## Effect data:
-##   type: "average_adjacent_stall_values"
+##   type: "average_adjacent_stall_fulfillment"
 ##   target: "self"
 ##   stat: string (stat name to set, typically "value")
 
@@ -40,7 +40,7 @@ func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult
 	# Calculate average value (floor)
 	var total := 0
 	for adj_stall in adjacent_stalls:
-		total += adj_stall.get_value()
+		total += adj_stall.get_fulfillment()
 
 	var average := total / adjacent_stalls.size()
 

@@ -1168,7 +1168,7 @@ func _info_rows(hit: Dictionary) -> Array:
 			line = "Guests %d/%d" % [stall.current_occupants.size(), stall.get_capacity()]
 		var fee: int = stall.get_cost_to_guest()
 		var fee_text: String = "Free" if fee == 0 else _coins_text(fee)
-		line += "  ·  %d %s for %s" % [stall.get_value(), stall.get_need_type(), fee_text]
+		line += "  ·  %d %s for %s" % [stall.get_fulfillment(), stall.get_need_type(), fee_text]
 		var stall_rows: Array = [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
 		if stall.is_unserved() and _night_lineup_has_skill_condition(StallUnservedCondition.TYPE):
 			stall_rows.append([tr("UI_STALL_NEW"), tr("UI_STALL_NEW_LINE")])

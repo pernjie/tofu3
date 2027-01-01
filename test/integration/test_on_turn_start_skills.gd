@@ -5,7 +5,7 @@ extends "res://test/helpers/test_base.gd"
 class TestParadeDeckValue:
 	extends "res://test/helpers/test_base.gd"
 
-	func test_value_scales_with_beasts_on_board():
+	func test_fulfillment_scales_with_beasts_on_board():
 		var stall = create_stall("parade_deck")
 		register_stall(stall, Vector2i(2, 1))
 
@@ -17,10 +17,10 @@ class TestParadeDeckValue:
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
 
-		assert_eq(stall.get_value(), 2,
+		assert_eq(stall.get_fulfillment(), 2,
 			"Value should be 2 with 2 beasts on board (2 x 1 per_beast)")
 
-	func test_value_scales_with_beasts_in_queue():
+	func test_fulfillment_scales_with_beasts_in_queue():
 		var stall = create_stall("parade_deck")
 		register_stall(stall, Vector2i(2, 1))
 
@@ -32,10 +32,10 @@ class TestParadeDeckValue:
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
 
-		assert_eq(stall.get_value(), 3,
+		assert_eq(stall.get_fulfillment(), 3,
 			"Value should be 3 with 3 beasts in queue (3 x 1 per_beast)")
 
-	func test_value_counts_both_queue_and_board():
+	func test_fulfillment_counts_both_queue_and_board():
 		var stall = create_stall("parade_deck")
 		register_stall(stall, Vector2i(2, 1))
 
@@ -50,16 +50,16 @@ class TestParadeDeckValue:
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
 
-		assert_eq(stall.get_value(), 3,
+		assert_eq(stall.get_fulfillment(), 3,
 			"Value should be 3 with 1 on board + 2 in queue (3 x 1 per_beast)")
 
-	func test_value_zero_with_no_beasts():
+	func test_fulfillment_zero_with_no_beasts():
 		var stall = create_stall("parade_deck")
 		register_stall(stall, Vector2i(2, 1))
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
 
-		assert_eq(stall.get_value(), 0,
+		assert_eq(stall.get_fulfillment(), 0,
 			"Value should be 0 with no beasts anywhere")
 
 	func test_does_not_count_regular_guests():
@@ -72,7 +72,7 @@ class TestParadeDeckValue:
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
 
-		assert_eq(stall.get_value(), 0,
+		assert_eq(stall.get_fulfillment(), 0,
 			"Value should be 0 — regular guests don't count")
 
 	func test_modifier_refreshes_each_turn():
@@ -86,13 +86,13 @@ class TestParadeDeckValue:
 		register_guest(tanuki, Vector2i(1, 0))
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
-		assert_eq(stall.get_value(), 2, "Turn 1: value should be 2")
+		assert_eq(stall.get_fulfillment(), 2, "Turn 1: value should be 2")
 
 		# Turn 2: remove one beast from board
 		BoardSystem.active_guests.erase(baku)
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [stall])
-		assert_eq(stall.get_value(), 1,
+		assert_eq(stall.get_fulfillment(), 1,
 			"Turn 2: value should drop to 1 after beast removed")
 
 
@@ -112,16 +112,16 @@ class TestShadowPuppetsAverageAdjacentValue:
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
 
 		# (1 + 2) / 2 = 1 (floor)
-		assert_eq(shadow.get_value(), 1,
+		assert_eq(shadow.get_fulfillment(), 1,
 			"Value should be floor of average: (1 + 2) / 2 = 1")
 
-	func test_value_zero_with_no_adjacent_stalls():
+	func test_fulfillment_zero_with_no_adjacent_stalls():
 		var shadow = create_stall("shadow_puppets")
 		register_stall(shadow, Vector2i(2, 1))
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
 
-		assert_eq(shadow.get_value(), 0,
+		assert_eq(shadow.get_fulfillment(), 0,
 			"Value should be 0 with no adjacent stalls")
 
 	func test_averages_single_adjacent_stall():
@@ -133,7 +133,7 @@ class TestShadowPuppetsAverageAdjacentValue:
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
 
-		assert_eq(shadow.get_value(), 2,
+		assert_eq(shadow.get_fulfillment(), 2,
 			"Value should equal the single adjacent stall's value: 2")
 
 	func test_floors_fractional_average():
@@ -149,7 +149,7 @@ class TestShadowPuppetsAverageAdjacentValue:
 		# Average of (1 + 2) / 2 = 1.5, should floor to 1
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
 
-		assert_eq(shadow.get_value(), 1,
+		assert_eq(shadow.get_fulfillment(), 1,
 			"Value should floor fractional average: (1 + 2) / 2 = 1")
 
 	func test_modifier_refreshes_each_turn():
@@ -161,14 +161,14 @@ class TestShadowPuppetsAverageAdjacentValue:
 
 		# Turn 1: one adjacent stall with value 2
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
-		assert_eq(shadow.get_value(), 2, "Turn 1: value should be 2")
+		assert_eq(shadow.get_fulfillment(), 2, "Turn 1: value should be 2")
 
 		# Turn 2: add a second adjacent stall with value 1
 		var noodle = create_stall("barley_tea")  # value 1
 		register_stall(noodle, Vector2i(3, 1))
 
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
-		assert_eq(shadow.get_value(), 1,
+		assert_eq(shadow.get_fulfillment(), 1,
 			"Turn 2: value should drop to floor((2 + 1) / 2) = 1")
 
 	func test_does_not_include_self_in_average():
@@ -179,7 +179,7 @@ class TestShadowPuppetsAverageAdjacentValue:
 
 		# No other stalls — value should stay 0, not average its own value
 		fire_for("on_turn_start", TriggerContext.create("on_turn_start"), [shadow])
-		assert_eq(shadow.get_value(), 0,
+		assert_eq(shadow.get_fulfillment(), 0,
 			"Should not include self in average")
 
 

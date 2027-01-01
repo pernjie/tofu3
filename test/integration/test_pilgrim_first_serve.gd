@@ -4,7 +4,7 @@ extends "res://test/helpers/test_base.gd"
 ## The Pilgrim: "First guest at a new stall: fulfills 1 more." (served_new_stall_bonus:
 ## on_pre_serve, the stall_unserved condition, modify_fulfillment "once_per_serve"). The
 ## state lives on the stall (StallInstance.has_served): false when built, set by the
-## stall's first unblocked serve, for any guest, a Serving-0 or Bewitched-zeroed one too,
+## stall's first unblocked serve, for any guest, a Fulfillment-0 or Bewitched-zeroed one too,
 ## and never reset (not by an upgrade, Merge or Roof Raising, nor a Restock). The bonus
 ## pops over the guest (BoardView.queue_serve_bonus). Rulings (Pern Jie, 2027-01-01):
 ## - Only new stalls count: a stall merged before anyone was served there is still new.
@@ -149,7 +149,7 @@ class TestFirstServeThroughTurns:
 		var tea := await _place("barley_tea")
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
-		assert_eq(_amounts(pilgrim), [tea.get_value() + 1], "Serving 1 + 1")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment() + 1], "Fulfillment 1 + 1")
 		assert_false(tea.is_unserved(), "used up")
 
 
@@ -160,8 +160,8 @@ class TestFirstServeThroughTurns:
 		var second := _guest("pilgrim")
 		await _stall_entry()
 		assert_true(second.is_in_stall, "Stock 2: both served")
-		assert_eq(_amounts(first), [tea.get_value() + 1])
-		assert_eq(_amounts(second), [tea.get_value()], "the stall already served the first Pilgrim")
+		assert_eq(_amounts(first), [tea.get_fulfillment() + 1])
+		assert_eq(_amounts(second), [tea.get_fulfillment()], "the stall already served the first Pilgrim")
 
 
 	func test_any_guest_served_first_uses_it_up():
@@ -169,8 +169,8 @@ class TestFirstServeThroughTurns:
 		var plain := _guest(PlainGuest.ID)
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
-		assert_eq(_amounts(plain), [tea.get_value()], "no bonus for a guest without the skill")
-		assert_eq(_amounts(pilgrim), [tea.get_value()], "second at the stall: no bonus")
+		assert_eq(_amounts(plain), [tea.get_fulfillment()], "no bonus for a guest without the skill")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment()], "second at the stall: no bonus")
 
 
 	func test_the_first_service_serve_gets_plus_one():
@@ -178,20 +178,20 @@ class TestFirstServeThroughTurns:
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
 		await _finish_all(stone)
-		assert_eq(_amounts(pilgrim), [stone.get_value() + 1], "Joy 2 + 1 = 3 of 3")
+		assert_eq(_amounts(pilgrim), [stone.get_fulfillment() + 1], "Joy 2 + 1 = 3 of 3")
 		assert_false(stone.is_unserved())
 
 
-	func test_a_serving_zero_serve_uses_it_up():
+	func test_a_fulfillment_zero_serve_uses_it_up():
 		## Roasted Chestnuts serve 0 Food: still a serve, so the Pilgrim after gets no bonus.
 		var chestnuts := await _place("roasted_chestnuts")
 		_guest(PlainGuest.ID)
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
 		assert_true(pilgrim.is_in_stall and pilgrim.current_stall == chestnuts, "served second")
-		assert_eq(chestnuts.get_value(), 0)
-		assert_false(chestnuts.is_unserved(), "a Serving-0 serve is a serve")
-		assert_eq(_amounts(pilgrim), [], "Serving 0, no bonus: nothing fulfilled")
+		assert_eq(chestnuts.get_fulfillment(), 0)
+		assert_false(chestnuts.is_unserved(), "a Fulfillment-0 serve is a serve")
+		assert_eq(_amounts(pilgrim), [], "Fulfillment 0, no bonus: nothing fulfilled")
 
 
 	func test_a_bewitched_zeroed_serve_uses_it_up():
@@ -201,7 +201,7 @@ class TestFirstServeThroughTurns:
 		_always_bewitch(plain)
 		await _stall_entry()
 		assert_eq(_amounts(plain), [], "Bewitched zeroed the plain guest's serve")
-		assert_eq(_amounts(pilgrim), [tea.get_value()], "but it was the stall's first serve")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment()], "but it was the stall's first serve")
 
 
 	func test_the_pilgrims_own_bewitched_first_serve_is_zeroed_bonus_and_all():
@@ -209,7 +209,7 @@ class TestFirstServeThroughTurns:
 		var pilgrim := _guest("pilgrim")
 		_always_bewitch(pilgrim)
 		await _stall_entry()
-		assert_eq(_amounts(pilgrim), [], "(Serving + 1) x 0")
+		assert_eq(_amounts(pilgrim), [], "(Fulfillment + 1) x 0")
 		assert_false(tea.is_unserved(), "used up all the same")
 
 
@@ -235,8 +235,8 @@ class TestFirstServeThroughTurns:
 		await _stall_entry()
 		assert_eq(footbath.current_occupants, [first, second], "seating order")
 		await _finish_all(footbath)
-		assert_eq(_amounts(first), [footbath.get_value() + 1])
-		assert_eq(_amounts(second), [footbath.get_value()], "finished the same turn, seated second")
+		assert_eq(_amounts(first), [footbath.get_fulfillment() + 1])
+		assert_eq(_amounts(second), [footbath.get_fulfillment()], "finished the same turn, seated second")
 
 
 	func test_a_merge_does_not_make_a_served_stall_new_again():
@@ -250,7 +250,7 @@ class TestFirstServeThroughTurns:
 		assert_false(tea.is_unserved(), "only new stalls count")
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
-		assert_eq(_amounts(pilgrim), [tea.get_value()], "no bonus at the upgraded stall")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment()], "no bonus at the upgraded stall")
 
 
 	func test_roof_raising_does_not_make_a_served_stall_new_again():
@@ -270,11 +270,11 @@ class TestFirstServeThroughTurns:
 		assert_eq(tea.current_tier, 2)
 		var pilgrim := _guest("pilgrim")
 		await _stall_entry()
-		assert_eq(_amounts(pilgrim), [tea.get_value() + 1], "tier 2 Serving + 1")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment() + 1], "tier 2 Fulfillment + 1")
 
 
 	func test_a_multi_piece_serve_gets_it_once_per_visit():
-		## Ruling 3: Sushi serves 3 pieces of 1 Serving; the Pilgrim's +1 lands on the first.
+		## Ruling 3: Sushi serves 3 pieces of 1 Fulfillment; the Pilgrim's +1 lands on the first.
 		var sushi := await _place("sushi")
 		var pilgrim := _guest("pilgrim")
 		pilgrim.current_needs["food"] = 10
@@ -293,7 +293,7 @@ class TestFirstServeThroughTurns:
 		await _finish_all(hotpot)
 		assert_true(pilgrim.is_in_stall, "another round")
 		await _finish_all(hotpot)
-		assert_eq(_amounts(pilgrim), [hotpot.get_value() + 1, hotpot.get_value()], "round 1 used it up")
+		assert_eq(_amounts(pilgrim), [hotpot.get_fulfillment() + 1, hotpot.get_fulfillment()], "round 1 used it up")
 
 
 	func test_a_clone_has_its_own_copy_and_the_state_is_the_stalls():
@@ -306,8 +306,8 @@ class TestFirstServeThroughTurns:
 		assert_ne(skills.call(clone)[0], skills.call(pilgrim)[0])
 		TurnSystem._settle_arrivals()
 		await _stall_entry()
-		assert_eq(_amounts(pilgrim), [tea.get_value() + 1], "the original is first at the Tea")
-		assert_eq(_amounts(clone), [tea.get_value()], "the clone comes second: no bonus")
+		assert_eq(_amounts(pilgrim), [tea.get_fulfillment() + 1], "the original is first at the Tea")
+		assert_eq(_amounts(clone), [tea.get_fulfillment()], "the clone comes second: no bonus")
 
 
 	# --- Feedback ------------------------------------------------------------------
@@ -346,4 +346,4 @@ class TestFirstServeThroughTurns:
 		var view := _record_views()
 		await _stall_entry()
 		_detach_views()
-		assert_eq(view.calls_to("queue_serve_bonus"), [], "(Serving + 1) x 0 adds nothing")
+		assert_eq(view.calls_to("queue_serve_bonus"), [], "(Fulfillment + 1) x 0 adds nothing")

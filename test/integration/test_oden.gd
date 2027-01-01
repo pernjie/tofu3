@@ -1,7 +1,7 @@
 # test/integration/test_oden.gd
 extends "res://test/helpers/turn_test_base.gd"
 
-## Oden (Hustler Common Stocked Food stall): Fee 1 · Serving 2/3/4 · Stock 1 · Restock 3.
+## Oden (Hustler Common Stocked Food stall): Fee 1 · Fulfillment 2/3/4 · Stock 1 · Restock 3.
 ## "Serve: Guest pays 1 extra Coin instead of Stock, if able." (oden_coins_instead_of_stock,
 ## the generic pay_coins_instead_of_stock effect: on_pre_serve records the offer in
 ## service_result, ServeResolver._complete_service settles it after the Fee.)
@@ -24,12 +24,12 @@ class TestOdenData:
 		assert_eq(def.operation_model, "product", "Stocked")
 		assert_eq(def.need_type, "food")
 		assert_eq(def.tiers.size(), 3)
-		var servings := [2, 3, 4]
+		var fulfillments := [2, 3, 4]
 		for i in 3:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 1, "T%d Fee 1" % (i + 1))
-			assert_eq(tier.value, servings[i], "T%d Serving" % (i + 1))
+			assert_eq(tier.fulfillment, fulfillments[i], "T%d Fulfillment" % (i + 1))
 			assert_eq(tier.restock_amount, 1, "T%d Stock 1" % (i + 1))
 			assert_eq(tier.restock_duration, 3, "T%d Restock 3" % (i + 1))
 			assert_eq(tier.skill_data.map(func(e: Dictionary) -> String: return e.skill_id), [SKILL_ID],
@@ -41,13 +41,13 @@ class TestOdenData:
 		for tier in def.tiers:
 			assert_eq(def.get_tier_description(tier), "Serve: Guest pays 1 extra Coin instead of Stock, if able.")
 
-	func test_upgrades_keep_the_skill_and_change_only_serving():
+	func test_upgrades_keep_the_skill_and_change_only_fulfillment():
 		var stall := create_stall("oden")
 		register_stall(stall, Vector2i(1, 1))
 		var skill: SkillInstance = stall.skill_instances[0]
 		for expected_value in [3, 4]:
 			assert_true(stall.upgrade())
-			assert_eq(stall.get_value(), expected_value)
+			assert_eq(stall.get_fulfillment(), expected_value)
 			assert_eq(stall.get_cost_to_guest(), 1)
 			assert_eq(stall.current_stock, 1)
 			assert_eq(stall.get_restock_duration(), 3)
@@ -229,7 +229,7 @@ class TestOdenTurns:
 		assert_eq(served[0].money_after, 1, "Fee 1 + 1 extra Coin (3 -> 1)")
 		assert_eq(served[0].stock_after, 1, "no Stock spent")
 		assert_eq(served[0].cooldown_after, 0, "no Restock started")
-		assert_eq(fulfilled.get("food", 0), 2, "T1 Serving 2; the extra Coin buys no Serving")
+		assert_eq(fulfilled.get("food", 0), 2, "T1 Fulfillment 2; the extra Coin buys no Fulfillment")
 		assert_eq(depleted, 0)
 		assert_eq(restocked, [], "never Restocks")
 		assert_eq(vine_draws, 0, "so Vine Basket never draws")
@@ -247,7 +247,7 @@ class TestOdenTurns:
 		assert_eq(served[0].money_after, 0, "pays the Fee only (1 -> 0)")
 		assert_eq(served[0].stock_after, 0, "Stock 1 -> 0")
 		assert_eq(served[0].cooldown_after, 3, "3-turn Restock")
-		assert_eq(fulfilled.get("food", 0), 2, "Serving 2 all the same")
+		assert_eq(fulfilled.get("food", 0), 2, "Fulfillment 2 all the same")
 		assert_eq(depleted, 1)
 		assert_eq(restocked, [5], "served on turn 2, restocked at the start of turn 5")
 		assert_eq(vine_draws, 1, "Vine Basket draws on that Restock")
@@ -290,7 +290,7 @@ class TestOdenTurns:
 		assert_eq(oden.current_tier, 2)
 		await run_level()
 
-		assert_eq(fulfilled.get("food", 0), 3, "T2 Serving 3")
+		assert_eq(fulfilled.get("food", 0), 3, "T2 Fulfillment 3")
 		assert_eq(served[0].money_after, 1)
 		assert_eq(served[0].stock_after, 1)
 		assert_eq(GameManager.reputation, 10, "F3 fulfilled: Ascends")
@@ -309,12 +309,12 @@ class TestOdenTurns:
 		assert_no_violations()
 
 	func test_taster_skips_oden():
-		setup_custom_queue(["taster"])  # enters only Serving-1 stalls
+		setup_custom_queue(["taster"])  # enters only Fulfillment-1 stalls
 		oden = await place_stall("oden", slot_behind_path(1))
 		await place_stall("barley_tea", slot_behind_path(2))
 		await run_level()
 
-		assert_eq(served.map(func(s): return s.stall), ["barley_tea"], "Serving 2: the Taster walks past")
+		assert_eq(served.map(func(s): return s.stall), ["barley_tea"], "Fulfillment 2: the Taster walks past")
 		assert_eq(oden.current_stock, 1)
 		assert_no_violations()
 
@@ -326,7 +326,7 @@ class TestOdenTurns:
 		oden = await place_stall("oden", slot_behind_path(1))
 		_enhance(oden, "economical")
 		assert_eq(oden.get_cost_to_guest(), 0, "Economical: Fee 0")
-		assert_eq(oden.get_value(), 1, "Economical: Serving 1")
+		assert_eq(oden.get_fulfillment(), 1, "Economical: Fulfillment 1")
 		await run_level()
 
 		assert_eq(served.size(), 1, "a 0-Coin guest can enter a Free Oden")
@@ -427,7 +427,7 @@ class TestOdenTurns:
 				BoardSystem.inflict_status(BoardSystem.active_guests[0], "numb", 1)
 		await play_turns(3, apply_numb)
 
-		assert_eq(fulfilled.get("food", 0), 1, "Serving 2 - 1 Numb")
+		assert_eq(fulfilled.get("food", 0), 1, "Fulfillment 2 - 1 Numb")
 		assert_eq(served[0].money_after, 1)
 		assert_eq(served[0].stock_after, 1)
 		assert_no_violations()

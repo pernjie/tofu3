@@ -46,8 +46,8 @@ func test_status_descriptions_explain_their_mechanics():
 		"trance": "Can't enter stalls. Encounter boons x2.",
 		"refreshed": "Fulfillment x2.",
 		"high_hopes": "Drifted back: -1 Reputation per stack.",
-		"moonlit_1": "+1/+2/+3 Serving, by Moon Terrace tier.",
-		"moonlit_3": "+1/+2/+3 Serving, by Moon Terrace tier.",
+		"moonlit_1": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
+		"moonlit_3": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
 		"snacking": "Whenever this guest's Joy is fulfilled, they also get +1 Food per stack.",
 	}
 	for id: String in expected:

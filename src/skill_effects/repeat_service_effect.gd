@@ -14,7 +14,7 @@ extends SkillEffect
 ## the guest stays seated and starts a fresh round (full service duration, Elder's
 ## multiplier included) only if they are still on the street and not Ascending or
 ## Banished, the round fulfilled something (its serve's actual fulfillment, after
-## on_pre_fulfill: a Serving-0, Bewitched or Numb round fulfills 0 and never repeats, so
+## on_pre_fulfill: a Fulfillment-0, Bewitched or Numb round fulfills 0 and never repeats, so
 ## an always-affordable empty round can't hold the seat forever), the stall can still
 ## serve them (TurnSystem._starts_another_round:
 ## StallInstance.can_serve_guest for the need, the live Fee and a seat, which the guest

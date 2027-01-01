@@ -59,7 +59,7 @@ func show_stall_info(stall: StallInstance) -> void:
 	title_label.text = "Stall: %s" % stall_def.id
 
 	var tier_data = stall.get_current_tier_data()
-	var base_value = tier_data.value if tier_data else 0
+	var base_fulfillment = tier_data.fulfillment if tier_data else 0
 
 	var lines: Array[String] = []
 	lines.append("Instance ID: %s" % stall.instance_id)
@@ -69,7 +69,7 @@ func show_stall_info(stall: StallInstance) -> void:
 	lines.append("")
 	lines.append("== Service ==")
 	lines.append("Need Type: %s" % stall.get_need_type())
-	lines.append("Value: %d (base: %d)" % [stall.get_value(), base_value])
+	lines.append("Fulfillment: %d (base: %d)" % [stall.get_fulfillment(), base_fulfillment])
 	var base_cost = tier_data.cost_to_guest if tier_data else 0
 	lines.append("Cost to Guest: %d (base: %d)" % [stall.get_cost_to_guest(), base_cost])
 	lines.append("Model: %s" % stall.get_operation_model())

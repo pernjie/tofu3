@@ -3,15 +3,15 @@
   "id": "midnight_feast",
   "display_name_key": "SKILL_MIDNIGHT_FEAST_NAME",
   "description_key": "SKILL_MIDNIGHT_FEAST_DESC",
-  "description": "Midnight: Double Serving. Becomes Free.",
+  "description": "Midnight: Double Fulfillment. Becomes Free.",
   "owner_types": ["stall"],
   "trigger_type": "on_midnight",
   "parameters": {
-    "value_multiplier": { "type": "int", "default": 2, "min": 1, "max": 10 }
+    "fulfillment_multiplier": { "type": "int", "default": 2, "min": 1, "max": 10 }
   },
   "conditions": [],
   "effects": [
-    { "type": "modify_stat", "target": "self", "stat": "value", "operation": "multiply", "value": "{value_multiplier}" },
+    { "type": "modify_stat", "target": "self", "stat": "fulfillment", "operation": "multiply", "value": "{fulfillment_multiplier}" },
     { "type": "modify_stat", "target": "self", "stat": "cost_to_guest", "operation": "set", "value": 0 }
   ],
   "tags": ["midnight", "buff"]

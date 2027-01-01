@@ -186,7 +186,7 @@ func fulfill_guest_need(guest: GuestInstance, need_type: String, amount: int, so
     # Does NOT play batch — caller controls timing
 ```
 
-**No clamping:** `guest.fulfill_need()` returns the full amount offered, not the remaining need. Needs can go negative (overfulfilled). This means the animation, events, and skill triggers all see the original service value. A stall offering 3 food to a guest with 1 food remaining reports `fulfilled = 3`. Returns 0 only if the need was already at or below 0 (nothing to fulfill).
+**No clamping:** `guest.fulfill_need()` returns the full amount offered, not the remaining need. Needs can go negative (overfulfilled). This means the animation, events, and skill triggers all see the serve's full Fulfillment. A stall offering 3 food to a guest with 1 food remaining reports `fulfilled = 3`. Returns 0 only if the need was already at or below 0 (nothing to fulfill).
 
 For spawning guests from skill effects or the debug console, use `BoardSystem.summon_guest()` — it bundles `spawn_guest()` + repositioning + `guest_spawned` emission. TurnSystem phases should NOT use it; they control animation timing and event emission directly.
 

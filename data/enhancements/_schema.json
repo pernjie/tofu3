@@ -49,9 +49,9 @@
         },
         "min_stats": {
           "type": "object",
-          "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Economical: cost_to_guest >= 1 so the -1 Fee does something, value >= 2 so Serving never drops to 0).",
+          "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Economical: cost_to_guest >= 1 so the -1 Fee does something, fulfillment >= 2 so Fulfillment never drops to 0).",
           "propertyNames": {
-            "enum": ["value", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
+            "enum": ["fulfillment", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
           },
           "additionalProperties": { "type": "integer" }
         }
@@ -65,7 +65,7 @@
         "properties": {
           "stat": {
             "type": "string",
-            "description": "Stat name: value, cost_to_guest, capacity, service_duration, restock_amount, restock_duration"
+            "description": "Stat name: fulfillment, cost_to_guest, capacity, service_duration, restock_amount, restock_duration"
           },
           "operation": {
             "type": "string",

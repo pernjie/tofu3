@@ -3,7 +3,7 @@
   "id": "sushi_course",
   "display_name_key": "SKILL_SUSHI_COURSE_NAME",
   "description_key": "SKILL_SUSHI_COURSE_DESC",
-  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Serving each.",
+  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Fulfillment each.",
   "icon_path": "",
 
   "owner_types": ["stall"],

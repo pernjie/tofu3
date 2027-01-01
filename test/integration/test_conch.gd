@@ -344,7 +344,7 @@ class TestAuras:
 		EventBus.midnight_reached.emit()
 		for stall: StallInstance in stalls:
 			assert_true(stall.has_status("moonlit_1"), "%s is Moonlit" % stall.board_position)
-			assert_eq(stall.get_value(), stall.get_current_tier_data().value + 1)
+			assert_eq(stall.get_fulfillment(), stall.get_current_tier_data().fulfillment + 1)
 
 	func test_placing_conch_widens_a_standing_aura():
 		place_stall("smelly_tofu", AURA_SLOT)
@@ -462,7 +462,7 @@ class TestLiveText:
 		assert_eq(_text("stalls", "festival_drum"), "Serve: Other guests within 1 tile gain +1 Coin.")
 		assert_eq(_text("stalls", "smelly_tofu"), "Aura (1): Apply Smelly to nearby stalls.")
 		assert_eq(_text("stalls", "moon_terrace"),
-			"Midnight: Aura (1): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).")
+			"Midnight: Aura (1): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).")
 		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 1 tile.")
 		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 1 tile.")
 		assert_eq(_text("relics", RELIC_ID), TEXT)
@@ -474,7 +474,7 @@ class TestLiveText:
 		assert_eq(_text("stalls", "festival_drum"), "Serve: Other guests within 2 tiles gain +1 Coin.")
 		assert_eq(_text("stalls", "smelly_tofu"), "Aura (2): Apply Smelly to nearby stalls.")
 		assert_eq(_text("stalls", "moon_terrace"),
-			"Midnight: Aura (2): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).")
+			"Midnight: Aura (2): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).")
 		assert_eq(_text("guests", "cat"), "Ascend: Fulfill 1 Joy for guests within 2 tiles.", "guest text too")
 		assert_eq(_text("guests", "dancer"), "Ascend: Apply 8 Bewitched to guests within 2 tiles.")
 		assert_eq(_text("relics", "money_toad"), "Guests within 2 tiles who are 1 Coin short of a Fee get 1 Coin.",

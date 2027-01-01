@@ -15,31 +15,31 @@
     {
       "tier": 1,
       "cost_to_guest": 2,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 2,
       "capacity": 1,
       "skills": [
-        { "skill_id": "parade_deck_value", "parameters": { "per_beast": 1 } }
+        { "skill_id": "parade_deck_fulfillment", "parameters": { "per_beast": 1 } }
       ]
     },
     {
       "tier": 2,
       "cost_to_guest": 2,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 2,
       "capacity": 2,
       "skills": [
-        { "skill_id": "parade_deck_value", "parameters": { "per_beast": 1 } }
+        { "skill_id": "parade_deck_fulfillment", "parameters": { "per_beast": 1 } }
       ]
     },
     {
       "tier": 3,
       "cost_to_guest": 2,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 2,
       "capacity": 3,
       "skills": [
-        { "skill_id": "parade_deck_value", "parameters": { "per_beast": 1 } }
+        { "skill_id": "parade_deck_fulfillment", "parameters": { "per_beast": 1 } }
       ]
     }
   ],

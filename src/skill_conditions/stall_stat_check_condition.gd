@@ -9,14 +9,14 @@ extends SkillCondition
 ##
 ## Condition data:
 ##   type: "stall_stat_check"
-##   stat: "value" (Serving), "cost_to_guest" (Fee), "capacity", "service_duration",
+##   stat: "fulfillment" (Fulfillment), "cost_to_guest" (Fee), "capacity", "service_duration",
 ##         "restock_amount" or "restock_duration"
 ##   comparison: "greater_than", "less_than", "equal", "greater_or_equal", "less_or_equal"
 ##   value: int or "{parameter_name}"
 ##   invert: bool (optional, if true passes when the comparison fails)
 
 const STAT_GETTERS: Dictionary = {
-	"value": "get_value",
+	"fulfillment": "get_fulfillment",
 	"cost_to_guest": "get_cost_to_guest",
 	"capacity": "get_capacity",
 	"service_duration": "get_service_duration",
@@ -30,7 +30,7 @@ func evaluate(context: TriggerContext, skill: SkillInstance) -> bool:
 	if not stall:
 		return false
 
-	var stat_name: String = condition_data.get("stat", "value")
+	var stat_name: String = condition_data.get("stat", "fulfillment")
 	if not STAT_GETTERS.has(stat_name):
 		push_warning("StallStatCheckCondition: unknown stat '%s'" % stat_name)
 		return false

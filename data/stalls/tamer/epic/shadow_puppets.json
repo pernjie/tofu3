@@ -15,31 +15,31 @@
     {
       "tier": 1,
       "cost_to_guest": 1,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 4,
       "capacity": 2,
       "skills": [
-        { "skill_id": "average_adjacent_value" }
+        { "skill_id": "average_adjacent_fulfillment" }
       ]
     },
     {
       "tier": 2,
       "cost_to_guest": 1,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 4,
       "capacity": 3,
       "skills": [
-        { "skill_id": "average_adjacent_value" }
+        { "skill_id": "average_adjacent_fulfillment" }
       ]
     },
     {
       "tier": 3,
       "cost_to_guest": 1,
-      "value": 0,
+      "fulfillment": 0,
       "service_duration": 4,
       "capacity": 4,
       "skills": [
-        { "skill_id": "average_adjacent_value" }
+        { "skill_id": "average_adjacent_fulfillment" }
       ]
     }
   ],

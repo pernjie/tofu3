@@ -33,7 +33,7 @@ var bulk_phase: BulkPhase = BulkPhase.IDLE
 var need_type_override: String = ""
 
 # Whether any guest has been served here since the stall was built. Set by ServeResolver
-# on the stall's first unblocked serve, a Serving-0 or Bewitched-zeroed one too (a blocked
+# on the stall's first unblocked serve, a Fulfillment-0 or Bewitched-zeroed one too (a blocked
 # serve leaves it), and never cleared: not by upgrade() (Merge, Roof Raising), not by a
 # Restock. Read through is_unserved() (the stall_unserved condition).
 var has_served: bool = false
@@ -119,11 +119,11 @@ func get_cost_to_guest() -> int:
 	return maxi(get_stat("cost_to_guest", base_cost), 0)
 
 
-func get_value() -> int:
+func get_fulfillment() -> int:
 	## Get how much need this stall fulfills.
 	var tier_data = get_current_tier_data()
-	var base_value = tier_data.value if tier_data else 0
-	return maxi(get_stat("value", base_value), 0)
+	var base_value = tier_data.fulfillment if tier_data else 0
+	return maxi(get_stat("fulfillment", base_value), 0)
 
 
 func get_capacity() -> int:

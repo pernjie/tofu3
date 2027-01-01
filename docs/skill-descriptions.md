@@ -39,7 +39,7 @@ For passive modifier skills (typically granted by status effects), skip the trig
 | `on_turn_end` + `every_n_turns` | `Every {period} turns:` |
 | `passive` | *(no prefix: a plain always-on line, e.g. `Areas and auras reach {range_bonus} {range_bonus\|tile\|tiles} further.`)* |
 
-Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`, `on_pre_fee_check`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Serving of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Serving each."; Pern Jie 2026-12-29).
+Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_enter_stall`, `on_pre_status`, `on_pre_banish`, `on_pre_encounter`, `on_pre_fee_check`) are passive modifiers — they describe what the effect does without a trigger prefix, since they're typically granted by a status effect and are always active while that status is present. A stall's own `on_pre_serve` skill that changes the Fulfillment of its serves, or decides what happens after them, reads as `Serve:` (Zen Garden, Mochi, Portraits, Hotpot). One that sets what a serve *is*, its number of hits, reads as a plain line with no prefix, like a stat (Sushi: "Serves 3 pieces of 1 Fulfillment each."; Pern Jie 2026-12-29).
 
 ## Conventions
 
@@ -70,18 +70,18 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `footbath_cleanse` | `Serve: Remove all debuffs.` |
 | `zen_garden_debuff_bonus` | `Serve: +{bonus} fulfillment. If guest has a debuff.` |
 | `pufferfish_banish_on_deplete` | `Serve: Banish guest. If stock is empty.` |
-| `mochi_bonus_value` | `Serve: +1 Serving per after-Midnight restock this run.` |
+| `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment per after-Midnight restock this run.` |
 | `candied_fruit_food_finisher` | `Serve: Fulfill remaining Food. If Food is 50%+ fulfilled.` |
 | `oden_coins_instead_of_stock` | `Serve: Guest pays {coins} extra Coin instead of Stock, if able.` |
 | `festival_drum_area_coins` | `Serve: Other guests within {range} {range\|tile\|tiles} gain +{coins} {coins\|Coin\|Coins}.` |
-| `portraits_coin_scaling` | `Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
+| `portraits_coin_scaling` | `Serve: +{bonus} Fulfillment per {coins_per_bonus} remaining {coins_per_bonus\|Coin\|Coins}.` |
 | `hotpot_another_round` | `Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round.` |
-| `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Serving each.` |
-| `midnight_feast` | `Midnight: Double Serving. Becomes Free.` |
+| `sushi_course` | `Serves {pieces} {pieces\|piece\|pieces} of 1 Fulfillment each.` |
+| `midnight_feast` | `Midnight: Double Fulfillment. Becomes Free.` |
 | `teahouse_close_on_midnight` | `Midnight: Become Closed.` |
 | `silk_market_midnight_shift` | `Midnight: Switch need type to Food.` |
-| `average_adjacent_value` | `Each turn: Set Serving to the average of adjacent stalls.` |
-| `parade_deck_value` | `Each turn: +{per_beast} Serving per beast in the Parade or on the street.` |
+| `average_adjacent_fulfillment` | `Each turn: Set Fulfillment to the average of adjacent stalls.` |
+| `parade_deck_fulfillment` | `Each turn: +{per_beast} Fulfillment per beast in the Parade or on the street.` |
 | `unagi_escalating_restock` | `Restock: +1 stock per previous restock.` |
 | `pickles_summon_kappa` | `Restock: Add a Kappa to the Parade.` |
 | `red_bean_spawn_bewitched` | `Restock: The next Arriving guest arrives with 3 Bewitched.` |
@@ -90,7 +90,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `closed_block_service` | `Block service.` |
 | `closed_block_entry` | `Block entry.` |
 | `smelly_aura` | `Aura ({range}): Apply Smelly to nearby stalls.` |
-| `moon_terrace_aura` | `Midnight: Aura ({range}): nearby stalls gain Moonlit (+1/+2/+3 Serving by tier).` |
+| `moon_terrace_aura` | `Midnight: Aura ({range}): nearby stalls gain Moonlit (+1/+2/+3 Fulfillment by tier).` |
 | `paper_offerings_banish_restock` | `Banish: Restock this stall. Any guest.` |
 
 ### Guest Skills
@@ -121,7 +121,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 | `tengu_shift` | `Need fulfilled: Transform one need type into another. If needs remain.` |
 | `high_hopes_extra_penalty` | `Drifted back: -1 Reputation per stack of High Hopes.` |
 | `noble_refuses_free` | `Never enters Free stalls.` |
-| `taster_serving_one_only` | `Enters only stalls with Serving {serving}.` |
+| `taster_fulfillment_one_only` | `Enters only stalls with Fulfillment {fulfillment}.` |
 | `samurai_banish_immunity` | `Block banish.` |
 | `samurai_status_immunity` | `Ignores all statuses, good and bad.` |
 | `lost_reverse_movement` | `25% chance to reverse movement. Spends 1 Lost per movement checked.` |
@@ -137,7 +137,7 @@ Pre-event triggers (`on_pre_serve`, `on_pre_move`, `on_pre_fulfill`, `on_pre_ent
 
 Notes:
 - `pass_restocking_food_need`: every pass counts while the guest still needs Food (no once-limit).
-- `served_new_stall_bonus`: the stall's first serve since it was built, any guest's; an upgrade (Merge, Roof Raising) doesn't make it new again. `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). "fulfills {bonus} more", not "+{bonus} Serving", which reads like an extra portion; the bonus is fixed at 1 in shipped data, so no plural token is needed.
+- `served_new_stall_bonus`: the stall's first serve since it was built, any guest's; an upgrade (Merge, Roof Raising) doesn't make it new again. `once_per_serve`, so +{bonus} once per visit (a Sushi course's first piece). "fulfills {bonus} more", not "+{bonus} Fulfillment", which reads like an extra portion; the bonus is fixed at 1 in shipped data, so no plural token is needed.
 - `served_skip_next_tile`: applies 1 Hopscotch per completed serve. Hopscotch is a hidden status (`"hidden": true`): it has no name, description or badge, and its granted skill `hopscotch_hop` has no card text, so the Child's card line is the only text.
 
 ### Relic Skills

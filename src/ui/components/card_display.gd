@@ -272,17 +272,17 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 	_add_stat_line(type_text)
 
 	# Line 2: "2 food for 1 Coin" (Free when the Fee is 0) — apply enhancement modifiers if available
-	var display_value: int = tier.value
+	var display_fulfillment: int = tier.fulfillment
 	var display_cost: int = tier.cost_to_guest
 	if card:
-		display_value = card.get_enhanced_stat_preview("value", tier.value)
+		display_fulfillment = card.get_enhanced_stat_preview("fulfillment", tier.fulfillment)
 		display_cost = card.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest)
-	var value_changed := prev_tier != null \
-			and (tier.value != prev_tier.value or tier.cost_to_guest != prev_tier.cost_to_guest)
-	var enhanced := card != null and (display_value != tier.value or display_cost != tier.cost_to_guest)
+	var line_changed := prev_tier != null \
+			and (tier.fulfillment != prev_tier.fulfillment or tier.cost_to_guest != prev_tier.cost_to_guest)
+	var enhanced := card != null and (display_fulfillment != tier.fulfillment or display_cost != tier.cost_to_guest)
 	var fee_text := "Free" if display_cost == 0 else ("1 Coin" if display_cost == 1 else "%d Coins" % display_cost)
-	var value_text := "%d %s for %s" % [display_value, stall_def.need_type, fee_text]
-	_add_stat_line(value_text, value_changed or enhanced)
+	var line_text := "%d %s for %s" % [display_fulfillment, stall_def.need_type, fee_text]
+	_add_stat_line(line_text, line_changed or enhanced)
 
 	# Line 3: model-specific — apply enhancement modifiers if available
 	if stall_def.operation_model == "product":

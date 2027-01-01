@@ -3,7 +3,7 @@ class_name ServeResolver
 extends RefCounted
 
 ## How a stall serves a guest, once TurnSystem has decided the serve happens: the
-## on_pre_serve step, the serve's Serving (bonuses and multiplier), the need, Fee and
+## on_pre_serve step, the serve's Fulfillment (bonuses and multiplier), the need, Fee and
 ## Stock, and the serve's events (Need fulfilled per hit, Served, Depleted). TurnSystem
 ## calls it per phase and keeps the timing: Stocked serves in STALL_ENTRY
 ## (serve_stocked, then emit_serve_events), Service and Crowd serves in
@@ -27,7 +27,7 @@ func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionar
 
 
 func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary, first_hit: bool) -> int:
-	## One hit of this serve: the stall's Serving plus every on_pre_serve fulfillment_bonus
+	## One hit of this serve: the stall's Fulfillment plus every on_pre_serve fulfillment_bonus
 	## (on every hit of a multi-hit course: Zen Garden, Mochi) and, on the first hit only,
 	## the serve_bonus (once per visit: the Pilgrim's), times the serve's
 	## fulfillment_multiplier. The multiplier scales the bonuses too, so a serve that
@@ -38,27 +38,27 @@ func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary, f
 	return int(total * service_result.get(InterceptResult.FULFILLMENT_MULTIPLIER, 1.0))
 
 
-func _settle_serve_value(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> Dictionary:
-	## An unblocked serve's Serving, decided once: "first_value" for the first hit,
-	## "hit_value" for each follow-up hit (_serve_follow_up_hits). What the first hit gets
+func _settle_serve_fulfillment(guest: GuestInstance, stall: StallInstance, service_result: Dictionary) -> Dictionary:
+	## An unblocked serve's Fulfillment, decided once: "first_fulfillment" for the first hit,
+	## "hit_fulfillment" for each follow-up hit (_serve_follow_up_hits). What the first hit gets
 	## over the others is the once-per-serve bonus (after the multiplier, so a
 	## Bewitched-zeroed one is 0), shown over the guest (BoardView.queue_serve_bonus).
 	## Also uses up the stall's first serve (StallInstance.has_served), for every guest and
 	## whatever the serve fulfills, so the next guest's on_pre_serve (the next seat
 	## finishing this phase, or the next Stocked entrant) sees it served.
 	stall.has_served = true
-	var first_value := _apply_fulfillment_modifiers(stall.get_value(), service_result, true)
-	var hit_value := _apply_fulfillment_modifiers(stall.get_value(), service_result, false)
-	if board_view and first_value != hit_value:
-		board_view.queue_serve_bonus(guest, first_value - hit_value)
-	return {"first_value": first_value, "hit_value": hit_value}
+	var first_fulfillment := _apply_fulfillment_modifiers(stall.get_fulfillment(), service_result, true)
+	var hit_fulfillment := _apply_fulfillment_modifiers(stall.get_fulfillment(), service_result, false)
+	if board_view and first_fulfillment != hit_fulfillment:
+		board_view.queue_serve_bonus(guest, first_fulfillment - hit_fulfillment)
+	return {"first_fulfillment": first_fulfillment, "hit_fulfillment": hit_fulfillment}
 
 
 func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Dictionary:
 	## Fire on_pre_serve, fulfill need (the course's first hit), charge cost, queue animations.
 	## Returns service event data dict (includes "blocked" key, "repeat_service": the
 	## serve's offer of another round, settled in Phase 3 of _execute_service_resolution;
-	## a blocked serve never offers one, and "hits" / "hit_value" for the follow-up hits,
+	## a blocked serve never offers one, and "hits" / "hit_fulfillment" for the follow-up hits,
 	## settled by emit_serve_events).
 	var service_result = _resolve_pre_serve(guest, stall)
 
@@ -75,9 +75,9 @@ func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Di
 			"blocked": true
 		}
 
-	var value := _settle_serve_value(guest, stall, service_result)
+	var value := _settle_serve_fulfillment(guest, stall, service_result)
 	var cost = stall.get_cost_to_guest()
-	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_value, stall)
+	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_fulfillment, stall)
 	# No on_pre_fee_check here: the Fee was checked on entry / for this round; a Fee the
 	# guest can't pay by now is waived (spend_money), so there is nothing to top up.
 	guest.spend_money(cost)
@@ -89,7 +89,7 @@ func resolve_service_for_guest(guest: GuestInstance, stall: StallInstance) -> Di
 		"fulfilled": fulfilled,
 		"repeat_service": service_result.get(InterceptResult.REPEAT_SERVICE, false),
 		"hits": service_result.get(InterceptResult.HITS, 1),
-		"hit_value": value.hit_value,
+		"hit_fulfillment": value.hit_fulfillment,
 	}
 
 
@@ -112,7 +112,7 @@ func emit_serve_events(event: Dictionary) -> int:
 func _serve_follow_up_hits(event: Dictionary) -> int:
 	## Land hits 2..N of a multi-hit serve (service_result.hits, multi_hit_serve: Sushi).
 	## The first hit resolved with the Fee and the Stock use; each follow-up hit is a separate
-	## fulfillment of the serve's Serving (event.hit_value: the stall's Serving plus its
+	## fulfillment of the serve's Fulfillment (event.hit_fulfillment: the stall's Fulfillment plus its
 	## on_pre_serve bonuses, times the serve's multiplier, decided once) for the need type
 	## resolved once for the visit, through board_system.fulfill_guest_need (on_pre_fulfill:
 	## Refreshed, Numb), and emits its own Need fulfilled right away, so its
@@ -126,7 +126,7 @@ func _serve_follow_up_hits(event: Dictionary) -> int:
 	for _hit in range(1, event.get("hits", 1)):
 		if not _can_take_next_hit(guest, stall):
 			break
-		var fulfilled = board_system.fulfill_guest_need(guest, event.need_type, event.hit_value, stall)
+		var fulfilled = board_system.fulfill_guest_need(guest, event.need_type, event.hit_fulfillment, stall)
 		if fulfilled > 0:
 			total += fulfilled
 			EventBus.guest_need_fulfilled.emit(guest, event.need_type, fulfilled, stall)
@@ -179,14 +179,14 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 	## Complete service for a guest at a stall (used by product stalls for immediate service).
 	## Fulfills the course's first hit, charges the Fee once and uses Stock once per visit.
 	## Returns service data: {need_type, fulfilled, guest, stall, stall_depleted, hits,
-	## hit_value}; the follow-up hits land in emit_serve_events.
+	## hit_fulfillment}; the follow-up hits land in emit_serve_events.
 	## Does NOT emit events — caller controls timing.
 	var need_type = stall.resolve_need_type_for_guest(guest)
-	var value := _settle_serve_value(guest, stall, service_result)
+	var value := _settle_serve_fulfillment(guest, stall, service_result)
 	var cost = stall.get_cost_to_guest()
 
 	# Fulfill the need (state + animation)
-	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_value, stall)
+	var fulfilled = board_system.fulfill_guest_need(guest, need_type, value.first_fulfillment, stall)
 
 	# Charge the guest. No on_pre_fee_check here: the Fee was checked on entry (where
 	# on_pre_fee_check fired); a Fee the guest can't pay by now is waived (spend_money).
@@ -205,7 +205,7 @@ func _complete_service(guest: GuestInstance, stall: StallInstance, service_resul
 		"fulfilled": fulfilled,
 		"stall_depleted": stall_depleted,
 		"hits": service_result.get(InterceptResult.HITS, 1),
-		"hit_value": value.hit_value,
+		"hit_fulfillment": value.hit_fulfillment,
 	}
 
 

@@ -276,7 +276,7 @@ test/
     test_run_progression.gd         # Run flow rules + seeded multi-level runs / run hashes
     test_turn_invariants.gd         # Layer 2 full-turn/level invariants
     test_on_spawn_skills.gd         # on_spawn triggers
-    test_noble_and_taster.gd        # Full turns: Noble skips Free stalls, Taster Serving-1 entry
+    test_noble_and_taster.gd        # Full turns: Noble skips Free stalls, Taster Fulfillment-1 entry
     test_on_serve_skills.gd         # on_serve, on_pre_serve triggers (Playful Child's hidden Hopscotch skip)
     test_pilgrim_first_serve.gd     # Pilgrim: fulfills 1 more as a new stall's first guest
     test_on_ascend_skills.gd        # on_ascend triggers

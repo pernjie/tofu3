@@ -15,7 +15,7 @@
     {
       "tier": 1,
       "cost_to_guest": 2,
-      "value": 2,
+      "fulfillment": 2,
       "service_duration": 3,
       "capacity": 1,
       "skills": [
@@ -25,7 +25,7 @@
     {
       "tier": 2,
       "cost_to_guest": 2,
-      "value": 2,
+      "fulfillment": 2,
       "service_duration": 3,
       "capacity": 2,
       "skills": [
@@ -35,7 +35,7 @@
     {
       "tier": 3,
       "cost_to_guest": 2,
-      "value": 2,
+      "fulfillment": 2,
       "service_duration": 3,
       "capacity": 3,
       "skills": [

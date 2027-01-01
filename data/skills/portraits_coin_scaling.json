@@ -3,7 +3,7 @@
   "id": "portraits_coin_scaling",
   "display_name_key": "SKILL_PORTRAITS_COIN_SCALING_NAME",
   "description_key": "SKILL_PORTRAITS_COIN_SCALING_DESC",
-  "description": "Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
+  "description": "Serve: +{bonus} Fulfillment per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
   "icon_path": "",
 
   "owner_types": ["stall"],

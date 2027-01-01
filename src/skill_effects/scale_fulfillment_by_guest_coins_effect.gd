@@ -2,13 +2,13 @@
 class_name ScaleFulfillmentByGuestCoinsEffect
 extends SkillEffect
 
-## Adds Serving to this serve from the served guest's remaining Coins:
-## +bonus per coins_per_bonus Coins, rounded down (Portraits: "Serve: +1 Serving per
+## Adds Fulfillment to this serve from the served guest's remaining Coins:
+## +bonus per coins_per_bonus Coins, rounded down (Portraits: "Serve: +1 Fulfillment per
 ## 3 / 2 / 1 remaining Coins").
 ##
 ##   service_result.fulfillment_bonus += floor(remaining_coins / coins_per_bonus) * bonus
 ##
-## It adds to fulfillment_bonus, so it stacks additively with the stall's own Serving
+## It adds to fulfillment_bonus, so it stacks additively with the stall's own Fulfillment
 ## (Moonlit, Smelly and the other value modifiers) and with every other on_pre_serve
 ## bonus. TurnSystem applies the serve's fulfillment_multiplier to the total, so a
 ## Bewitched serve that fulfills nothing also gets no Coin bonus. on_pre_fulfill
@@ -30,7 +30,7 @@ extends SkillEffect
 ## Effect data:
 ##   type: "scale_fulfillment_by_guest_coins"
 ##   coins_per_bonus: int or "{parameter_name}" (Coins per step, default 1, must be >= 1)
-##   bonus: int or "{parameter_name}" (Serving per step, default 1)
+##   bonus: int or "{parameter_name}" (Fulfillment per step, default 1)
 ##   after_fee: bool (default true) read the Coins left after the stall's live Fee;
 ##     false reads the guest's Coins before paying it
 

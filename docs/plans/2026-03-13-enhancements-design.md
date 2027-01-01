@@ -23,7 +23,7 @@ Stays extending `BaseDefinition`. Shop-related fields (`shopable`, `hero_id`) ar
     "operation_models": ["product"]
   },
   "stat_modifiers": [
-    { "stat": "value", "operation": "add", "value": -1 },
+    { "stat": "fulfillment", "operation": "add", "value": -1 },
     { "stat": "cost_to_guest", "operation": "add", "value": -1 }
   ],
   "added_skills": []

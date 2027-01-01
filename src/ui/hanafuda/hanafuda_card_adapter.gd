@@ -11,7 +11,7 @@ extends RefCounted
 ## stat row: need, value ("*" = dynamic), price, amount (stock / capacity), turns ("—" = no
 ## auto-restock). See docs/art-direction.md, "Tall Hanafuda cards & hand UI".
 
-const DYNAMIC_VALUE: String = "*"
+const DYNAMIC_FULFILLMENT: String = "*"
 const NO_RESTOCK: String = "—"
 ## Enhancement -> charm drawn on the card (and lantern hung on the 3D stall). Only the Fresh
 ## (jade leaf) and Exotic (amber star) emblems are designed; every other enhancement falls
@@ -22,7 +22,7 @@ const ROWS: Dictionary = {
 	"product": ["Stocked Stall", "Sells from stock; restocks on a timer."],
 	"service": ["Service Stall", "Holds guests for several turns."],
 	"bulk": ["Crowd", "Waits for a full crowd, then serves them all."],
-	"dynamic": ["Dynamic  *", "Serving changes with the street around it."],
+	"dynamic": ["Dynamic  *", "Fulfillment changes with the street around it."],
 	"no_restock": ["No Restock", "Never restocks on its own."],
 	"relic": ["Relic", "Placed on a slot; never serves guests."],
 	"instant": ["Instant", "Resolves the moment it is played."],
@@ -68,7 +68,7 @@ static func tooltip_rows(card: CardInstance, street_stalls: Array = []) -> Array
 		rows.append(ROWS["product"] if stall_def.operation_model == "product" else ROWS["service"])
 		if stall_def.operation_model == "bulk_service":
 			rows.append(ROWS["bulk"])
-		if spec.get("value") == DYNAMIC_VALUE:
+		if spec.get("fulfillment") == DYNAMIC_FULFILLMENT:
 			rows.append(ROWS["dynamic"])
 		if spec.get("turns") == NO_RESTOCK:
 			rows.append(ROWS["no_restock"])
@@ -242,8 +242,8 @@ static func _fill_stall(spec: Dictionary, card: CardInstance, def: StallDefiniti
 	if def.tiers.is_empty():
 		return
 	var tier: StallTierData = def.tiers[0]
-	var value: int = card.get_enhanced_stat_preview("value", tier.value)
-	spec["value"] = DYNAMIC_VALUE if tier.value == 0 else str(value)
+	var fulfillment: int = card.get_enhanced_stat_preview("fulfillment", tier.fulfillment)
+	spec["fulfillment"] = DYNAMIC_FULFILLMENT if tier.fulfillment == 0 else str(fulfillment)
 	spec["price"] = str(card.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest))
 	if product:
 		spec["amount"] = str(card.get_enhanced_stat_preview("restock_amount", tier.restock_amount))

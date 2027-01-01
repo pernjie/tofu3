@@ -161,7 +161,7 @@ func _test_stall_instance() -> void:
 	print("  Need type: %s" % stall.get_need_type())
 	print("  Current tier: %d" % stall.current_tier)
 	print("  Cost to guest: %d" % stall.get_cost_to_guest())
-	print("  Value: %d" % stall.get_value())
+	print("  Fulfillment: %d" % stall.get_fulfillment())
 	print("  Current stock: %d" % stall.current_stock)
 	print("  Can upgrade: %s" % stall.can_upgrade())
 
@@ -170,7 +170,7 @@ func _test_stall_instance() -> void:
 		print("  After upgrade - tier: %d, cost: %d, value: %d" % [
 			stall.current_tier,
 			stall.get_cost_to_guest(),
-			stall.get_value()
+			stall.get_fulfillment()
 		])
 
 	# Test stock usage

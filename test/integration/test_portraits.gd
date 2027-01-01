@@ -1,10 +1,10 @@
 # test/integration/test_portraits.gd
 extends "res://test/helpers/test_base.gd"
 
-## Portraits (Hustler Epic Service Joy stall): Fee 1 · Serving 1 · Capacity 1 · 2 turns.
-## "Serve: +1 Serving per 3 / 2 / 1 remaining Coins." (portraits_coin_scaling: on_pre_serve,
+## Portraits (Hustler Epic Service Joy stall): Fee 1 · Fulfillment 1 · Capacity 1 · 2 turns.
+## "Serve: +1 Fulfillment per 3 / 2 / 1 remaining Coins." (portraits_coin_scaling: on_pre_serve,
 ## the generic scale_fulfillment_by_guest_coins effect; no engine code names the stall).
-## Locked by Pern Jie 2026-12-29: Serving = 1 + floor(remaining Coins / 3 / 2 / 1), where
+## Locked by Pern Jie 2026-12-29: Fulfillment = 1 + floor(remaining Coins / 3 / 2 / 1), where
 ## remaining Coins are the guest's Coins after paying this stall's live Fee.
 ##
 ## Fee timing: no stall charges its Fee on entry. ServeResolver.resolve_service_for_guest
@@ -19,9 +19,9 @@ const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_s
 
 
 class Formula:
-	## The locked formula: Serving 1 + floor(remaining Coins / divisor), where remaining =
+	## The locked formula: Fulfillment 1 + floor(remaining Coins / divisor), where remaining =
 	## Coins after the Fee (or all of them if the guest can't pay it: nothing is charged).
-	static func serving(coins: int, fee: int, tier: int) -> int:
+	static func fulfillment(coins: int, fee: int, tier: int) -> int:
 		var remaining: int = coins - fee if coins >= fee else coins
 		@warning_ignore("integer_division")
 		return 1 + maxi(remaining, 0) / COINS_PER_BONUS[tier - 1]
@@ -58,7 +58,7 @@ class TestPortraitsData:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 1, "T%d Fee 1" % (i + 1))
-			assert_eq(tier.value, 1, "T%d Serving 1" % (i + 1))
+			assert_eq(tier.fulfillment, 1, "T%d Fulfillment 1" % (i + 1))
 			assert_eq(tier.capacity, 1, "T%d Capacity 1" % (i + 1))
 			assert_eq(tier.service_duration, 2, "T%d 2 turns" % (i + 1))
 			assert_eq(tier.skill_data.size(), 1)
@@ -70,10 +70,10 @@ class TestPortraitsData:
 	func test_card_text():
 		var def := _def()
 		assert_eq(def.get_display_name(), "Portraits")
-		assert_eq(def.get_tier_description(def.tiers[0]), "Serve: +1 Serving per 3 remaining Coins.")
-		assert_eq(def.get_tier_description(def.tiers[1]), "Serve: +1 Serving per 2 remaining Coins.")
-		assert_eq(def.get_tier_description(def.tiers[2]), "Serve: +1 Serving per 1 remaining Coin.")
-		assert_eq(def.get_description(), "Serve: +1 Serving per 3 remaining Coins.", "the printed tier")
+		assert_eq(def.get_tier_description(def.tiers[0]), "Serve: +1 Fulfillment per 3 remaining Coins.")
+		assert_eq(def.get_tier_description(def.tiers[1]), "Serve: +1 Fulfillment per 2 remaining Coins.")
+		assert_eq(def.get_tier_description(def.tiers[2]), "Serve: +1 Fulfillment per 1 remaining Coin.")
+		assert_eq(def.get_description(), "Serve: +1 Fulfillment per 3 remaining Coins.", "the printed tier")
 
 	func test_skill_is_the_generic_coin_scaling_effect():
 		var skill := ContentRegistry.get_definition("skills", SKILL_ID) as SkillDefinition
@@ -91,14 +91,14 @@ class TestPortraitsData:
 		assert_true(effect.get("after_fee"), "remaining Coins = after the live Fee")
 		assert_true(SkillEffectFactory.create(effect) is ScaleFulfillmentByGuestCoinsEffect)
 
-	func test_upgrades_keep_fee_1_and_serving_1_and_lower_the_divisor():
+	func test_upgrades_keep_fee_1_and_fulfillment_1_and_lower_the_divisor():
 		var stall := create_stall(STALL_ID)
 		register_stall(stall, Vector2i(3, 1))
 		var skill: SkillInstance = stall.skill_instances[0]
 		assert_eq(int(skill.get_parameter("coins_per_bonus")), 3)
 		for expected_divisor in [2, 1]:
 			assert_true(stall.upgrade())
-			assert_eq(stall.get_value(), 1, "base Serving stays 1")
+			assert_eq(stall.get_fulfillment(), 1, "base Fulfillment stays 1")
 			assert_eq(stall.get_cost_to_guest(), 1, "Fee stays 1")
 			assert_eq(stall.get_capacity(), 1)
 			assert_eq(stall.get_service_duration(), 2)
@@ -131,10 +131,10 @@ class TestPortraitsData:
 		assert_does_not_have(HeroSelectScreen.hero_card_names("tamer"), "Portraits")
 
 
-class TestServingFromCoins:
+class TestFulfillmentFromCoins:
 	## One Portraits serve through the real service path (ServeResolver.resolve_service_for_guest:
 	## on_pre_serve, fulfill, then charge the Fee). The guest sits in Portraits at slot (3, 1)
-	## with plenty of Joy left, so the Joy fulfilled is the serve's whole Serving.
+	## with plenty of Joy left, so the Joy fulfilled is the serve's whole Fulfillment.
 	extends "res://test/helpers/test_base.gd"
 
 	const SLOT := Vector2i(3, 1)
@@ -188,8 +188,8 @@ class TestServingFromCoins:
 
 	# --- The locked table (Fee 1) --------------------------------------------
 
-	func test_serving_by_tier_and_coins():
-		## Coins -> Serving at T1 / T2 / T3 with Fee 1: floor((Coins - 1) / 3 / 2 / 1) + 1.
+	func test_fulfillment_by_tier_and_coins():
+		## Coins -> Fulfillment at T1 / T2 / T3 with Fee 1: floor((Coins - 1) / 3 / 2 / 1) + 1.
 		var table: Dictionary = {
 			0: [1, 1, 1],  # can't afford the Fee (never enters in play): no bonus
 			1: [1, 1, 1],  # 0 left
@@ -206,9 +206,9 @@ class TestServingFromCoins:
 			for coins: int in table:
 				guest.current_money = coins
 				guest.current_needs["joy"] = JOY_NEED
-				var serving := _serve()
-				assert_eq(serving, table[coins][tier - 1], "T%d, %d Coins" % [tier, coins])
-				assert_eq(serving, Formula.serving(coins, 1, tier), "matches the formula")
+				var fulfillment := _serve()
+				assert_eq(fulfillment, table[coins][tier - 1], "T%d, %d Coins" % [tier, coins])
+				assert_eq(fulfillment, Formula.fulfillment(coins, 1, tier), "matches the formula")
 				assert_eq(guest.current_money, coins - 1 if coins >= 1 else coins, "pays the Fee once")
 
 	func test_the_fee_is_deducted_before_coins_are_read():
@@ -285,27 +285,27 @@ class TestServingFromCoins:
 		assert_eq(guest.current_money, 3, "+1 Coin from the drum")
 		assert_eq(_serve(), 3, "3 Coins - Fee 1 = 2 left: 1 + 2")
 
-	# --- Static Serving buffs ---------------------------------------------------
+	# --- Static Fulfillment buffs ---------------------------------------------------
 
 	func test_moonlit_adds_on_top():
 		BoardSystem.inflict_status(portraits, "moonlit_2", 1)
-		assert_eq(portraits.get_value(), 3, "Moonlit (T2 Moon Terrace) +2 Serving")
+		assert_eq(portraits.get_fulfillment(), 3, "Moonlit (T2 Moon Terrace) +2 Fulfillment")
 		for tier in [1, 2, 3]:
 			_at_tier(tier)
-			assert_eq(portraits.get_value(), 3, "Moonlit survives upgrades")
+			assert_eq(portraits.get_fulfillment(), 3, "Moonlit survives upgrades")
 			guest.current_money = 7
 			assert_eq(_serve(), [3, 4, 7][tier - 1] + 2, "T%d: 1 + 6 / divisor, +2 Moonlit" % tier)
 
-	func test_a_plus_1_serving_status_adds_on_top():
+	func test_a_plus_1_fulfillment_status_adds_on_top():
 		BoardSystem.inflict_status(portraits, "moonlit_1", 1)
-		assert_eq(portraits.get_value(), 2)
+		assert_eq(portraits.get_fulfillment(), 2)
 		guest.current_money = 7
 		assert_eq(_serve(), 1 + 2 + 1, "T1, 6 left: 1 + 2, +1 Moonlit (T1 Moon Terrace)")
 
 	func test_smelly_lowers_only_the_base():
 		_at_tier(3)
 		BoardSystem.inflict_status(portraits, "smelly", 1)
-		assert_eq(portraits.get_value(), 0, "Serving 1 - 1")
+		assert_eq(portraits.get_fulfillment(), 0, "Fulfillment 1 - 1")
 		guest.current_money = 4
 		assert_eq(_serve(), 3, "base 0 + 3 Coins left")
 
@@ -447,7 +447,7 @@ class TestPortraitsTurns:
 		var before: int = _coins_at_entry.get(guest, -1)
 		var got: int = _fulfilled.get(guest, 0)
 		var tier: int = portraits.current_tier
-		var want: int = Formula.serving(before, 1, tier)
+		var want: int = Formula.fulfillment(before, 1, tier)
 		serves.append({"guest": guest.definition.id, "coins_before": before,
 			"coins_after": guest.current_money, "fulfilled": got})
 		if got != want:
@@ -492,14 +492,14 @@ class TestPortraitsTurns:
 		assert_eq(serves, [], "Fee 1: a 0-Coin guest walks past")
 		assert_no_violations()
 
-	func test_the_taster_enters_at_serving_1_and_gets_the_bonus(tier = use_parameters([1, 2, 3])):
-		## The Taster checks the stall's Serving stat (1) at entry; the Coin bonus is only
+	func test_the_taster_enters_at_fulfillment_1_and_gets_the_bonus(tier = use_parameters([1, 2, 3])):
+		## The Taster checks the stall's Fulfillment stat (1) at entry; the Coin bonus is only
 		## added at serve time, so the Taster enters and then gets 1 + bonus.
 		setup_custom_queue(["taster"])  # F2 J1, 3 Coins: 2 left after the Fee
 		await _place_at_tier(tier)
 		await run_level()
 		var taster := _serves_of("taster")
-		assert_eq(taster.size(), 1, "T%d: Serving 1, the Taster enters" % tier)
+		assert_eq(taster.size(), 1, "T%d: Fulfillment 1, the Taster enters" % tier)
 		if taster.size() == 1:
 			assert_eq(taster[0].fulfilled, [1, 2, 3][tier - 1], "T%d: 1 + 2 / divisor" % tier)
 		assert_eq(ledger_errors, [] as Array[String])
@@ -510,7 +510,7 @@ class TestPortraitsTurns:
 		await _place_at_tier(1)
 		BoardSystem.inflict_status(portraits, "moonlit_1", 1)
 		await run_level()
-		assert_eq(_serves_of("taster"), [], "Serving 2: the Taster walks past")
+		assert_eq(_serves_of("taster"), [], "Fulfillment 2: the Taster walks past")
 		assert_no_violations()
 
 	func test_the_tea_master_ascends_only_at_t2(tier = use_parameters([1, 2, 3])):
@@ -522,7 +522,7 @@ class TestPortraitsTurns:
 		var tea := _serves_of("tea_master")
 		assert_eq(tea.size(), 1, "T%d: one serve" % tier)
 		if tea.size() == 1:
-			assert_eq(tea[0].fulfilled, tier, "T%d Serving" % tier)
+			assert_eq(tea[0].fulfilled, tier, "T%d Fulfillment" % tier)
 		assert_eq("tea_master" in ascended, tier == 2, "T%d: Ascends only on exactly 2" % tier)
 		assert_eq(ledger_errors, [] as Array[String])
 		assert_no_violations()

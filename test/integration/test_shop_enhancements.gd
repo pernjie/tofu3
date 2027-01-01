@@ -146,7 +146,7 @@ class TestEnhancementPurchaseFlow:
 	func test_complete_enhancement_purchase():
 		var shop = _create_shop_with_enhancement()
 		var enh_slot = ShopSystem.NUM_STALL_OFFERINGS
-		var card = _add_card_to_deck("spicy_skewers")  # Fee 1, Serving 2: valid Economical target
+		var card = _add_card_to_deck("spicy_skewers")  # Fee 1, Fulfillment 2: valid Economical target
 		var tokens_before = GameManager.tokens
 
 		shop.begin_enhancement_purchase(enh_slot)
@@ -212,7 +212,7 @@ class TestEligibleCards:
 		return card
 
 	func test_eligible_cards_for_product_only_enhancement():
-		var product_card = _add_card_to_deck("spicy_skewers")  # product stall, Fee 1, Serving 2
+		var product_card = _add_card_to_deck("spicy_skewers")  # product stall, Fee 1, Fulfillment 2
 		var service_card = _add_card_to_deck("stone_stacking")  # service stall
 
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
@@ -225,11 +225,11 @@ class TestEligibleCards:
 		assert_false(service_card in eligible,
 			"Service stall should not be eligible for product-only enhancement")
 
-	func test_economical_excludes_free_and_serving_one_stalls():
-		var free_card = _add_card_to_deck("paper_offerings")  # Free, Serving 4
-		var serving_one_card = _add_card_to_deck("red_bean")  # Fee 1, Serving 1
-		var free_and_one = _add_card_to_deck("pickles")  # Free, Serving 1
-		var valid_card = _add_card_to_deck("spicy_skewers")  # Fee 1, Serving 2
+	func test_economical_excludes_free_and_fulfillment_one_stalls():
+		var free_card = _add_card_to_deck("paper_offerings")  # Free, Fulfillment 4
+		var fulfillment_one_card = _add_card_to_deck("red_bean")  # Fee 1, Fulfillment 1
+		var free_and_one = _add_card_to_deck("pickles")  # Free, Fulfillment 1
+		var valid_card = _add_card_to_deck("spicy_skewers")  # Fee 1, Fulfillment 2
 
 		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		var shop = ShopSystem.new()
@@ -237,9 +237,9 @@ class TestEligibleCards:
 
 		var eligible = shop.get_eligible_cards(economical)
 		assert_false(free_card in eligible, "Free stall is not an Economical target")
-		assert_false(serving_one_card in eligible, "Serving-1 stall is not an Economical target")
-		assert_false(free_and_one in eligible, "Free Serving-1 stall is not an Economical target")
-		assert_true(valid_card in eligible, "Fee 1 / Serving 2 stall is an Economical target")
+		assert_false(fulfillment_one_card in eligible, "Fulfillment-1 stall is not an Economical target")
+		assert_false(free_and_one in eligible, "Free Fulfillment-1 stall is not an Economical target")
+		assert_true(valid_card in eligible, "Fee 1 / Fulfillment 2 stall is an Economical target")
 
 	func test_eligible_cards_for_universal_enhancement():
 		_add_card_to_deck("barley_tea")

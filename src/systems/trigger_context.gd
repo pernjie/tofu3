@@ -194,7 +194,7 @@ func with_service_result() -> TriggerContext:
 	## repeat_service: the guest starts another round at this Service stall after the
 	## serve, if the stall can still serve them (repeat_service; settled in
 	## TurnSystem._execute_service_resolution). false = leave as usual.
-	## hits: how many times the serve's Serving lands, each hit a separate fulfillment
+	## hits: how many times the serve's Fulfillment lands, each hit a separate fulfillment
 	## (multi_hit_serve; settled in ServeResolver._serve_follow_up_hits). 1 = a single hit.
 	## serve_bonus: added to the serve's first hit only, once per visit (modify_fulfillment
 	## "once_per_serve"); fulfillment_bonus lands on every hit.

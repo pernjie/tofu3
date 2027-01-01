@@ -1,7 +1,7 @@
 # test/integration/test_festival_drum.gd
 extends "res://test/helpers/test_base.gd"
 
-## Festival Drum (Hustler Rare Service Joy stall): Free · Serving 1 · Capacity 1 · 2 turns.
+## Festival Drum (Hustler Rare Service Joy stall): Free · Fulfillment 1 · Capacity 1 · 2 turns.
 ## "Serve: Other guests within 1 tile gain +1/+2/+3 Coins." (festival_drum_area_coins:
 ## on_serve, give_money with the shared area target "adjacent_guests"; no engine code
 ## names the stall). Replaced the backlog Lion Dance (Pern Jie, 2026-12-28).
@@ -50,7 +50,7 @@ class TestFestivalDrumData:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 0, "T%d Free" % (i + 1))
-			assert_eq(tier.value, 1, "T%d Serving 1" % (i + 1))
+			assert_eq(tier.fulfillment, 1, "T%d Fulfillment 1" % (i + 1))
 			assert_eq(tier.capacity, 1, "T%d Capacity 1" % (i + 1))
 			assert_eq(tier.service_duration, 2, "T%d 2 turns" % (i + 1))
 			assert_eq(tier.skill_data.size(), 1)
@@ -89,7 +89,7 @@ class TestFestivalDrumData:
 		assert_true(effect.get("exclude_guest"), "other guests")
 		assert_false(effect.get("include_beasts"), "Beasts are not guests")
 
-	func test_upgrades_keep_serving_1_and_raise_the_coins():
+	func test_upgrades_keep_fulfillment_1_and_raise_the_coins():
 		var stall := create_stall(STALL_ID)
 		register_stall(stall, Vector2i(3, 1))
 		var skill: SkillInstance = stall.skill_instances[0]
@@ -97,7 +97,7 @@ class TestFestivalDrumData:
 		assert_eq(int(skill.get_parameter("range")), 1)
 		for expected_coins in [2, 3]:
 			assert_true(stall.upgrade())
-			assert_eq(stall.get_value(), 1, "Serving stays 1")
+			assert_eq(stall.get_fulfillment(), 1, "Fulfillment stays 1")
 			assert_eq(stall.get_cost_to_guest(), 0, "still Free")
 			assert_eq(stall.get_capacity(), 1)
 			assert_eq(stall.skill_instances.size(), 1)
@@ -393,7 +393,7 @@ class TestFestivalDrumTurns:
 		await run_level()
 
 		assert_gt(drum_serves, 0)
-		assert_eq(fulfilled.get("joy", 0), drum_serves, "Serving 1 per serve at T3")
+		assert_eq(fulfilled.get("joy", 0), drum_serves, "Fulfillment 1 per serve at T3")
 		assert_eq(ledger_errors, [] as Array[String])
 		assert_gt(paid.size(), 0, "someone was within 1 tile: %s" % [served])
 		for entry: Array in paid:
@@ -435,11 +435,11 @@ class TestFestivalDrumTurns:
 		assert_gt(paid.size(), 0, "its serve paid the other 0-Coin guest nearby: %s" % [served])
 		assert_no_violations()
 
-	func test_the_taster_enters_the_serving_1_drum():
-		setup_custom_queue(["taster"])  # F2 J1, enters only Serving-1 stalls
+	func test_the_taster_enters_the_fulfillment_1_drum():
+		setup_custom_queue(["taster"])  # F2 J1, enters only Fulfillment-1 stalls
 		drum = await place_stall(STALL_ID, slot_behind_path(1))
 		await run_level()
 
-		assert_eq(_drum_serves_of("taster").size(), 1, "Serving 1: the Taster enters")
+		assert_eq(_drum_serves_of("taster").size(), 1, "Fulfillment 1: the Taster enters")
 		assert_eq(fulfilled.get("joy", 0), 1)
 		assert_no_violations()

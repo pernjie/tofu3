@@ -98,8 +98,8 @@ func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tie
 	_add_stat_line(type_text)
 
 	# Line 2: "2 food for 1¢"
-	var value_changed := prev_tier != null and (tier.value != prev_tier.value or tier.cost_to_guest != prev_tier.cost_to_guest)
-	var value_text := "%d %s for %d¢" % [tier.value, stall_def.need_type, tier.cost_to_guest]
+	var value_changed := prev_tier != null and (tier.fulfillment != prev_tier.fulfillment or tier.cost_to_guest != prev_tier.cost_to_guest)
+	var value_text := "%d %s for %d¢" % [tier.fulfillment, stall_def.need_type, tier.cost_to_guest]
 	_add_stat_line(value_text, value_changed)
 
 	# Line 3: model-specific

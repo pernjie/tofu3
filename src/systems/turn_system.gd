@@ -184,13 +184,13 @@ func _starts_another_round(guest: GuestInstance, stall: StallInstance, round_ful
 	## Fee step fires on_pre_fee_check last (_passes_fee_check "another_round"), so a
 	## Money Toad can top up a guest 1 Coin short for every round that will start.
 	##
-	## A round that fulfilled nothing never repeats (Pern Jie, 2026-12-31): a Serving-0
+	## A round that fulfilled nothing never repeats (Pern Jie, 2026-12-31): a Fulfillment-0
 	## round (a Hotpot beside Smelly Tofu, Bewitched, Numb) would otherwise repeat the
 	## same empty round forever for a guest who can always pay (a Free stall, a Money Toad
 	## top-up), holding the seat and the Night open. The guest leaves as usual instead.
 	##
 	## Entry refusals (on_pre_enter_stall: Wet, Trance, a Noble at a Free stall, the
-	## Taster's Serving check) are not re-run: the guest is already seated and is not
+	## Taster's Fulfillment check) are not re-run: the guest is already seated and is not
 	## entering, so a Wet guest keeps its Wet and is not turned away (Pern Jie,
 	## 2026-12-29). Closed is kept because it also blocks the serve itself
 	## (closed_block_service): another round there would only hold the seat for a serve

@@ -1,12 +1,12 @@
 # test/integration/test_sushi.gd
 extends "res://test/helpers/test_base.gd"
 
-## Sushi (Hustler Common Stocked Food stall): Fee 2 · Serving 1 · Stock 2 · Restock 3.
-## "Serves 3 / 4 / 5 pieces of 1 Serving each." (sushi_course: on_pre_serve, the generic
+## Sushi (Hustler Common Stocked Food stall): Fee 2 · Fulfillment 1 · Stock 2 · Restock 3.
+## "Serves 3 / 4 / 5 pieces of 1 Fulfillment each." (sushi_course: on_pre_serve, the generic
 ## multi_hit_serve effect with hits = the tier's pieces; no engine code names the stall.)
 ##
 ## A visit is one serve and one course. Once per visit: on_pre_serve (Closed, Bewitched,
-## Serving bonuses), the Fee 2, 1 Stock, the need type, and the Serve: and Depleted triggers
+## Fulfillment bonuses), the Fee 2, 1 Stock, the need type, and the Serve: and Depleted triggers
 ## after the last piece. Per piece: a separate fulfillment through
 ## BoardSystem.fulfill_guest_need (on_pre_fulfill: Refreshed doubles each piece, Numb
 ## lowers each piece and spends a stack while Food remains) and, if it fulfilled anything,
@@ -25,7 +25,7 @@ extends "res://test/helpers/test_base.gd"
 const STALL_ID: String = "sushi"
 const SKILL_ID: String = "sushi_course"
 const PIECES: Array[int] = [3, 4, 5]
-const CARD_TEXT: String = "Serves %d pieces of 1 Serving each."
+const CARD_TEXT: String = "Serves %d pieces of 1 Fulfillment each."
 const HeroSelectScreen = preload("res://src/ui/screens/hero_select/hero_select_screen.gd")
 const PlainGuest = preload("res://test/helpers/test_plain_guest.gd")
 
@@ -61,7 +61,7 @@ class TestSushiData:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 2, "T%d Fee 2" % (i + 1))
-			assert_eq(tier.value, 1, "T%d Serving 1 per piece" % (i + 1))
+			assert_eq(tier.fulfillment, 1, "T%d Fulfillment 1 per piece" % (i + 1))
 			assert_eq(tier.restock_amount, 2, "T%d Stock 2" % (i + 1))
 			assert_eq(tier.restock_duration, 3, "T%d Restock 3" % (i + 1))
 			assert_eq(tier.skill_data.map(func(e: Dictionary) -> String: return e.skill_id), [SKILL_ID],
@@ -95,7 +95,7 @@ class TestSushiData:
 		for i in 3:
 			if i > 0:
 				assert_true(stall.upgrade())
-			assert_eq(stall.get_value(), 1, "Serving stays 1")
+			assert_eq(stall.get_fulfillment(), 1, "Fulfillment stays 1")
 			assert_eq(stall.get_cost_to_guest(), 2, "Fee stays 2")
 			assert_eq(stall.current_stock, 2)
 			assert_eq(stall.get_restock_duration(), 3)
@@ -145,13 +145,13 @@ class TestMultiHitServeEffect:
 		var context := TriggerContext.create("on_pre_serve").with_service_result()
 		assert_eq(context.service_result.hits, 1)
 
-	func test_records_the_hit_count_without_changing_serving():
+	func test_records_the_hit_count_without_changing_fulfillment():
 		var context := _context(create_stall(STALL_ID))
 		var result := _effect(4).execute(context, null)
 		assert_true(result.success)
 		assert_eq(context.service_result.hits, 4)
 		assert_false(context.service_result.blocked, "an offer, not a block")
-		assert_eq(context.service_result.fulfillment_bonus, 0, "Serving unchanged")
+		assert_eq(context.service_result.fulfillment_bonus, 0, "Fulfillment unchanged")
 		assert_eq(context.service_result.fulfillment_multiplier, 1.0)
 
 	func test_works_on_every_operation_model():
@@ -541,8 +541,8 @@ class TestSushiTurns:
 
 	# --- Entry rules -----------------------------------------------------------
 
-	func test_the_taster_enters_serving_1_sushi():
-		## Taster F2 J1, 3 Coins: enters only Serving-1 stalls. Two pieces fill Food, the
+	func test_the_taster_enters_fulfillment_1_sushi():
+		## Taster F2 J1, 3 Coins: enters only Fulfillment-1 stalls. Two pieces fill Food, the
 		## third is eaten for nothing (Joy remains).
 		setup_custom_queue(["taster"])
 		await _place_at_tier(1)
@@ -622,7 +622,7 @@ class TestSushiTurns:
 		await run_level()
 		EventBus.guest_need_fulfilled.disconnect(record_hit)
 		EventBus.guest_served.disconnect(record_serve)
-		assert_eq(hits, [["joy", 2], ["joy", 2], ["joy", 2]], "three hits of Serving 2")
+		assert_eq(hits, [["joy", 2], ["joy", 2], ["joy", 2]], "three hits of Fulfillment 2")
 		assert_eq(coins_at_serve, [3], "Served once, Fee 2 once (5 -> 3)")
 		assert_eq(footbath.current_occupants, [])
 		assert_no_violations()

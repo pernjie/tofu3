@@ -29,9 +29,9 @@ Create `data/stalls/<id>.json`:
   "need_type": "food",
 
   "tiers": [
-    { "tier": 1, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2 },
-    { "tier": 2, "cost_to_guest": 3, "value": 3, "restock_amount": 2, "restock_duration": 2 },
-    { "tier": 3, "cost_to_guest": 3, "value": 5, "restock_amount": 2, "restock_duration": 2 }
+    { "tier": 1, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2 },
+    { "tier": 2, "cost_to_guest": 3, "fulfillment": 3, "restock_amount": 2, "restock_duration": 2 },
+    { "tier": 3, "cost_to_guest": 3, "fulfillment": 5, "restock_amount": 2, "restock_duration": 2 }
   ],
 
   "placement_restriction": null,
@@ -75,7 +75,7 @@ Tiers define how the stall scales when upgraded. Each tier object has fields sha
 |-------|-------|
 | `tier` | Tier number (1, 2, 3, ...) |
 | `cost_to_guest` | Money the guest pays for service |
-| `value` | How much of the need is fulfilled |
+| `fulfillment` | Fulfillment: how much of the need one serve fulfills |
 
 **Product-only fields:**
 
@@ -110,7 +110,7 @@ Scaling dimensions (pick one):
 
 `cost_to_guest` may increase alongside the scaling dimension as an economic reward for upgrading — but it should not be the primary upgrade axis. It follows from the stall getting stronger, not the other way around.
 
-Do **not** scale multiple dimensions simultaneously (e.g. value + capacity) or alternate dimensions between tiers (e.g. value at T2, then capacity at T3). If a stall concept feels like it needs two scaling axes, split it into two stalls or choose the axis that defines its identity.
+Do **not** scale multiple dimensions simultaneously (e.g. fulfillment + capacity) or alternate dimensions between tiers (e.g. fulfillment at T2, then capacity at T3). If a stall concept feels like it needs two scaling axes, split it into two stalls or choose the axis that defines its identity.
 
 ## Operation Models
 
@@ -134,14 +134,14 @@ Product stalls serve guests **instantly** when entered. The guest pays, the need
   "operation_model": "product",
   "need_type": "food",
   "tiers": [
-    { "tier": 1, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2 },
-    { "tier": 2, "cost_to_guest": 3, "value": 2, "restock_amount": 3, "restock_duration": 2 },
-    { "tier": 3, "cost_to_guest": 3, "value": 2, "restock_amount": 4, "restock_duration": 2 }
+    { "tier": 1, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2 },
+    { "tier": 2, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 3, "restock_duration": 2 },
+    { "tier": 3, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 4, "restock_duration": 2 }
   ]
 }
 ```
 
-Scaling dimension: **stock**. Each tier restocks at the same speed and serves the same food value, but carries more stock before depleting. The stall goes from serving 2 guests per restock cycle to 4.
+Scaling dimension: **stock**. Each tier restocks at the same speed and serves the same Fulfillment, but carries more stock before depleting. The stall goes from serving 2 guests per restock cycle to 4.
 
 ### Service Stalls
 
@@ -162,14 +162,14 @@ Service stalls hold guests for **multiple turns** before fulfilling their need. 
   "operation_model": "service",
   "need_type": "joy",
   "tiers": [
-    { "tier": 1, "cost_to_guest": 2, "value": 2, "service_duration": 2, "capacity": 1 },
-    { "tier": 2, "cost_to_guest": 2, "value": 2, "service_duration": 2, "capacity": 2 },
-    { "tier": 3, "cost_to_guest": 2, "value": 2, "service_duration": 2, "capacity": 3 }
+    { "tier": 1, "cost_to_guest": 2, "fulfillment": 2, "service_duration": 2, "capacity": 1 },
+    { "tier": 2, "cost_to_guest": 2, "fulfillment": 2, "service_duration": 2, "capacity": 2 },
+    { "tier": 3, "cost_to_guest": 2, "fulfillment": 2, "service_duration": 2, "capacity": 3 }
   ]
 }
 ```
 
-Scaling dimension: **capacity**. Each tier serves the same joy value at the same speed, but handles more guests simultaneously. The bottleneck loosens with each upgrade.
+Scaling dimension: **capacity**. Each tier serves the same Joy Fulfillment at the same speed, but handles more guests simultaneously. The bottleneck loosens with each upgrade.
 
 ### Bulk Service Stalls
 
@@ -199,15 +199,15 @@ Bulk service stalls require **all capacity slots to fill** before service begins
   "operation_model": "bulk_service",
   "need_type": "joy",
   "tiers": [
-    { "tier": 1, "cost_to_guest": 2, "value": 3, "service_duration": 2, "capacity": 2,
+    { "tier": 1, "cost_to_guest": 2, "fulfillment": 3, "service_duration": 2, "capacity": 2,
       "skills": [{ "skill_id": "banish_weakest_after_bulk" }] },
-    { "tier": 2, "cost_to_guest": 2, "value": 4, "service_duration": 2, "capacity": 2 },
-    { "tier": 3, "cost_to_guest": 2, "value": 5, "service_duration": 2, "capacity": 3 }
+    { "tier": 2, "cost_to_guest": 2, "fulfillment": 4, "service_duration": 2, "capacity": 2 },
+    { "tier": 3, "cost_to_guest": 2, "fulfillment": 5, "service_duration": 2, "capacity": 3 }
   ]
 }
 ```
 
-Scaling dimension: **value** (T1→T2) then **capacity** at T3. The stall requires 2 guests to start, serves good joy, and has a group-level skill at T1. T3 increases the required group size to 3 for a larger service.
+Scaling dimension: **fulfillment** (T1→T2) then **capacity** at T3. The stall requires 2 guests to start, serves good joy, and has a group-level skill at T1. T3 increases the required group size to 3 for a larger service.
 
 ## Designing Stall Identity
 
@@ -220,10 +220,10 @@ Each tier's `skills` array defines the skills active at that tier. Skills are re
 ```json
 "tiers": [
   {
-    "tier": 1, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2,
+    "tier": 1, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2,
     "skills": [
       { "skill_id": "bonus_tokens_on_serve" },
-      { "skill_id": "aura_buff", "parameters": { "range": 2, "stat": "value", "bonus": 1 } }
+      { "skill_id": "aura_buff", "parameters": { "range": 2, "stat": "fulfillment", "bonus": 1 } }
     ]
   }
 ]
@@ -298,11 +298,11 @@ This fires when any guest enters the stall. The context provides both the guest 
 
 `"target": "adjacent_guests"` is the shared area target (`SkillEffect.resolve_area_guests`, also used by `fulfill_need` and `apply_status`). A stall's area is the shared grid radius around its own slot (`AreaOfEffect.get_source_cell`; every board cell within Chebyshev distance `range`, across lanes): range 1 is the 3 walkway tiles in front of it (the guests in front of it and in front of its left/right neighbours, including guests inside those stalls) and, on a multi-lane street, the 3 walkway tiles of the next lane behind it. Auras use the same rule; stall rows are 2 apart, so a radius-1 aura reaches only the two neighbouring stalls. The range is read only through `SkillEffect.resolve_area_range` → `AreaOfEffect.get_range`, so a range bonus (Conch) needs no per-card code, and the `{range}` in its text shows the live reach ("within 2 tiles" with Conch placed). `exclude_guest` skips the served guest; Beasts are skipped unless `include_beasts`; summoned guests count. The tiers set `coins` (1/2/3) and leave `range` to the skill default. See [guide-creating-guests.md](guide-creating-guests.md#reference-effects) for the full option list.
 
-**Example — Serving that scales with the guest's Coins (Portraits, `portraits_coin_scaling`):**
+**Example — Fulfillment that scales with the guest's Coins (Portraits, `portraits_coin_scaling`):**
 ```json
 {
   "id": "portraits_coin_scaling",
-  "description": "Serve: +{bonus} Serving per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
+  "description": "Serve: +{bonus} Fulfillment per {coins_per_bonus} remaining {coins_per_bonus|Coin|Coins}.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "parameters": {
@@ -316,7 +316,7 @@ This fires when any guest enters the stall. The context provides both the guest 
 }
 ```
 
-It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry; `TurnSystem` charges `stall.get_cost_to_guest()` right after fulfilling), so "remaining Coins" are read as `guest.get_money_after_spending(live Fee)`: the Coins `spend_money` will leave, with the Fee subtracted exactly once. The bonus goes into `service_result.fulfillment_bonus`, so static Serving buffs (Moonlit) add on top and the serve's multiplier (Bewitched's 0) scales the total. The tiers set `coins_per_bonus` (3/2/1) and leave `bonus` to the skill default.
+It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry; `TurnSystem` charges `stall.get_cost_to_guest()` right after fulfilling), so "remaining Coins" are read as `guest.get_money_after_spending(live Fee)`: the Coins `spend_money` will leave, with the Fee subtracted exactly once. The bonus goes into `service_result.fulfillment_bonus`, so static Fulfillment buffs (Moonlit) add on top and the serve's multiplier (Bewitched's 0) scales the total. The tiers set `coins_per_bonus` (3/2/1) and leave `bonus` to the skill default.
 
 **Example — another round after the serve (Hotpot, `hotpot_another_round`):**
 ```json
@@ -332,13 +332,13 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 }
 ```
 
-`repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the round fulfilled something (its serve's actual fulfillment after `on_pre_fulfill` and every hit; a round that fulfilled 0, such as Serving 0 beside Smelly Tofu, Bewitched or Numb, never repeats, so an always-affordable empty round can't hold the seat and the Night forever; Pern Jie 2026-12-31), the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
+`repeat_service` takes no options. It only records the offer in `service_result.repeat_service`; the guest has not been fulfilled or charged yet, and a later `on_pre_serve` skill may still block the serve. `TurnSystem` settles it in SERVICE_RESOLUTION (`_execute_service_resolution`, Phase 3), after the round has fulfilled the need, charged the live Fee and fired its Serve: / Need fulfilled: triggers: the guest stays seated and starts a fresh full round (the Elder's multiplier included; it first ticks next turn) only if they are still on the street and not Ascending or Banished, the round fulfilled something (its serve's actual fulfillment after `on_pre_fulfill` and every hit; a round that fulfilled 0, such as Fulfillment 0 beside Smelly Tofu, Bewitched or Numb, never repeats, so an always-affordable empty round can't hold the seat and the Night forever; Pern Jie 2026-12-31), the stall can still serve them (`TurnSystem._starts_another_round`: `StallInstance.can_serve_guest` for the need, the live Fee and a seat, which `has_seat_for` lets the seated guest keep) and the stall is not Closed. Otherwise they leave as usual. A blocked serve offers no round. Starting another round is not an entry: entry refusals (`on_pre_enter_stall`) are not re-run and no Enter: triggers fire. Only Service stalls serve in rounds; on any other operation model the effect fails and records nothing.
 
 **Example — a multi-hit serve (Sushi, `sushi_course`):**
 ```json
 {
   "id": "sushi_course",
-  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Serving each.",
+  "description": "Serves {pieces} {pieces|piece|pieces} of 1 Fulfillment each.",
   "owner_types": ["stall"],
   "trigger_type": "on_pre_serve",
   "parameters": {
@@ -350,15 +350,15 @@ It runs on `on_pre_serve`, before the Fee is charged (no stall charges on entry;
 }
 ```
 
-The tiers set `pieces` (3/4/5); the stall's Serving stays 1, so its live Serving (what the Taster reads) is the Serving of one hit. `multi_hit_serve` only records the hit count in `service_result.hits` (default 1; several offers keep the largest), so it works on any operation model and any later `on_pre_serve` skill may still block the serve. `TurnSystem` lands the hits:
-- **Once per visit:** `on_pre_serve` (Closed blocks the whole course; Bewitched's multiplier and every Serving bonus are decided once and apply to every hit, except a `once_per_serve` bonus, which lands on the first hit only: the Pilgrim's +1 per visit), the live Fee, the Stock use (Stocked; Depleted fires after the course), the need type (`resolve_need_type_for_guest`, so an Any stall picks one need for the whole course), and `Serve:` (`on_serve`), which fires after the last hit.
-- **Per hit:** a separate `BoardSystem.fulfill_guest_need` of the serve's Serving (`on_pre_fulfill`: Refreshed doubles each hit, Numb and Spooked lower each hit and spend a stack while the need remains) and, if the hit fulfilled anything, its own `guest_need_fulfilled` (`Need fulfilled:` triggers: the Monkey King clones, Tengu flips, the Tea Master Ascends) **before the next hit**.
+The tiers set `pieces` (3/4/5); the stall's Fulfillment stays 1, so its live Fulfillment (what the Taster reads) is the Fulfillment of one hit. `multi_hit_serve` only records the hit count in `service_result.hits` (default 1; several offers keep the largest), so it works on any operation model and any later `on_pre_serve` skill may still block the serve. `TurnSystem` lands the hits:
+- **Once per visit:** `on_pre_serve` (Closed blocks the whole course; Bewitched's multiplier and every Fulfillment bonus are decided once and apply to every hit, except a `once_per_serve` bonus, which lands on the first hit only: the Pilgrim's +1 per visit), the live Fee, the Stock use (Stocked; Depleted fires after the course), the need type (`resolve_need_type_for_guest`, so an Any stall picks one need for the whole course), and `Serve:` (`on_serve`), which fires after the last hit.
+- **Per hit:** a separate `BoardSystem.fulfill_guest_need` of the serve's Fulfillment (`on_pre_fulfill`: Refreshed doubles each hit, Numb and Spooked lower each hit and spend a stack while the need remains) and, if the hit fulfilled anything, its own `guest_need_fulfilled` (`Need fulfilled:` triggers: the Monkey King clones, Tengu flips, the Tea Master Ascends) **before the next hit**.
 - **Timing:** the first hit resolves with the Fee (STALL_ENTRY's service pass for Stocked stalls, SERVICE_RESOLUTION Phase 1 for Service and Crowd stalls); the follow-up hits resolve as that serve's events are emitted (`ServeResolver.emit_serve_events` → `_serve_follow_up_hits`), each right after the previous hit's `Need fulfilled:` triggers. A single-hit serve emits exactly what it always did.
 - **Forced:** a hit on a full need fulfills nothing (`GuestInstance.fulfill_need`; needs are not clamped, so a doubled hit can overshoot to −1) and the course goes on while the guest has other needs. It stops early only when the guest can't take another hit (`ServeResolver._can_take_next_hit`): Banished, Ascending (all needs met or `force_ascend`), exiting, off the street or out of this stall.
 
 ### Scaling Skills with Tiers
 
-Tiers don't just scale raw stats like `value` and `restock_amount` — they can also scale skill behavior through parameter overrides.
+Tiers don't just scale raw stats like `fulfillment` and `restock_amount` — they can also scale skill behavior through parameter overrides.
 
 Each tier fully encapsulates its skills. When a stall upgrades, skills are diffed against the previous tier:
 - Skills present in both tiers are carried over (preserving runtime state like counters), with parameter overrides updated from the new tier
@@ -374,19 +374,19 @@ This enables two design patterns:
 ```json
 "tiers": [
   {
-    "tier": 1, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2,
+    "tier": 1, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2,
     "skills": [
       { "skill_id": "profitable_stall", "parameters": { "bonus": 1 } }
     ]
   },
   {
-    "tier": 2, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2,
+    "tier": 2, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2,
     "skills": [
       { "skill_id": "profitable_stall", "parameters": { "bonus": 2 } }
     ]
   },
   {
-    "tier": 3, "cost_to_guest": 3, "value": 2, "restock_amount": 2, "restock_duration": 2,
+    "tier": 3, "cost_to_guest": 3, "fulfillment": 2, "restock_amount": 2, "restock_duration": 2,
     "skills": [
       { "skill_id": "profitable_stall", "parameters": { "bonus": 3 } },
       { "skill_id": "welcoming_aura", "parameters": { "status": "well_fed", "stacks": 2 } }
@@ -423,10 +423,10 @@ Scaling dimension: **skill power**. Base stats stay flat — the stall serves th
 The `on_pre_serve` trigger is the interception point for modifying or blocking service. The `TriggerContext.service_result` dict is mutable — effects can set:
 
 - `service_result["blocked"] = true` — prevents the service entirely
-- `service_result["fulfillment_multiplier"]` — scales the serve's whole Serving: `(stall Serving + fulfillment_bonus) * multiplier` (`ServeResolver._apply_fulfillment_modifiers`), so Bewitched's 0 fulfills nothing, bonuses included
+- `service_result["fulfillment_multiplier"]` — scales the serve's whole Fulfillment: `(stall Fulfillment + fulfillment_bonus) * multiplier` (`ServeResolver._apply_fulfillment_modifiers`), so Bewitched's 0 fulfills nothing, bonuses included
 - `service_result["fulfillment_bonus"]` — adds flat bonus to need fulfilled (`modify_fulfillment`, `apply_persistent_bonus`, and `scale_fulfillment_by_guest_coins`, which adds +`bonus` per `coins_per_bonus` of the guest's Coins left after the live Fee: Portraits)
 - `service_result["serve_bonus"]` — a flat bonus added once per visit, to the first hit only, before the multiplier (`modify_fulfillment` `once_per_serve`: the Pilgrim's +1 as a stall's first guest). `fulfillment_bonus` instead lands on every hit of a multi-hit serve
-- `service_result["hits"]` — how many times the serve's Serving lands, each hit a separate fulfillment with its own Need fulfilled (`multi_hit_serve`, Sushi; default 1). Settled in `ServeResolver._serve_follow_up_hits`; the Fee, the Stock and Serve: stay once per visit; see the Sushi example above
+- `service_result["hits"]` — how many times the serve's Fulfillment lands, each hit a separate fulfillment with its own Need fulfilled (`multi_hit_serve`, Sushi; default 1). Settled in `ServeResolver._serve_follow_up_hits`; the Fee, the Stock and Serve: stay once per visit; see the Sushi example above
 - `service_result["repeat_service"]` — an offer: the guest starts another round at this Service stall after the serve, if the stall can still serve them (`repeat_service`, Hotpot). Settled in `TurnSystem._execute_service_resolution` (Phase 3), after the round fulfilled the need, charged the live Fee and fired its triggers; see the Hotpot example above
 - `service_result["coins_instead_of_stock"]` — an offer: the guest pays this many extra Coins instead of Stock, if able (`pay_coins_instead_of_stock`, Oden). Nothing is charged in `on_pre_serve`: `ServeResolver._complete_service` settles it after the Fee, so the check reads the Coins left after the live Fee, and a blocked serve (which never reaches `_complete_service`) charges nothing and keeps its Stock. If the guest pays, no Stock is used: no depletion, no Restock timer, no `Restock:` triggers. Only the Stocked serve path reads it; on Service and Crowd stalls the effect fails and the guest pays just the Fee. Bewitched is not a block (it zeroes fulfillment), so a Bewitched serve still settles the offer like the Fee
 
@@ -462,7 +462,7 @@ StallInstance routes stat lookups through a `ModifierStack`, which means status 
 | Accessor | Stat Key | What It Controls |
 |----------|----------|-----------------|
 | `get_cost_to_guest()` | `"cost_to_guest"` | Money charged to guest |
-| `get_value()` | `"value"` | Need fulfilled per service |
+| `get_fulfillment()` | `"fulfillment"` | Need fulfilled per service |
 
 **Currently raw (no modifier support):**
 

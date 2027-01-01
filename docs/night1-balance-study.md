@@ -25,14 +25,14 @@ Player-facing terms follow [docs/glossary.md](glossary.md). Entity stats live in
 
 | Piece | Status |
 |---|---|
-| Barley Tea: Food, Free, Stock 2, **Restock 3** at every tier, **Serving 1/2/3** | **Built** (`data/stalls/neutral/common/barley_tea.json`) |
+| Barley Tea: Food, Free, Stock 2, **Restock 3** at every tier, **Fulfillment 1/2/3** | **Built** (`data/stalls/neutral/common/barley_tea.json`) |
 | Stone Stacking: 2 Joy, 1 seat, serving takes 3/2/1 turns | Unchanged |
 | Hungry Traveler Food 3, 3 Coins; Playful Child Joy 3, 3 Coins | Unchanged |
 | Pilgrim **Food 3, Joy 3**, 5 Coins | **Built** (`data/guests/pilgrim.json`, was Food 2, Joy 2) |
 | Night 1 groups (below) | **Built** (`data/levels/level_1.json`) |
 | Reach card ("Guests 1 tile away can enter this stall too, once each") | **Decided, not built** |
 | Feng shui good / bad spot (+1 / −1 to what the stall serves, moves every Night) | **Decided, not built** |
-| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a Restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)), then changed the same day to **every pass counts** (no once-limit), which this study did not model; Child skip **built** 2027-01-01 ("Served: Skip the next tile.", [opening-level.md](opening-level.md#playful-child-joy): next move 2 tiles after a serve, as modeled here; serves before a move stack, which this study may not have modeled); Pilgrim First offering **built** 2027-01-01 ("First guest at a new or upgraded stall: +1 Serving.", as modeled here; only the first guest in seating order when several finish together, +1 per visit on a multi-piece serve), then changed the same day to **new stalls only** ("First guest at a new stall: fulfills 1 more.", [opening-level.md](opening-level.md#pilgrim-both-needs)), which this study did not model: it assumed upgrades counted. Not rerun: Pern Jie will playtest instead |
+| Guest abilities: Traveler hangry, Child skip, Pilgrim First offering | Traveler hangry **built** 2027-01-01 ("Passes a Restocking Food stall: +1 Food need.", [opening-level.md](opening-level.md#hungry-traveler-food)), then changed the same day to **every pass counts** (no once-limit), which this study did not model; Child skip **built** 2027-01-01 ("Served: Skip the next tile.", [opening-level.md](opening-level.md#playful-child-joy): next move 2 tiles after a serve, as modeled here; serves before a move stack, which this study may not have modeled); Pilgrim First offering **built** 2027-01-01 ("First guest at a new or upgraded stall: +1 Fulfillment.", as modeled here; only the first guest in seating order when several finish together, +1 per visit on a multi-piece serve), then changed the same day to **new stalls only** ("First guest at a new stall: fulfills 1 more.", [opening-level.md](opening-level.md#pilgrim-both-needs)), which this study did not model: it assumed upgrades counted. Not rerun: Pern Jie will playtest instead |
 
 Night 1 groups (`level_1.json`):
 
@@ -59,7 +59,7 @@ Constraints (Pern Jie): no card strictly better or worse than another; a stall s
 
 ### Why wide won (before the package)
 
-1. **Stops were the currency.** Each guest passes each stall once, and the needs (3) were bigger than one visit's Serving (Tea 1, Stone 2). A Hungry Traveler needed all 3 Teas, a Playful Child 2 of the 3 Stones, a 3/3 Pilgrim every Tea plus 2 Stones. With Stock or speed scaling, a Merge added nothing per visit and removed a stop every later guest needed.
+1. **Stops were the currency.** Each guest passes each stall once, and the needs (3) were bigger than one visit's Fulfillment (Tea 1, Stone 2). A Hungry Traveler needed all 3 Teas, a Playful Child 2 of the 3 Stones, a 3/3 Pilgrim every Tea plus 2 Stones. With Stock or speed scaling, a Merge added nothing per visit and removed a stop every later guest needed.
 2. **Slots weren't scarce.** 6 starter cards fill 6 slots. All 6 are drawn by turn 3 (3 in the opening hand, 1 more at turn 1's start, then 1 per turn) and playable by turn 6, so every card lands either way and a freed slot is worth nothing.
 3. **Timing was easy.** A stall played on turn t at slot k meets guest n (arriving on turn n) if t < n + k, so filling left to right reaches everyone.
 4. **The Tea's gap was fixed.** A T1 Tea (Stock 2, Restock 2) empties on turn T, is empty at turn T+1's stall entry and refills at the start of T+2, so it serves 2 of every 3 back-to-back Food guests. Every Tea sees the same guest order, so the same guest finds every Tea empty.
@@ -75,9 +75,9 @@ What it models: Stock and Restock, seats and duration, Free stalls and Fees, the
 - **Hangry** (Traveler): passes an empty Food stall, +1 Food need, once. Only the Food stall behind its own tile counts. (The draft wording at the time; built 2027-01-01 as "Passes a restocking Food stall: +1 Food need.", only while it needs Food. First built once per Traveler, matching this model; Pern Jie then removed the once-limit (2027-01-01, no hidden rule), so every pass counts and a Traveler can gain more than +1. This study was not rerun for that, so its Night 1 numbers may shift.)
 - **Skip** (Child): after being served, its next move is 2 tiles.
 - **First offering** (Pilgrim): +1 to what a stall serves it if it is the stall's first guest after the stall is built or upgraded.
-- **Feng shui:** a random good and bad slot each Night, +1 / −1 to what a stall there serves, floored at 0 (a 0-Serving stall still admits guests and spends Stock, as the engine does for value-0 stalls).
+- **Feng shui:** a random good and bad slot each Night, +1 / −1 to what a stall there serves, floored at 0 (a 0-Fulfillment stall still admits guests and spends Stock, as the engine does for Fulfillment-0 stalls).
 - **Reach card:** a card played onto a stall; guests on the walkway tile in front of either neighbouring slot can also enter it, once each. Entry order: the stall behind the guest's own tile first, then the one ahead, then the one behind.
-- Also tested as alternatives: a **"waits one turn" card** (a guest who can't get into that stall waits in front of it one turn, once), Oden as a 7th card (Fee 1, Serving 2, Stock 1, Restock 3, a Coin instead of Stock), a 4th Tea.
+- Also tested as alternatives: a **"waits one turn" card** (a guest who can't get into that stall waits in front of it one turn, once), Oden as a 7th card (Fee 1, Fulfillment 2, Stock 1, Restock 3, a Coin instead of Stock), a 4th Tea.
 
 ### Two kinds of player
 
@@ -113,12 +113,12 @@ What it models: Stock and Restock, seats and duration, Free stalls and Fees, the
 
 | Name | Barley Tea T1 / T2 / T3 | Stone Stacking T1 / T2 / T3 |
 |---|---|---|
-| (a) old data | Serving 1, Stock 2 / 3 / 4, Restock 2 | Serving 2, 1 seat, 3 / 2 / 1 turns |
-| (b) duration | Serving 1, Stock 2 / 4 / 6, Restock 2 | as (a) |
-| (b) seats | Serving 1, Stock 2 / 4 / 6, Restock 2 | Serving 2, 3 turns, 1 / 2 / 3 seats |
-| (c) value | Serving 1 / 2 / 3, Stock 2, Restock 2 | Serving 2 / 3 / 4, 1 seat, 3 turns |
-| mix | Serving 1 / 2 / 3, Stock 2, Restock 2 | as (a) |
-| **mix_r3 (approved)** | **Serving 1 / 2 / 3, Stock 2, Restock 3** | **as (a)** |
+| (a) old data | Fulfillment 1, Stock 2 / 3 / 4, Restock 2 | Fulfillment 2, 1 seat, 3 / 2 / 1 turns |
+| (b) duration | Fulfillment 1, Stock 2 / 4 / 6, Restock 2 | as (a) |
+| (b) seats | Fulfillment 1, Stock 2 / 4 / 6, Restock 2 | Fulfillment 2, 3 turns, 1 / 2 / 3 seats |
+| (c) Fulfillment | Fulfillment 1 / 2 / 3, Stock 2, Restock 2 | Fulfillment 2 / 3 / 4, 1 seat, 3 turns |
+| mix | Fulfillment 1 / 2 / 3, Stock 2, Restock 2 | as (a) |
+| **mix_r3 (approved)** | **Fulfillment 1 / 2 / 3, Stock 2, Restock 3** | **as (a)** |
 
 **Guest setups:** "old data" (no abilities, Pilgrim 2/2, no feng shui); "abilities" (the three abilities, Pilgrim 3/3, no feng shui); "feng shui" (old guests plus the good and bad spot); **"decided"** (abilities, Pilgrim 3/3 and feng shui). In round 3–4 tables, `base` = decided plus the reach card as a 7th card; `j4` = Child Joy 4; `t4-j4` = Traveler Food 4 and Child Joy 4.
 
@@ -292,7 +292,7 @@ With guests arriving back to back, one stall delivers (per visit / per turn):
 | T2 | 2 / 1.33 (1.00 with Restock 3) | 2 / 1.00 |
 | T3 | 3 / 2.00 (1.50 with Restock 3) | 2 / 2.00 |
 
-Per turn = Serving × the share of back-to-back guests served: Stock ÷ (Stock + Restock − 1) for Stocked stalls, min(1, seats ÷ duration) for Service stalls. The study compared the mix at Restock 2; the Restock 3 figures in brackets were computed for this doc with the same formula.
+Per turn = Fulfillment × the share of back-to-back guests served: Stock ÷ (Stock + Restock − 1) for Stocked stalls, min(1, seats ÷ duration) for Service stalls. The study compared the mix at Restock 2; the Restock 3 figures in brackets were computed for this doc with the same formula.
 
 **Across the pool the split already exists** (numbers from `data/stalls/`):
 - **Food Commons scale per visit** (Oden 2/3/4, Smelly Tofu 3/4/5, Sushi 3/4/5 pieces) and also per turn (Pickles, Red Bean by Stock; Mooncakes, Spicy Skewers by Restock).
@@ -338,8 +338,8 @@ Making the starters themselves symmetric doesn't work: both on speed was the old
 ## Follow-ups (open, not decided)
 
 Per Pern Jie, later Commons can be tuned after Night 1 works, so these did not drive the package:
-- **Spicy Skewers T2 vs Barley Tea T2:** Tea T2 is now Serving 2, Free, Stock 2, Restock 3; Skewers T2 is Serving 2, Fee 1, Stock 2, Restock 2 plus 4 Numb. Check that neither is strictly better.
-- **Pickles and Red Bean vs Barley Tea:** they shared the Tea's old chassis (Serving 1, Stock 2/3/4, Restock 2). Tea now scales on Serving with Restock 3, so the catalog's "same chassis" note no longer holds; recheck the three as a group.
+- **Spicy Skewers T2 vs Barley Tea T2:** Tea T2 is now Fulfillment 2, Free, Stock 2, Restock 3; Skewers T2 is Fulfillment 2, Fee 1, Stock 2, Restock 2 plus 4 Numb. Check that neither is strictly better.
+- **Pickles and Red Bean vs Barley Tea:** they shared the Tea's old chassis (Fulfillment 1, Stock 2/3/4, Restock 2). Tea now scales on Fulfillment with Restock 3, so the catalog's "same chassis" note no longer holds; recheck the three as a group.
 - **A Common per-visit Joy scaler** (e.g. the Charms Stocked Joy stall), with Joy needs sized to the 2-per-visit grain.
 - **The reach card's details** (entry order, "once each", multi-lane reach, how it attaches) when it is built.
 - **Re-run this study** once the reach card, feng shui and the guest abilities are built, against the real engine.

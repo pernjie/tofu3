@@ -41,7 +41,7 @@ static var _types: Dictionary = {
 	"change_stall_need_type": ChangeStallNeedTypeEffect,
 	"scale_stat_by_beast_count": ScaleStatByBeastCountEffect,
 	"scale_fulfillment_by_guest_coins": ScaleFulfillmentByGuestCoinsEffect,
-	"average_adjacent_stall_values": AverageAdjacentStallValuesEffect,
+	"average_adjacent_stall_fulfillment": AverageAdjacentStallFulfillmentEffect,
 	"state_bonus_stock": StateBonusStockEffect,
 	"grant_bonus_play": GrantBonusPlayEffect,
 	"draw_cards": DrawCardsEffect,

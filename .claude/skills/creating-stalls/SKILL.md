@@ -30,14 +30,14 @@ Stalls are structures players place to serve guests. Each stall has an operation
 - **Operation model defines identity.** Product = instant service, finite stock. Service = guests occupy for multiple turns, capacity-limited. Bulk_service = guests wait for capacity to fill, then all served together with group-level skills.
 - **~50% improvement per tier, same axis.** Sharpen the stall's strength, don't round out weaknesses.
 - **Skills for identity, tiers for power.** A stall's skill is what makes it unique; tiers make it stronger.
-- **Efficiency = value / cost_to_guest.** Baseline 1.0; below means player profits; above needs a skill to justify.
+- **Efficiency = fulfillment / cost_to_guest.** Baseline 1.0; below means player profits; above needs a skill to justify.
 - **Extend, don't duplicate.** Add config options to existing effects rather than new effect classes.
 
 ## Quick Reference
 
-**Product stalls:** stock depletes on service, restocks after cooldown. Key stats: `restock_amount`, `restock_duration`, `value`, `cost_to_guest`.
+**Product stalls:** stock depletes on service, restocks after cooldown. Key stats: `restock_amount`, `restock_duration`, `fulfillment`, `cost_to_guest`.
 
-**Service stalls:** guests occupy slots for N turns. Key stats: `service_duration`, `capacity`, `value`, `cost_to_guest`.
+**Service stalls:** guests occupy slots for N turns. Key stats: `service_duration`, `capacity`, `fulfillment`, `cost_to_guest`.
 
 **Bulk service stalls:** guests wait until capacity fills, then all served together. Same tier stats as service. Wait timeout is 3 turns; new arrivals reset all waiting timers. `on_bulk_serve` trigger fires once for the group after individual `on_serve` events.
 

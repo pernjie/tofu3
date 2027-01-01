@@ -248,7 +248,7 @@ class TestStallStatCheck:
 
 	func before_each():
 		super.before_each()
-		var skill_def = ContentRegistry.get_definition("skills", "taster_serving_one_only")
+		var skill_def = ContentRegistry.get_definition("skills", "taster_fulfillment_one_only")
 		_skill = SkillInstance.new(skill_def, create_guest("taster"))
 
 	func _check(stall: StallInstance, data: Dictionary) -> bool:
@@ -256,30 +256,30 @@ class TestStallStatCheck:
 		var ctx = TriggerContext.create("on_pre_enter_stall").with_stall(stall)
 		return StallStatCheckCondition.new(data).evaluate(ctx, _skill)
 
-	func test_value_equal_reads_serving():
-		var tea = create_stall("barley_tea")  # Serving 1
-		var stones = create_stall("stone_stacking")  # Serving 2
-		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": 1}))
-		assert_false(_check(stones, {"stat": "value", "comparison": "equal", "value": 1}))
+	func test_fulfillment_equal_reads_the_stat():
+		var tea = create_stall("barley_tea")  # Fulfillment 1
+		var stones = create_stall("stone_stacking")  # Fulfillment 2
+		assert_true(_check(tea, {"stat": "fulfillment", "comparison": "equal", "value": 1}))
+		assert_false(_check(stones, {"stat": "fulfillment", "comparison": "equal", "value": 1}))
 
 	func test_invert_flips_the_result():
 		var tea = create_stall("barley_tea")
 		var stones = create_stall("stone_stacking")
-		var data := {"stat": "value", "comparison": "equal", "value": 1, "invert": true}
-		assert_false(_check(tea, data.duplicate()), "Serving 1 fails the inverted check")
-		assert_true(_check(stones, data.duplicate()), "Serving 2 passes the inverted check")
+		var data := {"stat": "fulfillment", "comparison": "equal", "value": 1, "invert": true}
+		assert_false(_check(tea, data.duplicate()), "Fulfillment 1 fails the inverted check")
+		assert_true(_check(stones, data.duplicate()), "Fulfillment 2 passes the inverted check")
 
 	func test_value_follows_modifiers():
 		var tea = create_stall("barley_tea")
 		register_stall(tea, Vector2i(2, 1))
 		BoardSystem.inflict_status(tea, "moonlit_1", 1)
-		assert_eq(tea.get_value(), 2, "Moonlit (+1 Serving) lifts Serving to 2")
-		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": 2}))
+		assert_eq(tea.get_fulfillment(), 2, "Moonlit (+1 Fulfillment) lifts Fulfillment to 2")
+		assert_true(_check(tea, {"stat": "fulfillment", "comparison": "equal", "value": 2}))
 
 	func test_parameter_reference_resolves():
 		var tea = create_stall("barley_tea")
-		assert_true(_check(tea, {"stat": "value", "comparison": "equal", "value": "{serving}"}),
-			"{serving} resolves to the skill default 1")
+		assert_true(_check(tea, {"stat": "fulfillment", "comparison": "equal", "value": "{fulfillment}"}),
+			"{fulfillment} resolves to the skill default 1")
 
 	func test_other_stats():
 		var footbath = create_stall("footbath")  # Fee 2, Cap 2, Dur 3
@@ -360,20 +360,20 @@ class TestMissingParameterReference:
 
 	func before_each():
 		super.before_each()
-		var skill_def = ContentRegistry.get_definition("skills", "taster_serving_one_only")
+		var skill_def = ContentRegistry.get_definition("skills", "taster_fulfillment_one_only")
 		_skill = SkillInstance.new(skill_def, create_guest("taster"))
 
 	func test_typo_reference_resolves_to_zero_with_an_error():
 		var condition := StallStatCheckCondition.new({
-			"type": "stall_stat_check", "stat": "value", "comparison": "greater_than",
-			"value": "{servign}"})
+			"type": "stall_stat_check", "stat": "fulfillment", "comparison": "greater_than",
+			"value": "{fulfillmnet}"})
 		assert_eq(condition.resolve_int_parameter("value", _skill), 0,
 			"An unresolved condition reference still reads 0")
-		assert_push_error("servign", "The typo is reported as an error naming the parameter")
+		assert_push_error("fulfillmnet", "The typo is reported as an error naming the parameter")
 
 	func test_known_reference_raises_no_error():
 		var condition := StallStatCheckCondition.new({
-			"type": "stall_stat_check", "stat": "value", "comparison": "equal", "value": "{serving}"})
+			"type": "stall_stat_check", "stat": "fulfillment", "comparison": "equal", "value": "{fulfillment}"})
 		assert_eq(condition.resolve_int_parameter("value", _skill), 1)
 		assert_push_error_count(0)
 
@@ -382,7 +382,7 @@ class TestMissingParameterReference:
 		# discover result); that is not an error.
 		_skill.owner.persistent_state["chosen_threshold"] = 3
 		var condition := StallStatCheckCondition.new({
-			"type": "stall_stat_check", "stat": "value", "comparison": "equal",
+			"type": "stall_stat_check", "stat": "fulfillment", "comparison": "equal",
 			"value": "{chosen_threshold}"})
 		assert_eq(condition.resolve_int_parameter("value", _skill), 3)
 		assert_push_error_count(0)

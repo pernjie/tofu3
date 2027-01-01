@@ -21,9 +21,9 @@ class TestEnhancementPlacement:
 		assert_not_null(stall, "Stall should be placed")
 		assert_eq(stall.enhancements.size(), 1, "Stall should have 1 enhancement")
 
-		# economical: -1 value, -1 cost_to_guest (clamped to 0)
+		# economical: -1 fulfillment, -1 cost_to_guest (clamped to 0)
 		var base_stall = StallInstance.new(stall_def)
-		assert_eq(stall.get_value(), maxi(base_stall.get_value() - 1, 0),
+		assert_eq(stall.get_fulfillment(), maxi(base_stall.get_fulfillment() - 1, 0),
 			"Value should be decreased by 1 from economical")
 		assert_eq(stall.get_cost_to_guest(), maxi(base_stall.get_cost_to_guest() - 1, 0),
 			"Cost to guest should be decreased by 1 from economical (clamped to 0)")
@@ -71,11 +71,11 @@ class TestEnhancementUpgradeMerge:
 		var upgraded = BoardSystem.deploy_stall(stall_def, Vector2i(2, 1), card2)
 		assert_eq(upgraded.enhancements.size(), 2,
 			"Should have 2 economical enhancements")
-		# Both economicals apply -1 value each; compare to tier 2 base
+		# Both economicals apply -1 fulfillment each; compare to tier 2 base
 		var base_t2 = StallInstance.new(stall_def)
 		base_t2.upgrade()
-		assert_eq(upgraded.get_value(), maxi(base_t2.get_value() - 2, 0),
-			"Two economical should subtract -2 value total (clamped to 0)")
+		assert_eq(upgraded.get_fulfillment(), maxi(base_t2.get_fulfillment() - 2, 0),
+			"Two economical should subtract -2 fulfillment total (clamped to 0)")
 
 	func test_upgrade_without_card_has_no_enhancements():
 		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
@@ -106,19 +106,20 @@ class TestEnhancementStatClamping:
 		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var stall = StallInstance.new(stall_def)
 
-		var modifier = StatModifier.new("value", StatModifier.Operation.ADD, -999, null)
+		var modifier = StatModifier.new("fulfillment", StatModifier.Operation.ADD, -999, null)
 		stall.modifier_stack.add_modifier(modifier)
-		assert_eq(stall.get_value(), 0, "Value should clamp to 0, not go negative")
+		assert_eq(stall.get_fulfillment(), 0, "Value should clamp to 0, not go negative")
 
 	func test_all_stats_clamp_to_zero():
 		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var stall = StallInstance.new(stall_def)
 
-		for stat_name in ["value", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]:
+		var stats := ["fulfillment", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
+		for stat_name in stats:
 			var modifier = StatModifier.new(stat_name, StatModifier.Operation.ADD, -999, stall)
 			stall.modifier_stack.add_modifier(modifier)
 
-		assert_eq(stall.get_value(), 0, "value should clamp to 0")
+		assert_eq(stall.get_fulfillment(), 0, "fulfillment should clamp to 0")
 		assert_eq(stall.get_cost_to_guest(), 0, "cost_to_guest should clamp to 0")
 		assert_eq(stall.get_capacity(), 0, "capacity should clamp to 0")
 		assert_eq(stall.get_service_duration(), 0, "service_duration should clamp to 0")
@@ -194,9 +195,9 @@ class TestCardInstanceEnhancement:
 		card.apply_enhancement(_create_enhancement("economical"))
 
 		var tier_data = stall_def.tiers[0]
-		var preview_value = card.get_enhanced_stat_preview("value", tier_data.value)
-		assert_eq(preview_value, tier_data.value - 1,
-			"Preview should show -1 value from economical")
+		var preview_value = card.get_enhanced_stat_preview("fulfillment", tier_data.fulfillment)
+		assert_eq(preview_value, tier_data.fulfillment - 1,
+			"Preview should show -1 fulfillment from economical")
 
 	func test_serialization_round_trip():
 		var stall_def = ContentRegistry.get_definition("stalls", "spicy_skewers")
@@ -279,8 +280,8 @@ class TestHealthyEnhancement:
 
 
 class TestEconomicalTargets:
-	## Economical (-1 Serving, -1 Fee) needs a Fee to lower (Fee >= 1) and
-	## Serving to spare (Serving >= 2) at every tier.
+	## Economical (-1 Fulfillment, -1 Fee) needs a Fee to lower (Fee >= 1) and
+	## Fulfillment to spare (Fulfillment >= 2) at every tier.
 	extends "res://test/helpers/test_base.gd"
 
 	func _economical() -> EnhancementDefinition:
@@ -290,27 +291,27 @@ class TestEconomicalTargets:
 		return ContentRegistry.get_definition("stalls", stall_id)
 
 	func test_rejects_free_stall():
-		# Paper Offerings (paper_offerings): Free, Serving 4 -- only the Fee rule rejects it
+		# Paper Offerings (paper_offerings): Free, Fulfillment 4 -- only the Fee rule rejects it
 		assert_false(_economical().can_apply_to(_stall_def("paper_offerings")))
 		var card = CardInstance.new(_stall_def("paper_offerings"))
 		assert_false(card.apply_enhancement(_economical()), "Free stall: -1 Fee does nothing")
 		assert_eq(card.enhancements.size(), 0)
 
-	func test_rejects_serving_one_stall():
-		# Red Bean: Fee 1, Serving 1 -- only the Serving rule rejects it
+	func test_rejects_fulfillment_one_stall():
+		# Red Bean: Fee 1, Fulfillment 1 -- only the Fulfillment rule rejects it
 		assert_false(_economical().can_apply_to(_stall_def("red_bean")))
 		var card = CardInstance.new(_stall_def("red_bean"))
-		assert_false(card.apply_enhancement(_economical()), "Serving 1 would drop to 0")
+		assert_false(card.apply_enhancement(_economical()), "Fulfillment 1 would drop to 0")
 		assert_eq(card.enhancements.size(), 0)
 
 	func test_rejects_when_any_tier_fails():
-		# Candied Fruit: Fee 3/2/1 passes, but Serving 1 at every tier fails
+		# Candied Fruit: Fee 3/2/1 passes, but Fulfillment 1 at every tier fails
 		assert_false(_economical().can_apply_to(_stall_def("candied_fruit")))
 
-	func test_accepts_fee_and_serving_to_spare():
+	func test_accepts_fee_and_fulfillment_to_spare():
 		for stall_id in ["spicy_skewers", "smelly_tofu", "pufferfish", "unagi"]:
 			assert_true(_economical().can_apply_to(_stall_def(stall_id)),
-				"%s (Fee >= 1, Serving >= 2) is a valid target" % stall_id)
+				"%s (Fee >= 1, Fulfillment >= 2) is a valid target" % stall_id)
 		var card = CardInstance.new(_stall_def("spicy_skewers"))
 		assert_true(card.apply_enhancement(_economical()))
 

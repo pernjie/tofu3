@@ -64,10 +64,10 @@ STATUS_BEWITCHED_DESC,"25% chance a serve fulfills nothing. Spends 1 stack per s
 STATUS_CLOSED_DESC,"Guests can't enter, and it serves no one."
 STATUS_HIGH_HOPES_DESC,Drifted back: -1 Reputation per stack.
 STATUS_LOST_DESC,"25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not."
-STATUS_MOONLIT_DESC,"+1/+2/+3 Serving, by Moon Terrace tier."
+STATUS_MOONLIT_DESC,"+1/+2/+3 Fulfillment, by Moon Terrace tier."
 STATUS_NUMB_DESC,"Food fulfillment -1. Spends 1 stack each time it lowers Food."
 STATUS_REFRESHED_DESC,Fulfillment x2.
-STATUS_SMELLY_DESC,-1 Serving.
+STATUS_SMELLY_DESC,-1 Fulfillment.
 STATUS_SNACKING_DESC,"Whenever this guest's Joy is fulfilled, they also get +1 Food per stack."
 STATUS_SPOOKED_DESC,"Joy fulfillment -1. Spends 1 stack each time it lowers Joy."
 STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons x2.

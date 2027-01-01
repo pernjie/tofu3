@@ -2,13 +2,13 @@
 class_name MultiHitServeEffect
 extends SkillEffect
 
-## Turns this serve into a course of N hits: the serve's Serving lands N times, each hit a
-## separate fulfillment (Sushi: "Serves 3 pieces of 1 Serving each.").
+## Turns this serve into a course of N hits: the serve's Fulfillment lands N times, each hit a
+## separate fulfillment (Sushi: "Serves 3 pieces of 1 Fulfillment each.").
 ##
 ## Use on on_pre_serve. The effect only records the hit count in
 ## context.service_result["hits"]; a later on_pre_serve skill may still block the serve.
 ## TurnSystem settles it (_serve_follow_up_hits), on every operation model:
-## - Once per visit: on_pre_serve (so Bewitched, Closed and Serving bonuses are decided
+## - Once per visit: on_pre_serve (so Bewitched, Closed and Fulfillment bonuses are decided
 ##   once and apply to every hit), the live Fee, the Stock use, the need type the stall
 ##   resolves for the guest, and the Serve: (on_serve) and Depleted triggers after the
 ##   last hit.

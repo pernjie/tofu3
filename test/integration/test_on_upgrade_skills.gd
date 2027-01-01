@@ -70,8 +70,8 @@ class TestOnUpgradeTrigger:
 		## Money Toad replaced Lucky Frog's Upgrade: buff; nothing reacts to an upgrade now.
 		register_relic(create_relic("money_toad"), Vector2i(1, 1))
 		var stall := _stall(Vector2i(2, 1))
-		var value_before := stall.get_value()
+		var value_before := stall.get_fulfillment()
 		EventBus.stall_upgraded.emit(stall, 2)
-		assert_eq(stall.get_value(), value_before)
+		assert_eq(stall.get_fulfillment(), value_before)
 		assert_eq(TriggerSystem.get_active_skills(SkillTriggers.ON_UPGRADE), [] as Array[SkillInstance],
 			"no placed skill listens to on_upgrade")

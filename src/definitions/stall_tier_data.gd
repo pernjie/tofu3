@@ -2,7 +2,7 @@ class_name StallTierData extends Resource
 
 var tier: int
 var cost_to_guest: int
-var value: int  # How much need it fulfills
+var fulfillment: int  # How much of the need one serve fulfills
 # Product-specific
 var restock_amount: int
 var restock_duration: int
@@ -18,7 +18,7 @@ static func from_dict(data: Dictionary) -> StallTierData:
 	var tier_data = StallTierData.new()
 	tier_data.tier = data.get("tier", 1)
 	tier_data.cost_to_guest = data.get("cost_to_guest", 0)
-	tier_data.value = data.get("value", 0)
+	tier_data.fulfillment = data.get("fulfillment", 0)
 	tier_data.restock_amount = data.get("restock_amount", 0)
 	tier_data.restock_duration = data.get("restock_duration", 0)
 	tier_data.service_duration = data.get("service_duration", 0)

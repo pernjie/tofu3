@@ -322,7 +322,7 @@ class TestSpreadCoins:
 
 
 class TestRedEnvelopeTurns:
-	## Through the real TurnSystem: a T2 Oden (Fee 1 + 1 extra Coin, Serving 3) fills a
+	## Through the real TurnSystem: a T2 Oden (Fee 1 + 1 extra Coin, Fulfillment 3) fills a
 	## Hungry Traveler (F3, 3 Coins), who Ascends with 1 Coin left.
 	extends "res://test/helpers/turn_test_base.gd"
 
@@ -357,7 +357,7 @@ class TestRedEnvelopeTurns:
 		# Guests spawn at the end of a turn, one a turn, and walk 1 tile a turn: the first
 		# reaches route tile 2 on turn 3, when the second is on tile 1 behind it.
 		await place_stall("oden", slot_behind_path(2))
-		await place_stall("oden", slot_behind_path(2))  # T2: Serving 3
+		await place_stall("oden", slot_behind_path(2))  # T2: Fulfillment 3
 
 	func test_the_ascending_guests_last_coin_goes_to_the_guest_behind():
 		await _setup(true)

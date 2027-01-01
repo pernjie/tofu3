@@ -14,7 +14,7 @@
 
   "stat_modifiers": [
     {
-      "stat": "value",
+      "stat": "fulfillment",
       "operation": "add",
       "value_per_stack": 3
     }

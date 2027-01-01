@@ -1,7 +1,7 @@
 # test/integration/test_hotpot.gd
 extends "res://test/helpers/test_base.gd"
 
-## Hotpot (Hustler Rare Service Food stall): Fee 1 · Serving 2 · 2 turns · Capacity 1 / 2 / 3.
+## Hotpot (Hustler Rare Service Food stall): Fee 1 · Fulfillment 2 · 2 turns · Capacity 1 / 2 / 3.
 ## "Serve: If the guest still needs Food, can pay the Fee, and this round fed them, they start another round."
 ## (hotpot_another_round: on_pre_serve, the generic repeat_service effect; no engine code
 ## names the stall.)
@@ -57,7 +57,7 @@ class TestHotpotData:
 			var tier: StallTierData = def.tiers[i]
 			assert_eq(tier.tier, i + 1)
 			assert_eq(tier.cost_to_guest, 1, "T%d Fee 1" % (i + 1))
-			assert_eq(tier.value, 2, "T%d Serving 2" % (i + 1))
+			assert_eq(tier.fulfillment, 2, "T%d Fulfillment 2" % (i + 1))
 			assert_eq(tier.service_duration, 2, "T%d 2 turns" % (i + 1))
 			assert_eq(tier.capacity, i + 1, "T%d Capacity %d" % [i + 1, i + 1])
 			assert_eq(tier.skill_data.map(func(e: Dictionary) -> String: return e.skill_id), [SKILL_ID],
@@ -87,7 +87,7 @@ class TestHotpotData:
 		for expected_capacity in [2, 3]:
 			assert_true(stall.upgrade())
 			assert_eq(stall.get_capacity(), expected_capacity)
-			assert_eq(stall.get_value(), 2, "Serving stays 2")
+			assert_eq(stall.get_fulfillment(), 2, "Fulfillment stays 2")
 			assert_eq(stall.get_cost_to_guest(), 1, "Fee stays 1")
 			assert_eq(stall.get_service_duration(), 2, "2 turns a round")
 			assert_eq(stall.skill_instances.size(), 1)
@@ -141,7 +141,7 @@ class TestRepeatServiceEffect:
 		assert_true(result.success)
 		assert_true(context.service_result.repeat_service)
 		assert_false(context.service_result.blocked, "an offer, not a block")
-		assert_eq(context.service_result.fulfillment_bonus, 0, "Serving unchanged")
+		assert_eq(context.service_result.fulfillment_bonus, 0, "Fulfillment unchanged")
 
 	func test_fails_outside_on_pre_serve():
 		var stall := create_stall(STALL_ID)
@@ -321,7 +321,7 @@ class TestHotpotTurns:
 	# --- Multiple rounds ----------------------------------------------------
 
 	func test_a_rich_samurai_eats_until_full():
-		## Samurai F4 J2, 6 Coins: two rounds of Serving 2, Fee 1 each, 2 turns each.
+		## Samurai F4 J2, 6 Coins: two rounds of Fulfillment 2, Fee 1 each, 2 turns each.
 		setup_custom_queue(["samurai"])
 		await _place_at_tier(1)
 		await run_level()
@@ -386,18 +386,18 @@ class TestHotpotTurns:
 
 	# --- A round that fed nothing (Pern Jie, 2026-12-31) ----------------------
 
-	func _set_serving(serving: int) -> void:
-		## Pin the Hotpot's Serving with a modifier (Serving 2 + delta).
+	func _set_fulfillment(fulfillment: int) -> void:
+		## Pin the Hotpot's Fulfillment with a modifier (Fulfillment 2 + delta).
 		hotpot.modifier_stack.add_modifier(
-			StatModifier.new("value", StatModifier.Operation.ADD, serving - hotpot.get_value()))
-		assert_eq(hotpot.get_value(), serving)
+			StatModifier.new("fulfillment", StatModifier.Operation.ADD, fulfillment - hotpot.get_fulfillment()))
+		assert_eq(hotpot.get_fulfillment(), fulfillment)
 
-	func test_a_serving_0_guest_leaves_after_one_round():
-		## Serving 0: the round fulfills nothing, so it never repeats, even though the
+	func test_a_fulfillment_0_guest_leaves_after_one_round():
+		## Fulfillment 0: the round fulfills nothing, so it never repeats, even though the
 		## Samurai still needs Food 4 and could pay five more Fees.
 		setup_custom_queue(["samurai"])
 		await _place_at_tier(1)
-		_set_serving(0)
+		_set_fulfillment(0)
 		await run_level()
 		assert_eq(_turns_of("samurai"), [4], "one empty round, no other")
 		assert_eq(_serves_of("samurai")[0].fulfilled, 0)
@@ -409,13 +409,13 @@ class TestHotpotTurns:
 		_assert_left_cleanly(samurai)
 		_assert_clean()
 
-	func test_a_free_serving_0_hotpot_no_longer_holds_a_guest_forever():
-		## The soft-lock: a Free, Serving-0 Hotpot. Every empty round was affordable, so the
+	func test_a_free_fulfillment_0_hotpot_no_longer_holds_a_guest_forever():
+		## The soft-lock: a Free, Fulfillment-0 Hotpot. Every empty round was affordable, so the
 		## guest used to sit in it forever and the Night never ended. Now the guest leaves
 		## after one round, walks on and drifts back at the exit: the Night ends normally.
 		setup_custom_queue(["samurai"])
 		await _place_at_tier(1)
-		_set_serving(0)
+		_set_fulfillment(0)
 		hotpot.modifier_stack.add_modifier(StatModifier.new("cost_to_guest", StatModifier.Operation.SET, 0))
 		var rep_before := GameManager.reputation
 		await run_level()
@@ -431,13 +431,13 @@ class TestHotpotTurns:
 		assert_no_violations()
 
 	func test_the_round_counts_what_it_actually_fulfilled():
-		## Serving 1 on a Numb guest: Numb lowers the fulfillment to 0 (on_pre_fulfill), so
-		## the round fed nothing and does not repeat, though the stall's Serving is above 0.
+		## Fulfillment 1 on a Numb guest: Numb lowers the fulfillment to 0 (on_pre_fulfill), so
+		## the round fed nothing and does not repeat, though the stall's Fulfillment is above 0.
 		## (Hungry Traveler given F4 and 5 Coins: the Samurai would block the debuff.)
 		spawn_setups = [{"needs": {"food": 4}, "money": 5}]
 		setup_custom_queue(["hungry_traveler"])
 		await _place_at_tier(1)
-		_set_serving(1)
+		_set_fulfillment(1)
 		var numb_on_entry := func(guest, stall) -> void:
 			if stall == hotpot:
 				BoardSystem.inflict_status(guest, "numb", 3)
@@ -451,32 +451,32 @@ class TestHotpotTurns:
 		assert_eq(exits.get(traveler, -1), 4)
 		_assert_clean()
 
-	func test_a_round_that_fed_starts_another_one_at_serving_1():
-		## Control: Serving 1 with nothing lowering it feeds 1 a round, so the rounds go on
+	func test_a_round_that_fed_starts_another_one_at_fulfillment_1():
+		## Control: Fulfillment 1 with nothing lowering it feeds 1 a round, so the rounds go on
 		## until Food 4 is full (four rounds, Fee 1 each).
 		setup_custom_queue(["samurai"])
 		await _place_at_tier(1)
-		_set_serving(1)
+		_set_fulfillment(1)
 		await run_level()
 		assert_eq(_turns_of("samurai"), [4, 6, 8, 10])
 		assert_eq(_serves_of("samurai").map(func(s): return s.fulfilled), [1, 1, 1, 1])
 		_assert_clean()
 
 	func test_stops_when_food_is_full_but_joy_remains():
-		## Noble F3 J3, 10 Coins: round 2 fills Food (1 of 2 Serving used), then he leaves
+		## Noble F3 J3, 10 Coins: round 2 fills Food (1 of 2 Fulfillment used), then he leaves
 		## with Joy 3 and 8 Coins: the Hotpot only serves Food.
 		setup_custom_queue(["noble"])
 		await _place_at_tier(1)
 		await run_level()
 		assert_eq(_turns_of("noble"), [4, 6])
 		assert_eq(_serves_of("noble").map(func(s): return s.fulfilled), [2, 2],
-			"Serving 2 each round; needs are not clamped, so Food ends at -1")
+			"Fulfillment 2 each round; needs are not clamped, so Food ends at -1")
 		assert_eq(_serves_of("noble").back().coins_after, 8)
 		assert_eq(exits.get(_guest("noble"), -1), 6)
 		_assert_clean()
 
 	func test_stops_when_the_guest_ascends_mid_meal():
-		## Tea Master F3 J3, 3 Coins: Serving 2 is exactly 2, so the first round Ascends
+		## Tea Master F3 J3, 3 Coins: Fulfillment 2 is exactly 2, so the first round Ascends
 		## him (force_ascend) with Food 1 and Coins left. No second round.
 		setup_custom_queue(["tea_master"])
 		await _place_at_tier(1)
@@ -576,7 +576,7 @@ class TestHotpotTurns:
 		return status.stacks if status else 0
 
 	func test_the_taster_walks_past():
-		## The Taster enters only Serving-1 stalls; Hotpot serves 2.
+		## The Taster enters only Fulfillment-1 stalls; Hotpot serves 2.
 		setup_custom_queue(["taster"])
 		await _place_at_tier(1)
 		await run_level()
@@ -609,7 +609,7 @@ class TestHotpotTurns:
 		await run_level()
 		assert_eq(_turns_of("monkey_king"), [4, 6])
 		assert_eq(_serves_of("monkey_king").map(func(s): return s.food_after), [1, -1],
-			"Serving 2 on Food 1 overfulfills to -1 (needs are not clamped)")
+			"Fulfillment 2 on Food 1 overfulfills to -1 (needs are not clamped)")
 		var clone_serves: Array = serves.filter(func(s): return s.guest.is_summoned())
 		assert_eq(clones.size(), 2 + clone_serves.size(),
 			"one clone per Hotpot round with needs left: %d rounds by clones" % clone_serves.size())
@@ -632,7 +632,7 @@ class TestHotpotTurns:
 		await run_level_rest()
 		assert_eq(_turns_of("elder"), [6, 10, 14])
 		assert_eq(_serves_of("elder").map(func(s): return s.fulfilled), [2, 2, 2],
-			"Serving 2 on Food 1 still records 2 (needs are not clamped)")
+			"Fulfillment 2 on Food 1 still records 2 (needs are not clamped)")
 		assert_eq(_serves_of("elder").map(func(s): return s.coins_after), [2, 1, 0])
 		_assert_clean()
 

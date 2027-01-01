@@ -279,7 +279,7 @@ func _on_passed_restocking_food(guest, stall) -> void:
 
 
 func _one_small_tea(turn: int) -> void:
-	# One T1 Barley Tea (Serving 1, Stock 2, Restock 3) behind route tile 1, built on turn 1:
+	# One T1 Barley Tea (Fulfillment 1, Stock 2, Restock 3) behind route tile 1, built on turn 1:
 	# the Travelers drain it and the ones behind them find it restocking.
 	if turn == 1:
 		await place_stall("barley_tea", slot_behind_path(1))

@@ -73,7 +73,7 @@ class TestShippedCardText:
 
 	func test_parade_deck_counts_parade_and_street():
 		assert_eq(_stall("parade_deck").get_description(),
-			"Each turn: +1 Serving per beast in the Parade or on the street.")
+			"Each turn: +1 Fulfillment per beast in the Parade or on the street.")
 
 	func test_beast_text_names_real_numbers():
 		assert_eq(_guest("nine_tailed_fox").get_description(),
@@ -124,7 +124,7 @@ class TestShippedCardText:
 
 	func test_noble_and_taster_text():
 		assert_eq(_guest("noble").get_description(), "Never enters Free stalls.")
-		assert_eq(_guest("taster").get_description(), "Enters only stalls with Serving 1.")
+		assert_eq(_guest("taster").get_description(), "Enters only stalls with Fulfillment 1.")
 
 	func test_noble_card_renders_its_text():
 		# The guest card (interlude preview, card preview overlay) shows the skill line.

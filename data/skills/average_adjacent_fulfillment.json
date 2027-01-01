@@ -1,19 +1,19 @@
 {
   "$schema": "./_schema.json",
-  "id": "average_adjacent_value",
+  "id": "average_adjacent_fulfillment",
   "display_name_key": "SKILL_AVERAGE_ADJACENT_VALUE_NAME",
   "description_key": "SKILL_AVERAGE_ADJACENT_VALUE_DESC",
-  "description": "Each turn: Set Serving to the average of adjacent stalls.",
+  "description": "Each turn: Set Fulfillment to the average of adjacent stalls.",
   "owner_types": ["stall"],
   "trigger_type": "on_turn_start",
   "parameters": {},
   "conditions": [],
   "effects": [
     {
-      "type": "average_adjacent_stall_values",
+      "type": "average_adjacent_stall_fulfillment",
       "target": "self",
-      "stat": "value"
+      "stat": "fulfillment"
     }
   ],
-  "tags": ["synergy", "value_scaling"]
+  "tags": ["synergy", "fulfillment_scaling"]
 }

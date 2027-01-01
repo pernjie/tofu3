@@ -134,7 +134,7 @@ Create `data/status_effects/<id>.json` with `stack_type: "passive"`:
   "max_stacks": 1,
   "applicable_to": ["stall"],
   "stat_modifiers": [
-    { "stat": "value", "operation": "add", "value_per_stack": -1 }
+    { "stat": "fulfillment", "operation": "add", "value_per_stack": -1 }
   ],
   "on_turn_end_effects": [],
   "granted_skills": [],

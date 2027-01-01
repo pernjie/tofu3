@@ -1,9 +1,9 @@
 {
   "$schema": "./_schema.json",
-  "id": "parade_deck_value",
+  "id": "parade_deck_fulfillment",
   "display_name_key": "SKILL_PARADE_DECK_VALUE_NAME",
   "description_key": "SKILL_PARADE_DECK_VALUE_DESC",
-  "description": "Each turn: +{per_beast} Serving per beast in the Parade or on the street.",
+  "description": "Each turn: +{per_beast} Fulfillment per beast in the Parade or on the street.",
   "icon_path": "",
 
   "owner_types": ["stall"],
@@ -21,8 +21,8 @@
   "conditions": [],
 
   "effects": [
-    { "type": "scale_stat_by_beast_count", "target": "self", "stat": "value", "per_beast": "{per_beast}" }
+    { "type": "scale_stat_by_beast_count", "target": "self", "stat": "fulfillment", "per_beast": "{per_beast}" }
   ],
 
-  "tags": ["beast_synergy", "value_scaling"]
+  "tags": ["beast_synergy", "fulfillment_scaling"]
 }
