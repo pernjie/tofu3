@@ -317,7 +317,7 @@ The big single needs are Joy too: Spider Lady 8, Lantern Bearer 5, Elder 4, Drun
 
 **What would keep the two needs comparable (suggestions, not decided):**
 1. Keep per-turn delivery per card close at each tier across the two needs.
-2. Give each need both paths at Common. Food already has both; **Joy needs a Common per-visit scaler.** The Hustler's unbuilt Charms idea (a Stocked Joy stall, see [docs/opening-level.md](opening-level.md#the-hustler)) could be that: a mirror of Barley Tea.
+2. Give each need both paths at Common. Food already has both; **Joy needs a Common per-visit scaler.** The unbuilt Charms idea (a Tamer card since 2027-01-02, see [content-backlog.md](content-backlog.md#charms)) could be that: a mirror of Barley Tea.
 3. Size Joy needs to Joy's 2-per-visit grain (multiples of 2), or accept that Joy guests take more stops. Not on Night 1: Child Joy 4 made the playful crowd lose 2 Reputation in every seed.
 
 Making the starters themselves symmetric doesn't work: both on speed was the old data, under which wide always won; both on value (option c) kills the Stone's Merge decision (playful crowd 0%).
@@ -340,7 +340,7 @@ Making the starters themselves symmetric doesn't work: both on speed was the old
 Per Pern Jie, later Commons can be tuned after Night 1 works, so these did not drive the package:
 - **Spicy Skewers T2 vs Barley Tea T2:** Tea T2 is now Fulfillment 2, Free, Stock 2, Restock 3; Skewers T2 is Fulfillment 2, Fee 1, Stock 2, Restock 2 plus 4 Numb. Check that neither is strictly better.
 - **Pickles and Red Bean vs Barley Tea:** they shared the Tea's old chassis (Fulfillment 1, Stock 2/3/4, Restock 2). Tea now scales on Fulfillment with Restock 3, so the catalog's "same chassis" note no longer holds; recheck the three as a group.
-- **A Common per-visit Joy scaler** (e.g. the Charms Stocked Joy stall), with Joy needs sized to the 2-per-visit grain.
+- **A Common per-visit Joy scaler** (e.g. the backlog's Charms), with Joy needs sized to the 2-per-visit grain.
 - **The reach card's details** (entry order, "once each", multi-lane reach, how it attaches) when it is built.
 - **Re-run this study** once the reach card, feng shui and the guest abilities are built, against the real engine.
 
@@ -349,3 +349,4 @@ Per Pern Jie, later Commons can be tuned after Night 1 works, so these did not d
 ## Changelog
 
 - 2027-01-01: created. Records the Night 1 study (four model rounds), the approved package (Pern Jie) and what remains unbuilt or open.
+- 2027-01-02: the Charms suggestion points to its [content-backlog.md](content-backlog.md#charms) row (a Tamer card since 2027-01-02) instead of the Hustler's opening-level note. Docs only.

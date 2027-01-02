@@ -137,12 +137,7 @@ Most of the 24 stalls in the code fit the market: festival food and shows with a
 | Paper boats, shadow puppets | Keep | Already carry the Obon, Loy Krathong and wayang threads |
 | Moon shrine, spirit hall, beast shrine, whispering altar | Keep | Fit the spirit side. Make the activity explicit in flavour text: lighting incense, leaving offerings, whispering a wish |
 
-Gaps to fill with new stalls:
-
-- Southeast Asian food: satay, kueh, pandan cakes, durian (durian pairs naturally with smelly tofu’s aura).
-- South Asian: a chai stall, a marigold garland seller (joy).
-- Festival games, for Fat Cat: goldfish scooping, ring toss, lantern riddles, fortune sticks.
-- Performances: lion dance, gamelan, a storyteller.
+The stall ideas to fill these gaps are rows in the [content backlog](content-backlog.md).
 
 Stalls that banish guests (sumo_ring, pufferfish) should frame it as the spirit fleeing or being sent on its way, never as harm, to keep “guests are honoured”.
 
@@ -154,19 +149,12 @@ Guests have two core needs, food and joy, plus statuses that change how needs ar
 
 | Need / group | Status | Effect | In code |
 | --- | --- | --- | --- |
-| Food (feed) | Hungry | Has a food need | Idea |
-| Food | Savoring | +1 from all sources | Idea |
-| Food | Numb | -1 from all sources | Idea |
-| Joy (entertain) | Bored | Has a joy need | Idea |
-| Joy | Excited | +1 from all sources, walks faster | Idea |
+| Food | Numb | -1 to food fulfilment | Yes |
 | Joy | Spooked | -1 to joy fulfilment | Yes |
-| Apathetic | Divine shield | Blocks the next fulfilment | Idea |
-| Uptight | Uptight | Can only be fulfilled 1 at a time | Idea |
 | Charmed | Charmed | Chance of not being fulfilled | Yes |
 | Other | Wet | Skips the next stall it would enter; 1 stack per stall skipped (a charge) | Yes |
-| Other | Healthy, queasy, unwinding | Applied by enhancements (effects to define) | Idea |
 
-Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, refreshed, numb, closed, smelly, moonlit. Stun, cursed and poisoned, used elsewhere in this tab, are ideas too.
+Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, refreshed, numb, closed, smelly, moonlit. The status ideas (and the rejected ones, with their reasons) are rows in the [content backlog](content-backlog.md).
 
 ### Stall enhancements
 
@@ -187,36 +175,26 @@ In v1, each enhancement traded one stat for another.
 | Stocked | Fresh | Faster restock | Restock amount -1 |
 | Stocked | Healthy | Removes 1 debuff on serve | Price +1 |
 
-More enhancement ideas:
-
-- Moon well that grants celestial enhancements
-- An enhancement that swaps which need is fulfilled
-- If this stall makes the most money, restore reputation at end of level
+More enhancement ideas are rows in the [content backlog](content-backlog.md).
 
 ### Starting deck (Angry Bull)
 
 - Angry Bull (in code): 3 warm water, 3 stone stacking, forge ahead, beast call
-- Stall idea, magic house: on upgrade, return the last spell played to hand
 
 ### Shop
 
 - Buy 3 stalls
 - Buy a relic or spell
-- Remove, enhance or combine
-- When you buy from the shop, you also get the adjacent item for free
+- Remove or enhance a card
 - Merge only on the board: place a card onto a matching stall to raise its tier
-- Later: a stock-market rondel mechanic for buying
+
+Shop ideas are rows in the [content backlog](content-backlog.md).
 
 ### Card and rules mechanics
 
-- Cards can be used two ways: play early for a weaker effect
-- Make temporary changes permanent
-- Your stat changes are permanent
-- Add an instant tag
-- Add a summon tag for cards that deal no damage
-- Add a boost to the deck (like the soul from StS2)
-- Missions, e.g. earn 40 tokens, have 10 cards in hand
 - Deck is a Hearthstone-style hand: draw 1 card per turn, no reshuffle, 1 card play per turn (a card can make a kind of play use none: the Pop-up enhancement's placement)
+
+Card and rules ideas are rows in the [content backlog](content-backlog.md).
 
 ### Map and positioning
 
@@ -229,11 +207,12 @@ More enhancement ideas:
 ### RNG mitigation
 
 - Rerolls cost tokens and get pricier each time
-- More shop options
-- Monk: adjust shop weighting, or ban items from appearing (like Brotato)
-- Shrine: pay tokens to get a specific blessing (like Blue Prince)
+
+The other RNG ideas are rows in the [content backlog](content-backlog.md).
 
 ## Heroes
+
+**The [content backlog](content-backlog.md) is the only list of unbuilt content (2027-01-02).** The hero sections below keep the original v1-era framing and motifs (Angry Bull is today's Tamer, Fat Cat the Hustler, Monk Frog the Monk). Their idea lists moved to the backlog on 2027-01-02, one row per idea; the heroes themselves are being redesigned ([opening-level.md](opening-level.md#hero-redesign-from-scratch)).
 
 | Hero | Core motifs | Main gain |
 | --- | --- | --- |
@@ -246,157 +225,21 @@ More enhancement ideas:
 
 Motifs: restock and buffs. Gains reputation. Like every hero, Bull gets 1 card play per turn. Spells have synergy with Bull.
 
-Restock
-
-- Auto-restock engine: breeder
-- Relics: buff restock amount; first restock is instant
-- Small restock, big value
-- On-restock effects: tentacles
-- Units: grant AoE restock; restock boy (only visits stalls to restock them)
-- Enhancement: first item after a restock has double value
-- Interaction: eat the entire stock
-
-Beasts
-
-- Create beasts: beast circus, cucumber rolls
-- Scale off beasts: beast circus
-- Relics: add a beast, whale, beast effects last longer, trap a beast for tokens
-- Summon a beast before midnight? (In code, beasts only come from the beast queue after midnight.)
-
-Midnight
-
-- Rest house: applies Refreshed, closes at midnight
-- Gain value after midnight: mooncake, new enhancements
-- Relics: lower the core-guest queue threshold so midnight comes earlier; scale off midnight relics
-- Units that interact: partygoers
-- Hard counter: werewolf type
-
-Enhancements
-
-- A unit gives enhancements on visit
-- A stall that can hold multiple enhancements
-- On midnight, give an enhancement to adjacent stalls
-- Relic: restore reputation when gaining an enhancement
-- Hard counter: none yet
-
-Statuses
-
-- Big values with downsides: rice cake (+), water puppets (+), theatre (+); red bean (value 1, restock spawns a guest with 3 bewitched)
-- Beasts that add negatives: fox (charm), witch
-- Extract value while ignoring the downside: open question
-- Remove or destroy statuses: balloon, yoga, ox head, baku, stone guardian
-- Hard counter: many small units; positive status minus need, negative gain need
-
-Destroy
-
-- Gain value on destroy: altar, butterfly farm
-- Units: give 5 tokens when banished; reborn in deck
-- Stalls that destroy: sumo_ring, plus one to define
-- Relics: sword 1, sword 2, stone guardian, exile gate
-- Beast that destroys: ox head
-- Hard counter: cannot be destroyed; cannot gain any statuses
-
-Bull beasts
-
-| Beast | Effect |
-| --- | --- |
-| Mountain witch | Gives money |
-| Ox | Destroys a negative status |
-| Phoenix | Restocks stalls |
-| Tanuki | 2 food + 5 lost |
-| Unnamed | Gains charge when passing a relic; converts guests to any need |
-
-Baku and fox: see the shared beasts table. Tengu is a boss guest, not a beast: see Guests.
-
 ### Fat Cat
 
 Motifs: joy AoE, toys, gaining tokens, service crits, street performers. Theme is push-your-luck (Ra), with events like Mori Carta.
-
-Core ideas
-
-- A luck stat, with a relic that gives stats based on luck
-- Lucky cat: improves percentages
-- Pay tokens to trigger minions or activate a stall that turn
-- Temporary tokens
-- Prices that change randomly
-- Gambling events; pay to reroll events
-- Hero powers
-- Possible tech tree
-- Idea: upgrade stalls to tier 4 (would exceed the T3 cap in code)
-- Gain reputation: how?
-
-Stall and economy ideas
-
-- On restock, create a stall in an empty space
-- On restock: stock down, value up?
-- Stall gains power if you rerolled this turn
-- Create a mini copy of an existing stall
-- Big stage that takes up a quadrant
-- Useless-stall theme?
-- When a guest is fulfilled, something triggers
-- Cat guest: summoned by Cat Lady; on ascend, gives +1 joy to nearby guests
-- Every X fulfils, gain tokens
-- Worker placement: send leaders
-- Start-of-level effects
-- Move neighbourhood to get richer guests
-
-Combos
-
-- Money and gambling: relic where everyone shares money; a gambler that always wins
-- Toys: game stand (50% chance to win a random toy); upgrade that sells 2 toys; gain 1 token when fulfilled on the road; toy merchant; relic where toys have double effect but guests cannot enter stalls
-- Joy only: elixir that changes all food to joy
-- AoE: all AoE effects increase in size
-- Sake: drunk combo
-- Franchise: big mall, stage
 
 ### Monk Frog
 
 Motifs: reduce to 1, cults, gardens, positive effects, poverty, empty space, pop-up shops. The goal may differ each round: karma instead of tokens.
 
-Signature ideas
-
-- “One with everything”: add 1 to all numbers
-- Ban items from appearing in the shop (like Brotato), or adjust shop weighting
-- Extra options at the Neow-style start
-- Gain reputation when guests leave with more money than they came with
-- Shop discount for every guest who left with money
-- Class: for every unit that didn’t spend money, gain 1 shop discount
-- Free services plus passive income; community grant for every free service
-- A spendable resource, like corpses in Hearthstone
-
-Guest control
-
-- Add followers
-- Choose and sort the guest list, e.g. small to big
-- Golden path: a fixed path for guests
-- Silence a unit’s abilities
-- Relic: a unit fulfilled in range is removed from circulation
-
-Stall and map ideas
-
-- Start of level: buff a single tier 2 stall (easy to target)
-- Add an extra stall tier (would exceed the T3 cap in code)
-- Remove the downsides from enhancements (decided 2027-01-02: enhancements are pure upside, except the Rares Premium and Lively)
-- Aura theme?
-- Feng shui, something like Forest Shuffle
-- Harmonies-style adjacency system
-- A shop that is always the average of everything fulfilled
-- Buddhist Sanzu river
-- Worker placement
-- Potion that lets you choose to restart
-
-Combos
-
-- Dark sect: at start of level, select a belief (status) that cultists spread
-- Empty spaces: to define
-- Fulfil on the road: to define
-- Reduce needs, excess or any need: free things
-
 ### Imperial (idea)
 
-- Feng shui: restrictions for each quadrant
+A possible hero whose motif is feng shui with restrictions for each quadrant (table above). Feng shui itself went to the Hustler as its hero mechanic (2027-01-01).
 
 ## Content pools
+
+**The [content backlog](content-backlog.md) is the only list of unbuilt content (2027-01-02).** The unbuilt ideas that were listed in this section are rows there; this section keeps the built content it described. Add new ideas to the backlog, not here.
 
 ### Beasts (shared pool)
 
@@ -411,83 +254,15 @@ Beasts are mythical guests from a beast queue that arrive after midnight and hav
 | Qilin | Encountered guest gets +3 money |
 | Tanuki | Fulfils 2 food and applies 5 lost |
 
-More beast ideas: beast explosion; beast march (spawn a random beast every turn, lose reputation); cursed feast (turn a guest into a beast); more big-need beasts; Lindon-style fighting beasts.
+### Guests
 
-### Guests: tier 2
-
-| Guest | Ability | Variant or upgrade |
-| --- | --- | --- |
-| Cowherder | Consumes 2 each time | Pet dog |
-| Geisha | While present, the store is slower | Musician |
-| Hopper | On midnight, needs are doubled | Stargazer |
-| Beggar | Has no money | — |
-| Mushroom | Spawns a smaller spirit at every stall visited | Medium: wandering ghost |
-| Ascetic | Needs are halved at every stall visit | — |
-| Scholar | Needs fill faster at upgraded stalls | Merchant |
-| Summoner | Guests arrive faster | Herald |
-| Sumo | Takes up 2 capacity | — |
-| Tax collector | Gains 1 money every turn | — |
-
-### Guests: tier 3 and up
+The built guests from the design's tier lists:
 
 | Guest | Ability |
 | --- | --- |
-| Heavenly maiden | Resets all surrounding needs |
-| Judge Yanluo | Shuts down the first stall with 1 Fulfillment or less |
-| No-Face | Adds 1 hunger every turn |
-| Imperial emissaries (朝使) | Seek increasingly higher-value stalls |
-| Ancestor | Needs fulfilled for nearby units go to this unit instead |
-| Exorcist | Visited stall is cursed for 2 turns (tune) |
-| Plaguebearer | Stall’s stock is poisoned and has 0 Fulfillment until the next restock |
 | Samurai | Tier 3. Immune to statuses and banish |
 | Spider | Tier 4. At midnight, joy needs become food |
 | Tengu | Tier 5 boss guest. On fulfil, swaps joy and food needs |
-
-### Sprites and evolutions
-
-| Sprite | Evolves into | Ability |
-| --- | --- | --- |
-| Critic | Village elder | Reduces capacity if 1 or less |
-| Gourmand (food) | Toriko / chef | Refining taste |
-| Inspector | Asura | Inspects a need |
-| Oni | — | After visit: removes an enhancement |
-| Snake | Naga | Poisons stock |
-| Iwana bōzu (joy) | — | Makes surroundings wet |
-| Pandaman | Tier 3? | — |
-| Leech | — | Steals 1 need from each unit in the queue |
-| Keukegen | — | +1 need to the next unit |
-
-More guest ideas:
-
-- Guest that banishes itself to become a smaller Kuro
-- Guest that destroys itself if not fulfilled after a while
-- More things that spawn in batches, e.g. on fulfil, spawn babies
-- Corrupted monk: change to “every X turns, reset 1”
-- Claustrophobia: if there are stalls on both sides, gain a need
-
-### Stall upgrades
-
-In code, stalls go up to tier 3 and each tier deepens one stat. The items below are extra upgrade ideas.
-
-- Second helping: guest can eat again
-- Idle stall gains tokens
-- Tip box: take remaining money if the guest is happy
-- Aroma: increases hunger and makes people spend more
-- Faster utility cooldown
-- Add queueing
-- Free sample: +1 food before the actual meal
-- Slow guests that visit
-- Give discount codes
-- Dragon’s blessing: guest gains money
-
-### Utility and decorations
-
-- Money tree decoration
-- Make guests excited (value more)
-- Needs fulfil double, but needs reset after 3 turns (tune)?
-- Portal
-- Buff if there is an equal number of food and joy in range
-- Neutral decoration: fireworks cost tokens and fill the core-guest queue to the midnight threshold
 
 ### Relics and rewards
 
@@ -495,67 +270,13 @@ Relics take a permanent board slot. In code: Gourd, double restock once per leve
 
 **Relics are unique** (Pern Jie 2026-12-30, like Slay the Spire): the player owns at most one of each relic, so no offer (the shop today, rewards and events later) shows a relic already in the deck, hand or on the street. A relic acts only while placed.
 
-Ideas:
-
-- If units gain negative effects, gain 1 joy instead
-- Descended guests return to the start, once
-- Shadow merchant: duplicate a tower every turn
-- Guests get double money
-- Expand the map (portal to Shangri-La?)
-- Buff surrounding stalls at midnight
-- Community grant: every free service gains a bonus
-- Unlocks a super upgrade but limits the number of stalls
-- Double positive statuses’ value
-- Toy emporium: upgrade toy effects, stock the toy merchant every turn
-- Turn all guests into food
-- The first stall you buy each turn gets a bonus
-- Tier 1 stalls you buy arrive at tier 2
-- Every time you lose 1 reputation, gain 2 tokens
-- Double merchant cut this level, minus one each turn after
-- Make wet: wet units fulfil 1
-- Fountain: applies wet, and wet becomes +1 joy on expire (add another wet guest)
-- Butterfly farm
-- Banish spooks nearby guests?
-
-### Hero powers
-
-- Can rearrange the queue
-- Split all needs evenly
-- Affect all units of a type, wherever they are
-- Target a unit with no needs fulfilled
-- Sacrifice a stall to buff
-- Shuffle all units back into the deck (clashes with the no-reshuffle deck in code)
-
-### Spells
-
-- Every food stall grants joy to current guests
-- Grant the on-serve effect to all stalls, then the stall shuts down
-- Upgrade a random stall in hand by 1 tier
-- Transform another stall into this one (stacking, like Claw)
-
 ## Backlog and open ideas
 
-These ideas still need a hero, a category or a decision.
-
-### Stalls and cards
-
-- ☐ Shadow puppets: Fulfillment is the average of adjacent stalls each turn
-- ☐ Cards that stay in hand and gain value?
-- ☐ A cursed stall you are forced to play
-- ☐ More value when capacity is full
-- ☐ Different default cards?
-- ☐ Early-game destroy stall: banish the last unit on restock?
-- ☐ Stall that lets a guest restock the next stall they visit
-- ☐ Nezha: swap stall positions
-- ☐ Half-fulfilled trigger (idea, 2027-01-02, not designed): something happens once a guest passes half fulfilled, firing once per guest, like a boss phase change. It makes a positioning puzzle out of which stall takes the guest over the line and what is next to it (e.g. a guest that gets rowdy and adds 1 to each need of adjacent guests). Keep one fixed, printed line (half) that the need pips show; fits bosses and elite guests, plus a stall or relic that cares about it. The engine has a fulfilment-ratio condition (Candied Fruit) but no threshold-crossing event yet
-
-### Events
-
-- ☐ Special events, which are fun (see the Zoo game reference)
+The stall and card ideas and the Events line that were listed here moved to the [content backlog](content-backlog.md) on 2027-01-02 (Shadow Puppets, the first line, is built). Its buckets say which ideas are confirmed, in discussion or cut: [Slice 1](content-backlog.md#slice-1), [Confirmed for later](content-backlog.md#confirmed-for-later), [In discussion](content-backlog.md#in-discussion), [Ideas](content-backlog.md#ideas), [Cut](content-backlog.md#cut) (Event Nights are cut for now). The open questions below are not content and stay here.
 
 ### Open questions
 
-- What does each status (healthy, queasy, unwinding) do exactly?
+- What does each status (healthy, queasy, unwinding) do exactly? (Healthy was retired with its enhancement on 2027-01-02, and the legacy sweep rejected Queasy and Unwinding: see the backlog's [Conflicts to resolve](content-backlog.md#conflicts-to-resolve).)
 - How does Fat Cat gain reputation?
 - Which Bull mechanic lets you extract value from statuses while ignoring the downside?
 - What do Monk’s empty-space and fulfil-on-road combos look like?
@@ -580,12 +301,14 @@ Kurochi, Kuroshin, Kurokaze, Kurogami.
 
 ### Four Guardians (possible bosses or relics)
 
-| Guardian | Theme | Game idea |
-| --- | --- | --- |
-| Azure Dragon of the East | Tranquil aura | — |
-| Vermilion Bird of the South | Fiery charisma | Summons every 5 seconds |
-| White Tiger of the West | Protective guardian | — |
-| Black Tortoise of the North | Wisdom of the ages | Cannot gain statuses |
+Lore only. Their game ideas are rows in the [content backlog](content-backlog.md) (Ideas, Unassigned).
+
+| Guardian | Theme |
+| --- | --- |
+| Azure Dragon of the East | Tranquil aura |
+| Vermilion Bird of the South | Fiery charisma |
+| White Tiger of the West | Protective guardian |
+| Black Tortoise of the North | Wisdom of the ages |
 
 ### Four Perils
 
@@ -720,14 +443,14 @@ Checked against pernjie/tofu3 at commit 9c1acb7 (15 June 2026) · Dec 19, 2026
 
 ## Summary
 
-About a third of the design is built. Of 109 tracked rows, 37 are built, 27 partly built, 45 not started and none clash. Angry Bull’s stalls, the shop and the core beasts are furthest along; Fat Cat, Monk Frog, hero powers, vendor upgrades and most guest ideas are unbuilt.
+These tables track built content and the game's systems. Unbuilt cards and ideas are not tracked here: they are rows in the [content backlog](content-backlog.md), the only list of unbuilt content (their Not started and Partial rows moved there on 2027-01-02). Of 59 tracked rows, 38 are built, 14 partly built, 4 not started and 3 superseded or retired; none clash.
 
-| Area | Built | Partial | Not started | Clash |
-| --- | --- | --- | --- | --- |
-| Stalls, enhancements and shop | 18 | 5 | 17 | 0 |
-| Guests, beasts and statuses | 13 | 8 | 7 | 0 |
-| Heroes, relics, spells and systems | 6 | 14 | 21 | 0 |
-| Total | 37 | 27 | 45 | 0 |
+| Area | Built | Partial | Not started | Superseded or retired | Clash |
+| --- | --- | --- | --- | --- | --- |
+| Stalls, enhancements and shop | 19 | 4 | 0 | 2 | 0 |
+| Guests, beasts and statuses | 13 | 1 | 0 | 1 | 0 |
+| Heroes, relics, spells and systems | 6 | 9 | 4 | 0 | 0 |
+| Total | 38 | 14 | 4 | 3 | 0 |
 
 All clashes are resolved: the game is turn-based and the code wins. Two outdated rules in docs/shop-system.md still need fixing in the repo.
 
@@ -835,7 +558,7 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 
 ## Stalls, enhancements and shop
 
-Of 40 items, 19 are built, 5 partly built, 16 not started and none clash. Angry Bull’s restock, midnight and status ideas are furthest along; enhancements and Fat Cat or Monk stalls are mostly unbuilt.
+Of 25 items, 19 are built, 4 partly built, 1 superseded and 1 retired; none clash. Unbuilt stall, enhancement and shop ideas are rows in the [content backlog](content-backlog.md).
 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
@@ -845,22 +568,13 @@ Of 40 items, 19 are built, 5 partly built, 16 not started and none clash. Angry 
 | The 2027-01-02 Epics (Pop-up, Flagship) | Built | data/enhancements/, src/instances/card_instance.gd, src/game/game_session.gd | Pass 3, 2027-01-02. Card rules (`card_modifiers`): a play's cost (`GameSession.get_play_cost`) and the placement Tier (`CardInstance.get_placement_tier`) |
 | Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh (v1) | Superseded | — | Replaced by the 2027-01-02 set |
 | Economical, Healthy | Retired | — | Retired 2027-01-02 |
-| Celestial enhancements, need swap, most-money restores rep | Not started | — | — |
-| Vendor with multiple enhancements | Partial | src/instances/card_instance.gd | A Merged stall holds every card's set; the card limit (1) has an `enhancement_limit` stat hook; nothing raises it yet |
-| On midnight, enhance adjacent stalls | Not started | — | — |
 | Bull start: upgrade 1 + discard 1 | Built | data/spells/roof_raising.json | Starting deck now matches code |
 | Bull start: discover a monster | Built | data/spells/beast_call.json | Pick 1 of 3 beasts and summon it |
-| Magic house | Not started | — | — |
 | Shop: buy 3 vendors | Built | src/systems/shop_system.gd | 3 stall slots, at least 1 food and 1 joy |
 | Shop: buy relic or spell | Built | src/systems/shop_system.gd | 1 extra slot: spell, relic or enhancement |
 | Shop: remove a card | Built | src/systems/shop_system.gd | 2 tokens, once per visit |
 | Shop: enhance | Built | src/systems/shop_system.gd | Buy, then pick a card; 5% of stalls pre-enhanced for +1 Jade |
-| Shop: combine or merge cards | Not started | src/autoload/board_system.gd | Merging only on the board |
-| Shop: adjacent item free; stock-market rondel | Not started | — | — |
-| Breeder (auto restock) | Not started | data/skills/restock_on_deplete.json | Skill exists; no stall uses it |
 | Small restock, big Fulfillment | Partial | data/stalls/hustler/rare/unagi.json | Restock 1, Fulfillment 3, grows per restock |
-| Tentacles; first item after restock doubled; eat entire stock | Not started | — | — |
-| Monster circus, cucumber rolls | Not started | — | Pickle stand summons a Kappa (related?) |
 | Rest pods (delay until midnight) | Built | data/stalls/tamer/common/teahouse.json | Design updated to match code |
 | Mooncake (Fulfillment after midnight) | Built | data/stalls/tamer/common/mooncakes.json | Midnight: double Fulfillment, cost 0 |
 | Rice cake | Partial | data/stalls/tamer/epic/mochi.json | Mochi grows after midnight (same idea?) |
@@ -869,21 +583,14 @@ Of 40 items, 19 are built, 5 partly built, 16 not started and none clash. Angry 
 | Red bean | Built | data/stalls/tamer/common/red_bean.json | Design updated to match code |
 | Yoga | Built | data/stalls/tamer/common/zen_garden.json | +1 fulfilment if guest has a debuff |
 | Stone guardian (remove statuses) | Partial | data/stalls/tamer/common/footbath.json data/stalls/tamer/rare/blacksmith.json | Fish spa cleanses; blacksmith immune |
-| Balloon | Not started | — | — |
 | Altar (value on destroy) | Built | data/stalls/tamer/rare/paper_offerings.json | Restocks whenever a guest is banished |
-| Butterfly farm | Not started | — | — |
 | Dojo (vendor that destroys) | Built | data/stalls/tamer/rare/sumo_ring.json | Bulk service; banishes the weakest guest |
 | Shadow puppets | Built | data/stalls/tamer/epic/shadow_puppets.json | Design updated to match code |
 | Gourd (restock adjacent) | Built | data/relics/gourd.json | Design updated to match code |
-| Fat Cat stall ideas (10) | Not started | data/heroes/hustler.json | No Cat stalls; all stalls cap at T3 |
-| Monk stall ideas (4) | Not started | — | No Monk hero |
-| Vendor upgrades (10: second helping, tip box, aroma…) | Not started | — | No vendor-upgrade system |
-| Utility and decorations (6) | Not started | — | No decoration card type |
-| Other backlog vendor ideas (10) | Not started | — | Cursed stall, claustrophobia, nezha swap, stall movement… |
 
 ## Guests, beasts and statuses
 
-Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of the six shared monsters exist as beasts; the tier 2 and tier 3 guest lists and the sprites are almost all unbuilt, and most design-doc statuses have no code equivalent.
+Of 15 rows, 13 are built, 1 partly built and 1 retired; none clash. All six shared beasts are built. Unbuilt guest, beast and status ideas are rows in the [content backlog](content-backlog.md).
 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
@@ -894,69 +601,34 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Qilin | Built | data/guests/qilin.json | +3 money; gilded burden costs reputation on descend |
 | Tanuki | Built | data/guests/tanuki.json | Design updated to match code |
 | Tengu | Built | data/guests/tengu.json | Design updated to match code |
-| Mountain witch, ox head, phoenix, charge-monster | Not started | — | — |
-| Monster explosion, monster march, cursed feast, big-need monsters | Not started | — | All beasts need 3 interacts or fewer |
-| Geisha / musician (store slower) | Partial | data/guests/elder.json | Elder (`elder`) doubles service time |
 | Samurai | Built | data/guests/samurai.json | Design updated to match code |
 | Spider | Built | data/guests/spider_lady.json | Design updated to match code |
-| Summoner / herald (guests arrive faster) | Partial | data/guests/lantern_bearer.json | Pulls 2 queued guests in on spawn |
-| Tier 2: cowherder, hopper, beggar, mushroom, ascetic, scholar, sumo, tax collector | Not started | — | — |
-| Tier 3: heavenly maiden, Judge Yanluo, No-Face, emissaries, ancestor, exorcist, plaguebearer | Not started | — | Closed status exists for an exorcist to use |
-| Sprites: critic, gourmand, inspector, oni, snake, Iwana bōzu, pandaman, leech, keukegen | Not started | — | — |
-| Spawn babies on fulfil | Partial | data/guests/monkey_king.json | Boss clones itself on fulfil |
-| Restock boy | Partial | data/guests/peddler.json | Restocks an empty stall on serve |
 | Cat: gives coin to guests on spawn | Built | data/guests/cat.json | Design updated to match code |
-| Other guest ideas: smaller Kuro, self-destroy, corrupted monk, werewolf, partygoers, followers, cultists | Not started | — | — |
 | Charmed | Built | data/status_effects/bewitched.json | 25% chance to block fulfilment |
 | Spooked | Built | data/status_effects/spooked.json | Design updated to match code |
 | Wet | Built | data/status_effects/wet.json | Design updated to match code |
 | Numb | Partial | data/status_effects/numb.json | Numb: -1 food fulfilment |
-| Unwinding | Partial | data/status_effects/refreshed.json | Closest: refreshed doubles fulfilment |
 | Healthy | Retired | — | The Healthy cleanse enhancement was retired 2027-01-02 |
-| Cursed | Partial | data/status_effects/high_hopes.json | Only gilded burden has the curse tag |
-| Hungry, savoring, bored, excited, divine shield, uptight, queasy, stun, poisoned | Not started | — | — |
 
 ## Heroes, relics, spells and systems
 
-Of 41 items, 6 are built, 14 partly built, 21 not started and none clash. Hero identities (powers, passives, Monk Frog) and the card-mechanic ideas are the largest unbuilt area.
+Of 19 items, 6 are built, 9 partly built and 4 not started; none clash. Unbuilt relic, spell, hero power, card-rule and shop ideas are rows in the [content backlog](content-backlog.md).
 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
 | Angry Bull hero | Partial | data/heroes/tamer.json | Starting deck and 22 exclusive stalls; no hero power or passive |
-| Bull: +1 action per health lost | Not started | — | Plays fixed at 1 per turn |
 | Fat Cat hero | Partial | data/heroes/hustler.json | Generic starting deck; feng shui built (Bright Star +1 / Dark Star −1 Fulfillment on one slot each per Night, 2027-01-01); no luck or gambling |
 | Fat Cat: random prices | Partial | src/systems/shop_system.gd | Random price offsets apply to every hero |
 | Monk Frog hero | Not started | — | No hero file |
 | Imperial hero (feng shui) | Partial | src/hero_mechanics/feng_shui_mechanic.gd | Feng shui went to the Hustler (a good and a bad spot each Night, 2027-01-01); no quadrants |
-| Relic: negative effect gives +1 fun | Not started | — | Idea; not built |
-| Relic: leaked units return once | Not started | — | Idea; not built |
 | Relic: midnight comes earlier | Built | data/relics/midnight_bell.json | Midnight at 50% |
 | Relic: gourd | Partial | data/relics/gourd.json | Double restock once per level |
-| Relics: restock buffs | Partial | data/relics/vine_basket.json | Draws 1 card on the first Restock each turn (was +1 play, reworked 2026-12-28); no instant first restock |
 | Relics: add a monster | Partial | data/relics/parade_scroll.json data/relics/parade_offering.json | Chosen beast queued each level; beasts +2 interact |
-| Relic: lucky cat / luck | Partial | data/relics/money_toad.json data/relics/beckoning_cat.json | Money Toad (Jin Chan): guests within 1 tile who are 1 Coin short of a Fee get 1 Coin; Beckoning Cat: +1 Coin on Arrive; no luck stat |
-| Other relic ideas (about 25) | Not started | — | Shadow merchant, fountain, exile gate, swords… |
-| Hero powers (6 ideas) | Not started | src/hero_mechanics/hero_mechanic.gd | No hero power (an active ability) yet; hero mechanics (always-on rules) are built, and the Hustler's feng shui uses one |
-| Spell: food stalls grant fun | Not started | — | — |
-| Spell: on-serve effect to all, then shut down | Not started | — | — |
-| Spell: upgrade a random stall in hand | Partial | data/spells/roof_raising.json | Upgrades a targeted board stall instead |
-| Spell: transform a stall into another | Not started | — | — |
-| Cards usable two ways | Not started | — | — |
-| Temporary changes become permanent | Partial | data/skills/mochi_permanent_growth.json | One stall only |
-| Permanent stat changes | Partial | src/instances/relic_instance.gd | Limited cases |
-| Instant tag | Not started | — | — |
-| Summon tag | Partial | src/skill_effects/summon_guest_effect.gd | Effect exists; no card tag |
-| Deck boost (StS2 soul) | Not started | — | — |
-| Missions | Not started | — | — |
 | Card flow: Hearthstone-style hand | Built | src/systems/deck_system.gd | Design updated to match code |
 | Map: wider path in act 2 | Partial | data/runs/standard_run.json src/board/board.gd | Per-act `active_lanes` opens 2 or 3 snake lanes; only Act 1 (1 lane) exists |
 | Map: adjacency | Built | src/board/board.gd src/skills/area_of_effect.gd | Adjacency (neighbouring stalls) is left/right in the same lane only; no cross-lane or diagonal. Areas and auras ("within N tiles") use the grid radius instead: every cell within Chebyshev distance N of the source's own cell, across lanes (Pern Jie 2026-12-30) |
 | Map: stall movement | Not started | — | — |
 | Map: multiple paths | Partial | src/board/board.gd | One snake route over up to 3 terraced lanes of 6 slots; Act 1 uses 1 lane |
-| RNG: free rerolls from monsters | Not started | src/systems/shop_system.gd | Rerolls are paid and escalate |
-| RNG: more shop options | Not started | src/systems/shop_system.gd | Fixed offer count |
-| RNG: shop weighting or ban | Partial | src/systems/shop_system.gd | Rarity weights; no ban |
-| RNG: shrine that sells blessings | Not started | — | Shrines exist only as stalls |
 | UI: shrink unit at stall front | Partial | src/entities/guest/guest.gd | Shrinks only on exit or ascend |
 | UI: progress circle per interaction | Not started | — | — |
 | UI: money at top | Built | src/game/game.gd | Tokens label in top bar |

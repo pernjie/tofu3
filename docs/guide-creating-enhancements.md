@@ -45,7 +45,7 @@ Rules the short texts leave to the engine:
 4. **Rarity roles.** Commons are simple boosts anyone can use. Rares are trade-offs or new serving behaviour. Epics bend a core rule (the play limit, the starting Tier): they are card rules (`card_modifiers`), read when the card is played.
 5. **One per application; Merges stack.** Applying an enhancement gives a card 1. Merging two cards into a stall keeps both cards' enhancements (copies stack: two Bargains are −2 Fee). See [Limits](#limits).
 6. **A relic can raise the limit.** The card limit is a constant plus a stat hook, so a future relic can let a card hold more without engine changes.
-7. **Bao absorbs.** The Hustler's backlog rulebreaker Bao Shop will absorb enhancements (eat them to scale). Nothing is built for it; when it is, it reads `StallInstance.enhancements`.
+7. **Bao absorbs.** The Hustler's [backlog](content-backlog.md#confirmed-for-later) rulebreaker Bao Shop will absorb enhancements (eat them to scale). Nothing is built for it; when it is, it reads `StallInstance.enhancements`.
 
 ## Limits
 
@@ -155,4 +155,4 @@ The greedy bot (`tools/sim/bot_policy.gd`) buys cards first and an enhancement o
 - [ ] Card text follows skill-descriptions.md; locale name row added
 - [ ] Stacking (Merges, two copies) checked, with no loop; skills whose firing order matters set `trigger_order`
 - [ ] Tests for its effect, its fit rules and a Merge
-- [ ] content-catalog.md row and changelog updated; `bash tools/verify.sh` passes
+- [ ] content-catalog.md row and changelog updated (and its row removed from content-backlog.md if it came from there); `bash tools/verify.sh` passes

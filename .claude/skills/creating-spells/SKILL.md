@@ -66,3 +66,4 @@ Spells are instant-effect cards. Cast, execute effects, consumed — no board pr
 - [ ] Run project — ContentRegistry confirms spell loaded
 - [ ] Integration tests in `test/integration/test_spell_system.gd`
 - [ ] If effects interact with other subsystems: tests in relevant trigger file
+- [ ] Docs: a row in `docs/content-catalog.md` (built entities only) with its changelog line; if the card came from `docs/content-backlog.md`, remove its backlog row in the same change. New unbuilt ideas go in the backlog's Ideas bucket, not in the catalog or other docs

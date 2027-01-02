@@ -61,3 +61,4 @@ Stalls are structures players place to serve guests. Each stall has an operation
 - [ ] Checked against the enhancement set (`docs/guide-creating-enhancements.md`): which enhancements its operation model, printed stats and Tier count let it take (`applicable_to`), and that each still does something on it (Flagship places it at Tier 2: that Tier must work as a starting Tier)
 - [ ] Run project — ContentRegistry confirms stall and skills loaded
 - [ ] Integration tests in `test/integration/test_on_<trigger>_skills.gd` (positive + negative cases)
+- [ ] Docs: a row in `docs/content-catalog.md` (built entities only) with its changelog line; if the card came from `docs/content-backlog.md`, remove its backlog row in the same change. New unbuilt ideas go in the backlog's Ideas bucket, not in the catalog or other docs

@@ -222,8 +222,9 @@ The debug scene (`src/debug/debug_scene.tscn`) also tests instance classes:
 - `docs/design-doc.md` is the ground truth for game design (its "Build status" section tracks what the code does today)
 - `docs/art-direction.md` is the art direction (visual style, camera, terraced board layout, palette and lighting, spirit character system, UI layout rules)
 - `docs/glossary.md` is the canonical player-facing terminology (Coins vs Jade, Fee vs Price, outcomes, locked terms); all UI, card and content text follows it
-- `docs/content-catalog.md` is the living catalog of every entity in `data/` (stats, skills, decision puzzle per entity, overlap/strict-dominance audit, verified text bugs); update it with any data change
-- `docs/archetypes-and-themes.md` is the living reference for hero pools (Tamer / Hustler / Monk), naming and category rules, motif families, rename proposals and open design calls
+- `docs/content-catalog.md` is the living catalog of every entity in `data/`, built only (stats, skills, decision puzzle per entity, overlap/strict-dominance audit, verified text bugs); update it with any data change
+- `docs/content-backlog.md` is the only list of unbuilt content (stalls, relics, spells, guests, bosses, Imps, enhancements, status and keyword ideas, Hub and shop perks), bucketed Slice 1 / Confirmed for later / In discussion / Ideas / Cut with dated decision notes. Log new ideas there (Ideas); when a card ships, move its row to the catalog. No other doc lists unbuilt cards
+- `docs/archetypes-and-themes.md` is the living reference for hero loops and pillars (Tamer / Hustler / Monk), naming and category rules, motif families, rename proposals, open design calls and the legacy sweep history (its unbuilt cards are in `docs/content-backlog.md`)
 - Use the context7 MCP to look up latest documentation or best practices when needed
 
 ## Behavior

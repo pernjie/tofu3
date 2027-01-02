@@ -104,13 +104,13 @@ These are open ideas only. Do not use them until they are decided.
 
 ## Known doc / code drift to reconcile later
 
-- **Shop rarity prices:** code 3/4/6/8 (`src/definitions/base_definition.gd:3-8`) vs design doc build status 3/5/8/12 (`docs/design-doc.md:751`) vs relics guide 30/50/80/120 (`docs/guide-creating-relics.md:9,292`).
-- **Turn phases:** code has 9 (`src/systems/turn_system.gd:7-18`, adds beast movement and beast interaction) vs 7 in `docs/game-loop.md:9-17` and `docs/design-doc.md:743`.
+- **Shop rarity prices:** code 3/4/6/8 (`src/definitions/base_definition.gd:3-8`) vs design doc build status 3/5/8/12 (`docs/design-doc.md:556`) vs relics guide 30/50/80/120 (`docs/guide-creating-relics.md:9,292`).
+- **Turn phases:** code has 9 (`src/systems/turn_system.gd:7-18`, adds beast movement and beast interaction) vs 7 in `docs/game-loop.md:9-17` and `docs/design-doc.md:473`.
 - **Spells:** go to discard and return next level (`src/systems/deck_system.gd:96-98`, `src/game/run_progression.gd:118-121`) vs "permanently removed" in `docs/guide-creating-spells.md:9`.
 - **`steal_money`:** the beasts guide describes a `fraction` (`docs/guide-creating-mythical-beasts.md:72,243`); the code uses a flat `amount` (`src/skill_effects/steal_money_effect.gd:10-14`).
 - **Hungry Traveler (`hungry_traveler`):** balance doc says "2 food, 2-3 money" (`docs/game-balance.md:57`); data has 3 food / 3 money (`data/guests/hungry_traveler.json`).
 - **Shadow Theatre vs Shadow Puppets:** the art direction reference stall is "Shadow Theatre" (`docs/art-direction.md:59,255,292`); the game shows "Shadow Puppets" (`data/stalls/tamer/epic/shadow_puppets.json`).
-- **"fun" for Joy:** the design doc still says "fun" in places (`docs/design-doc.md:823,882,921,930`).
+- **"fun" for Joy:** the design doc still says "fun" in places (`docs/design-doc.md:555,599`).
 - **Title (fixed 2026-12-31):** the Title screen's archway plaque reads **Tofu** (`UI_TITLE_NAME`), like the docs; "Patrons of the Night" remains only as the heading of `CLAUDE.md`.
 - **Migrated (2026-12-26):** the in-game HUD's "Tokens: N", "Reputation: N", "Turn: N", "Queue: N" and raw phase label are gone. The floating Top HUD shows Reputation and Jade charms, a **Night N** stamp (it turns moonlit with a full moon at **Midnight**), the **Arriving** badge and, only when it differs from Arriving, a crescent countdown of guests until Midnight. Turn and Midnight status live in the stamp's tooltip. The End gong face reads **End** (short for End Turn) and its "N Play(s) Left" slip is gone (see `docs/art-direction.md`, "Floating Top HUD" and "End gong").
 - **Migrated (2026-12-31):** the Night N stamp and its crescent countdown are replaced by the **time-of-day dial** (dusk → **Midnight** → dawn) with **Night N** over **N to Midnight** / **Midnight**; the Hub shows the same dial at **Dawn** with **Next: Night N**. The Hub's Next Night gong face is blank ("Next Night" on hover), and **Remove Card** lives in the deck view.

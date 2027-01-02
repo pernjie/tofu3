@@ -61,3 +61,4 @@ Relics are permanent structures that provide passive effects through skills. Onc
 - [ ] Run project — ContentRegistry confirms relic and skills loaded
 - [ ] Integration tests in `test/integration/test_on_<trigger>_skills.gd` (positive + negative)
 - [ ] If relic has skills on multiple triggers: tests in each relevant file
+- [ ] Docs: a row in `docs/content-catalog.md` (built entities only) with its changelog line; if the card came from `docs/content-backlog.md`, remove its backlog row in the same change. New unbuilt ideas go in the backlog's Ideas bucket, not in the catalog or other docs

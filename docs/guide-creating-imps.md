@@ -115,4 +115,4 @@ None of these exist yet, on purpose: they are added with the first card that use
 3. Imp card JSON (`data/imps/`) and its locale key (`IMP_<ID>_NAME`).
 4. Its `visual` block (body colour, prop) in the Imp JSON; without one it is jade and empty-handed. A new prop also needs its model (`IMP_PROPS` in `tools/blender/build_imp.py`, then `bash tools/blender/build_all.sh imp`) and its line in `StreetModels.IMP_PROPS`.
 5. Its own test; the contract test covers the rest.
-6. Update `docs/content-catalog.md` and, if it adds a term, `docs/glossary.md`.
+6. Update `docs/content-catalog.md` and, if it adds a term, `docs/glossary.md`. If the Imp came from `docs/content-backlog.md`, remove its row there (the catalog lists built cards; the backlog lists unbuilt ones).

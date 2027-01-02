@@ -10,7 +10,7 @@ Start with **Core**: an archetype needs all three. Then work through **Also cons
 
 - **Theme and fantasy.** What the player gets to be and do.
 - **Guest matchups.** Which guest types it handles well, and which it handles badly. It **must** have weaknesses, and the guests should cover both sides.
-- **Golden combo / payoff.** The card the build drafts toward. See the [archetype golden payoff notes](archetypes-and-themes.md#neutral-and-shared-backlog) (the "Archetype golden payoffs" paragraph below the Neutral backlog table).
+- **Golden combo / payoff.** The card the build drafts toward. See the [archetype golden payoff guidelines](archetypes-and-themes.md#neutral-and-shared-backlog) (the "Archetype golden payoffs" paragraph) and the payoff ideas logged in [content-backlog.md](content-backlog.md).
 
 ## Also consider
 
@@ -23,7 +23,7 @@ Start with **Core**: an archetype needs all three. Then work through **Also cons
 7. **How it uses the hero's base mechanics** (e.g. the Hustler's feng shui spots and Imps) without cards naming them. Stalls just boost; direct synergy lives in relics.
 8. **Card-type spread.** Which stalls (Food / Joy, Stocked / Service), relics and spells it needs, so the shop shape adds up.
    - Archetypes don't need equal numbers of cards, relics or spells. Size each archetype to what it needs, because equal splits are too rigid.
-   - When filling out an archetype, propose new ideas for key gaps as well as picking from the backlog.
+   - When filling out an archetype, propose new ideas for key gaps as well as picking from the [content backlog](content-backlog.md). New ideas go there, in its Ideas bucket.
 9. **Where it could break.** Broken builds are fine; infinite loops are not. Name the risky interactions up front.
 
 ## Weaknesses

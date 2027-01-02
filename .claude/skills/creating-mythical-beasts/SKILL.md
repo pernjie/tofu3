@@ -56,3 +56,4 @@ Mythical beasts are supernatural creatures that walk paths in reverse, interacti
 - [ ] Integration tests in `test/integration/test_on_encounter_skills.gd` (positive + negative)
 - [ ] If beast has `on_interact` skills: tests for post-interaction effects
 - [ ] If beast has other trigger skills: tests in corresponding trigger file
+- [ ] Docs: a row in `docs/content-catalog.md` (built entities only) with its changelog line; if the card came from `docs/content-backlog.md`, remove its backlog row in the same change. New unbuilt ideas go in the backlog's Ideas bucket, not in the catalog or other docs

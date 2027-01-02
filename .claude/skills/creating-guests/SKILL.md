@@ -53,3 +53,4 @@ Guests are supernatural visitors who walk paths, stopping at stalls to fulfill n
 - [ ] Run project — ContentRegistry confirms guest and skills loaded
 - [ ] Balance: money budget follows `total_needs + skill_adjustment` formula (see game-balance.md)
 - [ ] Integration tests in `test/integration/test_on_<trigger>_skills.gd` (positive + negative cases)
+- [ ] Docs: a row in `docs/content-catalog.md` (built entities only) with its changelog line; if the card came from `docs/content-backlog.md`, remove its backlog row in the same change. New unbuilt ideas go in the backlog's Ideas bucket, not in the catalog or other docs

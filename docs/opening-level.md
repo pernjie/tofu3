@@ -232,7 +232,7 @@ Recorded so they aren't proposed again.
 
 ## Hero redesign (from scratch)
 
-**Decided (Pern Jie, 2027-01-01).** The heroes are being redesigned from scratch. The older hero backlogs in [docs/archetypes-and-themes.md](archetypes-and-themes.md#heroes) are reference only, not binding.
+**Decided (Pern Jie, 2027-01-01).** The heroes are being redesigned from scratch. The older hero backlogs (formerly in [docs/archetypes-and-themes.md](archetypes-and-themes.md#heroes), in [docs/content-backlog.md](content-backlog.md) since 2027-01-02) are reference only, not binding.
 
 ### The split (Decided)
 
@@ -249,7 +249,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 **Decided: identity.** A superstitious merchant. A "ruthless" angle was considered and dropped as a weak gameplay theme. Its pieces:
 - **Feng shui**, with omens folded in, as the core.
 - An **Imp** as its starter action: the **Barker** (built 2027-01-01), a card played onto a stall that stays there for the Night ([guide-creating-imps.md](guide-creating-imps.md)). Imps replace the old working name "Staff".
-- Charms (the unbuilt Stocked Joy stall idea from the old backlog, v1 Charm Workshop / omamori) fits the Hustler's superstition theme; where it belongs is open.
+- Charms (an unbuilt card from the old backlog) was thought to fit the Hustler's superstition theme. **Settled (Pern Jie 2027-01-02): Charms is a Tamer card**, confirmed for later (see [content-backlog.md](content-backlog.md#charms)).
 
 **Decided: the core.** The feng shui reading marks a good spot and a bad spot on the street. A stall on the good spot gets a bonus; one on the bad spot gets a penalty. Chosen because it's simple and suits a starter hero.
 - **Decided (Pern Jie, 2027-01-01):** the good and bad spots move every Night, not every turn.
@@ -257,19 +257,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 - Variety in the bonus comes later, through upgrades and relics, not from the omen.
 - **Built (2027-01-01, Pern Jie's rulings):** the good spot is the **Bright Star** (`bright_star`, +1 Fulfillment), the bad spot the **Dark Star** (`dark_star`, −1). Both go on placement slots only, one of each every Night in every act, on distinct slots. Neither lands on a slot held by a relic kept from an earlier Night, and neither repeats the slot it had last Night. They are rolled in `RunProgression.prepare_level` on the mechanic's own GameRng stream, so guest queues and the Tamer are unchanged. The effect is a stall status (an `add` modifier, floored at 0 by `get_fulfillment`). It applies per piece on Sushi, a Merge keeps it, it can't be cleansed and a relic on a spot gets none. The spots show on the street from the start of the Night (pad marks and hover: the Bright Star's gold under-glow with rising motes, the Dark Star's shadowy pool with blue-green ghost fires, both spilling round a built stall's base). There is no Hub preview. Code: the generic hero-mechanic hook ([guide-creating-hero-mechanics.md](guide-creating-hero-mechanics.md)), `FengShuiMechanic`, `SlotStatusSystem`.
 
-**Future design space (logged, not core):**
-- Feng shui upgrades and relics.
-- Stalls that feng shui affects more strongly.
-- Imps that interact with the spots.
-
-**Future relic ideas (logged, not core):**
-- Yin and yang: an effect when your stalls are balanced.
-- Lucky and unlucky numbers (8 good, 4 bad): kept small, likely one relic.
-- Relics that add more lucky spots or strengthen their effects.
-
-**Considered, not core:**
-- Qi flowing from the entrance: overlaps the restraint hero's empty-space theme.
-- The five elements: too much for the starter hero; maybe later on a few cards.
+**Future design space, future relic ideas and ideas considered but not core:** moved to [content-backlog.md](content-backlog.md) on 2027-01-02, as Hustler Ideas rows with their reasons.
 
 ---
 
@@ -277,7 +265,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 
 Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 
-1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Still open: where Charms belongs and heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Where Charms belongs is **settled: Tamer** (Pern Jie 2027-01-02, see [content-backlog.md](content-backlog.md#charms)). Still open: heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -303,3 +291,5 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-01: **the Hungry Traveler gains Food need fed or not** (Pern Jie; reason: simpler text). The "if it still needs Food" condition is gone: "When this passes a Restocking Food stall, +1 Food need." Ruling 2 of [Hungry Traveler](#hungry-traveler-food) replaced; `pass_restocking_food_need` loses its `need_threshold` condition (the condition type stays: Spooked, Numb and `encounter_fulfill_need` use it). A fed Traveler still on the street (it has another need) gets +1 Food need again and stays instead of Ascending.
 - 2027-01-01: **built the Hustler's feng shui** (Bright Star +1 / Dark Star −1 Fulfillment, Pern Jie's rulings): see [The Hustler](#the-hustler). Night 1 package row marked built.
 - 2027-01-01: built the reach card as the **Barker**, the first **Imp** (a new card type: played onto a stall with the turn's play, stays until the Night ends, replaced by a new Imp; [guide-creating-imps.md](guide-creating-imps.md)). It is the 7th card of the Hustler's Night 1 deck. Pern Jie's rulings: reach is same lane only and not an area (no Conch); own stall first, then ahead before behind (Lost flips), nearest first; live Stock and seats in turn order; the guest walks to the stall's tile and leaves from there, passing nothing; only its own stall can be passed; no printed order and no hover preview. The Night 1 study was not rerun. Sim (greedy, 500 seeds): Hustler 2.856 → 2.836 avg Nights won (Night 1 stays 100%).
+- 2027-01-02: **Charms settled: Tamer** (Pern Jie; open decision 1 and the Hustler note updated; see [content-backlog.md](content-backlog.md#charms)). The Hustler's future design space, future relic ideas and ideas considered but not core moved to [content-backlog.md](content-backlog.md), now the only list of unbuilt content. Docs only.
+- 2027-01-02: the Hustler's future design space line and its Charms note no longer restate the ideas; they point to [content-backlog.md](content-backlog.md), the only list of unbuilt content (Pern Jie reconfirmed 2027-01-02). Docs only.
