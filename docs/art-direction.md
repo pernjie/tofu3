@@ -125,7 +125,7 @@ The project renders with **Forward+** on PC (and later consoles); the Mobile ren
 - **Anything that glows adds a light.** A held lantern, a new stall or a relic just adds a `StreetLights.make(...)` child; nothing else needs wiring.
 - **Shadows:** stall bodies cast shadows from their interior light on Forward+ only. Spirits never cast shadows (they're spirits). Lanterns and route lights are unshadowed.
 - **Glow:** the environment blooms only HDR surfaces (glow threshold 1.05). Interiors, embers, chōchin paper and lit pips are lifted past it (`EdoMaterials.EMISSIVE_HDR`), so lanterns glow and pale spirits don't.
-- **Light budget** (Mobile lights at most 8 omni lights per mesh): 1 interior light per stall + 1 per hanging lantern (0–2), 5 route lights, 1 per relic. Keep new lights inside this budget.
+- **Light budget** (Mobile lights at most 8 omni lights per mesh): 1 interior light per stall + 1 per side's hanging lantern chain (0–2, however many lanterns it holds), 5 route lights, 1 per relic. Keep new lights inside this budget.
 
 ### Sky and backdrop: ukiyo-e
 
@@ -416,15 +416,23 @@ Superseded in the game on 2026-12-31 by the shared roofs by need (rules 3, 6 and
 | Smelly Tofu | 3.62 | 4.10 | 4.564 |
 | Shadow Theatre | 3.49 | 3.97 | 4.38 |
 
-**Enhancements: hanging eave lanterns**
+**Enhancements: hanging eave lanterns** (agreed with the project owner, 2027-01-02)
 
-- 0–2 small *chōchin* lanterns hang from the front eave hooks. They never clip the roof or counter. Bare hooks show at 0.
-- Each lantern carries one bold, zoom-readable emblem on a dark backing. No text.
+- Small *chōchin* lanterns hang from the two front eave hooks, one lantern per enhancement on the stall (a Merge stacks each card's set, so a stall can hold 3 or more). Bare hooks show at 0.
+  - **1–2:** one full-size lantern on each side hook, the first on the left, the second on the right.
+  - **3–6:** they keep filling left and right in turn, each new one hanging directly below the last on its side, joined by a short cord (the upper lantern's tassel): a small chain of *chōchin*, at most 3 a side. All the stall's lanterns shrink a little with its longest chain (80% for chains of 2, 60% for chains of 3), so the chains end above the counter and clear of the guests in front. Each chain's top lantern hangs its cap where a full-size one does, so a smaller lantern never rises into the eave.
+  - **7 and more:** both chains stay at 3, and each chain's bottom lantern carries a **gold tally bead** in place of its tassel's small bead: the slot markers' gold bead (rule 8) on a small disc of the marker bar's dark wood, so it stands out on amber paper. It means "more than shown", never an exact lower number. The stall hover lists every enhancement (copies folded: "Wholesale ×2").
+- **They never clip.** One layout serves every stall from the shared hooks down, with no per-stall numbers. A chain only holds as many lanterns as fit clear of whatever stands under its hook, read from the stall body's own meshes (goods and moving parts in their rest pose), so a body that keeps something under a hook hangs fewer there: the Unagi's fan stands under its right hook, so it hangs one lantern there and the rest on the left, and shows the bead past 4. The roofs stay above the hooks (rule 3), the Imp floats above the roof, and every lantern stays inside its own half of the 4.3 slot (rule 11). A longer chain sways by less, so its bottom swings no further than a lone lantern's. Guests standing in front of a stall or peeking at its counter stay clear of the chains by their spirit's own outline; bosses are bigger, and a boss at the end of a front row can reach even a lone full-size lantern (as before the chains), as can long held props.
+- **Light:** each side's chain casts one lantern light and one halo, in the middle of its paper, in its top lantern's colour, however many lanterns it holds, so the light budget is unchanged.
+- Each lantern carries one bold, zoom-readable emblem on a dark backing. No text. Lantern *n* keeps its emblem wherever it hangs (`StreetStall.LANTERN_SCENES`), in the order the stall gained its enhancements.
+- Code: `src/street3d/lantern_chain.gd` (the layout, pure numbers), `StreetStall` (builds it and reads the room under each hook), `StallMarkers.gold_bead` (the tally bead).
 
 | Enhancement | Lantern | Emblem |
 |---|---|---|
 | Fresh | Cream-jade | Jade-gold leaf |
 | Exotic | Amber-gold | Gold four-point star |
+
+Only these two lanterns exist. The shipped enhancements (Bargain, Express, Grand, Wholesale, Cozy) have no lantern or emblem of their own yet, so lanterns alternate Fresh and Exotic by the order the stall gained its enhancements (the 1st, 3rd and 5th are Fresh, the 2nd, 4th and 6th Exotic), as the card charms do (`HanafudaCardAdapter.CHARM_EMBLEMS`). The colour therefore says nothing about which enhancement it is; the hover does. **Recommended next:** give each enhancement its own paper colour and emblem (a lantern `.glb` each from `tools/blender/build_lanterns.py`), and say which one in the enhancement's data (an `emblem` field, read by both the card charms and the 3D lanterns), so art is added without code that checks an enhancement's id. The emblems must still read at 60% size, so a bold silhouette, not a fine drawing.
 
 ### Stall variant guidelines (agreed 2026-12-31)
 
@@ -437,7 +445,7 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 5. **Own outline, few shared parts.** Each stall gets its own outline and body. Only the roofs, the slot markers and the lantern hooks are shared, so tier, stock and enhancements read the same way everywhere and a fix to them reaches every stall.
 6. **Each need has its own roof colour, the same on every stall of that need.** Food is a bright vermilion red on a gable roof, Joy a teal on a hip roof, and wild (a stall that serves any need, Paper Offerings) a pale pearl white on a gable roof. Gold is for tiers only, never a need's colour. Food and Joy are about equally bright in the game's evening light (Pern Jie, 2026-12-31: the red had looked too dark next to the blue); wild is lighter. The evening light shifts colours toward blue-violet, so the model's colours are authored warmer and judged in the running game, not in Blender. A new need gets its own colour, clearly different from those in use in hue and brightness, and never amber (it melts into the lantern glow) or the night sky's indigo-violet; adding one is a palette and a line in `stall_roofs.ROOFS`, a built roof model and a line in `StreetModels.STALL_ROOFS`. Rarity stays on card borders and guest bodies. Colour-blind players: Joy also differs by roof shape and wild by brightness; Food and Joy are no longer told apart by brightness, so a second cue below the eaves is still open, never on the roof (rule 3; proposed: smoke and a short noren for Food, a nobori banner for Joy).
 7. **Slot markers count, and restocking shows on the stall.** The shared slot markers (`src/street3d/stall_markers.gd`) count the real stock or guests, one light each, against the stall's usual amount (restock amount or capacity): white for each one there, dark for each empty place. While a stall waits empty to restock, its places fill up again in dim amber, so it doesn't just look empty.
-8. **Indicators scale past their usual limits.** Past 5, a gold bead stands for 5, as on an Edo abacus (*soroban*), in one row, gold first, 7 places wide, centred on the counter or threshold: every count up to 23 shows exactly (19 is three gold beads and four lights). From 24 the whole row is 7 gold beads, meaning "more than 23", never a lower number that looks exact. Enhancement lanterns must also keep working past their limit; they don't have to show an unlimited number, but they must handle it nicely.
+8. **Indicators scale past their usual limits.** Past 5, a gold bead stands for 5, as on an Edo abacus (*soroban*), in one row, gold first, 7 places wide, centred on the counter or threshold: every count up to 23 shows exactly (19 is three gold beads and four lights). From 24 the whole row is 7 gold beads, meaning "more than 23", never a lower number that looks exact. Enhancement lanterns must also keep working past their limit; they don't have to show an unlimited number, but they must handle it nicely: chains of up to 3 a side, then the same gold bead on each chain's bottom lantern for "more" (see [Enhancements: hanging eave lanterns](#stalls-locked-baseline)).
 9. **The Pagoda just stacks.** One full roof layer per upgrade, with no height cap, every layer as wide as the last, so it never gets gradually skinnier: a tower that looks over the top is the joke. This is a deliberate exception to the terraced street's zero-occlusion rule.
 10. **Every stall is the same height.** The front eave sits at the Smelly Tofu's height on every stall; only tier roofs rise above it. No stall gets its outline from being taller or lower (Ghost Stories can't rely on a tall room): each outline comes from its shape, front and main item.
 11. **Every stall is the same width.** One counter width (half-width 1.6) and one roof width (half-width 1.9, depth 1.32 to -1.5) on the 4.3 slot, leaving a gap between neighbours for the side lanterns, which hang at the same place on every stall (`stall_roofs.STALL_*`). A stall is fitted by moving its parts, never by squashing it. This also keeps any roof fitting any body.
@@ -447,7 +455,6 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 
 **Proposed, to test on the first stalls:**
 
-- Past 2 enhancements, lanterns hang on a cord along the eave like a festival string of *chōchin*, showing 5 at most with a small tally knot for the rest. Each enhancement gets its own lantern colour and emblem (today the hooks always show Fresh and Exotic). **Needed since 2027-01-02:** Merges stack enhancements, so a T3 stall can hold 3 (one per card merged in); the 3D stall still clamps to 2 lanterns (`StreetStall.set_state`), and the stall hover lists all of them (copies folded: "Wholesale ×2").
 - Every fifth Pagoda layer is gold, matching the gold pip, so a tall tower can still be counted.
 - Each stall is drawn from a real Edo source (a soba stand, an eel grill, a kamishibai stage), saying what's our invention, as for the guests and beasts.
 
@@ -681,7 +688,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - card 2D art windows
   - custom relic meshes, and per-stall meshes for every stall but the Unagi
   - guest props for every guest but the Samurai
-  - enhancement emblems other than Fresh / Exotic: none of the 2027-01-02 set (Bargain, Express, Grand, Wholesale, Cozy) has its own yet, so card charms alternate Fresh and Exotic in hook order, as the 3D eave lanterns do (`HanafudaCardAdapter.CHARM_EMBLEMS`); a card draws at most 5 charms
+  - enhancement emblems other than Fresh / Exotic: none of the 2027-01-02 set (Bargain, Express, Grand, Wholesale, Cozy) has its own yet, so card charms alternate Fresh and Exotic in the order gained, as the 3D eave lanterns do (`HanafudaCardAdapter.CHARM_EMBLEMS`, `StreetStall.LANTERN_SCENES`); a card draws at most 5 charms
 
 ## Open questions
 
@@ -691,4 +698,8 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 - **Body proportion variants.** An earlier draft proposed 2–3 bases on one rig (standard; tall / stately for officials and elites; wide / chubby for guests with big needs). The locked baseline defines one compact base, so variants are undecided.
 - Expressions beyond idle, peeking and happy (e.g. hungry, sleepy, stern) are not designed yet. They must follow the locked face rules.
 - **Bulk-service stalls** (the third operation model) have no architecture yet. They probably follow the service archway, but that isn't decided.
-- **Enhancement lanterns.** A card holds 1 enhancement, but a Merge stacks each card's set on the stall (2027-01-02), so a T3 stall can hold 3; the 3D eave shows at most 2 (the festival string above is still only proposed). The five shipped enhancements have no emblems of their own yet.
+- **Enhancement lanterns.** The five shipped enhancements have no lantern colour or emblem of their own yet (see [Enhancements: hanging eave lanterns](#stalls-locked-baseline)), and the Unagi's fan under its right hook limits it to 4 lanterns; moving the fan inward in a later model pass would give it the full 6.
+
+## Changelog
+
+- 2027-01-02: enhancement lanterns scale past 2 (agreed with the project owner): one per side hook for 1–2, chains of up to 3 a side below the hooks for 3–6 (smaller as they grow), and a gold tally bead on each chain's bottom lantern from 7; a chain holds only what fits clear of the stall body under its hook, and casts one light. Replaces the proposed eave cord of up to 5 with a tally knot.

@@ -12,7 +12,8 @@ extends RefCounted
 ##   lantern_node.add_child(StreetLights.make(StreetLights.LANTERN, Vector3(1.0, 0.7, 0.32)))
 ##
 ## Light budget (keeps the Mobile renderer possible: it lights at most 8 omni lights per mesh):
-##   · stall: 1 interior light (shadowed on Forward+) + 1 per hanging lantern (0..2)
+##   · stall: 1 interior light (shadowed on Forward+) + 1 per side's lantern chain (0..2, however
+##     many lanterns it holds: lantern_chain.gd)
 ##   · route: entry chochin x2, stair toro, moon-gate glow, brazier (unshadowed)
 ##   · relic: 1 firebox light
 ## Shadows are only cast on Forward+; Mobile / Compatibility keep the same light, unshadowed.

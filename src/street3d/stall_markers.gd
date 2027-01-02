@@ -29,6 +29,9 @@ const MAX_EXACT: int = 23
 const SPACING: float = 0.24
 const LENS_R: float = 0.07
 const GOLD_R: float = 0.08
+## A lens's cup rim, and a lone gold bead's dark backing disc, as shares of its radius.
+const RIM_SCALE: float = 1.32
+const BACKING_SCALE: float = 1.5
 const BAR_HALF_H: float = 0.105
 const BAR_COLOR: Color = Color(0.165, 0.098, 0.082, 0.0)
 ## A dark bronze cup for lenses, so an empty one stays dark even under a bright stage light; a
@@ -88,11 +91,27 @@ static func build(spec: Dictionary) -> ArrayMesh:
 	return mesh
 
 
+## One gold bead on a small disc of the marker bar's dark wood, facing the street, centred on the
+## origin: the enhancement lanterns' tally bead (LanternChain), so "more than shown" reads the
+## same on the lanterns as on the Stock, and stands out against the lantern paper.
+static func gold_bead() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var backing := CylinderMesh.new()
+	backing.top_radius = GOLD_R * BACKING_SCALE
+	backing.bottom_radius = GOLD_R * BACKING_SCALE
+	backing.height = 0.03
+	backing.radial_segments = 20
+	backing.rings = 1
+	_add_part(mesh, backing, Vector3(0.0, 0.0, -0.035), BAR_COLOR, 0, 0.6, 0.0, true)
+	_add_lens(mesh, Vector3.ZERO, GOLD_R, GOLD, GOLD_RIM)
+	return mesh
+
+
 static func _add_lens(mesh: ArrayMesh, at: Vector3, r: float, state: float, rim_color: Color) -> void:
 	# a cup rim, and the domed lens in it facing the street
 	var rim := CylinderMesh.new()
-	rim.top_radius = r * 1.32
-	rim.bottom_radius = r * 1.32
+	rim.top_radius = r * RIM_SCALE
+	rim.bottom_radius = r * RIM_SCALE
 	rim.height = 0.04
 	rim.radial_segments = 20
 	rim.rings = 1

@@ -3,9 +3,13 @@ extends "res://test/helpers/session_test_base.gd"
 
 ## Street3DView (the live 3D BoardView), headless: entities follow the simulation, the
 ## camera keeps the board between the top HUD and the hand, viewport queries and picking
-## round-trip, placement targets come from GameSession, and lighting eases Dusk -> Midnight.
+## round-trip, placement targets come from GameSession, lighting eases Dusk -> Midnight, and
+## a stall's stacked enhancement lanterns stay clear of the guests in front of it.
 
 const Street3DViewScene = preload("res://src/ui/street_3d_view.tscn")
+const LanternChain = preload("res://src/street3d/lantern_chain.gd")
+const SpiritRig = preload("res://src/street3d/spirit_rig.gd")
+const StreetModels = preload("res://src/street3d/street_models.gd")
 
 var view: Street3DView
 var _saved_skip: bool = false
@@ -204,3 +208,82 @@ func test_an_imp_floats_over_its_stall_and_calls_the_guest_its_reach_lets_in():
 	assert_true(guest.entered_stalls.has(tea), "the reach let the guest in")
 	assert_gt(imp.called_at, -INF, "the Imp called the guest over")
 	assert_gt(imp.served_at, imp.called_at, "then gloated over the serve")
+
+
+func test_stacked_lanterns_follow_the_stalls_enhancements_and_clear_the_guests():
+	## A stall's lanterns follow every enhancement a Merge stacks on it: 6 hang in two chains and
+	## the tally bead says there are more. However many guests stand in front of it (the walkway
+	## rows) or peek at its counter, no lantern reaches into a guest (a guest spirit's real
+	## profile, floating and bobbing; props and bosses aside).
+	await start_session(true, view)
+	var spots: Array[Vector3] = []
+	for id: String in ["barley_tea", "stone_stacking"]:
+		var pos := free_slot()
+		assert_true(await session.play_card(give_card(id), pos))
+		await next_turn()
+		var stall: StallInstance = BoardSystem.stalls[pos]
+		var visual := view.get_stall_visual(pos)
+		for count: int in [0, 1, 2, 3, 6, 9]:
+			stall.enhancements.clear()
+			for i in count:
+				stall.enhancements.append(ContentRegistry.get_definition("enhancements", "bargain"))
+			view.refresh(stall)
+			assert_eq(visual.lantern_count(), count, "%s: the view passes every enhancement" % id)
+			assert_eq(visual.shown_lanterns(), mini(count, 6), "%s, %d: lanterns shown" % [id, count])
+			assert_eq(visual.lantern_layout["tally"], count > 6, "%s, %d: the tally bead past 6" % [id, count])
+		spots.clear()
+		var tile: Vector2i = BoardSystem.board.get_tile_in_front_of(pos).position
+		for n in range(1, 9):
+			for i in n:
+				spots.append(view._guest_slot_world(GuestSlot.create(GuestSlot.Anchor.PATH, tile, i, n)))
+		if visual.kind == "tofu":
+			for i in 4:
+				spots.append(view._guest_slot_world(GuestSlot.create(GuestSlot.Anchor.STALL, pos, i, 4)))
+		for side in LanternChain.SIDES:
+			for node in visual.lantern_chain(side).get_children():
+				if node is Node3D and (String(node.name).begins_with("Lantern_") or node.name == "Tally"):
+					_assert_clear_of_guests(node as Node3D, spots, "%s %s" % [id, node.name])
+
+
+## The guest spirit's radius (horizontal, from its axis) per 0.05 of height above its hem, from
+## its mesh.
+func _spirit_profile() -> PackedFloat32Array:
+	var spirit := StreetModels.SPIRIT.instantiate() as Node3D
+	add_child_autofree(spirit)
+	var out := PackedFloat32Array()
+	out.resize(40)
+	for mi in spirit.find_children("*", "MeshInstance3D", true, false):
+		var xform := spirit.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform
+		var mesh := (mi as MeshInstance3D).mesh
+		for s in mesh.get_surface_count():
+			for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var p := xform * v
+				var band := clampi(floori(p.y / 0.05), 0, out.size() - 1)
+				out[band] = maxf(out[band], Vector2(p.x, p.z).length())
+	return out
+
+
+func _assert_clear_of_guests(lantern: Node3D, spots: Array[Vector3], label: String) -> void:
+	const BOB: float = 0.1
+	var profile := _spirit_profile()
+	var box := AABB()
+	var first := true
+	for mi in lantern.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var axis := Vector2(box.get_center().x, box.get_center().z)
+	# a chain's bottom swings no further than a lone lantern's
+	var radius := maxf(box.size.x, box.size.z) * 0.5 + LanternChain.SWAY * LanternChain.LENGTH
+	for spot in spots:
+		# the heights of the spirit that can reach the lantern's, floating SPIRIT_GAP up and bobbing
+		var hem := spot.y + SpiritRig.SPIRIT_GAP
+		var lo := clampi(floori((box.position.y - hem - BOB) / 0.05), 0, profile.size())
+		var hi := clampi(ceili((box.end.y - hem + BOB) / 0.05), 0, profile.size())
+		var guest_r := 0.0
+		for band in range(lo, hi):
+			guest_r = maxf(guest_r, profile[band])
+		if guest_r <= 0.0:
+			continue
+		var gap := Vector2(spot.x, spot.z).distance_to(axis) - guest_r - radius
+		assert_gt(gap, 0.0, "%s clear of a guest at %s (%.3f)" % [label, spot, gap])
