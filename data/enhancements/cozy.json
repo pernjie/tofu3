@@ -1,0 +1,13 @@
+{
+  "id": "cozy",
+  "display_name_key": "ENHANCEMENT_COZY_NAME",
+  "description": "Serve: Apply 1 Warm.",
+  "rarity": "common",
+  "shopable": true,
+  "hero_id": "",
+  "applicable_to": {
+    "operation_models": []
+  },
+  "stat_modifiers": [],
+  "added_skills": ["cozy_apply_warm"]
+}

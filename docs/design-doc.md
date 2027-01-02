@@ -170,7 +170,9 @@ Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, refreshed, 
 
 ### Stall enhancements
 
-Each enhancement trades one stat for another.
+**History (the v1 table).** The current design is the **2027-01-02 set** (approved 2027-01-02): 10 neutral, pure-upside enhancements (Common: Bargain, Express, Grand, Wholesale, Cozy, built; Rare: Premium, Lively, Fusion; Epic: Pop-up, Flagship, not built). Spec: [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed); rules and authoring: [guide-creating-enhancements.md](guide-creating-enhancements.md). The v1 table below is kept for the record: its trade-off idea was dropped (enhancements are pure upside; Premium and Lively are the written exceptions), and Economical and Healthy, built from it, were retired on 2027-01-02.
+
+In v1, each enhancement traded one stat for another.
 
 | Type | Enhancement | Upside | Downside |
 | --- | --- | --- | --- |
@@ -374,7 +376,7 @@ Stall and map ideas
 
 - Start of level: buff a single tier 2 stall (easy to target)
 - Add an extra stall tier (would exceed the T3 cap in code)
-- Remove the downsides from enhancements
+- Remove the downsides from enhancements (decided 2027-01-02: enhancements are pure upside, except the Rares Premium and Lively)
 - Aura theme?
 - Feng shui, something like Forest Shuffle
 - Harmonies-style adjacency system
@@ -753,7 +755,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | Hand | Opening hand 3, draw 1 per turn, max 10, no reshuffle. 1 card play per turn | src/systems/deck_system.gd |
 | Card types | Stall (24), spell (4), relic (7), Imp (1). Relics take a permanent board slot. An Imp (2027-01-01, Pern Jie) is played onto one of your stalls with the turn's play and no other cost, stays there until the Night ends (the card comes back next Night), takes no slot, is kept by a Merge and leaves with its stall; a stall holds one (stall data `max_imps`, default 1) and a new Imp replaces the old one. Its rule is a stall status only ImpSystem applies (docs/guide-creating-imps.md). The Barker (Hustler starter): "Guests 1 tile away can enter its stall too." Rarities: common, rare, epic, legendary | data/ |
 | Stalls | Product (stock and restock, 11), service (duration and capacity, 12), bulk service (1). Tiers T1–T3, about +50% per tier on one stat. Place a copy onto a stall to upgrade it. Each guest enters each stall at most once per Night (Pern Jie, 2027-01-01): a successful entry, served or not, is its visit (being turned away isn't); a Merged stall stays visited, clones start fresh, and a Lost guest walking back past a stall it used passes it. The guest's hover lists its Visited stalls. A product stall serves the guests in front of it one at a time, each seeing the Stock the previous one left, so it serves at most its Stock per turn (plus restocks that happen meanwhile). A stall with a reach (the Barker) also lets in guests that many tiles along the path from its entry tile, same lane only (not an area: Conch doesn't widen it). Each guest tries the stall in front of it, then reaching stalls ahead before behind (Lost flips it), nearest first, in turn order with live Stock and seats, and enters the first that takes it: it walks to that stall's tile (passing nothing) and leaves from there. Only the stall in front of it can be passed | docs/game-balance.md |
-| Enhancements | Permanent card modifiers with an upside and downside, limit 1 per card. 2 exist | data/enhancements/ |
+| Enhancements | Permanent stall-card upgrades, pure upside, 1 per application; a Merge stacks both cards' sets on the stall. The 2027-01-02 set has 10 (5 Commons built: Bargain, Express, Grand, Wholesale, Cozy; Rares and Epics designed). Fit rules are data (`applicable_to`); docs/guide-creating-enhancements.md | data/enhancements/ |
 | Shop | Between levels: 3 stall slots + 1 extra (spell, relic or enhancement). Rarity weights 60/30/8/2, prices 3/5/8/12 tokens with a random -2 to +1 offset. Reroll 1, 2, 4, 8… Remove a card for 2 tokens, once per visit. 5% of stalls come pre-enhanced | src/systems/shop_system.gd |
 | Heroes | Angry Bull (10 reputation, 8 tokens) and Fat Cat (10, 10). No exclusive cards yet. A hero's own rule is a hero mechanic (`mechanics` in the hero JSON: one script on the generic `HeroMechanic` hook, docs/guide-creating-hero-mechanics.md). The Hustler's feng shui is the first (2027-01-01): each Night the stall on the Bright Star spot gets +1 Fulfillment and the one on the Dark Star −1, and the spots move every Night. The Hustler starts with Barley Tea ×3, Stone Stacking ×3 and the Barker ×1 | data/heroes/ src/hero_mechanics/ |
 
@@ -810,8 +812,8 @@ The Design tab now uses the code’s terms. This table maps the original notes t
 
 | Item | Design doc | Code | Where | Decision |
 | --- | --- | --- | --- | --- |
-| Economical | Price -1, guests queasy | Value -1, price -1 | data/enhancements/economical.json | Update design |
-| Healthy | Price +1, guests gain healthy | Price +1, removes 1 debuff on serve; plan says any stall, code is product only | data/enhancements/healthy.json | Update design |
+| Economical | Price -1, guests queasy | Retired 2027-01-02 (strictly worse than Bargain) | — | Retired |
+| Healthy | Price +1, guests gain healthy | Retired 2027-01-02 (cleansing is reserved for the Monk) | — | Retired |
 | Red bean | Big value with a downside | Value 1; restock spawns a guest with 3 bewitched | red_bean.json | Update design |
 | Rest pods / rest house | Delay until midnight | Applies Refreshed; closes at midnight | teahouse.json | Update design |
 | Shadow puppets | Lock Fulfillment when placed | Fulfillment = average of adjacent stalls each turn | shadow_puppets.json | Update design |
@@ -836,13 +838,13 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 
 | Item | Status | Code ref | Note |
 | --- | --- | --- | --- |
-| Enhancement system (apply, limit 1, merge) | Built | src/instances/card_instance.gd | Framework done; little content |
-| Artisan, Modest, Roomy, Snappy, Trendy (service) | Not started | — | No service enhancements exist |
-| Bountiful, Exotic, Fresh (stocked) | Not started | — | — |
-| Economical | Built | data/enhancements/economical.json | Design updated to match code |
-| Healthy | Built | data/enhancements/healthy.json | Design updated to match code |
+| Enhancement system (apply 1, Merges stack) | Built | src/instances/card_instance.gd, src/autoload/board_system.gd | Data-driven fit rules; a Merge keeps both cards' sets |
+| The 2027-01-02 Commons (Bargain, Express, Grand, Wholesale, Cozy) | Built | data/enhancements/ | Pass 1, 2027-01-02 |
+| The 2027-01-02 Rares and Epics (Premium, Lively, Fusion, Pop-up, Flagship) | Not started | — | Passes 2 and 3 |
+| Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh (v1) | Superseded | — | Replaced by the 2027-01-02 set |
+| Economical, Healthy | Retired | — | Retired 2027-01-02 |
 | Celestial enhancements, need swap, most-money restores rep | Not started | — | — |
-| Vendor with multiple enhancements | Partial | src/instances/card_instance.gd | Limit stat exists (default 1); nothing raises it |
+| Vendor with multiple enhancements | Partial | src/instances/card_instance.gd | A Merged stall holds every card's set; the card limit (1) has an `enhancement_limit` stat hook; nothing raises it yet |
 | On midnight, enhance adjacent stalls | Not started | — | — |
 | Bull start: upgrade 1 + discard 1 | Built | data/spells/roof_raising.json | Starting deck now matches code |
 | Bull start: discover a monster | Built | data/spells/beast_call.json | Pick 1 of 3 beasts and summon it |
@@ -908,7 +910,7 @@ Of 28 rows, 13 are built, 8 partly built, 7 not started and none clash. Five of 
 | Wet | Built | data/status_effects/wet.json | Design updated to match code |
 | Numb | Partial | data/status_effects/numb.json | Numb: -1 food fulfilment |
 | Unwinding | Partial | data/status_effects/refreshed.json | Closest: refreshed doubles fulfilment |
-| Healthy | Partial | data/skills/healthy_cleanse.json | Cleanse skill, not a status |
+| Healthy | Retired | — | The Healthy cleanse enhancement was retired 2027-01-02 |
 | Cursed | Partial | data/status_effects/high_hopes.json | Only gilded burden has the curse tag |
 | Hungry, savoring, bored, excited, divine shield, uptight, queasy, stun, poisoned | Not started | — | — |
 
@@ -1012,12 +1014,12 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 
 ## Design plans in the repo
 
-Five of the six plans in docs/plans/ have shipped. Only the enhancements plan is unfinished: 2 of its 10 enhancements exist.
+Five of the six plans in docs/plans/ have shipped. The enhancements plan's system shipped; its content is superseded by the 2027-01-02 set (docs/guide-creating-enhancements.md).
 
 | Plan | Date | Status | Summary |
 | --- | --- | --- | --- |
 | Shop slot separation | 2026-03-13 | Built | 3 stall slots + 1 extra slot. docs/shop-system.md was not updated |
-| Enhancements design | 2026-03-13 | Partial | System and shop flow done; 2 of 10 enhancements built |
+| Enhancements design | 2026-03-13 | Built (system) | System and shop flow done; content superseded by the 2027-01-02 set |
 | Data browser devtool | 2026-03-12 | Built | Python server and HTML table editor in tools/ |
 | Unit card design | 2026-03-12 | Built | Cards for guests, bosses and beasts |
 | Card display standardisation | 2026-03-10 | Built | CardDisplay replaced CardUI |

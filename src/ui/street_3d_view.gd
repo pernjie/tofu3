@@ -1261,6 +1261,8 @@ func _info_rows(hit: Dictionary) -> Array:
 		var stall_rows: Array = [["%s  ·  Tier %d" % [stall.definition.get_display_name(), stall.current_tier], line]]
 		if stall.is_unserved() and _night_lineup_has_skill_condition(StallUnservedCondition.TYPE):
 			stall_rows.append([tr("UI_STALL_NEW"), tr("UI_STALL_NEW_LINE")])
+		# every enhancement a Merge stacked here, copies folded (the eave shows at most 2 lanterns)
+		stall_rows.append_array(HanafudaCardAdapter.enhancement_rows(stall.enhancements))
 		stall_rows.append_array(HanafudaCardAdapter.active_status_rows(stall))
 		return stall_rows
 	if hit.has("relic"):

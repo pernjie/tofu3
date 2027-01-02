@@ -62,6 +62,12 @@ STATUS_SMELLY_NAME,Smelly
 STATUS_SNACKING_NAME,Snacking
 STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
+STATUS_WARM_NAME,Warm
+ENHANCEMENT_BARGAIN_NAME,Bargain
+ENHANCEMENT_EXPRESS_NAME,Express
+ENHANCEMENT_GRAND_NAME,Grand
+ENHANCEMENT_WHOLESALE_NAME,Wholesale
+ENHANCEMENT_COZY_NAME,Cozy
 STATUS_BRIGHT_STAR_DESC,+1 Fulfillment.
 STATUS_DARK_STAR_DESC,-1 Fulfillment.
 STATUS_BEWITCHED_DESC,Each serve has a 25% chance to fulfill nothing. Spends 1 stack per serve either way.
@@ -76,6 +82,7 @@ STATUS_SNACKING_DESC,"Whenever this has Joy fulfilled, also fulfill 1 Food per s
 STATUS_SPOOKED_DESC,"Whenever this has Joy fulfilled, fulfill 1 less. Spends 1 stack each time."
 STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons on this are doubled.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."
+STATUS_WARM_DESC,"Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time."
 GUEST_TENGU_DESC,"After this has Joy fulfilled, its remaining Joy becomes Food.\nAfter this has Food fulfilled, its remaining Food becomes Joy."
 GUEST_MONKEY_KING_DESC,"After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses)."
 GUEST_TENGU_NOTICE,"Mind the mountain winds: the Tengu descends on Night {night}"
@@ -172,6 +179,7 @@ UI_SHOP_SOLD,Sold
 UI_SHOP_CHOOSING,Choosing…
 UI_SHOP_ENHANCEMENT,Enhancement
 UI_SHOP_APPLIES_TO,({models} only)
+UI_SHOP_APPLIES_TO_NOT_CROWDS,"({models} only, not Crowds)"
 UI_RUN_END_WIN,Dawn Breaks
 UI_RUN_END_LOSS,Night Falls
 UI_RUN_END_ABANDONED,Run Abandoned

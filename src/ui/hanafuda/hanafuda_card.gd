@@ -46,6 +46,9 @@ const MIN_DRAW_W: float = 24.0
 const GLOW: Color = Color(1.0, 0.74, 0.38, 0.7)
 const SOFT_LAYERS: int = 8
 const CHARM_SCALE: float = 1.15
+## Most charms hung along the card's top edge (a future relic may let a card hold more
+## enhancements); the hover rows list every one.
+const MAX_CHARMS: int = 5
 
 ## Card spec (see hanafuda_cards.gd).
 var card: Dictionary = {}
@@ -172,7 +175,7 @@ func _draw_art_field(s: float, frame: Dictionary) -> void:
 		var x := 75.0 + side * 22.0
 		_ink.draw_line(Vector2(x, 70.0) * s, Vector2(x + side * 9.0, 70.0) * s, tick, maxf(0.6 * s, 0.6), true)
 	var charms: Array = card.get("charms", [])
-	for i in charms.size():
+	for i in mini(charms.size(), MAX_CHARMS):
 		Icons.charm(_ink, Vector2(129.5 - i * 14.5, Style.WRAP + Style.HAIR) * s, s * CHARM_SCALE, charms[i])
 
 

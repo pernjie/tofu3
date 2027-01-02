@@ -185,14 +185,14 @@ func test_hidden_stage_builds_on_prewarm_and_warms_up_over_frames() -> void:
 	assert_true(stage.is_warming_up())
 	var waited := 0
 	while stage.get_warmup() == null and waited < 30:
-		await wait_frames(1)
+		await wait_process_frames(1)
 		waited += 1
 	assert_eq(stage.get_actor_count(), 2, "built by the warm-up")
 	assert_not_null(stage.get_warmup(), "then warms up")
 	assert_eq(stage.camera.cull_mask & ShaderWarmup.PENDING_LAYER, 0, "pending geometry is left out")
 	var frames := 0
 	while stage.is_warming_up() and frames < 300:
-		await wait_frames(1)
+		await wait_process_frames(1)
 		frames += 1
 	assert_true(stage.is_warm(), "warm within %d frames" % frames)
 	assert_null(stage.get_warmup())
@@ -207,7 +207,7 @@ func test_showing_the_stage_mid_warmup_ends_it_and_draws_everything() -> void:
 	var stage := _hidden_stage()
 	stage.set_entries(_lineup_entries(["hungry_traveler", "playful_child", "baku"]))
 	stage.prewarm()
-	await wait_frames(4)
+	await wait_process_frames(4)
 	assert_not_null(stage.get_warmup(), "mid warm-up")
 	stage.get_parent().visible = true  # the player opened it early
 	assert_false(stage.is_warming_up())

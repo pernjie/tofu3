@@ -1,0 +1,31 @@
+{
+  "$schema": "./_schema.json",
+  "id": "warm",
+  "display_name_key": "STATUS_WARM_NAME",
+  "description_key": "STATUS_WARM_DESC",
+  "icon_path": "",
+
+  "effect_type": "buff",
+  "stack_type": "trigger",
+  "max_stacks": 10,
+  "initial_stacks": 1,
+
+  "applicable_to": ["guest"],
+
+  "stat_modifiers": [],
+
+  "granted_skills": [
+    { "skill_id": "warm_add_fulfillment" }
+  ],
+
+  "on_apply_effects": [],
+
+  "on_remove_effects": [],
+
+  "visual": {
+    "particle_effect": "",
+    "tint_color": "#FF9E4A"
+  },
+
+  "tags": ["buff"]
+}

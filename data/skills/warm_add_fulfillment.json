@@ -1,0 +1,32 @@
+{
+  "$schema": "./_schema.json",
+  "id": "warm_add_fulfillment",
+  "display_name_key": "SKILL_WARM_ADD_FULFILLMENT_NAME",
+  "description_key": "SKILL_WARM_ADD_FULFILLMENT_DESC",
+  "description": "Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "on_pre_fulfill",
+
+  "parameters": {
+    "bonus": {
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 5
+    }
+  },
+
+  "conditions": [
+    { "type": "amount_check", "comparison": "greater_than", "value": 0 },
+    { "type": "need_threshold", "target": "guest", "need_type": "context", "comparison": "greater_than", "value": 0 }
+  ],
+
+  "effects": [
+    { "type": "modify_fulfillment", "bonus": "{bonus}" },
+    { "type": "consume_status_stacks", "amount": 1 }
+  ],
+
+  "tags": ["buff"]
+}

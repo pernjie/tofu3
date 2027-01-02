@@ -1,0 +1,15 @@
+{
+  "id": "grand",
+  "display_name_key": "ENHANCEMENT_GRAND_NAME",
+  "description": "+1 seat.",
+  "rarity": "common",
+  "shopable": true,
+  "hero_id": "",
+  "applicable_to": {
+    "operation_models": ["service"]
+  },
+  "stat_modifiers": [
+    { "stat": "capacity", "operation": "add", "value": 1 }
+  ],
+  "added_skills": []
+}

@@ -45,7 +45,7 @@ class TestShopOffering:
 		assert_eq(offering.get_price(), card.get_effective_price())
 
 	func test_from_enhancement():
-		var enh = ContentRegistry.get_definition("enhancements", "economical")
+		var enh = ContentRegistry.get_definition("enhancements", "bargain")
 		var offering = ShopOffering.from_enhancement(enh)
 		assert_true(offering.is_enhancement(), "Enhancement offering should be enhancement")
 		assert_null(offering.card)
@@ -119,7 +119,7 @@ class TestEnhancementPurchaseFlow:
 		var shop = ShopSystem.new()
 		shop.setup("hustler")
 		# Replace the extra slot with a known enhancement
-		var enh = ContentRegistry.get_definition("enhancements", "economical")
+		var enh = ContentRegistry.get_definition("enhancements", "bargain")
 		var enh_offering = ShopOffering.from_enhancement(enh)
 		var offerings = shop.get_offerings()
 		# Add or replace the last offering slot with enhancement
@@ -146,7 +146,7 @@ class TestEnhancementPurchaseFlow:
 	func test_complete_enhancement_purchase():
 		var shop = _create_shop_with_enhancement()
 		var enh_slot = ShopSystem.NUM_STALL_OFFERINGS
-		var card = _add_card_to_deck("spicy_skewers")  # Fee 1, Fulfillment 2: valid Economical target
+		var card = _add_card_to_deck("spicy_skewers")  # Fee 1: a valid Bargain target
 		var tokens_before = GameManager.tokens
 
 		shop.begin_enhancement_purchase(enh_slot)
@@ -211,35 +211,39 @@ class TestEligibleCards:
 		GameManager.current_run.deck.append(card)
 		return card
 
-	func test_eligible_cards_for_product_only_enhancement():
-		var product_card = _add_card_to_deck("spicy_skewers")  # product stall, Fee 1, Fulfillment 2
-		var service_card = _add_card_to_deck("stone_stacking")  # service stall
-
-		var economical = ContentRegistry.get_definition("enhancements", "economical")
+	func test_eligible_cards_for_a_stocked_only_enhancement():
+		var product_card = _add_card_to_deck("spicy_skewers")
+		var service_card = _add_card_to_deck("stone_stacking")
 		var shop = ShopSystem.new()
 		shop.setup("hustler")
 
-		var eligible = shop.get_eligible_cards(economical)
-		assert_true(product_card in eligible,
-			"Product stall should be eligible for product-only enhancement")
-		assert_false(service_card in eligible,
-			"Service stall should not be eligible for product-only enhancement")
+		var eligible = shop.get_eligible_cards(ContentRegistry.get_definition("enhancements", "wholesale"))
+		assert_true(product_card in eligible, "Wholesale fits a Stocked stall")
+		assert_false(service_card in eligible, "Wholesale has no Stock to add on a Service stall")
 
-	func test_economical_excludes_free_and_fulfillment_one_stalls():
-		var free_card = _add_card_to_deck("paper_offerings")  # Free, Fulfillment 4
-		var fulfillment_one_card = _add_card_to_deck("red_bean")  # Fee 1, Fulfillment 1
-		var free_and_one = _add_card_to_deck("pickles")  # Free, Fulfillment 1
-		var valid_card = _add_card_to_deck("spicy_skewers")  # Fee 1, Fulfillment 2
-
-		var economical = ContentRegistry.get_definition("enhancements", "economical")
+	func test_bargain_excludes_free_stalls_of_every_type():
+		var free_stocked = _add_card_to_deck("paper_offerings")
+		var free_service = _add_card_to_deck("stone_stacking")
+		var fee_stocked = _add_card_to_deck("spicy_skewers")
+		var fee_service = _add_card_to_deck("portraits")
 		var shop = ShopSystem.new()
 		shop.setup("hustler")
 
-		var eligible = shop.get_eligible_cards(economical)
-		assert_false(free_card in eligible, "Free stall is not an Economical target")
-		assert_false(fulfillment_one_card in eligible, "Fulfillment-1 stall is not an Economical target")
-		assert_false(free_and_one in eligible, "Free Fulfillment-1 stall is not an Economical target")
-		assert_true(valid_card in eligible, "Fee 1 / Fulfillment 2 stall is an Economical target")
+		var eligible = shop.get_eligible_cards(ContentRegistry.get_definition("enhancements", "bargain"))
+		assert_false(free_stocked in eligible, "Free Stocked stall: -1 Fee does nothing")
+		assert_false(free_service in eligible, "Free Service stall: -1 Fee does nothing")
+		assert_true(fee_stocked in eligible)
+		assert_true(fee_service in eligible)
+
+	func test_grand_excludes_crowds():
+		var service_card = _add_card_to_deck("teahouse")
+		var crowd_card = _add_card_to_deck("sumo_ring")
+		var shop = ShopSystem.new()
+		shop.setup("tamer")
+
+		var eligible = shop.get_eligible_cards(ContentRegistry.get_definition("enhancements", "grand"))
+		assert_true(service_card in eligible)
+		assert_false(crowd_card in eligible, "a bigger Crowd fills more slowly")
 
 	func test_eligible_cards_for_universal_enhancement():
 		_add_card_to_deck("barley_tea")
@@ -262,24 +266,53 @@ class TestEligibleCards:
 
 	func test_eligible_cards_respects_enhancement_limit():
 		var card = _add_card_to_deck("spicy_skewers")
-		var economical = ContentRegistry.get_definition("enhancements", "economical")
-		assert_true(card.apply_enhancement(economical), "Spicy Skewer is a valid Economical target")
+		var bargain = ContentRegistry.get_definition("enhancements", "bargain")
+		assert_true(card.apply_enhancement(bargain), "Spicy Skewers is a valid Bargain target")
 
-		var healthy = ContentRegistry.get_definition("enhancements", "healthy")
 		var shop = ShopSystem.new()
 		shop.setup("hustler")
-
-		var eligible = shop.get_eligible_cards(healthy)
-		assert_false(card in eligible,
-			"Card at enhancement limit should not be eligible")
+		var eligible = shop.get_eligible_cards(ContentRegistry.get_definition("enhancements", "cozy"))
+		assert_false(card in eligible, "Card at enhancement limit should not be eligible")
 
 	func test_eligible_cards_empty_deck():
-		var economical = ContentRegistry.get_definition("enhancements", "economical")
 		var shop = ShopSystem.new()
 		shop.setup("hustler")
 
-		var eligible = shop.get_eligible_cards(economical)
+		var eligible = shop.get_eligible_cards(ContentRegistry.get_definition("enhancements", "cozy"))
 		assert_eq(eligible.size(), 0, "Empty deck should have no eligible cards")
+
+
+class TestShopOffersEnhancements:
+	## The extra slot offers enhancements (equal odds with spells and relics, then by rarity;
+	## every shipped enhancement is Common, so any rarity roll falls back to the Commons).
+	extends "res://test/helpers/test_base.gd"
+
+	var _saved_run
+
+	func before_each():
+		super.before_each()
+		_saved_run = GameManager.current_run
+
+	func after_each():
+		GameManager.current_run = _saved_run
+		super.after_each()
+
+	func test_every_enhancement_is_offered_to_both_heroes():
+		for hero_id: String in ["hustler", "tamer"]:
+			GameManager.current_run = GameManager.RunState.new(
+				ContentRegistry.get_definition("runs", "standard_run"), ContentRegistry.get_definition("heroes", hero_id))
+			GameManager.current_run.deck = []
+			var offered := {}
+			for _i in 400:
+				var shop = ShopSystem.new()
+				shop.setup(hero_id)
+				var extra: ShopOffering = shop.get_offering(ShopSystem.NUM_STALL_OFFERINGS)
+				if extra and extra.is_enhancement():
+					offered[extra.enhancement.id] = true
+					assert_eq(extra.get_price(), extra.enhancement.get_price(), "enhancements have no price offset")
+			var ids: Array = offered.keys()
+			ids.sort()
+			assert_eq(ids, ["bargain", "cozy", "express", "grand", "wholesale"], "%s's shop offers all five" % hero_id)
 
 
 class TestPreEnhancedStalls:
@@ -333,3 +366,21 @@ class TestPreEnhancedStalls:
 					assert_true(enh.can_apply_to(offering.card.definition as StallDefinition),
 						"%s pre-enhanced with invalid %s" % [offering.card.definition.id, enh.id])
 		assert_gt(checked, 0, "Some pre-enhanced stalls were rolled")
+
+
+class TestEnhancementTileAppliesText:
+	## The tile's "which stalls" line uses the glossary's stall types (a Crowd is a Service
+	## Stall with the Crowd keyword).
+	extends "res://test/helpers/test_base.gd"
+
+	const Tile = preload("res://src/ui/components/shop_enhancement_tile.gd")
+
+	func _applies(id: String) -> String:
+		return Tile.applies_text(ContentRegistry.get_definition("enhancements", id))
+
+	func test_applies_lines():
+		assert_eq(_applies("wholesale"), "(Stocked Stalls only)")
+		assert_eq(_applies("express"), "(Service Stalls only)", "Crowds are Service Stalls too")
+		assert_eq(_applies("grand"), "(Service Stalls only, not Crowds)")
+		assert_eq(_applies("bargain"), "", "any stall type (its Fee floor is checked on the target)")
+		assert_eq(_applies("cozy"), "")

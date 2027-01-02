@@ -162,6 +162,8 @@ path.get_next_index(current, direction)      # Next index (1=forward, -1=reverse
 
 **The run deck changes only through `RunState.add_card` / `add_cards` / `remove_card`**, which emit `EventBus.deck_changed`; deck views (the Hub's deck icon) follow that signal, never a hand refresh. A card gained into the deck can fly into a deck icon with `CardFlightLayer.fly_card(card, from_global_rect, deck_stack)` (non-blocking; the stack counts it as it lands, with a bump).
 
+**Enhancements** (`data/enhancements/`, see `docs/guide-creating-enhancements.md`): a card gets 1 per application (`CardInstance.get_enhancement_limit()`; the `enhancement_limit` stat is the hook to raise it); a stall is built with its card's enhancements (`StallInstance.new(def, enhancements)`) and a Merge adds the played card's before the upgrade (`BoardSystem._merge_stall`), so both sets stack and the max Stock includes them on every path. Which stalls one fits is data (`applicable_to`); never check an enhancement's id.
+
 **Relics are unique**: the player owns one of each. Any source that offers or grants cards filters through `RunState.can_gain_card(def)` (the shop does); relics act only while placed. Engine code still copes with duplicates (relics are keyed by slot, never by id).
 
 ### JSON Data Files

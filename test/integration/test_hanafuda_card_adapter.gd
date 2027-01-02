@@ -66,11 +66,30 @@ func test_spells_and_relics():
 
 func test_enhancements_become_charms_and_rows():
 	var card := _card("barley_tea")
-	var healthy := ContentRegistry.get_definition("enhancements", "healthy") as EnhancementDefinition
-	assert_true(card.apply_enhancement(healthy))
+	var cozy := ContentRegistry.get_definition("enhancements", "cozy") as EnhancementDefinition
+	assert_true(card.apply_enhancement(cozy))
 	var spec := HanafudaCardAdapter.spec_for(card)
 	assert_eq(spec["charms"], ["fresh"])
-	assert_has(_headers(HanafudaCardAdapter.tooltip_rows(card)), healthy.get_display_name())
+	var headers := _headers(HanafudaCardAdapter.tooltip_rows(card))
+	assert_has(headers, "Cozy")
+	assert_has(headers, "Warm", "Cozy's text names Warm, so its row explains it")
+
+
+func test_charms_alternate_the_designed_emblems_in_hook_order():
+	var card := _card("barley_tea")
+	for id: String in ["wholesale", "cozy", "bargain"]:
+		card.enhancements.append(ContentRegistry.get_definition("enhancements", id))
+	assert_eq(HanafudaCardAdapter.spec_for(card)["charms"], ["fresh", "exotic", "fresh"],
+			"one charm per enhancement, whatever its id (like the 3D eave lanterns)")
+
+
+func test_stacked_enhancement_rows_fold_copies():
+	var wholesale := ContentRegistry.get_definition("enhancements", "wholesale") as EnhancementDefinition
+	var cozy := ContentRegistry.get_definition("enhancements", "cozy") as EnhancementDefinition
+	var rows := HanafudaCardAdapter.enhancement_rows([wholesale, cozy, wholesale])
+	assert_eq(_headers(rows), ["Wholesale ×2", "Cozy", "Warm"],
+			"first-gained order, copies folded, then the statuses they name")
+	assert_eq(rows[0][1], "+1 Stock.")
 
 
 func test_merge_preview_names_the_next_tier():

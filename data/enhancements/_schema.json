@@ -49,7 +49,7 @@
         },
         "min_stats": {
           "type": "object",
-          "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Economical: cost_to_guest >= 1 so the -1 Fee does something, fulfillment >= 2 so Fulfillment never drops to 0).",
+          "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Bargain: cost_to_guest >= 1 so the -1 Fee does something).",
           "propertyNames": {
             "enum": ["fulfillment", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
           },

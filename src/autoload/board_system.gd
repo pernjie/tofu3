@@ -354,17 +354,13 @@ func place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance =
 		push_warning("Cannot place stall at %s" % pos)
 		return null
 
-	var stall = StallInstance.new(stall_def)
+	# The card's enhancements apply as the stall is built, before its starting Stock
+	var stall = StallInstance.new(stall_def, card.enhancements if card else [])
 	# Create a tile for the stall position (stalls are off-path)
 	var stall_tile = Tile.new()
 	stall_tile.position = pos
 	stall.tile = stall_tile
 	stall.board_position = pos
-
-	# Transfer enhancements from card to stall
-	if card and not card.enhancements.is_empty():
-		stall.enhancements = card.enhancements.duplicate()
-		stall.apply_enhancements(stall.enhancements)
 
 	stalls[pos] = stall
 
@@ -404,18 +400,28 @@ func upgrade_and_notify(stall: StallInstance) -> StallInstance:
 	return upgraded
 
 
+func _merge_stall(stall: StallInstance, card: CardInstance = null) -> StallInstance:
+	## A Merge: a card of this stall played onto it. The card's enhancements join the
+	## stall's (merges stack them: every copy is kept), then the stall goes up a Tier and
+	## emits stall_upgraded. Enhancements first, so the upgrade's Stock refill is the
+	## enhanced max Stock (Wholesale) and stall_upgraded listeners see the merged stall.
+	## Null (nothing changes) at the top Tier. Does NOT play batch.
+	if not stall.can_upgrade():
+		push_warning("Stall %s already at max tier" % stall.definition.id)
+		return null
+	if card:
+		stall.add_enhancements(card.enhancements, true)
+	return upgrade_and_notify(stall)
+
+
 func deploy_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance = null) -> StallInstance:
 	## Convenience: place or upgrade stall + emit appropriate event.
 	## For game.gd and skill effects. Does NOT play batch.
-	## If card is provided, enhancements flow from card to stall.
+	## If card is provided, its enhancements flow to the stall (place_stall / _merge_stall).
 	if stalls.has(pos):
 		var existing = stalls[pos]
 		if existing.definition.id == stall_def.id:
-			var upgraded = upgrade_and_notify(existing)
-			if upgraded and card and not card.enhancements.is_empty():
-				upgraded.enhancements.append_array(card.enhancements)
-				upgraded.apply_enhancements(card.enhancements, true)
-			return upgraded
+			return _merge_stall(existing, card)
 		push_warning("Cannot place %s at %s - different stall type exists" % [stall_def.id, pos])
 		return null
 

@@ -231,8 +231,8 @@ class TestFulfillmentFromCoins:
 	# --- Live Fee ---------------------------------------------------------------
 
 	func test_a_live_fee_0_leaves_every_coin():
-		## No shop enhancement changes a Service stall's Fee (Economical and Healthy are
-		## Stocked-only), so the live Fee is set with a modifier on the stall itself.
+		## The live Fee is set with a modifier on the stall itself (Bargain could only lower
+		## it by 1, and no enhancement raises it).
 		_set_fee(0)
 		for tier in [1, 2, 3]:
 			_at_tier(tier)

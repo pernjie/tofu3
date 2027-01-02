@@ -163,7 +163,7 @@ func test_every_csv_row_is_used_by_a_definition():
 	## Content rows name a definition's display_name_key / description_key (or a boss guest's
 	## boss_notice_key); UI rows (UI_*) are UI strings, each referenced from a script under src/.
 	var used := {}
-	for type_name in ["stalls", "relics", "spells", "guests", "status_effects", "heroes"]:
+	for type_name in ["stalls", "relics", "spells", "guests", "status_effects", "heroes", "enhancements"]:
 		var defs: Dictionary = ContentRegistry.get(type_name)
 		for id in defs:
 			used[(defs[id] as BaseDefinition).display_name_key] = true

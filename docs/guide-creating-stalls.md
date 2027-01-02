@@ -457,25 +457,21 @@ Design skills with this in mind — avoid creating pairs of guest + stall skills
 
 StallInstance routes stat lookups through a `ModifierStack`, which means status effects and skills can modify stall stats at runtime.
 
-**Currently modifier-aware stats:**
+**Modifier-aware stats** (every stall stat getter; each floors at 0):
 
 | Accessor | Stat Key | What It Controls |
 |----------|----------|-----------------|
-| `get_cost_to_guest()` | `"cost_to_guest"` | Money charged to guest |
-| `get_fulfillment()` | `"fulfillment"` | Need fulfilled per service |
+| `get_cost_to_guest()` | `"cost_to_guest"` | Fee charged to the guest |
+| `get_fulfillment()` | `"fulfillment"` | Need fulfilled per serve |
+| `get_capacity()` | `"capacity"` | Seats (Service, Crowd) |
+| `get_service_duration()` | `"service_duration"` | Turns to serve; modifiers never take a real duration below 1 turn (`StallInstance.MIN_SERVICE_DURATION`) |
+| `get_restock_amount()` | `"restock_amount"` | The max Stock: starting Stock, the Merge refill and every Restock |
+| `get_restock_duration()` | `"restock_duration"` | Turns before an auto-Restock |
+| `get_max_imps()` | `"max_imps"` | Imps the stall holds |
 
-**Currently raw (no modifier support):**
+## Enhancements
 
-| Accessor | What It Returns |
-|----------|----------------|
-| `get_capacity()` | Raw tier data |
-| `get_service_duration()` | Raw tier data |
-
-If a new stall design needs to modify capacity or service duration via skills/status effects, those accessors should be routed through `get_stat()` first. See the Proposing Refactors section.
-
-## Future: Enhancements
-
-The `StallInstance` has an `enhancement` field reserved for a future enhancement system (analogous to card upgrades). This is not yet implemented — when it is, enhancements will modify stats, add skills, or alter stall behavior. The guide will be updated when this feature lands.
+Enhancements are data (`data/enhancements/`) that add stat modifiers and skills to a stall card; a placed stall gets its card's, and a Merge adds the played card's. Your stall needs nothing special to take them, but its data decides which ones fit (`applicable_to`: its operation model and its printed stats at every tier, e.g. Bargain needs a Fee). See [guide-creating-enhancements.md](guide-creating-enhancements.md), and check a new stall against the current set's rows in [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed).
 
 ## Testing
 

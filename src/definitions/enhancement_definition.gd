@@ -4,9 +4,10 @@ var shopable: bool
 var hero_id: String  # Empty string = neutral (available to all heroes)
 var stat_modifiers: Array[Dictionary]
 ## { "operation_models": Array[String], "min_stats": { stat_name: int } }
+## operation_models: the stall types it fits (empty = every stall), e.g. Grand
+## ["service"] leaves out Crowds, where a bigger Crowd fills more slowly.
 ## min_stats: the stall's printed stat must be at least this value at every
-## tier (enhancements carry through Merges), e.g. Economical needs a Fee to
-## lower and Fulfillment to spare.
+## tier (enhancements carry through Merges), e.g. Bargain needs a Fee to lower.
 var applicable_to: Dictionary
 var added_skills: Array[String]
 

@@ -447,7 +447,7 @@ Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product st
 
 **Proposed, to test on the first stalls:**
 
-- Past 2 enhancements, lanterns hang on a cord along the eave like a festival string of *chōchin*, showing 5 at most with a small tally knot for the rest. Each enhancement gets its own lantern colour and emblem (today the hooks always show Fresh and Exotic).
+- Past 2 enhancements, lanterns hang on a cord along the eave like a festival string of *chōchin*, showing 5 at most with a small tally knot for the rest. Each enhancement gets its own lantern colour and emblem (today the hooks always show Fresh and Exotic). **Needed since 2027-01-02:** Merges stack enhancements, so a T3 stall can hold 3 (one per card merged in); the 3D stall still clamps to 2 lanterns (`StreetStall.set_state`), and the stall hover lists all of them (copies folded: "Wholesale ×2").
 - Every fifth Pagoda layer is gold, matching the gold pip, so a tall tower can still be counted.
 - Each stall is drawn from a real Edo source (a soba stand, an eel grill, a kamishibai stage), saying what's our invention, as for the guests and beasts.
 
@@ -681,7 +681,7 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
   - card 2D art windows
   - custom relic meshes, and per-stall meshes for every stall but the Unagi
   - guest props for every guest but the Samurai
-  - enhancement emblems other than Fresh / Exotic (they fall back to Fresh)
+  - enhancement emblems other than Fresh / Exotic: none of the 2027-01-02 set (Bargain, Express, Grand, Wholesale, Cozy) has its own yet, so card charms alternate Fresh and Exotic in hook order, as the 3D eave lanterns do (`HanafudaCardAdapter.CHARM_EMBLEMS`); a card draws at most 5 charms
 
 ## Open questions
 
@@ -691,4 +691,4 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 - **Body proportion variants.** An earlier draft proposed 2–3 bases on one rig (standard; tall / stately for officials and elites; wide / chubby for guests with big needs). The locked baseline defines one compact base, so variants are undecided.
 - Expressions beyond idle, peeking and happy (e.g. hungry, sleepy, stern) are not designed yet. They must follow the locked face rules.
 - **Bulk-service stalls** (the third operation model) have no architecture yet. They probably follow the service archway, but that isn't decided.
-- **Enhancement lanterns.** The baseline shows up to 2 lanterns, but the code allows 1 enhancement per card. Emblems for enhancements other than Fresh and Exotic are not designed yet.
+- **Enhancement lanterns.** A card holds 1 enhancement, but a Merge stacks each card's set on the stall (2027-01-02), so a T3 stall can hold 3; the 3D eave shows at most 2 (the festival string above is still only proposed). The five shipped enhancements have no emblems of their own yet.

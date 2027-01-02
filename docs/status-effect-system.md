@@ -107,10 +107,11 @@ What one trigger is, per debuff:
 
 A stall serve calls `fulfill_guest_need` once, so it spends at most 1 Spooked / Numb. A second fulfillment in the same serve is a second trigger: the only one in data is Candied Fruit's finisher (an `on_serve` "fulfill remaining Food"), which is lowered and spends a stack only if Numb has one left. Deliberate: the badge always equals the reductions left (a per-serve cap would either lower the finisher for free or need per-serve bookkeeping), and with the usual 1 stack the serve spends it and the finisher is full.
 
-The one buff charge, **Hopscotch** (`hopscotch`, Playful Child's "After this is served, it skips the next tile.", 2027-01-01), spends **every** stack at once. It is a hidden status (`"hidden": true`): the player never sees it, only the Child's card line (see [Hidden statuses](#hidden-statuses)).
+Two buffs are charges too. **Warm** (`warm`, 2027-01-02, applied by the Cozy enhancement's `Serve: Apply 1 Warm.`) is the buff twin of Numb and Spooked, for any need: "Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time." **Hopscotch** (`hopscotch`, Playful Child's "After this is served, it skips the next tile.", 2027-01-01) spends **every** stack at once. It is a hidden status (`"hidden": true`): the player never sees it, only the Child's card line (see [Hidden statuses](#hidden-statuses)).
 
 | Status | Spends | Notes |
 |---|---|---|
+| Warm | 1 stack per fulfillment it adds to (`on_pre_fulfill`) | `warm_add_fulfillment`: `amount_check` > 0 and `need_threshold` `"need_type": "context"` (the need being fulfilled, `TriggerContext.need_type`) > 0, then `modify_fulfillment` +1 and `consume_status_stacks` 1. Any need and any source (stall serves, each Sushi piece, spells, Encounter boons, Snacking's Food). Not spent on a 0 amount (Bewitched, a Fulfillment-0 stall) or a need already met. Its +1 is a `FULFILLMENT_BONUS`, added after Refreshed's multiplier (`amount × 2 + 1`), like Numb's −1; Numb and Warm on the same fulfillment cancel and both spend a stack. Applied by Cozy's Serve: **after** the serve, so it lands on the guest's next fulfillment, usually at the next stall. A buff, so debuff cleanses keep it; Samurai and Blacksmith ignore it |
 | Hopscotch | every stack, on the guest's next move (`on_move`, `consume_status_stacks` `"all"`) | +1 `movement_speed` per stack (`value_per_stack`), read by `get_movement_speed` like the Ninja's speed 2: the guest moves 1 + stacks tiles and only the landing tile counts for entry and passes (skipped tiles are never passed). Uncapped: each completed serve (`on_serve`) adds 1, so two serves before a move skip 2 tiles. `on_move` fires only for a guest that changed tile and is still on the street, so it waits while the guest is seated, has just arrived or was Encountered; past the end of the street the guest simply leaves (no `on_move`, the status goes with it) |
 
 ### Turn Ticking
@@ -310,7 +311,7 @@ Then create the skill definition in `data/skills/` and the effect class in `src/
 | Type | Behavior |
 |------|----------|
 | `time` | Stacks decrease by `on_turn_end_effects` at each turn end, except the first turn end after a fresh application (skipped). Removed at 0. No shipped status uses it today. |
-| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb, Hopscotch. |
+| `trigger` | Charges: stacks are spent only by a `consume_status_stacks` effect in a granted skill, after the trigger resolves; removed at 0. Never ticks. Wet, Lost, Bewitched, Spooked, Numb, Warm, Hopscotch. |
 | `passive` | Permanent until explicitly removed. Used by aura-applied statuses (see [Aura System](aura-system.md)), and by guest statuses that last the Night (High Hopes, Refreshed, Snacking). |
 
 ## Example: Bewitched

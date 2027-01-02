@@ -343,7 +343,7 @@ func test_leaving_the_hub_mid_flight_and_mid_warmup_is_clean() -> void:
 	var hub := _make_hub("hustler")
 	AnimationCoordinator.skip_animations = false
 	GameManager.tokens = 99
-	await wait_frames(3)
+	await wait_process_frames(3)
 	assert_true(hub.guest_view.lineup.stage.is_warming_up(), "warming up")
 	hub.get_shop_panel().get_slots()[0].buy_pressed.emit()
 	assert_eq(hub.card_flights.get_flight_count(), 1, "mid-flight")
@@ -352,7 +352,7 @@ func test_leaving_the_hub_mid_flight_and_mid_warmup_is_clean() -> void:
 	var gift := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
 	GameManager.current_run.add_card(gift)  # no Hub left listening
 	assert_true(gift in GameManager.current_run.deck)
-	await wait_frames(2)
+	await wait_process_frames(2)
 
 
 func test_guests_view_is_built_and_warmed_while_the_hub_is_open() -> void:
@@ -365,7 +365,7 @@ func test_guests_view_is_built_and_warmed_while_the_hub_is_open() -> void:
 	assert_true(stage.is_warming_up(), "and warms up offscreen while the player shops")
 	var frames := 0
 	while stage.is_warming_up() and frames < 400:
-		await wait_frames(1)
+		await wait_process_frames(1)
 		frames += 1
 	assert_true(stage.is_warm())
 	assert_eq(stage.get_actor_count(), view.get_entries().size(), "built before the first open")
@@ -382,7 +382,7 @@ func test_guests_view_is_built_and_warmed_while_the_hub_is_open() -> void:
 
 func test_guests_view_opened_before_the_warmup_is_done_shows_everything() -> void:
 	var hub := _make_hub("tamer")
-	await wait_frames(3)
+	await wait_process_frames(3)
 	var stage: GuestLineupStage = hub.guest_view.lineup.stage
 	assert_true(stage.is_warming_up())
 	hub.view_guests_button.pressed.emit()

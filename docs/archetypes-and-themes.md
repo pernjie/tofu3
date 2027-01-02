@@ -213,7 +213,6 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Pact | **Hairpin** (relic: Midnight comes earlier; −1 play each Night) | v1 | adapt | v1 Hairclip had the downside that v3's Midnight Bell dropped. A pact-flavoured Midnight Bell |
 | Pact | **Harpoon** (spell: Close one of your stalls tonight; fulfill 1 need on a guest per beast on the street and in the Parade) | v1 | adapt | v1 Harpoon ("whale fulfil"). **Soften the weapon framing (2026-12-27):** a weapon aimed at guests clashes with "guests are honoured"; name TBD in the theme pass |
 | Pact | **Old Umbrella** (relic: guests and stalls within 1 slot can't gain debuffs; at Midnight it joins the Parade as a beast) | v1 | adapt | v1 Strange Umbrella and its Umbrella Demon (the *kasa-obake*). v1's transform trigger was unfinished |
-| Pact | **Bargain** (run start: pick a boon paired with a cost) | v1 | adapt | v1 Starting Scenario (e.g. a T2 stall, Jade or a hero power, against needier guests, half income, −2 Reputation or no restocking). The template for pact text |
 | Pact | **Wounded:** condition (an upside that switches on once Reputation is below its start) | v2 | adapt | v2 Peddler (Apothecary) acted only below max lives |
 | Beasts | **Century Eggs** (Stocked Food: unvisited for 2 turns, an egg hatches a beast into the Parade) | v1 | adapt | v1 Mythical Breeder hatched a Cockatrice; hatch a v3 beast instead |
 | Beasts | **Haunted Broom** (a stall adds a broom yokai to the Parade; its Encounters fulfill 2 of any need, then add 1 need to another guest) | v1 | adapt | v1 Whimsical Shack and Broom Demon, whose needs scaled with that night's guest count |
@@ -234,7 +233,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 **Suggested staging.** Starter kit: the Rondel (a 6-sign Act 1 version if needed), Kappa Favor, Last Batch, Hairpin, Charms, Fireflies. Second pool: the Nian arc, eggs and brooms, Banish relics.
 
 **Rebalance & Rondel Design Note (Decided, Pern Jie 2026-12-27).**
-- **Kept:** every reviewed Tamer mechanic: the Zodiac Rondel and Pact nudges, Nian → Happy Nian, Rabbit Amulet, Kappa Favor, Last Batch, Old Umbrella, Harpoon, "Wounded:", Bargain, Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms, Palm Fan, Golden Rope, and Star Sword / Stone Lion / Sweep. The v1 Dojo duel, rescued into Banish in the review, turned out to be the same rule as the shipped Sumo Ring (`sumo_ring`), so it is cut as a duplicate (2026-12-27). Sumo Ring stays the canonical Banish duel: sumo is the more specific, visually iconic night-market activity.
+- **Kept:** every reviewed Tamer mechanic: the Zodiac Rondel and Pact nudges, Nian → Happy Nian, Rabbit Amulet, Kappa Favor, Last Batch, Old Umbrella, Harpoon, "Wounded:", Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms, Palm Fan, Golden Rope, and Star Sword / Stone Lion / Sweep. The v1 Dojo duel, rescued into Banish in the review, turned out to be the same rule as the shipped Sumo Ring (`sumo_ring`), so it is cut as a duplicate (2026-12-27). Sumo Ring stays the canonical Banish duel: sumo is the more specific, visually iconic night-market activity.
 - **Planned later pass:** the kit is getting crowded and messy, so it gets a dedicated **rebalance pass**, which also sorts out the exact mechanics of the **Zodiac Rondel** (the 12 signs, advance rules, how pacts nudge it) and the **Pact** cards (see Open questions 5 and 6). Until then, the rows above are a backlog, not a final kit.
 
 ### Monk (#3): The Way of Emptiness
@@ -283,10 +282,10 @@ Keep it **one snappy screen**, not a multi-room town menu.
 | Karma | **Balance Stone** (relic: turn start, your lowest-Fulfillment stall +1, your highest −1) | v1 | adapt | v1 Comma Jewel (a regalia name). The middle way |
 | Karma | **Karma** hero relic (counts Free serves and reductions each Night; pays out as shop discounts and free rerolls) | v1, v3 | adapt | Locked: Jade stays. v1 had Free Reroll and 50%-off Shop Discount statuses; the design doc adds shop weighting and bans |
 | Free | **Rice Porridge** (Food, Free: serves only guests with 0 Coins or a debuff, Fulfillment ×2) | v1 | adapt | v1 Soup Kitchen. Temple congee, framed as hospitality |
-| Free | Footbath, Zen Garden, Candied Fruit, Blessing, Healthy | v1, v2 | shipped | Monk draft pool. **Footbath, Zen Garden and Candied Fruit are Tamer cards (tagged 2027-01-01, Pern Jie);** the name **Zen Garden** is reserved for a future Monk card (relieving negative thoughts), no rename now. Ancestors: v1 Fish Spa, Yoga Space, Candied Fruits, Nutritious; v2 Fulfill Need |
+| Free | Footbath, Zen Garden, Candied Fruit, Blessing | v1, v2 | shipped | Monk draft pool. **Footbath, Zen Garden and Candied Fruit are Tamer cards (tagged 2027-01-01, Pern Jie);** the name **Zen Garden** is reserved for a future Monk card (relieving negative thoughts), no rename now. Ancestors: v1 Fish Spa, Yoga Space, Candied Fruits, Nutritious; v2 Fulfill Need |
 | Rebirth | **Magpie Bridge** (relic: a guest about to drift back returns to the street entry instead, once per guest) | v1 | port | v1 Magpie Bridge and Karma Reset; the design doc's "descended guests return to the start, once". The Naihe bridge works as flavour too |
 | Rebirth | **Pure Land** (second realm; display name proposal **Lotus Lane**) | v3 | adapt | Locked. Layout above; reincarnation at its end |
-| Stack | **Stacking buffs** (Calm, Savoring, Excited) and **transfer** (copy or move a guest's buffs) | v1, v2 | adapt | v1 had many stackable buffs (Excited, Savoring, Healthy, Parrying). v3's Refreshed is max 1. v2 copied all statuses onto clones |
+| Stack | **Stacking buffs** (Calm, Savoring, Excited) and **transfer** (copy or move a guest's buffs) | v1, v2 | adapt | v1 had many stackable buffs (Excited, Savoring, Healthy, Parrying). Warm (the Cozy enhancement, 2027-01-02) is a stacking charge buff. v3's Refreshed is max 1. v2 copied all statuses onto clones |
 | Stack | **Koi Pond** (Joy: Serve: +1/2/3 to the guest's next Joy fulfillment) | v1 | adapt | v1 Koi Pond (Happy Koi) |
 | Fate | **Fate** (look at the next 3 Arriving guests and reorder them; expansion: a run-long Monk guest bag) | v1, v2 | adapt | v1's deck *was* the guest deck (bought guests, arrive-first/last ordering, one-Night Cameo guests); v2 grew a run-long bag |
 | Fate | **Quiet Arrivals** (spell: the next 2 Arriving guests arrive with −1 need) | v2 | adapt | v2 Charm Next (a status waiting for the next arrival) |
@@ -303,7 +302,7 @@ Keep it **one snappy screen**, not a multi-room town menu.
 
 | Idea | Src | Status | Note |
 |---|---|---|---|
-| Enhancements: Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh | v1 | port | Already in the design doc's enhancement table, which came from v1. Economical and Healthy (v1 Nutritious) are shipped |
+| Enhancements: the **2027-01-02 set** (Common: Bargain, Express, Grand, Wholesale, Cozy; Rare: Premium, Lively, Fusion; Epic: Pop-up, Flagship) | v1, v3 | partly shipped | Approved 2027-01-02; the Commons shipped (pass 1), the Rares and Epics are designed, not built. Spec: [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed), rules: [guide-creating-enhancements.md](guide-creating-enhancements.md). It supersedes the v1 names (Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh) and retired the shipped Economical (strictly worse than Bargain) and Healthy (v1 Nutritious; cleansing stays the Monk's) |
 | **Celestial** enhancement (+1/2/3 Fulfillment, Capacity set to 1) and its source stall, **Stargazing** | v1 | adapt | v1 Moon Well; "Moon" is reserved for Midnight effects. Renamed from Star Well (2026-12-27): the stall names the activity, not the structure |
 | Gourd, Delivery | v1, v2 | shipped | Generic restock tools, now Neutral |
 | **Bottomless Jar** (relic: adjacent Stocked Stalls have a 50% chance not to use stock) | v1 | adapt | v1 Recycling Station |
@@ -387,10 +386,10 @@ This is a starting draft for when `hero_id` gets used. It maps existing cards to
 
 | Pool | Stalls | Relics | Spells | Enhancements |
 |---|---|---|---|---|
-| **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency); Roasted Chestnuts (Snacking, built 2026-12-31) | Weaver's Shuttle, Money Toad (positional Coin top-up, built 2026-12-31), Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Economical |
+| **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency); Roasted Chestnuts (Snacking, built 2026-12-31) | Weaver's Shuttle, Money Toad (positional Coin top-up, built 2026-12-31), Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Bargain, Express, Grand, Wholesale, Cozy (shipped 2027-01-02) |
 | **Hustler** | Unagi (restock ramp); Festival Drum (AoE Coin pump, built 2026-12-28) | Vine Basket (restock card draw: first Restock each turn draws 1 card); Beckoning Cat (Rare Coin pump, built 2026-12-28). Money Toad (the Coin top-up that replaced Lucky Frog, 2026-12-31) stays Neutral | — | — |
 | **Tamer** | Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Paper Boats, Ghost Stories, Teahouse, Mooncakes, Mochi, Moon Terrace, Silk Market, Parade Deck, Spirit Medium, Sumo Ring, Pufferfish, Paper Offerings, Blacksmith | Parade Offering, Parade Scroll, Midnight Bell | Beast Call | — |
-| **Monk** | Footbath, Zen Garden, Candied Fruit (a finisher reduces what's left) | — | Blessing (fulfill a need) | Healthy (cleanse) |
+| **Monk** | Footbath, Zen Garden, Candied Fruit (a finisher reduces what's left) | — | Blessing (fulfill a need) | — (Healthy, the cleanse enhancement, retired 2027-01-02) |
 
 Notes on the draft:
 - **Restock moved (2026-12-27).** Restock is no longer a Tamer pillar. Generic tools (Gourd, Delivery) are Neutral. Engines (Vine Basket, Unagi) are Hustler. Beast-linked restock (Pickles, Paper Offerings; Akashita is a beast) stays Tamer.
@@ -476,7 +475,7 @@ Details are in each hero's backlog.
   - **Shop:** Treasure Ship bundles (v2 Wholesale), linear rerolls (v1, v2), Hold (v1), Gift Wrap (v1), a fifth offer (v2), Sell Back (v1), Interest (v1, v2)
 - **Tamer:**
   - **Rondel:** the Zodiac Rondel and Pact nudges (v3), the Nian → Happy Nian arc and the New Year choice (v1), Sign heralds (v3), Rabbit Amulet (v1)
-  - **Pacts:** Kappa Favor and Last Batch (v2), Tanuki Trick (v3), Hairpin, Harpoon, Old Umbrella and Bargain (v1), the Wounded: condition (v2)
+  - **Pacts:** Kappa Favor and Last Batch (v2), Tanuki Trick (v3), Hairpin, Harpoon and Old Umbrella (v1), the Wounded: condition (v2)
   - **Beasts and the Parade:** Century Eggs, Haunted Broom, Jade Flask, Fireflies, Charms (all v1)
   - **Midnight:** Golden Rope, Palm Fan, Mooncakes tiering (all v1)
   - **Banish:** Star Sword, Stone Lion, Sweep (all v1; Star Sword's weapon framing to soften). The v1 Dojo duel is already covered by the shipped Sumo Ring (cut as a duplicate)
@@ -693,7 +692,7 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | **Strong flavours** (Tamer tradeoffs) | Big Fulfillment plus a debuff | Smelly Tofu (Smelly), Spicy Skewers (Numb), Ghost Stories (Spooked) | Planned: Yakitori (Smoky stall aura; backlog, 2026-12-27) |
 | **Steel / Forge** | Status-blocking | Blacksmith (stall), Samurai (guest) | See below. "Forge" is reserved here, so the upgrade spell was renamed Roof Raising (`roof_raising`, applied 2026-12-27) |
 | **Water, where intuitive** | Wet | Paper Boats, Akashita | Not forced. See below. Hanzaki (giant salamander) applies 1 Wet on a failed Banish (in data 2026-12-28) |
-| **Bath, steam, herbal** | Cleanse | Footbath, Healthy, Baku (the dream-eater) | Not incense (reserved) |
+| **Bath, steam, herbal** | Cleanse | Footbath, Baku (the dream-eater) | Not incense (reserved) |
 | **Incense** | *(reserved)* | none | Reserved for its own future spirit/Monk theme |
 | **Spider & silk** | Midnight need-switch | Spider Lady, Silk Market (and Tengu's swaps) | See below; also a [Thematic Synergy Pair](#thematic-synergy-pairs) |
 | **Fox fire & dance** | Bewitched | Nine-Tailed Fox, Dancer, Red Bean | Red Bean framing: the sweet aroma lures the next guest in early |
@@ -791,7 +790,7 @@ Every mythical beast has a boon + downside. Pern Jie likes the Coin-giving boon.
 - It is a passive debuff (tags `debuff`, max 99; the unused `curse` tag was removed 2026-12-27). The Qilin adds 1 stack per Encounter, on top of +3 Coins (×2 on Spirit Attuned guests).
 - **If that guest drifts back, the player loses 1 Reputation per stack, on top of the normal −1** (`high_hopes_extra_penalty`, trigger `on_descended`).
 - No effect on Ascend or Banish.
-- Cleansable (Fish Spa, Healthy, Baku); Samurai blocks it.
+- Cleansable (Fish Spa, Baku); Samurai blocks it.
 - The Qilin's card text names High Hopes and its Reputation penalty (fixed 2026-12-27).
 
 **Options:**
@@ -954,3 +953,4 @@ These came from the earlier sweep and are now overruled:
 - 2027-01-01: **Staff → Imp** (Pern Jie): the card type is built as the **Imp** and the Barker (reach) ships as the Hustler's starter. Imp rule (was the Staff rule) updated: replacement, `max_imps` data setting, and the small Imp figure on the board replacing "No worker stands on the board". Hustler table rows renamed; the number-changing ex-Staff ideas (Greeter, Grand Opening, Cook, Runner, Cashier) are left open as Imps; Extra Hands stays a Spell.
 - 2027-01-01: **Tamer pool tags** (Pern Jie). Every stall in `data/stalls/tamer/` (the 18 that were neutral, with Pickles, Spirit Medium and Parade Deck) and the relics Midnight Bell and Weaver's Shuttle now carry `hero_id: "tamer"`; the Hustler shop keeps its own cards plus the neutral Roasted Chestnuts, Gourd, Money Toad, Conch, Roof Raising, Delivery, Blessing and both enhancements, and has no common Joy stall (a `validate_data.py` warning). Updated Implementation status, the draft pool mapping, the Monk Free row and Open Design Calls 4 and 6. **Zen Garden:** the current stall is a Tamer card; the name is reserved for a future Monk card (relieving negative thoughts), no rename now. **Bao Shop and Lanterns** moved from the Neutral backlog to a new Hustler Enhancements row (the enhancements themselves stay Neutral), and Bao Shop is a **rulebreaker** (eats enhancements); **Treasure Hall** stays Neutral as its own card (scales with relics on the board), not an enhancement payoff. Logged as ideas for later: Hustler **Franchise** (a stall's enhancement or buff is shared with other stalls of the same type) and a Monk **spreading-blessings** row (positive guest statuses spread guest to guest; a guest catches the same status at most once per Night). Docs and tags only; no other design change.
 - 2027-01-02: added [guide-designing-archetypes.md](guide-designing-archetypes.md), a checklist for designing a hero archetype (core: theme, guest matchups, golden payoff; plus the decision it creates, its axis, on-ramp, rarity, timing, bridges, hero mechanics, card-type spread, break risks, two kinds of weakness and the standing rules), linked from the [golden payoff notes](#neutral-and-shared-backlog) and the end of [Core Design Principle 4](#core-design-principles). No archetypes defined. Docs only.
+- 2027-01-02: **Tamer Pact "Bargain" removed** from the backlog (the run-start boon + cost system, v1 Starting Scenario): its Pacts row, the review's kept list and the Keep / Port Pacts line. The name now belongs to the Bargain enhancement. **New enhancement set** (approved 2027-01-02): the Neutral backlog row and the draft pool mapping now list it; Economical and Healthy are retired (the Monk pool, Bath motif and Gilded Burden notes no longer name Healthy). Spec in [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed)

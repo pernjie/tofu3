@@ -319,8 +319,7 @@ func _on_offering_hover(slot: ShopSlot, hovered: bool) -> void:
 	if hovered and slot.get_card():
 		rows = HanafudaCardAdapter.tooltip_rows(slot.get_card())
 	elif hovered and slot.get_enhancement():
-		var enhancement := slot.get_enhancement()
-		rows = [[enhancement.get_display_name(), enhancement.get_description().replace("\n", " ")]]
+		rows = HanafudaCardAdapter.enhancement_rows([slot.get_enhancement()])
 	_card_tooltip.visible = not rows.is_empty()
 	if rows.is_empty():
 		return

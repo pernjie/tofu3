@@ -33,8 +33,8 @@ Legend: `[x]` in the repo today (verified against `data/` on 2026-12-27) · `[ ]
 **Spells (4)**
 - [x] Beast Call (rare; Tamer starting deck; Tamer-only in the shop), Roof Raising, Delivery, Blessing (common)
 
-**Enhancements (2)**
-- [x] Economical, Healthy
+**Enhancements (5)**
+- [x] Bargain, Express, Grand, Wholesale, Cozy (common; the 2027-01-02 set's pass 1, which retired Economical and Healthy)
 
 *Slice note:* most shipped shop stalls are drafted for the Tamer pool ([draft pool mapping](archetypes-and-themes.md#draft-pool-mapping-draft-not-wired)). In a Hustler slice deck with no beast source, Parade Deck, Spirit Medium and Pickles' Kappas work against you (see their Puzzle cells), so since 2026-12-28 they are Tamer-only and the Hustler shop no longer offers them.
 
@@ -111,7 +111,7 @@ Pern Jie locked these changes to **shipped** cards on 2026-12-27. **All three ar
 
 **New guests**
 - [x] **Noble** (`noble`; Hustler enemy-pool guest): many Coins, refuses Free stalls. **Built 2026-12-28, replacing the Merchant** (Pern Jie; the Merchant paid double Fees with 12 Coins and was retired the same day; its name moves to a different, unbuilt idea in [Future guest ideas](archetypes-and-themes.md#future-guest-ideas-unbuilt)). T3 · Rare · F3 J3 · 10 Coins · speed 1 · **Never enters Free stalls** (`noble_refuses_free`: `on_pre_enter_stall` + `stall_stat_check` on the stall's live Fee, then `block_entry`, mirroring the Taster). The richest non-boss guest
-  - Puzzle: **Beat by** stalls with a Fee (Red Bean, Spicy Skewers, Smelly Tofu, Footbath, Teahouse, Ghost Stories…); Healthy (+1 Fee) opens a Free Stocked stall to him. **Punishes** the Hustler's all-Free starter lane (Barley Tea, Stone Stacking), the other Free stalls, and anything that drops a Fee to 0 (Economical on Spicy Skewers, Mooncakes at Midnight). **Tension** with poor guests who need Free stalls (Peddler, Cat, Lantern copies)
+  - Puzzle: **Beat by** stalls with a Fee (Red Bean, Spicy Skewers, Smelly Tofu, Footbath, Teahouse, Ghost Stories…) (no built enhancement raises a Fee; Healthy, which did, was retired 2027-01-02). **Punishes** the Hustler's all-Free starter lane (Barley Tea, Stone Stacking), the other Free stalls, and anything that drops a Fee to 0 (Bargain on Spicy Skewers, Mooncakes at Midnight). **Tension** with poor guests who need Free stalls (Peddler, Cat, Lantern copies)
   - Balance: Coins are not his constraint (6 needs at Fee = Fulfillment cost 6 of his 10); the sim gives identical results at 8, 9 and 10 Coins (below), so 10 keeps him the richest non-boss guest for future Coin-scalers at no balance cost
 - [x] **Taster** (`taster`; Neutral guest): enters only stalls with Fulfillment 1. **Built 2026-12-28:** T2 · Common · F2 J1 · 3 Coins · speed 1 (`taster_fulfillment_one_only`: `on_pre_enter_stall` + the new `stall_stat_check` condition on the stall's live Fulfillment, then `block_entry`)
   - Puzzle: **Beat by** Fulfillment-1 stalls (Barley Tea, Pickles, Red Bean, Teahouse, Zen Garden, Moon Terrace, Mooncakes before Midnight, Candied Fruit, Sushi pieces); Smelly Tofu drops a Fulfillment-2 neighbour to 1. **Punishes** Moonlit and Mooncakes at Midnight (they lift 1 to 2). Her 1 Joy is the real test: the Hustler's starter Joy, Stone Stacking, is Fulfillment 2

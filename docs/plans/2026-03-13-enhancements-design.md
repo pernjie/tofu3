@@ -1,5 +1,7 @@
 # Enhancement System Design
 
+> **Historical plan (2026-03-13).** The system it describes shipped. Its examples (Economical, Healthy) and the "upside and downside" premise are superseded: the current set is the 2027-01-02 one (pure upside), specified in [content-catalog.md](../content-catalog.md#enhancements-5-built-10-designed), and the current rules (eligibility, the card limit hook, Merges stacking, the Stock order) are in [guide-creating-enhancements.md](../guide-creating-enhancements.md). Since 2027-01-02 a stall applies its card's enhancements as it is built, before its starting Stock, and a Merge adds the played card's enhancements before the upgrade (not after, as Phase 3 below says).
+
 ## Overview
 
 Enhancements are permanent modifications to stall cards, typically with an upside and downside (e.g. +1 value but +1 restock duration). They persist across levels on the CardInstance and transfer to StallInstance at placement time.

@@ -163,10 +163,8 @@ class TestNobleRefusesFree:
 		register_guest(noble, Vector2i(x, 0))
 		return noble
 
-	func _economical(stall: StallInstance) -> StallInstance:
-		var economical: EnhancementDefinition = ContentRegistry.get_definition("enhancements", "economical")
-		stall.enhancements = [economical]
-		stall.apply_enhancements([economical])
+	func _bargain(stall: StallInstance) -> StallInstance:
+		stall.add_enhancements([ContentRegistry.get_definition("enhancements", "bargain")])
 		return stall
 
 	func test_enters_stalls_with_a_fee():
@@ -183,13 +181,13 @@ class TestNobleRefusesFree:
 			assert_eq(stall.get_cost_to_guest(), 0, "%s is Free" % id)
 			assert_true(_blocked(noble, stall), "the Noble won't enter %s" % id)
 
-	func test_economical_locks_him_out_of_a_fee_1_stall():
+	func test_bargain_locks_him_out_of_a_fee_1_stall():
 		var noble = _noble()
-		var skewers = _economical(create_stall("spicy_skewers"))
-		assert_eq(skewers.get_cost_to_guest(), 0, "Economical: Fee 1 - 1 = Free")
+		var skewers = _bargain(create_stall("spicy_skewers"))
+		assert_eq(skewers.get_cost_to_guest(), 0, "Bargain: Fee 1 - 1 = Free")
 		assert_true(_blocked(noble, skewers), "a Free Spicy Skewers turns him away")
-		var tofu = _economical(create_stall("smelly_tofu"))
-		assert_eq(tofu.get_cost_to_guest(), 1, "Economical: Fee 2 - 1 = 1")
+		var tofu = _bargain(create_stall("smelly_tofu"))
+		assert_eq(tofu.get_cost_to_guest(), 1, "Bargain: Fee 2 - 1 = 1")
 		assert_false(_blocked(noble, tofu), "Fee 1 is still a Fee")
 
 	func test_checked_live_against_fee_modifiers():

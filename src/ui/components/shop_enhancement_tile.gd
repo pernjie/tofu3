@@ -27,15 +27,28 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
-## "(Product only)" style line, or "" when the enhancement fits any stall.
+## Player names of the stall types (operation models), in docs/glossary.md terms.
+const MODEL_NAMES: Dictionary = {
+	"product": "Stocked Stalls",
+	"service": "Service Stalls",
+	"bulk_service": "Crowds",
+}
+
+
+## "(Stocked Stalls only)" style line, or "" when the enhancement fits any stall. A Crowd is a
+## Service Stall too (it has the Crowd keyword), so "Service Stalls" covers Crowds, and a list
+## that allows Service Stalls but not Crowds says so: "(Service Stalls only, not Crowds)".
 static func applies_text(def: EnhancementDefinition) -> String:
 	var models: Array = def.applicable_to.get("operation_models", [])
 	if models.is_empty():
 		return ""
 	var names: Array[String] = []
-	for model: Variant in models:
-		names.append(str(model).capitalize())
-	return String(TranslationServer.translate("UI_SHOP_APPLIES_TO")).format({"models": " / ".join(names)})
+	for model: String in MODEL_NAMES:
+		if model in models and not (model == "bulk_service" and "service" in models):
+			names.append(MODEL_NAMES[model])
+	var key := "UI_SHOP_APPLIES_TO_NOT_CROWDS" if "service" in models and "bulk_service" not in models \
+			else "UI_SHOP_APPLIES_TO"
+	return String(TranslationServer.translate(key)).format({"models": " / ".join(names)})
 
 
 func _draw() -> void:

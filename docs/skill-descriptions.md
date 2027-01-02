@@ -86,10 +86,10 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `candied_fruit_food_finisher` | `Serve: If the guest's Food is at least half fulfilled, fulfill the rest.` |
 | `closed_block_entry` | `Guests can't enter this.` |
 | `closed_block_service` | `Serves no one.` |
+| `cozy_apply_warm` | `Serve: Apply {stacks} Warm.` (granted by the Cozy enhancement) |
 | `festival_drum_area_coins` | `Serve: Give other guests within {range} {range\|tile\|tiles} +{coins} {coins\|Coin\|Coins}.` |
 | `footbath_cleanse` | `Serve: Remove all debuffs.` |
 | `ghost_stories_apply_spooked` | `Serve: Apply {stacks} Spooked.` |
-| `healthy_cleanse` | `Serve: Remove 1 debuff.` |
 | `hotpot_another_round` | `Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.` |
 | `midnight_feast` | `At Midnight, this becomes Free and doubles its Fulfillment.` |
 | `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment for each Mochi Restock after Midnight this run.` |
@@ -155,6 +155,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `trance_block_entry` | `Can't enter stalls.` |
 | `trance_double_encounter` | `Encounter boons on this are doubled.` |
 | `transform_need_on_fulfill` | `After this has a need fulfilled, its remaining amount of one need becomes another need.` |
+| `warm_add_fulfillment` | `Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time.` |
 | `wet_block_entry` | `Skips the next stall it would enter. Spends 1 stack per stall skipped.` |
 
 ### Relic Skills
@@ -190,8 +191,12 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Blessing (spell) | `Fulfill 1 of a random need for a guest on the target tile.` |
 | Delivery (spell) | `Restock the target Stocked Stall.` |
 | Roof Raising (spell) | `Upgrade the target stall.` |
-| Economical (enhancement) | `-1 Fulfillment, -1 Fee.` |
-| Healthy (enhancement) | `+1 Fee. / Serve: Remove 1 debuff.` |
+| Bargain (enhancement) | `-1 Fee.` |
+| Express (enhancement) | `Serves 1 turn faster.` |
+| Grand (enhancement) | `+1 seat.` |
+| Wholesale (enhancement) | `+1 Stock.` |
+| Cozy (enhancement) | `Serve: Apply 1 Warm.` |
+| Premium, Lively, Fusion, Pop-up, Flagship (enhancements, not built) | Draft text in [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed) |
 
 Notes (what the short text leaves to the rules, the hover rows and the code):
 - `pass_restocking_food_need`: every pass counts (no once-limit), fed or not: a Traveler whose Food need is met gets +{amount} Food need again. Tiles walked over at speed 2+ are not passed.
@@ -207,3 +212,5 @@ Notes (what the short text leaves to the rules, the hover rows and the code):
 - `gourd_double_restock`: the second Restock is a real Restock, so the stall's own `When this Restocks` skills fire again.
 - `midnight_bell_early_midnight`: without it, Midnight strikes once every guest has arrived; with it, once half of the Night's guests (core guests, not Summons or Beasts) have.
 - `money_toad_top_up`: only a guest exactly {shortfall} Coin short gets the Coin; the area is measured from the relic.
+- `warm_add_fulfillment` (Warm): the buff twin of Numb's text. "add 1 to the amount" mirrors Refreshed's "double the amount" because R4 bans "more" and "extra". Spent only when there is something to add to (an amount above 0 on a need not yet met), and added after Refreshed's doubling.
+- Enhancement texts: Express's `Serves 1 turn faster.` reads like Sushi's stat line (R2); its 1-turn floor is a core rule (`StallInstance.MIN_SERVICE_DURATION`), not printed, like every stat's floor at 0. Grand's "seat" is lowercase (an everyday noun, R5). Which stalls an enhancement fits is printed on its shop tile, not in its text.

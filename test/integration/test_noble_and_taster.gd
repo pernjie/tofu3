@@ -41,13 +41,11 @@ class TestNobleTurns:
 		assert_eq(GameManager.reputation, 9, "J1 left wanting: drifts back, -1 Reputation")
 		assert_no_violations()
 
-	func test_economical_makes_a_fee_1_stall_free_and_turns_him_away():
+	func test_bargain_makes_a_fee_1_stall_free_and_turns_him_away():
 		setup_custom_queue(["noble"])
 		var cheap := await place_stall("spicy_skewers", slot_behind_path(1))
-		var economical: EnhancementDefinition = ContentRegistry.get_definition("enhancements", "economical")
-		cheap.enhancements = [economical]
-		cheap.apply_enhancements([economical])
-		assert_eq(cheap.get_cost_to_guest(), 0, "Economical drops Fee 1 to Free")
+		cheap.add_enhancements([ContentRegistry.get_definition("enhancements", "bargain")])
+		assert_eq(cheap.get_cost_to_guest(), 0, "Bargain drops Fee 1 to Free")
 		await place_stall("spicy_skewers", slot_behind_path(3))  # plain: Fee 1, Fulfillment 2
 		await run_level()
 

@@ -13,11 +13,11 @@ extends RefCounted
 
 const DYNAMIC_FULFILLMENT: String = "*"
 const NO_RESTOCK: String = "—"
-## Enhancement -> charm drawn on the card (and lantern hung on the 3D stall). Only the Fresh
-## (jade leaf) and Exotic (amber star) emblems are designed; every other enhancement falls
-## back to FALLBACK_CHARM until it gets its own emblem.
-const CHARMS: Dictionary = {"healthy": "fresh", "economical": "exotic"}
-const FALLBACK_CHARM: String = "fresh"
+## Emblems of the lantern-tag charms drawn on a card, one charm per enhancement in the order
+## gained. Only the Fresh (jade leaf) and Exotic (amber star) emblems are designed, so, like the
+## 3D eave lanterns (StreetStall), the charms alternate them in hook order until each
+## enhancement has its own (docs/art-direction.md, "Enhancements: hanging eave lanterns").
+const CHARM_EMBLEMS: Array[String] = ["fresh", "exotic"]
 const ROWS: Dictionary = {
 	"product": ["Stocked Stall", "Sells from stock; restocks on a timer."],
 	"service": ["Service Stall", "Holds guests for several turns."],
@@ -84,9 +84,10 @@ static func tooltip_rows(card: CardInstance, street_stalls: Array = []) -> Array
 		rows.append(["Spell", SPELL_LINES.get((def as SpellDefinition).target_type, SPELL_LINES["none"])])
 	if is_instant(def):
 		rows.append(ROWS["instant"])
-	for enhancement: EnhancementDefinition in card.enhancements:
-		rows.append([enhancement.get_display_name(), enhancement.get_description()])
-	rows.append_array(status_rows(def))
+	rows.append_array(enhancement_rows(card.enhancements))
+	for row: Array in status_rows(def):
+		if row not in rows:
+			rows.append(row)
 	var merge_tier := merge_target_tier(card, street_stalls)
 	if merge_tier > 0:
 		rows.append(["Merge → Tier %d" % (merge_tier + 1), MERGE_LINE])
@@ -137,6 +138,27 @@ static func status_rows(def: BaseDefinition) -> Array:
 
 ## Hover rows for the statuses currently on a guest or stall: [[name, description], ...],
 ## with the stack count after the name when it is above 1. Hidden statuses are left out.
+## [[header, line], ...] for a set of enhancements (a card's, or a Merged stall's stacked set):
+## one row per enhancement in the order gained, copies folded into one "Name ×N" row, then a
+## row for each status their text names (Cozy: Warm), like a card's own status rows.
+static func enhancement_rows(enhancements: Array) -> Array:
+	var copies: Dictionary = {}  # EnhancementDefinition -> count, in the order first gained
+	for enhancement: EnhancementDefinition in enhancements:
+		copies[enhancement] = copies.get(enhancement, 0) + 1
+	var rows: Array = []
+	var explained: Array = []
+	for enhancement: EnhancementDefinition in copies:
+		var header := enhancement.get_display_name()
+		if copies[enhancement] > 1:
+			header += " ×%d" % copies[enhancement]
+		rows.append([header, enhancement.get_description().replace("\n", " ")])
+		for row: Array in status_rows(enhancement):
+			if row not in explained:
+				explained.append(row)
+	rows.append_array(explained)
+	return rows
+
+
 static func active_status_rows(entity: BaseInstance) -> Array:
 	var rows: Array = []
 	if entity == null:
@@ -230,18 +252,14 @@ static func is_instant(def: CardDefinition) -> bool:
 	return "instant" in def.tags
 
 
-static func charm_for(enhancement: EnhancementDefinition) -> String:
-	return CHARMS.get(enhancement.id, FALLBACK_CHARM)
-
-
 static func _fill_stall(spec: Dictionary, card: CardInstance, def: StallDefinition, bold: Array[String]) -> void:
 	var product := def.operation_model == "product"
 	spec["kind"] = "product" if product else "service"
 	spec["targeted"] = true
 	spec["need"] = def.need_type if def.need_type in ["food", "joy"] else "any"
 	var charms: Array = []
-	for enhancement: EnhancementDefinition in card.enhancements:
-		charms.append(charm_for(enhancement))
+	for i in card.enhancements.size():
+		charms.append(CHARM_EMBLEMS[i % CHARM_EMBLEMS.size()])
 	spec["charms"] = charms
 	if def.operation_model == "bulk_service":
 		bold.append("Crowd.")

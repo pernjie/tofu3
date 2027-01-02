@@ -14,6 +14,12 @@ enum Location {
 	REMOVED,
 }
 
+## Enhancements one card can hold (2027-01-02): 1. Applying one (the shop, a pre-enhanced
+## offer) gives a card 1. A Merge stacks the played card's enhancements onto the stall
+## (BoardSystem._merge_stall), so a stall holds one set per card merged into it; the card
+## limit never caps a stall. get_enhancement_limit() is the one gate (apply_enhancement,
+## ShopSystem.get_eligible_cards): this base plus the "enhancement_limit" stat on the card's
+## ModifierStack, the hook a future relic raises.
 const DEFAULT_ENHANCEMENT_LIMIT: int = 1
 
 var definition: CardDefinition
@@ -67,7 +73,7 @@ func get_effective_stat(stat_name: String, base_value: Variant) -> Variant:
 
 
 func get_enhancement_limit() -> int:
-	return modifier_stack.calculate_stat("enhancement_limit", DEFAULT_ENHANCEMENT_LIMIT)
+	return int(modifier_stack.calculate_stat("enhancement_limit", DEFAULT_ENHANCEMENT_LIMIT))
 
 
 func apply_enhancement(enhancement: EnhancementDefinition) -> bool:

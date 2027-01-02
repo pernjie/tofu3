@@ -214,8 +214,10 @@ class TestOdenTurns:
 
 	func _enhance(stall: StallInstance, enhancement_id: String) -> void:
 		var enhancement: EnhancementDefinition = ContentRegistry.get_definition("enhancements", enhancement_id)
-		stall.enhancements = [enhancement]
-		stall.apply_enhancements([enhancement], true)
+		stall.add_enhancements([enhancement], true)
+
+	func _raise_fee(stall: StallInstance, amount: int) -> void:
+		stall.modifier_stack.add_modifier(StatModifier.new("cost_to_guest", StatModifier.Operation.ADD, amount, null))
 
 	# --- Rich and poor guests ------------------------------------------------
 
@@ -320,13 +322,13 @@ class TestOdenTurns:
 
 	# --- Enhancements ----------------------------------------------------------
 
-	func test_economical_free_oden_spends_stock_on_a_0_coin_guest():
+	func test_bargain_free_oden_spends_stock_on_a_0_coin_guest():
 		spawn_money = [0]
 		setup_custom_queue(["hungry_traveler"])  # F3, given 0 Coins
 		oden = await place_stall("oden", slot_behind_path(1))
-		_enhance(oden, "economical")
-		assert_eq(oden.get_cost_to_guest(), 0, "Economical: Fee 0")
-		assert_eq(oden.get_fulfillment(), 1, "Economical: Fulfillment 1")
+		_enhance(oden, "bargain")
+		assert_eq(oden.get_cost_to_guest(), 0, "Bargain: Fee 1 - 1 = Free")
+		assert_eq(oden.get_fulfillment(), 2, "Bargain leaves Fulfillment alone")
 		await run_level()
 
 		assert_eq(served.size(), 1, "a 0-Coin guest can enter a Free Oden")
@@ -335,24 +337,24 @@ class TestOdenTurns:
 		assert_eq(served[0].cooldown_after, 3)
 		assert_no_violations()
 
-	func test_economical_free_oden_keeps_stock_for_a_1_coin_guest():
+	func test_bargain_free_oden_keeps_stock_for_a_1_coin_guest():
 		spawn_money = [1]
 		setup_custom_queue(["hungry_traveler"])
 		oden = await place_stall("oden", slot_behind_path(1))
-		_enhance(oden, "economical")
+		_enhance(oden, "bargain")
 		await run_level()
 
 		assert_eq(served[0].money_after, 0, "Fee 0 + 1 extra (1 -> 0)")
 		assert_eq(served[0].stock_after, 1)
-		assert_eq(fulfilled.get("food", 0), 1)
+		assert_eq(fulfilled.get("food", 0), 2)
 		assert_no_violations()
 
-	func test_healthy_checks_coins_left_after_the_raised_fee():
+	func test_a_raised_fee_checks_coins_left_after_it():
 		spawn_money = [2, 3]
 		setup_custom_queue(["hungry_traveler", "hungry_traveler"])
 		oden = await place_stall("oden", slot_behind_path(1))
-		_enhance(oden, "healthy")
-		assert_eq(oden.get_cost_to_guest(), 2, "Healthy: Fee 2")
+		_raise_fee(oden, 1)
+		assert_eq(oden.get_cost_to_guest(), 2, "a live Fee 2")
 		await run_level()
 
 		assert_eq(served.size(), 1, "the second guest finds Oden restocking: %s" % [served])
@@ -360,11 +362,11 @@ class TestOdenTurns:
 		assert_eq(served[0].stock_after, 0, "so the Stock is spent")
 		assert_no_violations()
 
-	func test_healthy_rich_guest_pays_fee_2_plus_1():
+	func test_a_rich_guest_pays_a_raised_fee_2_plus_1():
 		spawn_money = [3]
 		setup_custom_queue(["hungry_traveler"])
 		oden = await place_stall("oden", slot_behind_path(1))
-		_enhance(oden, "healthy")
+		_raise_fee(oden, 1)
 		await run_level()
 
 		assert_eq(served[0].money_after, 0, "Fee 2 + 1 extra (3 -> 0)")

@@ -7,6 +7,9 @@ extends BaseInstance
 
 enum BulkPhase { IDLE, WAITING, SERVING }
 
+## The fewest turns a serve can take once modifiers apply (Express): get_service_duration.
+const MIN_SERVICE_DURATION: int = 1
+
 const _OPERATION_MAP: Dictionary = {
 	"add": StatModifier.Operation.ADD,
 	"multiply": StatModifier.Operation.MULTIPLY,
@@ -39,23 +42,27 @@ var need_type_override: String = ""
 var has_served: bool = false
 
 
-func _init(def: StallDefinition = null) -> void:
+func _init(def: StallDefinition = null, p_enhancements: Array = []) -> void:
+	## p_enhancements: the placed card's enhancements (BoardSystem.place_stall). They apply
+	## before the starting Stock is filled, so it is the enhanced max Stock (Wholesale).
 	super._init(def)
 	if def:
-		_initialize_from_definition(def)
+		_initialize_from_definition(def, p_enhancements)
 
 
-func _initialize_from_definition(def: StallDefinition) -> void:
+func _initialize_from_definition(def: StallDefinition, p_enhancements: Array) -> void:
 	current_tier = 1
-
-	# Initialize stock for product stalls
-	if def.operation_model == "product":
-		current_stock = get_restock_amount()
 
 	# Create skill instances from tier data
 	var tier_data = get_current_tier_data()
 	if tier_data:
 		_build_skills_from_tier(tier_data)
+
+	add_enhancements(p_enhancements)
+
+	# Initialize stock for product stalls: the max Stock, enhancements included
+	if def.operation_model == "product":
+		current_stock = get_restock_amount()
 
 
 func _build_skills_from_tier(tier_data: StallTierData) -> void:
@@ -137,14 +144,16 @@ func get_capacity() -> int:
 
 
 func get_service_duration() -> int:
-	## For service stalls: turns to complete service.
+	## For service stalls: turns to complete service. Modifiers (Express) never take it below
+	## MIN_SERVICE_DURATION; a printed duration already below it (a Stocked tier's 0) stays.
 	var tier_data = get_current_tier_data()
-	var base = tier_data.service_duration if tier_data else 1
-	return maxi(get_stat("service_duration", base), 0)
+	var base: int = tier_data.service_duration if tier_data else 1
+	return maxi(get_stat("service_duration", base), mini(base, MIN_SERVICE_DURATION))
 
 
 func get_restock_amount() -> int:
-	## For product stalls: stock refilled on restock.
+	## For product stalls: the max Stock, what a Restock refills to (enhancements and
+	## statuses included). Placing, a Merge (upgrade) and every Restock read it.
 	var tier_data = get_current_tier_data()
 	var base = tier_data.restock_amount if tier_data else 0
 	return maxi(get_stat("restock_amount", base), 0)
@@ -157,11 +166,14 @@ func get_restock_duration() -> int:
 	return maxi(get_stat("restock_duration", base), 0)
 
 
-func apply_enhancements(enhancement_list: Array, register_with_trigger_system: bool = false) -> void:
-	## Apply a list of enhancements to this stall (modifiers + skills).
-	## Called on initial placement and on upgrade merge.
-	## Set register_with_trigger_system=true when calling after entity is already registered
-	## (e.g. during upgrade merge).
+func add_enhancements(enhancement_list: Array, register_with_trigger_system: bool = false) -> void:
+	## Add enhancements to this stall: they join `enhancements` (copies stack: two Bargains
+	## are -2 Fee) and apply their modifiers and skills. On placement the constructor calls it
+	## before the starting Stock; a Merge (BoardSystem._merge_stall) calls it before the
+	## upgrade, with register_with_trigger_system=true as the stall's skills are already
+	## registered. Neither refills Stock itself: the Stock fill that follows reads the
+	## enhanced max Stock.
+	enhancements.append_array(enhancement_list)
 	_inject_enhancement_modifiers(enhancement_list)
 	_register_enhancement_skills(enhancement_list, register_with_trigger_system)
 
