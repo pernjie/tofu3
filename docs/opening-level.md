@@ -236,13 +236,13 @@ Recorded so they aren't proposed again.
 
 ### The split (Decided)
 
-Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
+Each hero is defined by what it changes. **Decided (Pern Jie, 2027-01-02, 4:31 PM): heroes 2 and 3 are the Tamer and the Monk**, as described in [archetypes-and-themes.md](archetypes-and-themes.md#heroes) (the Tamer is `data/heroes/tamer.json`; the Monk has no hero file yet).
 
 | # | Hero | Works on | Scope |
 |---|---|---|---|
 | 1 | Hustler (starter) | **Supply**: the stalls | What you build, where you build it and how you run it. It deepens the base game rather than bending it |
-| 2 | *(none yet)* | **Demand**: the guests | Who arrives, when, and what they want |
-| 3 | *(none yet)* | **Restraint** | It wins by doing less (fewer stalls, smaller needs, empty space). It inverts the game, so it comes last |
+| 2 | Tamer | **Demand**: the guests | Who arrives, when, and what they want |
+| 3 | Monk | **Restraint** | It wins by doing less (fewer stalls, smaller needs, empty space). It inverts the game, so it comes last |
 
 ### The Hustler
 
@@ -265,7 +265,7 @@ Each hero is defined by what it changes. Heroes 2 and 3 have no identities yet.
 
 Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 
-1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Where Charms belongs is **settled: Tamer** (Pern Jie 2027-01-02, see [content-backlog.md](content-backlog.md#charms)). Still open: heroes 2 and 3 (identity, strengths and deliberate weaknesses). Each hero's signature starter card should interact with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Where Charms belongs is **settled: Tamer** (Pern Jie 2027-01-02, see [content-backlog.md](content-backlog.md#charms)). Heroes 2 and 3 are **the Tamer and the Monk** (Pern Jie 2027-01-02, 4:31 PM). Still open: their strengths and deliberate weaknesses under the split. Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -293,3 +293,4 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-01: built the reach card as the **Barker**, the first **Imp** (a new card type: played onto a stall with the turn's play, stays until the Night ends, replaced by a new Imp; [guide-creating-imps.md](guide-creating-imps.md)). It is the 7th card of the Hustler's Night 1 deck. Pern Jie's rulings: reach is same lane only and not an area (no Conch); own stall first, then ahead before behind (Lost flips), nearest first; live Stock and seats in turn order; the guest walks to the stall's tile and leaves from there, passing nothing; only its own stall can be passed; no printed order and no hover preview. The Night 1 study was not rerun. Sim (greedy, 500 seeds): Hustler 2.856 → 2.836 avg Nights won (Night 1 stays 100%).
 - 2027-01-02: **Charms settled: Tamer** (Pern Jie; open decision 1 and the Hustler note updated; see [content-backlog.md](content-backlog.md#charms)). The Hustler's future design space, future relic ideas and ideas considered but not core moved to [content-backlog.md](content-backlog.md), now the only list of unbuilt content. Docs only.
 - 2027-01-02: the Hustler's future design space line and its Charms note no longer restate the ideas; they point to [content-backlog.md](content-backlog.md), the only list of unbuilt content (Pern Jie reconfirmed 2027-01-02). Docs only.
+- 2027-01-02: **heroes 2 and 3 are the Tamer and the Monk** (Pern Jie, 4:31 PM), matching [archetypes-and-themes.md](archetypes-and-themes.md#heroes) and `data/heroes/` (the Monk has no hero file yet). [The split](#the-split-decided) table names them; its Works on and Scope columns are unchanged (the Tamer writes into the queue: demand; the Monk wins by doing less: restraint). Open decision 1 updated. This settles the content backlog's old Conflict 1. Docs only.
