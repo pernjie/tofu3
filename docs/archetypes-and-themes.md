@@ -211,7 +211,7 @@ This is a starting draft for when `hero_id` gets used. It maps existing cards to
 |---|---|---|---|---|
 | **Neutral** | Barley Tea, Stone Stacking (starters); Shadow Puppets (pure adjacency); Roasted Chestnuts (Snacking, built 2026-12-31) | Weaver's Shuttle, Money Toad (positional Coin top-up, built 2026-12-31), Gourd (restock tool) | Roof Raising, Delivery (restock tool) | Bargain, Express, Grand, Wholesale, Cozy (shipped 2027-01-02) |
 | **Hustler** | Unagi (restock ramp); Festival Drum (AoE Coin pump, built 2026-12-28) | Magic Brush (restock card draw: first Restock each turn draws 1 card); Beckoning Cat (Rare Coin pump, built 2026-12-28). Money Toad (the Coin top-up that replaced Lucky Frog, 2026-12-31) stays Neutral | — | — |
-| **Tamer** | Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Paper Boats, Ghost Stories, Teahouse, Mooncakes, Mochi, Moon Terrace, Silk Market, Parade Deck, Spirit Medium, Sumo Ring, Pufferfish, Paper Offerings, Blacksmith | Parade Offering, Parade Scroll, Midnight Bell | Beast Call | — |
+| **Tamer** | Pickles, Red Bean, Smelly Tofu, Spicy Skewers, Paper Boats, Ghost Stories, Teahouse, Mooncakes, Dango, Moon Terrace, Silk Market, Parade Deck, Spirit Medium, Sumo Ring, Pufferfish, Paper Offerings, Blacksmith | Parade Offering, Parade Scroll, Midnight Bell | Beast Call | — |
 | **Monk** | Footbath, Zen Garden, Candied Fruit (a finisher reduces what's left) | — | Blessing (fulfill a need) | — (Healthy, the cleanse enhancement, retired 2027-01-02) |
 
 Notes on the draft:
@@ -289,7 +289,7 @@ The 2026-12-27 sweep's record. Every unbuilt item it kept or ported is a row in 
 
 - **Shipped since the sweep** (lineage only): Beckoning Cat (v1), Red Envelope (new, 2026-12-28), Festival Drum (v3 Lion Dance, re-themed), the Noble (v1; replaced the Merchant guest), Portraits, Hotpot, Sushi, Oden (all v1; Oden salvaged from Roast Duck / v1 Hot Dog Stand), Fireworks (v1; a periodic AoE relic), Conch (v1), Roasted Chestnuts (v1), the Barker (the first Imp, v3; replaced 2027-01-02 by the Usher, the wait) and the 2027-01-02 enhancement set (superseding the eight v1 enhancements)
 - **Already renamed or adapted into v3** (lineage only; nothing to do):
-  - **Stalls:** Ghost Stories (v1 and v2 Ancient Theatre), Blacksmith (v1 Katana Workshop, v2 Blacksmith), Mooncakes, Pickles, Red Bean, Smelly Tofu (v1, v2), Spicy Skewers (v1 and v2 Rice Cake), Paper Boats (v1 and v2 Water Puppets), Zen Garden (v1 Yoga Space, v2 Onsen), Footbath (v1 Fish Spa), Pufferfish (v1 Fugu Stall), Unagi (v1 Grilled Eels), Silk Market (v1), Mochi (v1 Moon Mochi), Candied Fruit (v1 Candied Fruits), Sumo Ring (v1 Dojo), Shadow Puppets (v1), Paper Offerings (v1 Altar), Parade Deck (v1 Monster House), Teahouse (v2 Rest Pavilion), Barley Tea and Stone Stacking (v2 starters)
+  - **Stalls:** Ghost Stories (v1 and v2 Ancient Theatre), Blacksmith (v1 Katana Workshop, v2 Blacksmith), Mooncakes, Pickles, Red Bean, Smelly Tofu (v1, v2), Spicy Skewers (v1 and v2 Rice Cake), Paper Boats (v1 and v2 Water Puppets), Zen Garden (v1 Yoga Space, v2 Onsen), Footbath (v1 Fish Spa), Pufferfish (v1 Fugu Stall), Unagi (v1 Grilled Eels), Silk Market (v1), Dango (v1 Moon Mochi; renamed from Mochi 2027-01-02), Candied Fruit (v1 Candied Fruits), Sumo Ring (v1 Dojo), Shadow Puppets (v1), Paper Offerings (v1 Altar), Parade Deck (v1 Monster House), Teahouse (v2 Rest Pavilion), Barley Tea and Stone Stacking (v2 starters)
   - **Relics and spells:** Parade Scroll (v1 Mystic Scroll), Gourd (v1 Red Gourd, v2 Gourd), Magic Brush (v1 and v2 Vine Basket; renamed 2027-01-02), Midnight Bell (v1 Hairclip), Parade Offering (v1 Four Souls Marble), Money Toad (replaced Lucky Frog, itself v1 Frog Statue, 2026-12-31), Beast Call (v2 Summon Monster), Blessing (v2 Fulfill Need), Delivery (v2 Restock Vendor)
   - **Beasts and guests:** all seven beasts (v1, v2), Tengu (v1 and v2 Daitengu), Monkey King (v1, v2), Samurai, Spider Lady, Ninja, Lantern Bearer, Cat and Cat Lady (v1 Cat Cafe, v2 Cat Owner), Dancer, Drunkard, Elder (Old Man), Tea Master (Seamstress), Peddler (Apothecary) (v2)
   - **Statuses:** Bewitched (v1 Charmed), Trance (v1 Pig Curse), Wet (v1), Spooked (v1, v2), Smelly (v1, v2), Refreshed (v2 Rested), High Hopes (v2 Testy)
@@ -377,7 +377,7 @@ These merge the still-relevant v2-sweep questions with new ones from v1. Already
 13. **Fate depth.** Reorder Arriving only, or a run-long Monk guest bag (v1's guest deck)?
 14. **Pure Land in Acts 2–3.** Cap it at one row, or let it replace the back lane? Is **Lotus Lane** the display name?
 15. **Smaller calls.** Charms: Tamer or Neutral? **Settled (Pern Jie 2027-01-02): Tamer** (see its [backlog row](content-backlog.md#confirmed-for-later)). Should Zen Garden move toward v2's Onsen (a Fulfillment-0 floor with a big debuff bonus)? **Decided (Pern Jie 2026-12-27):** Event Nights are discarded for now (see Discarded / Left Behind); all four v1 bosses are kept (Snow Witch, Giant Octopus, Bamboo, Imperial Envoy), and their names may be revisited (e.g. Bamboo).
-16. **Design doc follow-ups (outside this doc).** The build-status "Rice cake → Mochi" row (in v1 and v2, Rice Cake was the Tingling stall, so it's Spicy Skewers), the Monk Frog "cults/poverty" row, and the hero tables that still list Angry Bull first.
+16. **Design doc follow-ups (outside this doc).** The build-status "Rice cake → Dango" row (in v1 and v2, Rice Cake was the Tingling stall, so it's Spicy Skewers), the Monk Frog "cults/poverty" row, and the hero tables that still list Angry Bull first.
 17. **Planned later passes (Decided, Pern Jie 2026-12-27; scheduled work, not open questions).** A **Tamer rebalance pass** that also fixes the exact Zodiac Rondel and Pact mechanics (items 5 and 6); a **Monk theme consolidation and rebalance pass**; and a **theme review** across the heroes, covering placeholder names (Merchant Seal, Bao Shop, Treasure Hall), softer names for Star Sword and Harpoon, the Bamboo boss's theme, Tour Group's category, and the split of mechanics in the Matchmaker guest + stall [Thematic Synergy Pair](#thematic-synergy-pairs).
 
 ---
@@ -386,7 +386,7 @@ These merge the still-relevant v2-sweep questions with new ones from v1. Already
 
 This follows `docs/design-doc.md:61` strictly.
 
-1. **Use the real word only when it is widely recognizable and pronounceable:** takoyaki, sumo, satay, mochi, kappa, qilin, sake, zazen, tanuki, tengu, baku.
+1. **Use the real word only when it is widely recognizable and pronounceable:** takoyaki, sumo, satay, dango, kappa, qilin, sake, zazen, tanuki, tengu, baku.
 2. **Use plain English when the real word is obscure,** and keep the real word in the flavour text. So: no *misemono*, *noren*, *jorōgumo*, *takigyō*, *hyōshigi* or *mori-shio* as display names. Example: "Candied Fruit" (*tanghulu*, candied hawthorn on a stick).
 3. **Drop filler words:** Spirit, Magic, Mystical, Ancient.
 4. **Creatures keep their own names** (Kappa, Qilin, Nine-Tailed Fox, Hanzaki, Akashita).
@@ -475,7 +475,7 @@ One image family per mechanic. Don't spend a family on an unrelated mechanic.
 | Family | Mechanic | Current carriers | Rule / note |
 |---|---|---|---|
 | **Night Parade** (Tamer) | Beasts, beast payoffs | Beast Call, Parade Scroll, Parade Offering, Parade Deck, Spirit Medium, Pickles (Kappa) | Every beast has a boon + downside |
-| **Moon / Midnight** (Tamer) | Midnight timing and payoffs | Mooncakes, Moon Terrace, Mochi, Silk Market, Teahouse (closes), Midnight Bell; Red Bean pulls Midnight earlier | Reserve "Moon/Moonlit" for Midnight effects (Moonlit Offering broke this; renamed Parade Offering 2026-12-27) |
+| **Moon / Midnight** (Tamer) | Midnight timing and payoffs | Mooncakes, Moon Terrace, Dango (*tsukimi dango*, the moon-viewing offering), Silk Market, Teahouse (closes), Midnight Bell; Red Bean pulls Midnight earlier | Reserve "Moon/Moonlit" for Midnight effects (Moonlit Offering broke this; renamed Parade Offering 2026-12-27) |
 | **Sent on its way** (Tamer) | Banish | Sumo Ring, Pufferfish, Hanzaki, Paper Offerings (payoff); Samurai (immune) | Tone: a playful *poof*, never harm (glossary) |
 | **Harvest & porters** (Hustler / Neutral) | Restock | Gourd, Delivery (Neutral); Magic Brush, Unagi (Hustler); Peddler (enemy) | Restock left the Tamer pillars (2026-12-27). Beast-linked restock stays Tamer: Pickles (Kappa), Akashita, Paper Offerings (Banish payoff) |
 | **Strong flavours** (Tamer tradeoffs) | Big Fulfillment plus a debuff | Smelly Tofu (Smelly), Spicy Skewers (Numb), Ghost Stories (Spooked) | Planned: Yakitori ([backlog](content-backlog.md#yakitori-and-smoky), 2026-12-27) |
@@ -610,7 +610,7 @@ Every row below is live as a display name in `locales/en.csv`. Ids and filenames
 | Rest House | **Teahouse** | Flat name; closes at Midnight |
 | Candy Nuts Stand | **Candied Fruit** (was Candied Hawthorn Stand) | Plain English; *tanghulu* (candied hawthorn) in flavour |
 | Warm Water | **Barley Tea** (was Barley Tea Stand) | Design doc stall review |
-| Magic Mochi Stand | **Mochi** (was Mochi Stand) | Drop "Magic"; the moon rabbit pounding mochi goes in flavour (ties to Midnight) |
+| Magic Mochi Stand | **Dango** (was Mochi Stand, then Mochi) | Drop "Magic" (ties to Midnight). Renamed Dango on 2027-01-02 (see [below](#designer-approved-renames-applied-2027-01-02)) |
 | Ancient Theatre | **Ghost Stories** (was Ghost Story Stage) | Drop "Ancient"; Spooked = ghost stories (*kaidan* in flavour) |
 | Mystical Scroll | **Parade Scroll** (was Night Parade Scroll) | Drop "Mystical"; it adds a beast to the Parade |
 | Fish Spa | **Footbath** (was Herbal Footbath) | Modern spa; cleanse via bath, steam and herbs (incense reserved) |
@@ -652,7 +652,7 @@ Every display name this pass changed (rows in `locales/en.csv`; the ids below ar
 | `red_bean` | Red Bean Stand | **Red Bean** |
 | `smelly_tofu` | Smelly Tofu Stand | **Smelly Tofu** |
 | `spicy_skewers` | Spicy Skewer Stand | **Spicy Skewers** |
-| `mochi` | Mochi Stand | **Mochi** |
+| `dango` | Mochi Stand | **Dango** (was Mochi until 2027-01-02) |
 | `pufferfish` | Pufferfish Stand | **Pufferfish** |
 | `unagi` | Unagi Stand | **Unagi** |
 | `barley_tea` | Barley Tea Stand | **Barley Tea** |
@@ -672,6 +672,15 @@ Every display name this pass changed (rows in `locales/en.csv`; the ids below ar
 | `delivery` | Porter's Delivery | **Delivery** |
 | `hungry_traveler` | Hungry Ghost | **Hungry Traveler** (follow-up) |
 | `playful_child` | Pinwheel Child | **Playful Child** (follow-up) |
+
+### Designer-approved renames: applied 2027-01-02
+
+Each rename changed the id, filename, skill ids, locale keys, tests and docs together; the mechanic is unchanged. Old names stay only in changelog lines and rename notes, and join the retired names in `test/integration/test_display_names.gd`.
+
+| Id (before → now) | Before | Now | Why |
+|---|---|---|---|
+| `vine_basket` → `magic_brush` | Vine Basket | **Magic Brush** | Relics are mystical objects: the magic brush of the folk tale of Ma Liang, whose paintings come to life |
+| `mochi` → `dango` | Mochi | **Dango** | *Tsukimi dango*: rice dumplings stacked as a moon-viewing offering, so it pairs with Moon Terrace and the Midnight family. It frees "mochi" for the backlog's Mochi Toss (*mochi-maki*) |
 
 ### Rejected or superseded sweep suggestions (for the record)
 
@@ -750,3 +759,4 @@ These came from the earlier sweep and are now overruled:
 - 2027-01-02: **the remaining lists of unbuilt cards removed** (Pern Jie reconfirmed 2027-01-02: only [content-backlog.md](content-backlog.md) lists them; every removed item was checked against a backlog row first). The Hustler, Tamer and Monk review outcomes, the Slice 1 lock's "Not in Slice 1" line, the Between-Night Hub stations, the Backlog pointers (Tamer, Monk, Neutral, golden payoffs, Future guest ideas) and the Design review's Neutral kept list no longer name unbuilt cards. Keep / Port keeps only the lineage of shipped content (a new "Shipped since the sweep" line); its unbuilt lists are backlog rows. The Discarded list stays as history; its parentheticals that restated backlog status are now plain pointers, and its design doc references (Hopper, Heavenly maiden, the status table) point to the backlog. Call 14, the Taster pair, the Monk framing note and the doc intro no longer cite design doc sections that moved. Yakitori's mechanic is only in its backlog row. Docs only.
 - 2027-01-02: **Slice 1 lock superseded in part** (Pern Jie, 4:31 PM): Slice 1 is reopened and Toys and Prawn Fishing joined it; the [Slice 1 lock](#slice-1-lock-decided) notes it and points to the backlog. Heroes 2 and 3 confirmed as the Tamer and the Monk ([opening-level.md](opening-level.md#the-split-decided)). Docs only.
 - 2027-01-02: **Vine Basket renamed Magic Brush** (`magic_brush`, designer-approved): relics are mystical objects, and the magic brush is Ma Liang's. Removed from "Still outside the standard"; the relic check under [Category rules](#relics) records the rename; current-state mentions follow (earlier changelog lines keep the old name). The [Slice 1 lock](#slice-1-lock-decided) points to the approved Hustler Slice 1 pool in the backlog.
+- 2027-01-02: **Mochi renamed Dango** (`dango`, designer-approved): *tsukimi dango*, the moon-viewing offering, pairs with Moon Terrace in the Moon / Midnight family; the mechanic is unchanged. The new [Designer-approved renames](#designer-approved-renames-applied-2027-01-02) table records it beside Vine Basket → Magic Brush; the 2026-12-27 rename tables show the name today; the naming-rule examples use dango; current-state mentions follow (earlier changelog lines keep the old name). "Mochi" is now free for the backlog's Mochi Toss (*mochi-maki*, was Fried Tentacles; [content-backlog.md](content-backlog.md)).

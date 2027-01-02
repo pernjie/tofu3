@@ -1,9 +1,9 @@
 {
   "$schema": "./_schema.json",
-  "id": "mochi_permanent_growth",
-  "display_name_key": "SKILL_MOCHI_PERMANENT_GROWTH_NAME",
-  "description_key": "SKILL_MOCHI_PERMANENT_GROWTH_DESC",
-  "description": "When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.",
+  "id": "dango_permanent_growth",
+  "display_name_key": "SKILL_DANGO_PERMANENT_GROWTH_NAME",
+  "description_key": "SKILL_DANGO_PERMANENT_GROWTH_DESC",
+  "description": "When this Restocks after Midnight, every Dango gets +1 Fulfillment for the rest of the run.",
   "owner_types": ["stall"],
   "trigger_type": "on_restock",
   "conditions": [
@@ -12,7 +12,7 @@
   "effects": [
     {
       "type": "modify_persistent_state",
-      "store_id": "mochi",
+      "store_id": "dango",
       "key": "bonus_fulfillment",
       "amount": 1
     }

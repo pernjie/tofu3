@@ -28,7 +28,7 @@ func _resolve_pre_serve(guest: GuestInstance, stall: StallInstance) -> Dictionar
 
 func _apply_fulfillment_modifiers(base_value: int, service_result: Dictionary, first_hit: bool) -> int:
 	## One hit of this serve: the stall's Fulfillment plus every on_pre_serve fulfillment_bonus
-	## (on every hit of a multi-hit course: Zen Garden, Mochi) and, on the first hit only,
+	## (on every hit of a multi-hit course: Zen Garden, Dango) and, on the first hit only,
 	## the serve_bonus (once per visit: the Pilgrim's), times the serve's
 	## fulfillment_multiplier. The multiplier scales the bonuses too, so a serve that
 	## fulfills nothing (Bewitched: multiplier 0) gets no bonus either.

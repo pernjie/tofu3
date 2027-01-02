@@ -12,7 +12,7 @@ const HUSTLER_CARDS: Array[String] = [
 const TAMER_CARDS: Array[String] = [
 	"footbath", "mooncakes", "paper_boats", "pickles", "red_bean", "smelly_tofu", "spicy_skewers",
 	"teahouse", "zen_garden", "blacksmith", "ghost_stories", "paper_offerings", "parade_deck",
-	"pufferfish", "silk_market", "sumo_ring", "candied_fruit", "mochi", "moon_terrace",
+	"pufferfish", "silk_market", "sumo_ring", "candied_fruit", "dango", "moon_terrace",
 	"shadow_puppets", "spirit_medium",
 	"midnight_bell", "parade_offering", "parade_scroll", "weavers_shuttle", "beast_call",
 ]

@@ -58,14 +58,14 @@ The river is the story thread that ties the cultures together, because almost ev
 - Every card gets one line of flavour text that hints at where it comes from, e.g. “A river merchant’s mooncakes, pressed with his family’s crest.”
 - The tone is warm and full of wonder, sometimes eerie, never gory. Spirits are guests to be honoured.
 
-Naming: use the real name when a festival-goer would say it and players can pronounce or learn it (takoyaki, sumo, satay, mochi, kappa, qilin). Use plain English when the real word is obscure, and keep the real word in the flavour text (“Candied Fruit”: tanghulu, candied hawthorn on a stick). Never use a generic stand-in that sounds silly or flattens the origin (“fried balls”, “wrestling”). Creatures always keep their own names. Keep titles to 1-2 everyday words and name the food or activity itself, without a structure word (Takoyaki, not Takoyaki Stand); keep a place word only when it is part of the everyday phrase (Teahouse, Sumo Ring, Zen Garden). See the Naming Standard in `docs/archetypes-and-themes.md`.
+Naming: use the real name when a festival-goer would say it and players can pronounce or learn it (takoyaki, sumo, satay, dango, kappa, qilin). Use plain English when the real word is obscure, and keep the real word in the flavour text (“Candied Fruit”: tanghulu, candied hawthorn on a stick). Never use a generic stand-in that sounds silly or flattens the origin (“fried balls”, “wrestling”). Creatures always keep their own names. Keep titles to 1-2 everyday words and name the food or activity itself, without a structure word (Takoyaki, not Takoyaki Stand); keep a place word only when it is part of the everyday phrase (Teahouse, Sumo Ring, Zen Garden). See the Naming Standard in `docs/archetypes-and-themes.md`.
 
 Shared names: when cultures share a thing, decide in this order and record one name per thing in a glossary.
 
 - A common English name exists: use it and skip the choice (mooncake, red bean, nine-tailed fox, hungry ghost).
 - The art decides: the name follows the version you draw. A Japanese-style kirin is a kirin; a Chinese-style qilin is a qilin.
 - Otherwise, origin wins: qilin and naga keep their source names, unless the borrowed version became its own creature (the Japanese tengu is quite unlike the Chinese tiangou, so it stays tengu).
-- Food goes with its stall: each food stall has one home culture, so it uses that culture’s name (mochi at a Japanese stall, not nian gao). Never make two stalls for the same food under different names.
+- Food goes with its stall: each food stall has one home culture, so it uses that culture’s name (dango at a Japanese stall, not tangyuan). Never make two stalls for the same food under different names.
 - Use the other name as flavour: “known across the sea as kirin” makes the overlap part of the world.
 
 Choices so far: qilin (Chinese origin, fits the heavenly court), tengu, baku (the dream-eater is the Japanese idea), naga, nine-tailed fox.
@@ -74,7 +74,7 @@ Choices so far: qilin (Chinese origin, fits the heavenly court), tengu, baku (th
 
 | Tradition | Role in the world | Already in the game |
 | --- | --- | --- |
-| Japanese folklore | The festival town itself: stalls, yokai, the night parade | Kappa, tanuki, tengu, mochi stand, sumo_ring, ox-hour bell |
+| Japanese folklore | The festival town itself: stalls, yokai, the night parade | Kappa, tanuki, tengu, dango, sumo_ring, ox-hour bell |
 | Chinese folklore | River merchants, the underworld bureaucracy, the heavenly court | Mooncake and red bean stalls, Judge Yanluo, Monkey King, qilin, imperial palace levels |
 | Buddhism and its Indian roots | The cosmology: the river, karma, crossing over, the realms | Hungry ghosts, nagas, asuras, Monk Frog |
 | Southeast Asian traditions | The river and the night market: water festivals, shadow theatre, food stalls | Paper boats, shadow puppets |
@@ -132,7 +132,7 @@ Most of the 24 stalls in the code fit the market: festival food and shows with a
 | Candy nuts stand | Rename | Candied hawthorn (tanghulu) stall |
 | Silk market | Rename | A market inside the market, and it is a service stall. Lantern painting: guests paint silk lanterns |
 | Stone stacking | Keep | Or “wishing stones” |
-| Mooncake, red bean, smelly tofu, spicy skewer, mochi, unagi, pufferfish | Keep | Clear festival food. Smelly tofu also echoes the game’s name |
+| Mooncake, red bean, smelly tofu, spicy skewer, dango, unagi, pufferfish | Keep | Clear festival food. Smelly tofu also echoes the game’s name |
 | Pickle stand | Keep | Pickled cucumbers that lure a kappa is a great tie-in |
 | Paper boats, shadow puppets | Keep | Already carry the Obon, Loy Krathong and wayang threads |
 | Moon shrine, spirit hall, beast shrine, whispering altar | Keep | Fit the spirit side. Make the activity explicit in flavour text: lighting incense, leaving offerings, whispering a wish |
@@ -577,7 +577,7 @@ Of 25 items, 19 are built, 4 partly built, 1 superseded and 1 retired; none clas
 | Small restock, big Fulfillment | Partial | data/stalls/hustler/rare/unagi.json | Restock 1, Fulfillment 3, grows per restock |
 | Rest pods (delay until midnight) | Built | data/stalls/tamer/common/teahouse.json | Design updated to match code |
 | Mooncake (Fulfillment after midnight) | Built | data/stalls/tamer/common/mooncakes.json | Midnight: double Fulfillment, cost 0 |
-| Rice cake | Partial | data/stalls/tamer/epic/mochi.json | Mochi grows after midnight (same idea?) |
+| Rice cake | Partial | data/stalls/tamer/epic/dango.json | Dango grows after midnight (same idea?) |
 | Water puppets | Partial | data/stalls/tamer/common/paper_boats.json | Paper boats apply wet (closest match) |
 | Theatre | Built | data/stalls/tamer/rare/ghost_stories.json | Applies 4 spooked |
 | Red bean | Built | data/stalls/tamer/common/red_bean.json | Design updated to match code |

@@ -1,8 +1,8 @@
-# test/integration/test_mochi.gd
+# test/integration/test_dango.gd
 extends "res://test/helpers/test_base.gd"
 
 
-class TestMochiBonusValue:
+class TestDangoBonusValue:
 	extends "res://test/helpers/test_base.gd"
 
 	func before_each():
@@ -11,7 +11,7 @@ class TestMochiBonusValue:
 
 	func test_no_bonus_when_persistent_data_empty():
 		var guest = create_guest("hungry_traveler")
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
@@ -25,12 +25,12 @@ class TestMochiBonusValue:
 
 	func test_applies_accumulated_bonus():
 		var guest = create_guest("hungry_traveler")
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_guest(guest, Vector2i(2, 0))
 		register_stall(stall, Vector2i(2, 1))
 
 		# Pre-seed persistent data as if growth happened in prior levels
-		GameManager.persistent_data["mochi"] = { "bonus_fulfillment": 3 }
+		GameManager.persistent_data["dango"] = { "bonus_fulfillment": 3 }
 
 		var context = TriggerContext.create("on_pre_serve") \
 			.with_guest(guest).with_stall(stall).with_source(stall) \
@@ -41,7 +41,7 @@ class TestMochiBonusValue:
 			"Should apply accumulated bonus from persistent data")
 
 
-class TestMochiPermanentGrowth:
+class TestDangoPermanentGrowth:
 	extends "res://test/helpers/test_base.gd"
 
 	func before_each():
@@ -49,7 +49,7 @@ class TestMochiPermanentGrowth:
 		GameManager.persistent_data = {}
 
 	func test_no_growth_before_midnight():
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_stall(stall, Vector2i(2, 1))
 
 		# Midnight has NOT been reached
@@ -58,12 +58,12 @@ class TestMochiPermanentGrowth:
 		fire("on_restock", TriggerContext.create("on_restock") \
 			.with_stall(stall).with_source(stall))
 
-		var store = GameManager.persistent_data.get("mochi", {})
+		var store = GameManager.persistent_data.get("dango", {})
 		assert_eq(store.get("bonus_fulfillment", 0), 0,
 			"No growth before midnight")
 
 	func test_grows_on_restock_after_midnight():
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_stall(stall, Vector2i(2, 1))
 
 		# Midnight HAS been reached
@@ -72,12 +72,12 @@ class TestMochiPermanentGrowth:
 		fire("on_restock", TriggerContext.create("on_restock") \
 			.with_stall(stall).with_source(stall))
 
-		var store = GameManager.persistent_data.get("mochi", {})
+		var store = GameManager.persistent_data.get("dango", {})
 		assert_eq(store.get("bonus_fulfillment", 0), 1,
 			"Should gain +1 bonus on restock after midnight")
 
 	func test_accumulates_over_multiple_restocks():
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_stall(stall, Vector2i(2, 1))
 		TurnSystem._midnight_emitted = true
 
@@ -85,14 +85,14 @@ class TestMochiPermanentGrowth:
 			fire("on_restock", TriggerContext.create("on_restock") \
 				.with_stall(stall).with_source(stall))
 
-		var store = GameManager.persistent_data["mochi"]
+		var store = GameManager.persistent_data["dango"]
 		assert_eq(store["bonus_fulfillment"], 3,
 			"Should accumulate +1 per restock after midnight")
 
 	func test_two_stands_share_persistent_state():
-		var stall_a = create_stall("mochi")
+		var stall_a = create_stall("dango")
 		register_stall(stall_a, Vector2i(2, 1))
-		var stall_b = create_stall("mochi")
+		var stall_b = create_stall("dango")
 		register_stall(stall_b, Vector2i(3, 1))
 		TurnSystem._midnight_emitted = true
 
@@ -102,12 +102,12 @@ class TestMochiPermanentGrowth:
 		fire_for("on_restock", TriggerContext.create("on_restock") \
 			.with_stall(stall_b).with_source(stall_b), [stall_b])
 
-		var store = GameManager.persistent_data["mochi"]
+		var store = GameManager.persistent_data["dango"]
 		assert_eq(store["bonus_fulfillment"], 2,
-			"Both stands should contribute to shared bonus")
+			"Both Dango stalls add to the shared bonus")
 
 	func test_growth_persists_across_clear():
-		var stall = create_stall("mochi")
+		var stall = create_stall("dango")
 		register_stall(stall, Vector2i(2, 1))
 		TurnSystem._midnight_emitted = true
 
@@ -120,7 +120,7 @@ class TestMochiPermanentGrowth:
 		_setup_default_board()
 
 		# Re-place stall in new level and check bonus applies
-		var new_stall = create_stall("mochi")
+		var new_stall = create_stall("dango")
 		register_stall(new_stall, Vector2i(2, 1))
 		var guest = create_guest("hungry_traveler")
 		register_guest(guest, Vector2i(2, 0))
@@ -154,6 +154,6 @@ class TestAfterMidnightCondition:
 			"Should return true after midnight")
 
 	func _make_dummy_skill() -> SkillInstance:
-		var def = ContentRegistry.get_definition("skills", "mochi_permanent_growth")
-		var stall = create_stall("mochi")
+		var def = ContentRegistry.get_definition("skills", "dango_permanent_growth")
+		var stall = create_stall("dango")
 		return SkillInstance.new(def, stall)

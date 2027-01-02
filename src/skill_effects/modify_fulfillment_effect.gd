@@ -11,7 +11,7 @@ extends SkillEffect
 ##   multiplier: float or "{parameter_name}" (optional, multiplies fulfillment)
 ##   once_per_serve: bool (optional, on_pre_serve only): the bonus lands once per visit, on
 ##     the serve's first hit (service_result.serve_bonus: the Pilgrim's), instead of on
-##     every hit of a multi-hit serve (fulfillment_bonus: Zen Garden, Mochi)
+##     every hit of a multi-hit serve (fulfillment_bonus: Zen Garden, Dango)
 
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:

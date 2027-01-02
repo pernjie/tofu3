@@ -1,9 +1,9 @@
 {
   "$schema": "../../_schema.json",
-  "id": "mochi",
-  "display_name_key": "STALL_MOCHI_NAME",
-  "description_key": "STALL_MOCHI_DESC",
-  "description": "When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.",
+  "id": "dango",
+  "display_name_key": "STALL_DANGO_NAME",
+  "description_key": "STALL_DANGO_DESC",
+  "description": "When this Restocks after Midnight, every Dango gets +1 Fulfillment for the rest of the run.",
   "rarity": "epic",
 
   "card_type": "stall",
@@ -20,8 +20,8 @@
       "restock_amount": 1,
       "restock_duration": 5,
       "skills": [
-        { "skill_id": "mochi_bonus_fulfillment" },
-        { "skill_id": "mochi_permanent_growth" }
+        { "skill_id": "dango_bonus_fulfillment" },
+        { "skill_id": "dango_permanent_growth" }
       ]
     },
     {
@@ -31,8 +31,8 @@
       "restock_amount": 1,
       "restock_duration": 4,
       "skills": [
-        { "skill_id": "mochi_bonus_fulfillment" },
-        { "skill_id": "mochi_permanent_growth" }
+        { "skill_id": "dango_bonus_fulfillment" },
+        { "skill_id": "dango_permanent_growth" }
       ]
     },
     {
@@ -42,8 +42,8 @@
       "restock_amount": 1,
       "restock_duration": 3,
       "skills": [
-        { "skill_id": "mochi_bonus_fulfillment" },
-        { "skill_id": "mochi_permanent_growth" }
+        { "skill_id": "dango_bonus_fulfillment" },
+        { "skill_id": "dango_permanent_growth" }
       ]
     }
   ],

@@ -1,0 +1,17 @@
+{
+  "$schema": "./_schema.json",
+  "id": "dango_bonus_fulfillment",
+  "display_name_key": "SKILL_DANGO_BONUS_FULFILLMENT_NAME",
+  "description_key": "SKILL_DANGO_BONUS_FULFILLMENT_DESC",
+  "description": "Serve: +1 Fulfillment for each Dango Restock after Midnight this run.",
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+  "effects": [
+    {
+      "type": "apply_persistent_bonus",
+      "store_id": "dango",
+      "key": "bonus_fulfillment"
+    }
+  ],
+  "tags": ["food", "scaling"]
+}

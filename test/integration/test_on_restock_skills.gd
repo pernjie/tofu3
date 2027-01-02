@@ -421,19 +421,19 @@ class TestGourdFiresRestockSkills:
 		assert_eq(unagi_skill.get_state("restock_count", -1), 2,
 			"Unagi counts the Gourd's bonus as a restock")
 
-	func test_bonus_restock_fires_mochi_after_midnight():
+	func test_bonus_restock_fires_dango_after_midnight():
 		register_relic(create_relic("gourd"), Vector2i(1, 1))
-		var mochi = create_stall("mochi")
-		register_stall(mochi, Vector2i(2, 1))
+		var dango = create_stall("dango")
+		register_stall(dango, Vector2i(2, 1))
 		TurnSystem._midnight_emitted = true
 		var saved: Dictionary = GameManager.persistent_data.duplicate(true)
 		GameManager.persistent_data = {}
 
-		_timer_restock(mochi)
+		_timer_restock(dango)
 
-		var store: Dictionary = GameManager.persistent_data.get("mochi", {})
+		var store: Dictionary = GameManager.persistent_data.get("dango", {})
 		assert_eq(store.get("bonus_fulfillment", 0), 2,
-			"Mochi grows for the timer restock and the Gourd's bonus")
+			"Dango grows for the timer restock and the Gourd's bonus")
 		GameManager.persistent_data = saved
 
 	func test_no_infinite_loop_gourd_fires_once():

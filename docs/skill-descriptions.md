@@ -6,7 +6,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 
 ### R1. Two labels only: `Serve:` and `Encounter:`
 
-- **`Serve:`** is what a stall card does when it serves a guest (its `on_serve` skills, and the `on_pre_serve` skills that change the Fulfillment of its serves or decide what happens after them: Zen Garden, Mochi, Portraits, Oden, Hotpot). It is the most common trigger on the cards.
+- **`Serve:`** is what a stall card does when it serves a guest (its `on_serve` skills, and the `on_pre_serve` skills that change the Fulfillment of its serves or decide what happens after them: Zen Garden, Dango, Portraits, Oden, Hotpot). It is the most common trigger on the cards.
 - **`Encounter:`** is what a Beast does to the guest it Encounters (`on_encounter`). It matches the **Encounters** need.
 - A label is used only when the card's own entity does the trigger: a stall serving, a Beast encountering. A guest being served is a sentence (`After this is served, …`: Peddler, Playful Child).
 - No other label. `Arrive:`, `Restock:`, `Midnight:`, `Ascend:`, `Each turn:`, `Night start:`, `Aura (N):`, `Need fulfilled:`, `Passes …:`, `Enter:`, `Banish:`, `Play:`, `Drifted back:` and `Turn 1:` are retired.
@@ -69,7 +69,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 4. **Periodic skills lead with `Every {period} turns,`** (the `every_n_turns` condition on `on_turn_end`, Fireworks). The count is the Night's own turns (turns N, 2N...), restarting each Night, so it needs no "each Night". The countdown is shown on the hover row ("next in 2 turns"), not in card text
 5. **Say when an Encounter is spent if it isn't obvious.** An Encounter counts only when one of the Beast's `Encounter:` effects succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.` A Beast's after-Encounter skill (`on_interact`, Nine-Tailed Fox's Bewitched) runs only after an Encounter that counted, so it reads as part of the same line (`If the guest needs Joy, fulfill 2 Joy, then apply 8 Bewitched.`)
 6. **Status texts** (`STATUS_*_DESC` in `locales/en.csv`) are hover rows, written from the status holder's side: `Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.` The skills a status grants mirror its text (no card shows them). Numbers the status row already explains stay off the card that applies it (Moon Terrace: `… are Moonlit.`; the Moonlit row gives +1 / +2 / +3 by tier)
-7. **An entity's own `description` replaces its skills' text** (`BaseDefinition.get_description`; locale rows `GUEST_TENGU_DESC`, `GUEST_MONKEY_KING_DESC`). Use it when the generic skills can't name the real numbers or statuses (Beasts' generic Encounter skills, Mochi's two skills, spells, enhancements), and keep it in the same style. The skills' own text must stay truthful for the reference table below
+7. **An entity's own `description` replaces its skills' text** (`BaseDefinition.get_description`; locale rows `GUEST_TENGU_DESC`, `GUEST_MONKEY_KING_DESC`). Use it when the generic skills can't name the real numbers or statuses (Beasts' generic Encounter skills, Dango's two skills, spells, enhancements), and keep it in the same style. The skills' own text must stay truthful for the reference table below
 
 ## Reference: All Skill Descriptions
 
@@ -96,8 +96,8 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `hotpot_another_round` | `Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.` |
 | `lively_fulfill_nearby` | `Serve: Fulfill 1 of the same need for another guest within {range} {range\|tile\|tiles}.` (granted by the Lively enhancement) |
 | `midnight_feast` | `At Midnight, this becomes Free and doubles its Fulfillment.` |
-| `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment for each Mochi Restock after Midnight this run.` |
-| `mochi_permanent_growth` | `When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.` |
+| `dango_bonus_fulfillment` | `Serve: +1 Fulfillment for each Dango Restock after Midnight this run.` |
+| `dango_permanent_growth` | `When this Restocks after Midnight, every Dango gets +1 Fulfillment for the rest of the run.` |
 | `moon_terrace_aura` | `From Midnight on, other stalls within {range} {range\|tile\|tiles} are Moonlit.` |
 | `oden_coins_instead_of_stock` | `Serve: If the guest can, it pays +{coins} Coin instead of using Stock.` |
 | `paper_boats_apply_wet` | `Serve: Apply {stacks} Wet.` |
@@ -191,7 +191,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Tanuki | `Encounter: Apply 5 Lost. If the guest needs Food, also fulfill 2 Food.` |
 | Tengu (locale) | `After this has Joy fulfilled, its remaining Joy becomes Food. / After this has Food fulfilled, its remaining Food becomes Joy.` |
 | Monkey King (locale) | `After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses).` |
-| Mochi | `When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.` |
+| Dango | `When this Restocks after Midnight, every Dango gets +1 Fulfillment for the rest of the run.` |
 | Beast Call (spell) | `Choose 1 of 3 Beasts. Summon it on the target tile.` |
 | Blessing (spell) | `Fulfill 1 of a random need for a guest on the target tile.` |
 | Delivery (spell) | `Restock the target Stocked Stall.` |

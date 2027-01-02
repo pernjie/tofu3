@@ -17,7 +17,7 @@ const RENAMED: Array = [
 	["stalls", "red_bean", "Red Bean"],
 	["stalls", "smelly_tofu", "Smelly Tofu"],
 	["stalls", "spicy_skewers", "Spicy Skewers"],
-	["stalls", "mochi", "Mochi"],
+	["stalls", "dango", "Dango"],
 	["stalls", "pufferfish", "Pufferfish"],
 	["stalls", "unagi", "Unagi"],
 	["stalls", "oden", "Oden"],
@@ -107,8 +107,12 @@ const RETIRED_NAMES: Array[String] = [
 	"Herbal Footbath", "Zazen Garden", "Parade Viewing Stand", "Paper Offering Stall", "Medium's Tent",
 	"Moon Viewing Platform", "Silk Weaving Tent", "Mooncake Stand", "Pickle Stand", "Red Bean Stand",
 	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand", "Hungry Ghost",
-	"Pinwheel Child", "Lucky Frog", "Vine Basket",
+	"Pinwheel Child", "Lucky Frog", "Vine Basket", "Mochi",
 ]
+
+## Names that contain a retired name but belong to another card, so shipped text may use them
+## (Mochi Toss, the backlog's mochi-maki stall, is not the retired Mochi stall, now Dango).
+const ALLOWED_NAMES_CONTAINING_RETIRED: Array[String] = ["Mochi Toss"]
 
 ## Old status names that shipped card text must no longer use.
 const RETIRED_STATUS_NAMES: Array[String] = [
@@ -241,13 +245,27 @@ func test_shipped_text_uses_the_new_status_names():
 		for id in defs:
 			var text: String = (defs[id] as BaseDefinition).get_description()
 			for old_name in RETIRED_STATUS_NAMES + RETIRED_NAMES:
-				assert_false(text.contains(old_name), "%s/%s text no longer says %s" % [type_name, id, old_name])
+				assert_false(_says_name(text, old_name), "%s/%s text no longer says %s" % [type_name, id, old_name])
 	assert_eq(ContentRegistry.get_definition("skills", "spirit_medium_apply_trance").get_description(),
 			"Serve: Apply Trance.")
 	assert_eq(ContentRegistry.get_definition("skills", "high_hopes_extra_penalty").get_description(),
 			"If this Drifts back, -1 Reputation per stack of High Hopes.")
 	assert_eq(ContentRegistry.get_definition("skills", "dancer_ascend_bewitch").format_description(),
 			"When this Ascends, apply 8 Bewitched to guests within 1 tile.")
+
+
+## True when text names old_name outside the allowed names that contain it.
+func _says_name(text: String, old_name: String) -> bool:
+	for allowed in ALLOWED_NAMES_CONTAINING_RETIRED:
+		text = text.replace(allowed, "")
+	return text.contains(old_name)
+
+
+func test_mochi_toss_stays_allowed_beside_the_retired_mochi():
+	assert_false("Mochi Toss" in RETIRED_NAMES, "Mochi Toss is not a retired display name")
+	assert_false(_says_name("Each Restock is a Mochi Toss.", "Mochi"), "text may name Mochi Toss")
+	assert_true(_says_name("Every Mochi gets +1 Fulfillment.", "Mochi"), "text may not name the old Mochi")
+	assert_true(_says_name("Mochi Toss feeds every Mochi.", "Mochi"), "Mochi Toss doesn't hide the old Mochi")
 
 
 func test_matchmaker_is_a_placeholder_outside_every_pool():
