@@ -436,7 +436,7 @@ Only these two lanterns exist. The shipped enhancements (Bargain, Express, Grand
 
 ### Stall variant guidelines (agreed 2026-12-31)
 
-Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31; Ghost Stories, the Sumo Ring, Barley Tea, Stone Stacking, Hotpot, Teahouse and Footbath, 2027-01-01). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
+Most stalls still share two bodies (`StreetModels.STALL_KINDS`: every product stall is the Smelly Tofu, every service stall the Shadow Theatre); a stall with a model of its own is listed in `StreetModels.STALL_MODELS` (the Unagi, 2026-12-31; Ghost Stories, the Sumo Ring, Barley Tea, Stone Stacking, Hotpot, Teahouse and Footbath, 2027-01-01; Oden, 2027-01-02). These rules are for giving each stall its own look. Agreed with Pern Jie on 2026-12-31:
 
 1. **Distinct at a glance.** Each stall looks different from the others at street size (a front-lane T1 stall is about 112 px tall at 1280x720).
 2. **The main item is prominent.** What the stall sells or offers is the biggest, clearest thing on it, never hidden behind noren or under the eave (see the sightline rules above). One bold item, not a still life.

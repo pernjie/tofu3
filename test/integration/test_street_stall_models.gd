@@ -193,8 +193,21 @@ func test_footbath_has_its_own_model_with_guests_in_the_tub():
 		assert_lt(p.x + half, 0.68, "guest %d stands clear of the spout" % i)
 
 
+func test_oden_has_its_own_model_on_the_product_baseline():
+	var def := _stall_def("oden")
+	assert_eq(StreetModels.stall_kind(def), "tofu", "Oden is driven as a product stall")
+	assert_eq(StreetModels.stall_model_scene(def).resource_path, "res://assets/models/stall_oden.glb")
+	assert_eq(StreetModels.stall_spec(def)["steam"], "wisp", "one soft curl of steam over the pot")
+	var node := StreetModels.stall_model_scene(def).instantiate() as Node3D
+	add_child_autofree(node)
+	for part in PRODUCT_NODES + ["Anchor_Markers", "Anchor_Steam_1"]:
+		assert_not_null(node.find_child(part), "Oden has %s" % part)
+	var stall := _place(def)
+	assert_eq(stall.need, "food", "it wears the Food roof")
+
+
 func test_other_stalls_keep_their_baseline():
-	for id in ["roasted_chestnuts", "zen_garden"]:
+	for id in ["roasted_chestnuts", "paper_boats"]:
 		var def := _stall_def(id)
 		assert_not_null(def, "%s exists" % id)
 		var baseline := StreetModels.stall_scene(StreetModels.stall_kind(def))

@@ -66,6 +66,8 @@ const KIND_NEEDS: Dictionary = {"tofu": "food", "theatre": "joy"}
 ## "puffs" (the tofu wok's, the default) or "wisp" (one curling ribbon, the Barley Tea's kettle).
 const STALL_MODELS: Dictionary = {
 	"unagi": {"scene": preload("res://assets/models/stall_unagi.glb"), "kind": "tofu", "coal_breath": 0.15},
+	"oden": {"scene": preload("res://assets/models/stall_oden.glb"), "kind": "tofu", "coal_breath": 0.1,
+			"steam": "wisp"},
 	"barley_tea": {"scene": preload("res://assets/models/stall_barley.glb"), "kind": "tofu", "coal_breath": 0.15,
 			"steam": "wisp"},
 	"ghost_stories": {"scene": preload("res://assets/models/stall_ghost.glb"), "kind": "theatre"},
