@@ -547,6 +547,7 @@ These ideas still need a hero, a category or a decision.
 - ☐ Early-game destroy stall: banish the last unit on restock?
 - ☐ Stall that lets a guest restock the next stall they visit
 - ☐ Nezha: swap stall positions
+- ☐ Half-fulfilled trigger (idea, 2027-01-02, not designed): something happens once a guest passes half fulfilled, firing once per guest, like a boss phase change. It makes a positioning puzzle out of which stall takes the guest over the line and what is next to it (e.g. a guest that gets rowdy and adds 1 to each need of adjacent guests). Keep one fixed, printed line (half) that the need pips show; fits bosses and elite guests, plus a stall or relic that cares about it. The engine has a fulfilment-ratio condition (Candied Fruit) but no threshold-crossing event yet
 
 ### Events
 
