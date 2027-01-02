@@ -220,7 +220,7 @@ func _request_preview() -> void:
 	if not _card:
 		return
 	if _card.definition is StallDefinition:
-		EventBus.tier_preview_requested.emit(_card.definition as StallDefinition, 1)
+		EventBus.tier_preview_requested.emit(_card.definition as StallDefinition, _card.get_placement_tier())
 	else:
 		EventBus.card_preview_requested.emit(_card)
 

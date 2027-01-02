@@ -137,15 +137,16 @@ func _request_hud_update() -> void:
 
 func _refresh_hand_dimming() -> void:
 	## Playable cards keep their lantern rim; the rest dim (play spent, not the
-	## player's action, no valid target). Also the End gong's state and the Deck
-	## count.
+	## player's action, no valid target). A card whose play uses none (a Pop-up with an
+	## empty slot) stays lit once the play is spent. Also the End gong's state (the
+	## plays left: a play that uses none doesn't lower it) and the Deck count.
 	_hand_refresh_queued = false
 	if session == null or session.deck_system == null:
 		return
 	var deck := session.deck_system
 	hand_display.refresh_playable(func(card: CardInstance) -> bool:
 		return session.can_play_card(card) and session.has_any_target(card))
-	hand_display.set_turn_state(deck.max_plays_per_turn - deck.cards_played_this_turn, session.is_player_turn())
+	hand_display.set_turn_state(deck.get_plays_left(), session.is_player_turn())
 	hand_display.set_deck_count(deck.get_draw_pile_size())
 
 

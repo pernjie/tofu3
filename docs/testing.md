@@ -109,7 +109,7 @@ await session.settle()                # let in-flight turn coroutines finish
 session.teardown()
 ```
 
-Card-play rules live in `GameSession` only. A card can be played when it is PLAYER_ACTION, no other action is resolving, the card is in hand, DeckSystem's per-turn play limit isn't reached (1 by default, raised by `grant_bonus_play`), and the target is valid for the card type. A rejected play changes nothing and doesn't use up the turn's play.
+Card-play rules live in `GameSession` only. A card can be played when it is PLAYER_ACTION, no other action is resolving, the card is in hand, the target is valid for the card type, and the turn has the plays that play uses (`GameSession.get_play_cost`: 1, or 0 for a kind of play a card stat frees, such as a Pop-up's placement; DeckSystem's per-turn play limit is 1 by default, raised by `grant_bonus_play`). `is_valid_target`, `get_targets` and `get_legal_actions` all include the play cost, so a free placement stays legal once the play is spent. A rejected play changes nothing and doesn't use up the turn's play.
 
 Deferred choices (relic discover, `beast_call`) go through `session.choice_provider`. `BotChoiceProvider` has `Policy.FIRST` and `Policy.RANDOM` (with its own seed), plus `scripted_choices`: a queue of option ids picked when they are offered. It records every call in `history` (`kind`, `offered`, `chosen`, `scripted`). `test/helpers/session_test_base.gd` starts a seeded run, parks a session in the first PLAYER_ACTION, and has `give_card()`, `free_slot()` and `next_turn()` helpers.
 

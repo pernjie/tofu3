@@ -26,8 +26,11 @@ extends Node
 ##
 ## Card play rules enforced here (and only here): it must be the
 ## PLAYER_ACTION phase with no other action resolving, the card must be in
-## hand and within DeckSystem's per-turn play limit (1 by default, raised by
-## grant_bonus_play), and the target must be valid for the card type.
+## hand, the target must be valid for the card type, and the turn must have the
+## plays that play uses (get_play_cost: DeckSystem's per-turn play limit, 1 by
+## default, raised by grant_bonus_play). Most plays use 1; a card stat can make a
+## kind of play use none (Pop-up: placed on an empty slot, not Merged), and such a
+## play stays legal once every play is spent.
 
 signal level_ended(won: bool)
 signal card_resolved(card: CardInstance, target: Variant)
@@ -211,8 +214,32 @@ func is_player_turn() -> bool:
 
 
 func can_play_card(card: CardInstance) -> bool:
-	## Turn/limit rules only (not targets): see has_any_target() for those.
-	return can_act() and deck_system.can_play_card(card)
+	## Turn/limit rules only (not targets): the card's cheapest kind of play fits the plays
+	## left (a Pop-up still may once every play is spent). has_any_target() and
+	## is_valid_target() say which targets, each at its own play cost.
+	return can_act() and deck_system.can_play_card(card, card.get_cheapest_play_cost())
+
+
+func get_play_kind(card: CardInstance, target: Variant) -> String:
+	## What playing card on target does (CardInstance.PLAY_*): a stall on its own stall is a
+	## Merge, on an empty slot a placement; a relic is placed, a spell cast, an Imp attached.
+	var def := card.definition
+	if def is StallDefinition:
+		var merges := target is Vector2i and BoardSystem.get_stall_at(target) != null
+		return CardInstance.PLAY_MERGE if merges else CardInstance.PLAY_PLACE
+	if def is RelicDefinition:
+		return CardInstance.PLAY_PLACE
+	if def is ImpDefinition:
+		return CardInstance.PLAY_ATTACH
+	return CardInstance.PLAY_CAST
+
+
+func get_play_cost(card: CardInstance, target: Variant) -> int:
+	## Plays of the turn playing card on target uses: the card's cost for that kind of play
+	## (CardInstance.get_play_cost). The one rule every play path reads (legal actions, the
+	## hand's dimming and highlights, play_card), so a future rule that changes a play's cost
+	## belongs here or in the card stat.
+	return card.get_play_cost(get_play_kind(card, target))
 
 
 func get_hand() -> Array[CardInstance]:
@@ -224,7 +251,14 @@ func get_hand() -> Array[CardInstance]:
 # =============================================================================
 
 func is_valid_target(card: CardInstance, target: Variant) -> bool:
-	## Whether card can be played on target (Vector2i, or null for untargeted spells).
+	## Whether card can be played on target now (Vector2i, or null for untargeted spells):
+	## the target suits the card, and the turn has the plays this play uses (get_play_cost),
+	## so once every play is spent a Pop-up's empty slots stay valid and its Merges don't.
+	return _suits_target(card, target) and get_play_cost(card, target) <= deck_system.get_plays_left()
+
+
+func _suits_target(card: CardInstance, target: Variant) -> bool:
+	## The board rule for card on target, whatever the plays left.
 	var def := card.definition
 	if def is StallDefinition:
 		return target is Vector2i and is_valid_stall_placement(def, target)
@@ -265,7 +299,7 @@ func get_legal_actions() -> Array[Dictionary]:
 	if not can_act():
 		return actions
 	for card in deck_system.hand:
-		if not deck_system.can_play_card(card):
+		if not can_play_card(card):
 			continue
 		for target in get_targets(card):
 			actions.append({"card": card, "target": target})
@@ -342,17 +376,19 @@ func play_card(card: CardInstance, target: Variant = null) -> bool:
 	## play breaks a rule.
 	if not can_play_card(card) or not is_valid_target(card, target):
 		return false
+	# Read before the play changes the board (a placed stall would make it a Merge)
+	var play_cost := get_play_cost(card, target)
 	is_resolving_action = true
 	var ok := false
 	var def := card.definition
 	if def is StallDefinition:
-		ok = await _play_stall(card, def, target)
+		ok = await _play_stall(card, def, target, play_cost)
 	elif def is RelicDefinition:
-		ok = await _play_relic(card, def, target)
+		ok = await _play_relic(card, def, target, play_cost)
 	elif def is SpellDefinition:
-		ok = await _cast_spell(card, def, target)
+		ok = await _cast_spell(card, def, target, play_cost)
 	elif def is ImpDefinition:
-		ok = await _play_imp(card, target)
+		ok = await _play_imp(card, target, play_cost)
 	is_resolving_action = false
 	if ok:
 		cards_played += 1
@@ -368,17 +404,17 @@ func end_turn() -> bool:
 	return true
 
 
-func _play_stall(card: CardInstance, stall_def: StallDefinition, pos: Vector2i) -> bool:
+func _play_stall(card: CardInstance, stall_def: StallDefinition, pos: Vector2i, play_cost: int) -> bool:
 	var stall := BoardSystem.deploy_stall(stall_def, pos, card)
 	if stall == null:
 		return false
-	deck_system.play_card(card)
+	deck_system.play_card(card, play_cost)
 	# Flush animations queued by aura status application/removal
 	await AnimationCoordinator.play_batch()
 	return true
 
 
-func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i) -> bool:
+func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i, play_cost: int) -> bool:
 	var relic := BoardSystem.deploy_relic(relic_def, pos)
 	if relic == null:
 		return false
@@ -387,7 +423,7 @@ func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i) 
 	var requests: Array = TriggerSystem.pending_deferred_requests.duplicate()
 	TriggerSystem.pending_deferred_requests.clear()
 
-	deck_system.play_card(card)
+	deck_system.play_card(card, play_cost)
 	# Remove from persistent deck (relic is permanent)
 	card.location = CardInstance.Location.REMOVED
 
@@ -411,17 +447,17 @@ func _play_relic(card: CardInstance, relic_def: RelicDefinition, pos: Vector2i) 
 	return true
 
 
-func _play_imp(card: CardInstance, pos: Vector2i) -> bool:
+func _play_imp(card: CardInstance, pos: Vector2i, play_cost: int) -> bool:
 	## Put the Imp on the stall at pos (ImpSystem; it replaces the stall's oldest Imp if the
 	## stall is full), then spend the play: the card stays PLAYED while it is on the street.
 	if not imp_system.attach(card, BoardSystem.get_stall_at(pos)):
 		return false
-	deck_system.play_card(card)
+	deck_system.play_card(card, play_cost)
 	await TurnSystem.flush_and_sweep()
 	return true
 
 
-func _cast_spell(card: CardInstance, spell_def: SpellDefinition, target: Variant) -> bool:
+func _cast_spell(card: CardInstance, spell_def: SpellDefinition, target: Variant, play_cost: int) -> bool:
 	## Execute a spell: run effects, consume card, emit signal, flush animations.
 	var target_tile: Tile = null
 	var target_entity: Variant = null
@@ -441,7 +477,7 @@ func _cast_spell(card: CardInstance, spell_def: SpellDefinition, target: Variant
 			deferred_requests.append(result.deferred_request)
 
 	# Consume card (emits card_played → on_play trigger)
-	deck_system.play_card(card)
+	deck_system.play_card(card, play_cost)
 
 	# Emit spell_cast signal (fires on_cast trigger via TriggerSystem)
 	EventBus.spell_cast.emit(spell_def, target_tile.position if target_tile else null, target_entity)

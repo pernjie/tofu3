@@ -53,9 +53,11 @@ Usage: "Play the Barker on your Tea." "The Barker calls guests 1 tile away into 
 |---|---|---|
 | **Enhancement** | A lasting upgrade bought in the Hub and applied to one stall card (1 per application). It comes with the card every Night; a Merge keeps the enhancements of both cards. Shown as lantern charms on the card and lanterns on the stall's eave. Names are one adjective that reads as a shop sign before the stall's name ("Wholesale Dumplings", "Cozy Footbath") | `EnhancementDefinition`, `data/enhancements/` |
 | **seat** | A place for one guest in a Service Stall (its capacity). Lowercase, an everyday noun like "tile": Grand's `+1 seat.` | `capacity` |
+| **play** / **your play** | The turn's card play: 1 each turn (bonus plays add more). Playing a card uses it, a Merge included; Pop-up's "You can place this without using your play." is the one exception, and only for a placement. Lowercase, an everyday noun | `DeckSystem.max_plays_per_turn`, `GameSession.get_play_cost` |
+| **place** | Put a stall (or relic) card on an empty slot, building a new stall. A Merge is not a placement, so "place" rules (Pop-up, Flagship's "Placed 1 Tier higher.") don't apply to it | `CardInstance.PLAY_PLACE` |
 | **Warm** | A guest buff from Cozy: "Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time." The buff twin of Numb and Spooked | `warm` |
 
-Since 2027-01-02 (the new enhancement set). "Bargain" now names the enhancement only; the old Tamer backlog pact of that name is gone.
+Since 2027-01-02 (the new enhancement set; play and place since its Epics, the same day). "Bargain" now names the enhancement only; the old Tamer backlog pact of that name is gone.
 
 ## Spots (the Hustler's feng shui)
 

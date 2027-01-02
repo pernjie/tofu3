@@ -1,10 +1,11 @@
 # test/integration/test_enhancements.gd
 extends "res://test/helpers/enhancement_test_base.gd"
 
-## Stall enhancements (the 2027-01-02 set: pass 1 the five Commons, pass 2 the three Rares).
-## Pure upside (Premium and Lively are the Rare trade-offs), neutral, one per application,
-## stacked by Merges. See docs/content-catalog.md "Enhancements". The Rares' serving
-## behaviour is in test_rare_enhancements.gd.
+## Stall enhancements (the 2027-01-02 set: pass 1 the five Commons, pass 2 the three Rares,
+## pass 3 the two Epics). Pure upside (Premium and Lively are the Rare trade-offs), neutral,
+## one per application, stacked by Merges. See docs/content-catalog.md "Enhancements". The
+## Rares' serving behaviour is in test_rare_enhancements.gd, the Epics' play rules in
+## test_epic_enhancements.gd.
 
 
 class TestShippedSet:
@@ -13,16 +14,17 @@ class TestShippedSet:
 	const RARITIES: Dictionary = {
 		"bargain": "common", "cozy": "common", "express": "common", "grand": "common", "wholesale": "common",
 		"fusion": "rare", "lively": "rare", "premium": "rare",
+		"flagship": "epic", "pop_up": "epic",
 	}
 
-	func test_the_commons_and_rares_ship_neutral_and_shopable():
+	func test_the_set_ships_neutral_and_shopable():
 		var ids: Array = []
 		for def in ContentRegistry.get_all_of_type("enhancements"):
 			ids.append(def.id)
 		ids.sort()
 		var expected: Array = RARITIES.keys()
 		expected.sort()
-		assert_eq(ids, expected, "passes 1 and 2: the five Commons and the three Rares (no Epic yet)")
+		assert_eq(ids, expected, "the whole set: five Commons, three Rares, two Epics")
 		for id: String in RARITIES:
 			var def := ContentRegistry.get_definition("enhancements", id) as EnhancementDefinition
 			assert_eq(def.rarity, RARITIES[id], "%s is %s" % [id, RARITIES[id]])
@@ -40,11 +42,14 @@ class TestShippedSet:
 			"premium": "+2 Fulfillment. +1 Fee.",
 			"lively": "-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within 1 tile.",
 			"fusion": "Serve: Fulfill 1 of the guest's other needs at random.",
+			"pop_up": "You can place this without using your play.",
+			"flagship": "Placed 1 Tier higher.",
 		}
+		var names := {"pop_up": "Pop-up"}
 		for id: String in expected:
 			var def := ContentRegistry.get_definition("enhancements", id) as EnhancementDefinition
 			assert_eq(def.get_description(), expected[id])
-			assert_eq(def.get_display_name(), id.capitalize(), "%s has its locale name" % id)
+			assert_eq(def.get_display_name(), names.get(id, id.capitalize()), "%s has its locale name" % id)
 
 	func test_warm_status_text():
 		var warm := ContentRegistry.get_definition("status_effects", "warm") as StatusEffectDefinition

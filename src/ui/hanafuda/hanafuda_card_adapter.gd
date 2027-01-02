@@ -3,7 +3,8 @@ extends RefCounted
 
 ## Maps live cards (CardInstance + its definition) to the Tall Hanafuda card view model
 ## (the spec dictionary drawn by hanafuda_card.gd) and to the hover keyword stack rows.
-## No look-dev data: every number comes from the card's tier-1 definition data with its
+## No look-dev data: every number comes from the card's definition data at the Tier placing
+## it builds (CardInstance.get_placement_tier_data: Tier 1, or higher with Flagship) with its
 ## enhancements applied (CardInstance.get_enhanced_stat_preview), like the old CardDisplay.
 ##
 ## Spec keys: name, kind (product / service / relic / spell / imp), text, bold (keyword prefix),
@@ -263,9 +264,10 @@ static func _fill_stall(spec: Dictionary, card: CardInstance, def: StallDefiniti
 	spec["charms"] = charms
 	if def.operation_model == "bulk_service":
 		bold.append("Crowd.")
-	if def.tiers.is_empty():
+	var tier := card.get_placement_tier_data()
+	if tier == null:
 		return
-	var tier: StallTierData = def.tiers[0]
+	spec["text"] = def.get_tier_description(tier).replace("\n", " ")
 	var fulfillment: int = card.get_enhanced_stat_preview("fulfillment", tier.fulfillment)
 	spec["fulfillment"] = DYNAMIC_FULFILLMENT if tier.fulfillment == 0 else str(fulfillment)
 	spec["price"] = str(card.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest))

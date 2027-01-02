@@ -341,7 +341,10 @@ func place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance =
 	## Place a new stall: state + data display + animation.
 	## Does NOT emit events or play batch — caller controls timing.
 	## For place-or-upgrade with events, use deploy_stall().
-	## If card is provided, enhancements are transferred from card to stall.
+	## If card is provided, enhancements are transferred from card to stall, and the stall is
+	## built at the card's placement Tier (CardInstance.get_placement_tier: Flagship), straight
+	## at that Tier: its skills, stats and Stock, with stall_placed only (no stall_upgraded:
+	## nothing was Merged).
 	if stalls.has(pos):
 		push_warning("Cannot place stall at %s - position occupied by stall" % pos)
 		return null
@@ -355,7 +358,8 @@ func place_stall(stall_def: StallDefinition, pos: Vector2i, card: CardInstance =
 		return null
 
 	# The card's enhancements apply as the stall is built, before its starting Stock
-	var stall = StallInstance.new(stall_def, card.enhancements if card else [])
+	var stall = StallInstance.new(stall_def, card.enhancements if card else [],
+			card.get_placement_tier() if card else 1)
 	# Create a tile for the stall position (stalls are off-path)
 	var stall_tile = Tile.new()
 	stall_tile.position = pos
@@ -405,7 +409,9 @@ func _merge_stall(stall: StallInstance, card: CardInstance = null) -> StallInsta
 	## stall's (merges stack them: every copy is kept), then the stall goes up a Tier and
 	## emits stall_upgraded. Enhancements first, so the upgrade's Stock refill is the
 	## enhanced max Stock (Wholesale) and stall_upgraded listeners see the merged stall.
-	## Null (nothing changes) at the top Tier. Does NOT play batch.
+	## Always 1 Tier: the played card's own play rules (its placement Tier, Flagship) are not
+	## read, its enhancements just join the stall's. Null (nothing changes) at the top Tier.
+	## Does NOT play batch.
 	if not stall.can_upgrade():
 		push_warning("Stall %s already at max tier" % stall.definition.id)
 		return null

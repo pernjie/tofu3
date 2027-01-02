@@ -36,3 +36,19 @@ func is_active() -> bool:
 	if condition.is_null():
 		return true
 	return condition.call()
+
+
+## The operation names data files use ("operation" in a stat modifier entry).
+const OPERATIONS: Dictionary = {
+	"add": Operation.ADD,
+	"multiply": Operation.MULTIPLY,
+	"set": Operation.SET,
+	"add_final": Operation.ADD_FINAL,
+}
+
+
+static func from_dict(mod_data: Dictionary, p_source: Object = null) -> StatModifier:
+	## A modifier from a data entry { "stat", "operation" (OPERATIONS, default add), "value" }:
+	## an enhancement's stat_modifiers (on the stall) and card_modifiers (on the card).
+	var operation: Operation = OPERATIONS.get(mod_data.get("operation", "add"), Operation.ADD)
+	return StatModifier.new(mod_data.get("stat", ""), operation, mod_data.get("value", 0), p_source)

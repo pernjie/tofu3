@@ -54,11 +54,17 @@
             "enum": ["fulfillment", "cost_to_guest", "capacity", "service_duration", "restock_amount", "restock_duration"]
           },
           "additionalProperties": { "type": "integer" }
+        },
+        "min_tiers": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The stall must have at least this many Tiers (e.g. Flagship: 2, so there is a Tier above the first to place it at)."
         }
       }
     },
     "stat_modifiers": {
       "type": "array",
+      "description": "Modifiers on the stall built from the card (added with the enhancement, kept through Merges).",
       "items": {
         "type": "object",
         "required": ["stat", "operation", "value"],
@@ -66,6 +72,28 @@
           "stat": {
             "type": "string",
             "description": "Stat name: fulfillment, cost_to_guest, capacity, service_duration, restock_amount, restock_duration"
+          },
+          "operation": {
+            "type": "string",
+            "enum": ["add", "multiply", "set", "add_final"]
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "card_modifiers": {
+      "type": "array",
+      "description": "Modifiers on the card itself, the rules of playing it (CardInstance.get_card_stat). place_play_cost / merge_play_cost: plays of the turn placing the card on an empty slot / Merging it uses (default 1; Pop-up sets place_play_cost to 0). place_tier: the Tier its stall is placed at (default 1, clamped to the stall's Tiers; Flagship adds 1). They act when the card is played, never on the stall.",
+      "items": {
+        "type": "object",
+        "required": ["stat", "operation", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "stat": {
+            "type": "string",
+            "enum": ["place_play_cost", "merge_play_cost", "place_tier"]
           },
           "operation": {
             "type": "string",

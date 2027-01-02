@@ -3,7 +3,7 @@ extends Node
 
 ## Manages the player's deck and hand.
 ## Hearthstone-style: draw opening hand, draw 1/turn, no reshuffle,
-## cards persist in hand, 1 card play per turn.
+## cards persist in hand, 1 play per turn (a card may use none: Pop-up).
 
 const DEFAULT_OPENING_HAND_SIZE: int = 4
 const DRAW_PER_TURN: int = 1
@@ -14,10 +14,12 @@ const MAX_HAND_SIZE: int = 10
 var draw_pile: Array[CardInstance] = []
 var hand: Array[CardInstance] = []
 
-## Tracks how many cards have been played this turn.
-var cards_played_this_turn: int = 0
+## Plays of the turn used so far. A play uses its card's play cost (CardInstance.get_play_cost,
+## 1 unless a card stat says otherwise), so a card that uses no play (a Pop-up placed as a new
+## stall) leaves it unchanged.
+var plays_used_this_turn: int = 0
 
-## Maximum cards allowed per turn (can be modified by skills).
+## Plays the turn has (can be modified by skills: bonus plays).
 var max_plays_per_turn: int = 1
 
 
@@ -80,17 +82,23 @@ func draw_cards(count: int = DRAW_PER_TURN) -> int:
 	return drawn
 
 
-func can_play_card(card: CardInstance) -> bool:
-	## Check if a card can be played this turn (play limit not reached).
+func get_plays_left() -> int:
+	## Plays of the turn not used yet (the End gong shows them).
+	return maxi(max_plays_per_turn - plays_used_this_turn, 0)
+
+
+func can_play_card(card: CardInstance, play_cost: int = CardInstance.DEFAULT_PLAY_COST) -> bool:
+	## Whether the card is in hand and the turn has play_cost plays left (a 0-cost play
+	## always fits, even once every play is spent).
 	if card not in hand:
 		return false
-	return cards_played_this_turn < max_plays_per_turn
+	return play_cost <= get_plays_left()
 
 
-func play_card(card: CardInstance) -> bool:
-	## Play a card from hand (moves it to its post-play location).
-	## Returns true if successful.
-	if not can_play_card(card):
+func play_card(card: CardInstance, play_cost: int = CardInstance.DEFAULT_PLAY_COST) -> bool:
+	## Play a card from hand (moves it to its post-play location), using play_cost plays
+	## of the turn (GameSession.get_play_cost). Returns true if successful.
+	if not can_play_card(card, play_cost):
 		return false
 
 	hand.erase(card)
@@ -104,7 +112,7 @@ func play_card(card: CardInstance) -> bool:
 		# Stalls, and Imps while they are on their stall (ImpSystem discards a removed one)
 		card.location = CardInstance.Location.PLAYED
 
-	cards_played_this_turn += 1
+	plays_used_this_turn += play_cost
 
 	EventBus.card_played.emit(card)
 	return true
@@ -112,16 +120,9 @@ func play_card(card: CardInstance) -> bool:
 
 func start_turn() -> void:
 	## Called at the start of each turn: draw a card and reset play limit.
-	cards_played_this_turn = 0
+	plays_used_this_turn = 0
 	max_plays_per_turn = 1
 	draw_cards(DRAW_PER_TURN)
-
-
-func get_playable_types() -> Array[String]:
-	## Returns card types that can still be played this turn.
-	if cards_played_this_turn >= max_plays_per_turn:
-		return []
-	return ["stall", "spell", "relic", "imp"]
 
 
 func _shuffle_draw_pile() -> void:

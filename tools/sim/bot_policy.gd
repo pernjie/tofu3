@@ -4,7 +4,9 @@ extends RefCounted
 ##
 ##   greedy        plays the highest-scoring legal card every time it can
 ##                 (upgrades > new stalls covering demanded needs > Imps on the
-##                 best-serving stall without one > relics > spells), buys the
+##                 best-serving stall without one > relics > spells; a play that
+##                 uses none of the turn's plays, a Pop-up placed new, before
+##                 any that uses one), buys the
 ##                 best affordable shop cards, first option
 ##                 on every choice. Marked slots (SlotStatusSystem, the Hustler's
 ##                 spots) count by the Fulfillment their statuses give a stall
@@ -27,6 +29,10 @@ const SPOT_FULFILLMENT_WEIGHT: float = 1.5
 const IMP_SCORE: float = 9.5
 const IMP_FULFILLMENT_WEIGHT: float = 0.75
 const IMP_REPLACE_SCORE: float = 0.5
+## Added to a play that uses none of the turn's plays (GameSession.get_play_cost 0: a Pop-up
+## placed on an empty slot), so it goes before every play that uses one: it never takes the
+## play another card needs, and once the play is spent it is the only kind left.
+const FREE_PLAY_BONUS: float = 100.0
 
 var name: String
 var rng := RandomNumberGenerator.new()
@@ -60,6 +66,8 @@ func choose_action(session: GameSession, actions: Array[Dictionary]) -> Dictiona
 	var best_score := -INF
 	for action in actions:
 		var score := _score(session, action)
+		if session.get_play_cost(action.card, action.target) == 0:
+			score += FREE_PLAY_BONUS
 		if score > best_score:
 			best_score = score
 			best = action

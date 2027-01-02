@@ -256,7 +256,10 @@ func _build_stall_stats(def: CardDefinition, card: CardInstance = null) -> void:
 		_stats_box.visible = false
 		return
 
-	_build_tier_stats(stall_def, stall_def.tiers[0], null, card)
+	# The Tier placing the card builds (Flagship: higher), its text included
+	var tier: StallTierData = card.get_placement_tier_data() if card else stall_def.tiers[0]
+	_description_label.text = stall_def.get_tier_description(tier)
+	_build_tier_stats(stall_def, tier, null, card)
 
 
 func _build_tier_stats(stall_def: StallDefinition, tier: StallTierData, prev_tier: StallTierData,

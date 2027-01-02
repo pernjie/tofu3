@@ -217,7 +217,7 @@ func _on_card_right_clicked(id: Variant) -> void:
 	if card == null:
 		return
 	if card.definition is StallDefinition:
-		EventBus.tier_preview_requested.emit(card.definition as StallDefinition, 1)
+		EventBus.tier_preview_requested.emit(card.definition as StallDefinition, card.get_placement_tier())
 	else:
 		EventBus.card_preview_requested.emit(card)
 

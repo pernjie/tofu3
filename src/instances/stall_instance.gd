@@ -10,13 +10,6 @@ enum BulkPhase { IDLE, WAITING, SERVING }
 ## The fewest turns a serve can take once modifiers apply (Express): get_service_duration.
 const MIN_SERVICE_DURATION: int = 1
 
-const _OPERATION_MAP: Dictionary = {
-	"add": StatModifier.Operation.ADD,
-	"multiply": StatModifier.Operation.MULTIPLY,
-	"set": StatModifier.Operation.SET,
-	"add_final": StatModifier.Operation.ADD_FINAL,
-}
-
 var current_tier: int = 1
 var tile = null  # Tile reference
 var board_position: Vector2i = Vector2i.ZERO  # Position on board
@@ -42,16 +35,19 @@ var need_type_override: String = ""
 var has_served: bool = false
 
 
-func _init(def: StallDefinition = null, p_enhancements: Array = []) -> void:
+func _init(def: StallDefinition = null, p_enhancements: Array = [], start_tier: int = 1) -> void:
 	## p_enhancements: the placed card's enhancements (BoardSystem.place_stall). They apply
 	## before the starting Stock is filled, so it is the enhanced max Stock (Wholesale).
+	## start_tier: the Tier it is built at (CardInstance.get_placement_tier: Flagship), clamped
+	## to the stall's Tiers. The stall is built straight at that Tier (its skills, stats and
+	## Stock), not upgraded into it: no Merge happened, so nothing of upgrade() runs.
 	super._init(def)
 	if def:
-		_initialize_from_definition(def, p_enhancements)
+		_initialize_from_definition(def, p_enhancements, start_tier)
 
 
-func _initialize_from_definition(def: StallDefinition, p_enhancements: Array) -> void:
-	current_tier = 1
+func _initialize_from_definition(def: StallDefinition, p_enhancements: Array, start_tier: int) -> void:
+	current_tier = clampi(start_tier, 1, maxi(def.tiers.size(), 1))
 
 	# Create skill instances from tier data
 	var tier_data = get_current_tier_data()
@@ -182,12 +178,7 @@ func _inject_enhancement_modifiers(enhancement_list: Array) -> void:
 	## Convert enhancement stat_modifiers to StatModifier objects and add to modifier_stack.
 	for enhancement in enhancement_list:
 		for mod_dict in enhancement.stat_modifiers:
-			var stat_name: String = mod_dict.get("stat", "")
-			var op_string: String = mod_dict.get("operation", "add")
-			var mod_value = mod_dict.get("value", 0)
-			var operation = _OPERATION_MAP.get(op_string, StatModifier.Operation.ADD)
-			var modifier = StatModifier.new(stat_name, operation, mod_value, enhancement)
-			modifier_stack.add_modifier(modifier)
+			modifier_stack.add_modifier(StatModifier.from_dict(mod_dict, enhancement))
 
 
 func _register_enhancement_skills(enhancement_list: Array, register_with_trigger_system: bool = false) -> void:

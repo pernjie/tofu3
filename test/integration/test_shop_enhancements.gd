@@ -284,7 +284,7 @@ class TestEligibleCards:
 
 class TestShopOffersEnhancements:
 	## The extra slot offers enhancements (equal odds with spells and relics, then by rarity;
-	## the Commons and the Rares ship, so an Epic or Legendary roll falls back to the Rares).
+	## every rarity but Legendary ships, so a Legendary roll falls back to the Epics).
 	extends "res://test/helpers/test_base.gd"
 
 	var _saved_run
@@ -303,7 +303,7 @@ class TestShopOffersEnhancements:
 				ContentRegistry.get_definition("runs", "standard_run"), ContentRegistry.get_definition("heroes", hero_id))
 			GameManager.current_run.deck = []
 			var offered := {}
-			for _i in 400:
+			for _i in 1000:
 				var shop = ShopSystem.new()
 				shop.setup(hero_id)
 				var extra: ShopOffering = shop.get_offering(ShopSystem.NUM_STALL_OFFERINGS)
@@ -312,8 +312,8 @@ class TestShopOffersEnhancements:
 					assert_eq(extra.get_price(), extra.enhancement.get_price(), "enhancements have no price offset")
 			var ids: Array = offered.keys()
 			ids.sort()
-			assert_eq(ids, ["bargain", "cozy", "express", "fusion", "grand", "lively", "premium", "wholesale"],
-					"%s's shop offers all eight" % hero_id)
+			assert_eq(ids, ["bargain", "cozy", "express", "flagship", "fusion", "grand", "lively", "pop_up",
+					"premium", "wholesale"], "%s's shop offers all ten" % hero_id)
 
 
 class TestPreEnhancedStalls:

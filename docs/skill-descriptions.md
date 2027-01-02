@@ -201,7 +201,8 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Premium (enhancement) | `+2 Fulfillment. +1 Fee.` |
 | Lively (enhancement) | `-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within {range} {range\|tile\|tiles}.` (filled from `lively_fulfill_nearby`: "within 1 tile", "within 2 tiles" with Conch) |
 | Fusion (enhancement) | `Serve: Fulfill 1 of the guest's other needs at random.` |
-| Pop-up, Flagship (enhancements, not built) | Draft text in [content-catalog.md](content-catalog.md#enhancements-8-built-10-designed) |
+| Pop-up (enhancement) | `You can place this without using your play.` ("place" is an empty slot, so a Merge still uses the play: [glossary](glossary.md)) |
+| Flagship (enhancement) | `Placed 1 Tier higher.` (a sentence fragment, like `Serves 1 turn faster.`; a Merge is still 1 Tier, and nothing past the top Tier) |
 
 Notes (what the short text leaves to the rules, the hover rows and the code):
 - `pass_restocking_food_need`: every pass counts (no once-limit), fed or not: a Traveler whose Food need is met gets +{amount} Food need again. Tiles walked over at speed 2+ are not passed.

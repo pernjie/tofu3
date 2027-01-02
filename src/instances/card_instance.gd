@@ -22,6 +22,17 @@ enum Location {
 ## ModifierStack, the hook a future relic raises.
 const DEFAULT_ENHANCEMENT_LIMIT: int = 1
 
+## What playing a card does, one per play (GameSession.get_play_kind): a stall or relic
+## placed on an empty slot, a stall Merged onto its own stall, a spell cast, an Imp put on a
+## stall. Each kind has its own play cost (get_play_cost).
+const PLAY_PLACE: String = "place"
+const PLAY_MERGE: String = "merge"
+const PLAY_CAST: String = "cast"
+const PLAY_ATTACH: String = "attach"
+## Plays of the turn a play uses unless a card stat says otherwise (the turn has
+## DeckSystem.max_plays_per_turn of them).
+const DEFAULT_PLAY_COST: int = 1
+
 var definition: CardDefinition
 var instance_id: String
 var location: Location = Location.DECK
@@ -74,6 +85,71 @@ func get_effective_stat(stat_name: String, base_value: Variant) -> Variant:
 
 func get_enhancement_limit() -> int:
 	return int(modifier_stack.calculate_stat("enhancement_limit", DEFAULT_ENHANCEMENT_LIMIT))
+
+
+func get_card_stat(stat_name: String, base_value: int) -> int:
+	## A stat of the card itself, not of what it builds: its ModifierStack (the hook a relic
+	## adds a StatModifier to) and its enhancements' card_modifiers, in the usual order (ADD,
+	## MULTIPLY, SET, ADD_FINAL). Read from `enhancements` every time, so the card's
+	## enhancement list stays the one record. Stats: "<kind>_play_cost", "place_tier".
+	var stack := ModifierStack.new()
+	for modifier in modifier_stack.get_modifiers_for_stat(stat_name):
+		stack.add_modifier(modifier)
+	for enhancement in enhancements:
+		for mod_dict: Dictionary in enhancement.card_modifiers:
+			if mod_dict.get("stat", "") == stat_name:
+				stack.add_modifier(StatModifier.from_dict(mod_dict, enhancement))
+	return int(stack.calculate_stat(stat_name, base_value))
+
+
+func get_play_cost(play_kind: String) -> int:
+	## Plays of the turn this card uses when played as play_kind (get_play_kinds): the
+	## "<kind>_play_cost" card stat, DEFAULT_PLAY_COST unless modified, never below 0.
+	## Pop-up sets "place_play_cost" to 0: placed as a new stall it uses no play, Merged it does.
+	return maxi(get_card_stat(play_kind + "_play_cost", DEFAULT_PLAY_COST), 0)
+
+
+func get_play_kinds() -> Array[String]:
+	## The kinds of play this card can make: a stall is placed or Merged, a relic placed, a
+	## spell cast, an Imp put on a stall.
+	match get_card_type():
+		"stall":
+			return [PLAY_PLACE, PLAY_MERGE]
+		"relic":
+			return [PLAY_PLACE]
+		"spell":
+			return [PLAY_CAST]
+		"imp":
+			return [PLAY_ATTACH]
+	return []
+
+
+func get_cheapest_play_cost() -> int:
+	## The lowest play cost among the card's kinds of play: whether it may still be playable
+	## once the turn's plays are spent (which targets are: GameSession.get_play_cost).
+	var cheapest := -1
+	for play_kind in get_play_kinds():
+		var cost := get_play_cost(play_kind)
+		cheapest = cost if cheapest < 0 else mini(cheapest, cost)
+	return DEFAULT_PLAY_COST if cheapest < 0 else cheapest
+
+
+func get_placement_tier() -> int:
+	## The Tier a stall card builds its stall at when placed on an empty slot: the "place_tier"
+	## card stat (1 unless modified; Flagship +1), clamped to the stall's Tiers, so at the top
+	## Tier more does nothing. A Merge always goes up 1 Tier, whatever this says. 0 for a card
+	## that is not a stall.
+	var stall_def := definition as StallDefinition
+	if not stall_def or stall_def.tiers.is_empty():
+		return 0
+	return clampi(get_card_stat("place_tier", 1), 1, stall_def.tiers.size())
+
+
+func get_placement_tier_data() -> StallTierData:
+	## The stall's data at get_placement_tier(): what the card shows (its stats and text),
+	## since that is the stall placing it builds. Null for a card that is not a stall.
+	var tier := get_placement_tier()
+	return (definition as StallDefinition).tiers[tier - 1] if tier > 0 else null
 
 
 func apply_enhancement(enhancement: EnhancementDefinition) -> bool:

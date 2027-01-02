@@ -72,7 +72,7 @@ class TestCardPlayRules:
 		assert_false(await session.play_card(stall, Vector2i(40, 40)), "or off the board")
 		assert_false(await session.play_card(stall, null), "or without a target")
 		assert_has(session.deck_system.hand, stall)
-		assert_eq(session.deck_system.cards_played_this_turn, 0, "rejections do not use the play")
+		assert_eq(session.deck_system.plays_used_this_turn, 0, "rejections do not use the play")
 
 	func test_same_stall_upgrades_and_other_stall_is_rejected():
 		await start_session()

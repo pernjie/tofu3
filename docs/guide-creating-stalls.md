@@ -471,7 +471,7 @@ StallInstance routes stat lookups through a `ModifierStack`, which means status 
 
 ## Enhancements
 
-Enhancements are data (`data/enhancements/`) that add stat modifiers and skills to a stall card; a placed stall gets its card's, and a Merge adds the played card's. Your stall needs nothing special to take them, but its data decides which ones fit (`applicable_to`: its operation model and its printed stats at every tier, e.g. Bargain needs a Fee). See [guide-creating-enhancements.md](guide-creating-enhancements.md), and check a new stall against the current set's rows in [content-catalog.md](content-catalog.md#enhancements-8-built-10-designed).
+Enhancements are data (`data/enhancements/`) that add stat modifiers and skills to a stall card; a placed stall gets its card's, and a Merge adds the played card's. Your stall needs nothing special to take them, but its data decides which ones fit (`applicable_to`: its operation model, its printed stats at every tier and its number of Tiers, e.g. Bargain needs a Fee, Flagship a second Tier). Flagship builds the stall straight at Tier 2 (that Tier's skills, stats and Stock, `stall_placed` only), so every Tier's data must stand on its own as a starting Tier, not only as a Merge step. See [guide-creating-enhancements.md](guide-creating-enhancements.md), and check a new stall against the current set's rows in [content-catalog.md](content-catalog.md#enhancements-10).
 
 ## Testing
 
