@@ -273,7 +273,7 @@ func _step_game_board() -> void:
 	if not await robot.screenshot("game_initial_board"):
 		return
 	screens_covered.append("Gameplay board & HUD")
-	if not _check_gong(game, Gong.State.PLAYS_LEFT, "turn start"):
+	if not _check_gong(game, Gong.State.PLAYABLE, "turn start"):
 		return
 	if not await _check_top_hud(game):
 		return
@@ -336,14 +336,14 @@ func _step_play_stall() -> void:
 	if not await robot.wait_until(func() -> bool: return BoardSystem.get_stall_at(action.target) != null \
 			and session.can_act(), "stall %s placed at %s" % [card.definition.id, action.target]):
 		return
-	if not _check_gong(game, Gong.State.NO_PLAYS, "after the turn's only play"):
+	if not _check_gong(game, Gong.State.DONE, "after the turn's only play"):
 		return
 	await robot.screenshot("game_after_stall_played")
 
 
 func _check_gong(game: Node, expected: Gong.State, when: String) -> bool:
-	## The End gong reads the turn state with no text: calm bronze while plays remain,
-	## lantern-gold once every play is spent.
+	## The End gong reads the turn state with no text: calm bronze while a card can still be
+	## played, lantern-gold once nothing is left to play.
 	var state: int = game.hand_display.get_gong_state()
 	if state != expected:
 		robot.fail("End gong is %s at %s, expected %s" % [Gong.State.keys()[state], when, Gong.State.keys()[expected]])

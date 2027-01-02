@@ -96,7 +96,7 @@ func _ready() -> void:
 	_build_popups()
 	continue_button.face_text = ""
 	continue_button.hover_label = tr("UI_HUB_NEXT_NIGHT")
-	continue_button.set_turn_state(0, true)  # lit and breathing: strike it to start the Night
+	continue_button.set_turn_state(0, false, true)  # done: lit and breathing, strike it to start the Night
 	continue_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	continue_button.pressed.connect(_on_continue_pressed)
 	view_guests_button.pressed.connect(open_guest_view)

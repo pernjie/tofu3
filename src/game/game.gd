@@ -100,6 +100,7 @@ func _start_game() -> void:
 	session.choice_provider = UiChoiceProvider.new($HandLayer)
 	add_child(session)
 	session.level_ended.connect(_on_level_ended)
+	session.card_resolved.connect(_on_card_resolved)
 	if not session.setup_level(board_view):
 		return
 
@@ -137,16 +138,17 @@ func _request_hud_update() -> void:
 
 func _refresh_hand_dimming() -> void:
 	## Playable cards keep their lantern rim; the rest dim (play spent, not the
-	## player's action, no valid target). A card whose play uses none (a Pop-up with an
-	## empty slot) stays lit once the play is spent. Also the End gong's state (the
-	## plays left: a play that uses none doesn't lower it) and the Deck count.
+	## player's action, a card still resolving, no valid target). A card whose play uses
+	## none (a Pop-up with an empty slot) stays lit once the play is spent. Also the End
+	## gong's state (calm while a card can still be played, lit once nothing can; pips for
+	## the plays left) and the Deck count.
 	_hand_refresh_queued = false
 	if session == null or session.deck_system == null:
 		return
 	var deck := session.deck_system
 	hand_display.refresh_playable(func(card: CardInstance) -> bool:
 		return session.can_play_card(card) and session.has_any_target(card))
-	hand_display.set_turn_state(deck.get_plays_left(), session.is_player_turn())
+	hand_display.set_turn_state(deck.get_plays_left(), session.has_playable_card(), session.is_player_turn())
 	hand_display.set_deck_count(deck.get_draw_pile_size())
 
 
@@ -377,6 +379,12 @@ func _on_card_drawn(card: CardInstance) -> void:
 
 func _on_card_played(card: CardInstance) -> void:
 	hand_display.remove_card(card)
+	_refresh_hand_dimming()
+
+
+func _on_card_resolved(_card: CardInstance, _target: Variant) -> void:
+	# card_played fires mid-resolution (every card dims then): relight what the turn can
+	# still play (a bonus play, or a play that uses none, like a Pop-up's placement).
 	_refresh_hand_dimming()
 
 

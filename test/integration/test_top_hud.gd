@@ -167,31 +167,42 @@ func test_time_of_day_dial_api():
 	assert_almost_eq(dial.size.y, dial.radius * 2.0 + 4.0, 0.5)
 
 
-func test_gong_states_follow_plays_and_phase():
-	assert_eq(Gong.state_for(1, true), Gong.State.PLAYS_LEFT)
-	assert_eq(Gong.state_for(0, true), Gong.State.NO_PLAYS)
-	assert_eq(Gong.state_for(1, false), Gong.State.RESOLVING)
-	assert_eq(Gong.state_for(0, false), Gong.State.RESOLVING)
+func test_gong_states_follow_what_is_playable_and_phase():
+	assert_eq(Gong.state_for(true, true), Gong.State.PLAYABLE)
+	assert_eq(Gong.state_for(false, true), Gong.State.DONE)
+	assert_eq(Gong.state_for(true, false), Gong.State.RESOLVING)
+	assert_eq(Gong.state_for(false, false), Gong.State.RESOLVING)
 
 
 func test_gong_shows_pips_only_for_bonus_plays():
 	var gong: Gong = Gong.new()
 	add_child_autofree(gong)
-	gong.set_turn_state(1, true)
+	gong.set_turn_state(1, true, true)
 	assert_eq(gong.pip_count(), 0, "a normal 1-play turn has no pips")
-	gong.set_turn_state(3, true)
+	gong.set_turn_state(3, true, true)
 	assert_eq(gong.pip_count(), 3)
-	gong.set_turn_state(3, false)
+	gong.set_turn_state(3, true, false)
 	assert_eq(gong.pip_count(), 0, "no pips while the market resolves")
-	gong.set_turn_state(0, true)
-	assert_eq(gong.state, Gong.State.NO_PLAYS)
+	gong.set_turn_state(0, false, true)
+	assert_eq(gong.state, Gong.State.DONE)
 	assert_true(gong.is_processing(), "the lit gong breathes")
+
+
+func test_gong_glows_only_once_nothing_is_left_to_play():
+	var gong: Gong = Gong.new()
+	add_child_autofree(gong)
+	gong.set_turn_state(0, true, true)
+	assert_eq(gong.state, Gong.State.PLAYABLE, "a play that uses none keeps it calm once the play is spent")
+	assert_eq(gong.pip_count(), 0, "with no pips: no play is left")
+	gong.set_turn_state(2, false, true)
+	assert_eq(gong.state, Gong.State.DONE, "plays left but no card to use them: done")
+	assert_eq(gong.pip_count(), 0, "the lit gong shows no pips")
 
 
 func test_gong_still_emits_pressed_while_resolving():
 	var gong: Gong = Gong.new()
 	add_child_autofree(gong)
-	gong.set_turn_state(1, false)
+	gong.set_turn_state(1, true, false)
 	watch_signals(gong)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT

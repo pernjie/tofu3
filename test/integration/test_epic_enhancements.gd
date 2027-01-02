@@ -105,6 +105,26 @@ class TestPopUpPlays:
 		assert_true(await session.play_card(card, free_slot()), "placed on an empty slot")
 		assert_eq(session.deck_system.plays_used_this_turn, 1, "still only the one play used")
 
+	func test_a_pop_up_keeps_the_turn_playable_once_the_play_is_spent():
+		## The End gong's rule (GameSession.has_playable_card): not done while it can be placed.
+		await start_session()
+		session.deck_system.hand.clear()
+		var card := pop_up()
+		assert_true(await session.play_card(give_card("stone_stacking"), slots()[0]))
+		assert_eq(session.deck_system.get_plays_left(), 0)
+		assert_true(session.has_playable_card(), "its placement uses no play")
+		assert_true(await session.play_card(card, free_slot()))
+		assert_false(session.has_playable_card(), "then nothing is left to play")
+
+	func test_a_pop_up_with_only_merges_left_does_not_keep_the_turn_playable():
+		await start_session()
+		session.deck_system.hand.clear()
+		assert_true(await session.play_card(give_card("barley_tea"), slots()[0]), "the turn's play")
+		while session.has_any_target(pop_up()):
+			assert_true(await session.play_card(session.get_hand()[0], free_slot()), "filling the street")
+		assert_eq(session.get_hand().size(), 1, "a Pop-up whose only targets are Merges")
+		assert_false(session.has_playable_card(), "a Merge would use the spent play")
+
 	func test_merging_a_pop_up_uses_the_play():
 		await start_session()
 		var pos := slots()[0]

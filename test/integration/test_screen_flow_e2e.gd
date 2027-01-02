@@ -5,7 +5,8 @@ extends GutTest
 ## a Night lost to Run End (loss), and Abandon Run (confirmed) from the pause menu. Also the
 ## Hub's pieces (Dawn dial, shop cards with Price seals, Reroll token, deck view with Remove
 ## Card, the Guests view's 3D lineup of the Night's bag with the boss last on its Night, the
-## kōsatsu boss notice, the corner gear, the Hero Station hidden when empty),
+## kōsatsu boss notice, the corner gear, the Hero Station hidden when empty), the Night's
+## End gong and hand lighting around a play that uses none (Pop-up),
 ## a custom backdrop provider reaching every menu screen, and the Run End screen's two moods
 ## from RunStats data.
 
@@ -17,6 +18,7 @@ const RUN_END_SCENE: String = "res://src/ui/screens/run_end/run_end_screen.tscn"
 const FLOW_SCENES: Array[String] = [TITLE_SCENE, HERO_SCENE, HUB_SCENE, NIGHT_SCENE, RUN_END_SCENE]
 const SoldStamp = preload("res://src/ui/components/shop_sold_stamp.gd")
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
+const Gong = preload("res://src/ui/hanafuda/hanafuda_gong.gd")
 const MAX_FRAMES: int = 900
 ## Nights in standard_run, plus slack (bounds the win loop).
 const MAX_NIGHTS: int = 10
@@ -157,6 +159,35 @@ func test_hub_and_night_corner_gears_open_the_pause_menu() -> void:
 	assert_true(ScreenRouter.pause_gate.is_open(), "the Night's corner gear opens the same menu")
 
 
+func test_night_end_gong_stays_calm_while_a_free_play_is_left() -> void:
+	## The End gong glows "done" only once nothing is left to play, and the hand relights
+	## what is still playable once a card has resolved.
+	var game: Node = await _start_run_and_enter_night("tamer")
+	if game == null:
+		return
+	var session: GameSession = game.session
+	var hand: CardHandDisplay = game.hand_display
+	var pop_up := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
+	pop_up.apply_enhancement(ContentRegistry.get_definition("enhancements", "pop_up"))
+	pop_up.location = CardInstance.Location.HAND
+	session.deck_system.hand.append(pop_up)
+	EventBus.card_drawn.emit(pop_up)  # into the hand view, as a drawn card
+	assert_eq(hand.get_gong_state(), Gong.State.PLAYABLE, "turn start")
+	var plays := session.get_legal_actions().filter(func(a: Dictionary) -> bool:
+		return a.card != pop_up and a.card.definition is StallDefinition)  # no choice overlay to answer
+	assert_false(plays.is_empty(), "the opening hand has a stall to place")
+	assert_true(await session.play_card(plays[0].card, plays[0].target))
+	assert_eq(session.deck_system.get_plays_left(), 0, "the turn's play is spent")
+	assert_eq(hand.get_gong_state(), Gong.State.PLAYABLE, "the Pop-up can still be placed")
+	assert_false(hand.is_card_dimmed(pop_up), "and it is lit again once the play resolved")
+	for card: CardInstance in session.get_hand():
+		if card != pop_up:
+			assert_true(hand.is_card_dimmed(card), "%s needs the spent play" % card.definition.id)
+	var slot: Vector2i = session.get_targets(pop_up)[0]
+	assert_true(await session.play_card(pop_up, slot))
+	assert_eq(hand.get_gong_state(), Gong.State.DONE, "nothing left to play: strike the gong")
+
+
 # =============================================================================
 # Hub pieces
 # =============================================================================
@@ -215,7 +246,7 @@ func test_hub_lays_out_offerings_as_hanafuda_cards() -> void:
 	assert_eq(hub.jade_charm.value, GameManager.tokens)
 	assert_eq(hub.continue_button.face_text, "", "the Next Night gong has a blank face")
 	assert_eq(hub.continue_button.hover_label, "Next Night", "and names itself on hover")
-	assert_eq(hub.continue_button.state, hub.continue_button.State.NO_PLAYS, "lit and breathing")
+	assert_eq(hub.continue_button.state, hub.continue_button.State.DONE, "lit and breathing")
 	assert_eq(hub.deck_stack.count, GameManager.current_run.deck.size(), "the deck icon shows the card count")
 	assert_null(hub.find_child("BossBadge", true, false), "no boss pill in the Hub's top bar")
 	var cards := 0

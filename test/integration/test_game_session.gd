@@ -94,6 +94,40 @@ class TestCardPlayRules:
 		var action: Dictionary = actions[actions.size() - 1]
 		assert_true(await session.play_card(action.card, action.target))
 
+	func test_has_playable_card_follows_the_legal_actions():
+		await start_session()
+		assert_true(session.has_playable_card(), "the opening hand has a play")
+		assert_true(await session.play_card(give_card("barley_tea"), free_slot()))
+		assert_true(session.get_legal_actions().is_empty())
+		assert_false(session.has_playable_card(), "the play is spent: nothing left to play")
+		await next_turn()
+		assert_true(session.has_playable_card(), "a new turn, a new play")
+
+	func test_a_spare_play_with_no_card_to_use_it_is_not_playable():
+		await start_session()
+		session.deck_system.hand.clear()
+		assert_eq(session.deck_system.get_plays_left(), 1)
+		assert_false(session.has_playable_card(), "an empty hand")
+		var stall_def := ContentRegistry.get_card_definition("stone_stacking") as StallDefinition
+		for pos in BoardSystem.board.get_valid_stall_positions():
+			BoardSystem.deploy_stall(stall_def, pos)
+		give_card("barley_tea")
+		assert_false(session.has_playable_card(), "a stall card with no empty slot or stall of its own")
+		give_card("stone_stacking")
+		assert_true(session.has_playable_card(), "a Merge")
+
+	func test_has_playable_card_does_not_wait_for_a_card_resolving():
+		await start_session()
+		give_card("barley_tea")
+		var seen: Array[bool] = []
+		var on_played := func(_card: CardInstance) -> void:
+			seen.append_array([session.can_act(), session.has_playable_card()])
+		EventBus.card_played.connect(on_played)
+		BoardSystem.grant_bonus_plays(1)
+		assert_true(await session.play_card(give_card("stone_stacking"), free_slot()))
+		EventBus.card_played.disconnect(on_played)
+		assert_eq(seen, [false, true], "mid-resolution no card may be played, but the bonus play is not done")
+
 	func test_relic_play_removes_card_and_persists_to_run():
 		await start_session()
 		var card := give_card("gourd")

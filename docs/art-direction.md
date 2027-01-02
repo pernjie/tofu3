@@ -586,18 +586,18 @@ Standalone, not part of the game flow. It embeds the locked street (`street_lane
 
 ### End gong (locked)
 
-Locked on 2026-12-26. The bottom-right hanging bronze gong ends the turn. Its disc carries one crisp Fraunces word, **End**, centred; there is no plays-left slip. The turn state reads Hearthstone-style, with zero text:
+Locked on 2026-12-26; its lit state reads "nothing left to play" since 2027-01-02 ([open call 19](archetypes-and-themes.md#open-design-calls-living-checklist), was "every play spent"). The bottom-right hanging bronze gong ends the turn. Its disc carries one crisp Fraunces word, **End**, centred; there is no plays-left slip. The turn state reads Hearthstone-style, with zero text:
 
 | State | When | Look |
 |---|---|---|
-| Plays left | Player's action, 1+ plays left | Calm, muted aged bronze that recedes while the player thinks. More than 1 play left (bonus plays from relics / effects): tiny glowing brass pips on the top beam, one per play. A normal 1-play turn shows none |
-| No plays left | Player's action, every play spent | Warm lantern-gold / vermilion rim glow and halo with a gentle breathing pulse: "strike the gong!" |
+| Playable | Player's action, a card in hand can still be played (the turn's legal actions, each at its own play cost: a play left, or a play that uses none, like a Pop-up's placement once the play is spent) | Calm, muted aged bronze that recedes while the player thinks. More than 1 play left (bonus plays from relics / effects): tiny glowing brass pips on the top beam, one per play. A normal 1-play turn, and a free play after the play is spent, show none |
+| Done | Player's action, nothing left to play (every play spent with no free play in hand, or plays left with no card that can use them) | Warm lantern-gold / vermilion rim glow and halo with a gentle breathing pulse: "strike the gong!" |
 | Market resolving | Any other phase | Dim and desaturated; the disc sways gently on its ropes (disabled look). Replaces the old phase label |
 
 - States ease into each other; the gong only redraws every frame while it pulses, sways, strikes or blends.
 - Hover warms a lantern halo; a click swings the disc and sends ripple rings out (not while resolving).
 - The gong is clickable in every state; the game decides whether the turn may end (rules unchanged). Space also ends the turn.
-- Fed by `CardHandDisplay.set_turn_state(plays_left, can_act)` from `game.gd`: `max_plays_per_turn - cards_played_this_turn` and `GameSession.is_player_turn()`.
+- Fed by `CardHandDisplay.set_turn_state(plays_left, playable, can_act)` from `game.gd`: `DeckSystem.get_plays_left()` (the pips; a play that uses none doesn't lower it), `GameSession.has_playable_card()` (the legal-action rule, not waiting for a card still resolving, so the gong doesn't flash "done" mid-play) and `GameSession.is_player_turn()`. It is refreshed with the hand, including once a played card has resolved.
 
 ### Floating Top HUD (locked)
 
@@ -702,4 +702,5 @@ Hanafuda UI are shared modules, so the sandboxes and the game draw from the same
 
 ## Changelog
 
+- 2027-01-02: [End gong](#end-gong-locked): the lit state now means nothing is left to play, not just every play spent ([open call 19](archetypes-and-themes.md#open-design-calls-living-checklist), option B). A play that uses none (a Pop-up's placement) keeps it calm once the play is spent, and plays left with no card that can use them light it. States renamed Playable / Done; the feed line names `plays_used_this_turn`'s reader `DeckSystem.get_plays_left()` (was `cards_played_this_turn`).
 - 2027-01-02: enhancement lanterns scale past 2 (agreed with the project owner): one per side hook for 1–2, chains of up to 3 a side below the hooks for 3–6 (smaller as they grow), and a gold tally bead on each chain's bottom lantern from 7; a chain holds only what fits clear of the stall body under its hook, and casts one light. Replaces the proposed eave cord of up to 5 with a tally knot.

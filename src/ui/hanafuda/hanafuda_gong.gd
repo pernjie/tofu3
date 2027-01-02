@@ -4,9 +4,10 @@ extends Control
 ## Dark lacquered wooden stand with an upturned top beam, rope hangers and a hammered bronze
 ## disc carrying one crisp Fraunces word, "End". The turn state reads with zero text
 ## (Hearthstone-style), see docs/art-direction.md, "End gong":
-##   PLAYS_LEFT  calm, muted aged bronze that recedes while the player thinks; tiny glowing
-##               brass pips on the top beam when more than one play is left (bonus plays)
-##   NO_PLAYS    every play spent: warm lantern-gold / vermilion rim glow with a gentle
+##   PLAYABLE    a card can still be played (a play left, or a play that uses none): calm,
+##               muted aged bronze that recedes while the player thinks; tiny glowing brass
+##               pips on the top beam when more than one play is left (bonus plays)
+##   DONE        nothing left to play: warm lantern-gold / vermilion rim glow with a gentle
 ##               breathing pulse ("strike the gong!")
 ##   RESOLVING   the market is resolving (not the player's action): dim, desaturated, and the
 ##               disc sways gently on its ropes
@@ -19,7 +20,7 @@ extends Control
 
 signal pressed
 
-enum State { PLAYS_LEFT, NO_PLAYS, RESOLVING }
+enum State { PLAYABLE, DONE, RESOLVING }
 
 const Style = preload("res://src/ui/hanafuda/hanafuda_style.gd")
 const WOOD: Color = Color("3b2419")
@@ -36,10 +37,10 @@ const DISC_R: float = 47.0
 const PIVOT_Y: float = 34.0
 const DISC_Y: float = 88.0
 const MAX_PIPS: int = 5
-## Tone per state: [desaturate, darken]. Plays-left recedes a little; resolving dims hard.
+## Tone per state: [desaturate, darken]. Playable recedes a little; resolving dims hard.
 const TONE: Dictionary = {
-	State.PLAYS_LEFT: Vector2(0.34, 0.18),
-	State.NO_PLAYS: Vector2(0.0, 0.0),
+	State.PLAYABLE: Vector2(0.34, 0.18),
+	State.DONE: Vector2(0.0, 0.0),
 	State.RESOLVING: Vector2(0.62, 0.38),
 }
 const BLEND_RATE: float = 7.0
@@ -64,7 +65,7 @@ var hover_label: String = "":
 ## Read-only: set through set_turn_state().
 var plays_left: int = 1
 var can_act: bool = true
-var state: State = State.PLAYS_LEFT
+var state: State = State.PLAYABLE
 var hover: float = 0.0:
 	set(value):
 		if not is_equal_approx(hover, value):
@@ -74,7 +75,7 @@ var hover: float = 0.0:
 var strike_t: float = -1.0
 
 ## Eased presentation values (approach the state's targets every frame).
-var _tone: Vector2 = TONE[State.PLAYS_LEFT]
+var _tone: Vector2 = TONE[State.PLAYABLE]
 var _glow: float = 0.0
 var _sway: float = 0.0
 ## Free-running clock for the breathing pulse and the sway.
@@ -89,30 +90,31 @@ func _ready() -> void:
 	_update_processing()
 
 
-## plays: plays the player has left this turn; acting: whether it's the player's action phase.
-func set_turn_state(plays: int, acting: bool) -> void:
+## plays: plays the player has left this turn (the pips); playable: whether a card can still
+## be played (GameSession.has_playable_card); acting: whether it's the player's action phase.
+func set_turn_state(plays: int, playable: bool, acting: bool) -> void:
 	plays_left = maxi(plays, 0)
 	can_act = acting
-	state = state_for(plays_left, can_act)
+	state = state_for(playable, can_act)
 	_update_processing()
 	queue_redraw()
 
 
-static func state_for(plays: int, acting: bool) -> State:
+static func state_for(playable: bool, acting: bool) -> State:
 	if not acting:
 		return State.RESOLVING
-	return State.NO_PLAYS if plays <= 0 else State.PLAYS_LEFT
+	return State.PLAYABLE if playable else State.DONE
 
 
 ## Brass pips on the top beam: one per play, only when bonus plays are up (> 1 play left).
 func pip_count() -> int:
-	return mini(plays_left, MAX_PIPS) if state == State.PLAYS_LEFT and plays_left > 1 else 0
+	return mini(plays_left, MAX_PIPS) if state == State.PLAYABLE and plays_left > 1 else 0
 
 
 ## Jump every eased value to its state's target (deterministic screenshots).
 func snap() -> void:
 	_tone = TONE[state]
-	_glow = 1.0 if state == State.NO_PLAYS else 0.0
+	_glow = 1.0 if state == State.DONE else 0.0
 	_sway = 1.0 if state == State.RESOLVING else 0.0
 	_update_processing()
 	queue_redraw()
@@ -128,7 +130,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	var k := 1.0 - exp(-delta * BLEND_RATE)
 	_tone = _tone.lerp(TONE[state], k)
-	_glow = lerpf(_glow, 1.0 if state == State.NO_PLAYS else 0.0, k)
+	_glow = lerpf(_glow, 1.0 if state == State.DONE else 0.0, k)
 	_sway = lerpf(_sway, 1.0 if state == State.RESOLVING else 0.0, k)
 	if strike_t >= 0.0:
 		strike_t += delta
@@ -151,9 +153,9 @@ func _gui_input(event: InputEvent) -> void:
 ## Redraw every frame only while something moves: the pulse, the sway, a strike or a blend.
 func _update_processing() -> void:
 	var settled := _tone.is_equal_approx(TONE[state]) \
-		and is_equal_approx(_glow, 1.0 if state == State.NO_PLAYS else 0.0) \
+		and is_equal_approx(_glow, 1.0 if state == State.DONE else 0.0) \
 		and is_equal_approx(_sway, 1.0 if state == State.RESOLVING else 0.0)
-	set_process(state != State.PLAYS_LEFT or strike_t >= 0.0 or not settled)
+	set_process(state != State.PLAYABLE or strike_t >= 0.0 or not settled)
 
 
 func _draw() -> void:
@@ -207,7 +209,7 @@ func _toned(col: Color) -> Color:
 	return out.darkened(_tone.y)
 
 
-## NO_PLAYS: a warm lantern halo blooms behind the disc and breathes.
+## DONE: a warm lantern halo blooms behind the disc and breathes.
 func _draw_lantern_glow(disc_c: Vector2, breath: float) -> void:
 	if _glow < 0.01:
 		return
@@ -300,7 +302,7 @@ func _draw_face(c: Vector2) -> void:
 		Style.draw_centered(self, "display", lines[i], Vector2(c.x, top + i * line_h), font_size, _toned(TEXT_INK))
 
 
-## NO_PLAYS: a lantern-gold rim with a vermilion edge, breathing with the halo.
+## DONE: a lantern-gold rim with a vermilion edge, breathing with the halo.
 func _draw_rim_glow(c: Vector2, breath: float) -> void:
 	if _glow < 0.01:
 		return

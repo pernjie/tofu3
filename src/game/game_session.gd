@@ -217,7 +217,23 @@ func can_play_card(card: CardInstance) -> bool:
 	## Turn/limit rules only (not targets): the card's cheapest kind of play fits the plays
 	## left (a Pop-up still may once every play is spent). has_any_target() and
 	## is_valid_target() say which targets, each at its own play cost.
-	return can_act() and deck_system.can_play_card(card, card.get_cheapest_play_cost())
+	return can_act() and _fits_plays_left(card)
+
+
+func has_playable_card() -> bool:
+	## Whether the turn still has a play to make: a card in hand fits the plays left and has
+	## a target at its own play cost (get_legal_actions' rule, without can_act's wait for a
+	## card still resolving). So a play that uses none (a Pop-up with an empty slot) counts
+	## once every play is spent, and a spare play with no card to use it doesn't. The End
+	## gong glows "done" only once this is false.
+	for card in deck_system.hand:
+		if _fits_plays_left(card) and has_any_target(card):
+			return true
+	return false
+
+
+func _fits_plays_left(card: CardInstance) -> bool:
+	return deck_system.can_play_card(card, card.get_cheapest_play_cost())
 
 
 func get_play_kind(card: CardInstance, target: Variant) -> String:

@@ -3,8 +3,8 @@ extends Control
 
 ## The level's bottom HUD: the Tall Hanafuda hand of live CardInstances fanned over the
 ## river, the tied-slip Deck (draw pile count) on the left and the hanging bronze "End"
-## gong on the right, whose look tells the turn state without text (plays left / every play
-## spent / market resolving). See docs/art-direction.md, "Hand framing" and "End gong".
+## gong on the right, whose look tells the turn state without text (a card still playable /
+## nothing left to play / market resolving). See docs/art-direction.md, "Hand framing" and "End gong".
 ##
 ## Pure view: game.gd owns the rules. It feeds cards in (add_card / remove_card), marks the
 ## selected card and the playable ones, and listens for clicks, drags and the gong.
@@ -116,14 +116,15 @@ func is_card_dimmed(card: CardInstance) -> bool:
 	return _hand.is_dimmed(card.instance_id)
 
 
-## Feeds the End gong: `plays_left` this turn and whether it's the player's action phase.
-## Calm aged bronze while plays remain (brass pips for bonus plays), lantern-gold glow once
-## every play is spent, dim and swaying while the market resolves.
-func set_turn_state(plays_left: int, can_act: bool) -> void:
-	_gong.set_turn_state(plays_left, can_act)
+## Feeds the End gong: `plays_left` this turn, whether a card can still be played and
+## whether it's the player's action phase. Calm aged bronze while a card can be played
+## (brass pips for bonus plays), lantern-gold glow once nothing is left to play, dim and
+## swaying while the market resolves.
+func set_turn_state(plays_left: int, playable: bool, can_act: bool) -> void:
+	_gong.set_turn_state(plays_left, playable, can_act)
 
 
-## The gong's current state (Gong.State: PLAYS_LEFT, NO_PLAYS or RESOLVING).
+## The gong's current state (Gong.State: PLAYABLE, DONE or RESOLVING).
 func get_gong_state() -> int:
 	return _gong.state
 
