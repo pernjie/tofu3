@@ -22,6 +22,8 @@ Start with **Core**: an archetype needs all three. Then work through **Also cons
 6. **Bridges and tensions.** Which archetypes share cards (hybrids), and which pull against each other (forced choices).
 7. **How it uses the hero's base mechanics** (e.g. the Hustler's feng shui spots and Imps) without cards naming them. Stalls just boost; direct synergy lives in relics.
 8. **Card-type spread.** Which stalls (Food / Joy, Stocked / Service), relics and spells it needs, so the shop shape adds up.
+   - Archetypes don't need equal numbers of cards, relics or spells. Size each archetype to what it needs, because equal splits are too rigid.
+   - When filling out an archetype, propose new ideas for key gaps as well as picking from the backlog.
 9. **Where it could break.** Broken builds are fine; infinite loops are not. Name the risky interactions up front.
 
 ## Weaknesses
