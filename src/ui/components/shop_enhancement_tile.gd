@@ -35,20 +35,40 @@ const MODEL_NAMES: Dictionary = {
 }
 
 
+## Player names of the printed need types, in docs/glossary.md terms ("an Any stall" serves
+## any need: Paper Offerings).
+const NEED_NAMES: Dictionary = {
+	"food": "Food",
+	"joy": "Joy",
+	"any": "Any",
+}
+## The noun when the enhancement fits every stall type.
+const ANY_MODEL_NAME: String = "stalls"
+
+
 ## "(Stocked Stalls only)" style line, or "" when the enhancement fits any stall. A Crowd is a
 ## Service Stall too (it has the Crowd keyword), so "Service Stalls" covers Crowds, and a list
 ## that allows Service Stalls but not Crowds says so: "(Service Stalls only, not Crowds)".
+## Need types lead: "(Food stalls only)", "(Joy Service Stalls only)".
 static func applies_text(def: EnhancementDefinition) -> String:
 	var models: Array = def.applicable_to.get("operation_models", [])
-	if models.is_empty():
+	var needs: Array = def.applicable_to.get("need_types", [])
+	if models.is_empty() and needs.is_empty():
 		return ""
 	var names: Array[String] = []
 	for model: String in MODEL_NAMES:
 		if model in models and not (model == "bulk_service" and "service" in models):
 			names.append(MODEL_NAMES[model])
+	var subject := " / ".join(names) if not names.is_empty() else ANY_MODEL_NAME
+	var need_names: Array[String] = []
+	for need: String in NEED_NAMES:
+		if need in needs:
+			need_names.append(NEED_NAMES[need])
+	if not need_names.is_empty():
+		subject = "%s %s" % [" / ".join(need_names), subject]
 	var key := "UI_SHOP_APPLIES_TO_NOT_CROWDS" if "service" in models and "bulk_service" not in models \
 			else "UI_SHOP_APPLIES_TO"
-	return String(TranslationServer.translate(key)).format({"models": " / ".join(names)})
+	return String(TranslationServer.translate(key)).format({"models": subject})
 
 
 func _draw() -> void:

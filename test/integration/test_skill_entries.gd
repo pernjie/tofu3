@@ -7,7 +7,7 @@ extends "res://test/helpers/test_base.gd"
 
 
 func test_normalize_entries_keeps_dicts_wraps_ids_and_drops_the_rest():
-	var entry := {"skill_id": "barker_reach", "parameters": {"reach": 2}}
+	var entry := {"skill_id": "entry_reach", "parameters": {"reach": 2}}
 	var entries := SkillDefinition.normalize_entries([entry, "gourd_double_restock", 7, null])
 	assert_eq(entries.size(), 2)
 	assert_true(is_same(entries[0], entry), "a Dictionary entry is kept as is, not copied")
@@ -20,10 +20,10 @@ func test_normalize_entries_of_nothing_is_empty():
 
 func test_from_entry_copies_parameters_as_overrides():
 	var guest := create_guest("cat")
-	var entry := {"skill_id": "barker_reach", "parameters": {"reach": 2}}
+	var entry := {"skill_id": "entry_reach", "parameters": {"reach": 2}}
 	var skill := SkillInstance.from_entry(entry, guest)
 	assert_not_null(skill)
-	assert_eq(skill.definition.id, "barker_reach")
+	assert_eq(skill.definition.id, "entry_reach")
 	assert_eq(skill.owner, guest)
 	assert_eq(skill.get_parameter("reach"), 2)
 	assert_eq(skill.granted_by_status_id, "")
@@ -32,7 +32,7 @@ func test_from_entry_copies_parameters_as_overrides():
 
 
 func test_from_entry_without_parameters_uses_definition_defaults():
-	var skill := SkillInstance.from_entry({"skill_id": "barker_reach"}, null)
+	var skill := SkillInstance.from_entry({"skill_id": "entry_reach"}, null)
 	assert_not_null(skill)
 	assert_null(skill.owner, "a card's own skills have no owner")
 	assert_eq(skill.parameter_overrides, {})
@@ -53,8 +53,8 @@ func test_from_entry_of_an_unknown_id_is_null():
 
 
 func test_from_id_matches_from_entry():
-	var skill := SkillInstance.from_id("barker_reach", null, {"reach": 3})
-	assert_eq(skill.definition.id, "barker_reach")
+	var skill := SkillInstance.from_id("entry_reach", null, {"reach": 3})
+	assert_eq(skill.definition.id, "entry_reach")
 	assert_eq(skill.get_parameter("reach"), 3)
 
 

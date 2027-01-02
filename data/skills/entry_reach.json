@@ -1,9 +1,9 @@
 {
   "$schema": "./_schema.json",
-  "id": "barker_reach",
-  "display_name_key": "SKILL_BARKER_REACH_NAME",
-  "description_key": "SKILL_BARKER_REACH_DESC",
-  "description": "Guests {reach} {reach|tile|tiles} away can enter its stall too.",
+  "id": "entry_reach",
+  "display_name_key": "SKILL_ENTRY_REACH_NAME",
+  "description_key": "SKILL_ENTRY_REACH_DESC",
+  "description": "Guests {reach} {reach|tile|tiles} away can enter this stall too.",
   "icon_path": "",
 
   "owner_types": ["stall"],

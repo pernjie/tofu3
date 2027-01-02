@@ -1,0 +1,23 @@
+{
+  "$schema": "./_schema.json",
+  "id": "family_fulfill_more",
+  "display_name_key": "SKILL_FAMILY_FULFILL_MORE_NAME",
+  "description_key": "SKILL_FAMILY_FULFILL_MORE_DESC",
+  "description": "Serve: If the guest isn't alone here, fulfill {bonus} more.",
+  "icon_path": "",
+
+  "owner_types": ["stall"],
+  "trigger_type": "on_pre_serve",
+
+  "parameters": {
+    "bonus": { "type": "int", "default": 1, "min": 1, "max": 10 }
+  },
+
+  "conditions": [
+    { "type": "other_guests_in_stall" }
+  ],
+
+  "effects": [
+    { "type": "modify_fulfillment", "bonus": "{bonus}", "once_per_serve": true }
+  ]
+}

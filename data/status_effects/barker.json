@@ -2,6 +2,7 @@
   "$schema": "./_schema.json",
   "id": "barker",
   "display_name_key": "IMP_BARKER_NAME",
+  "description_key": "STATUS_BARKER_DESC",
   "icon_path": "",
 
   "effect_type": "buff",
@@ -14,7 +15,7 @@
   "stat_modifiers": [],
 
   "granted_skills": [
-    { "skill_id": "barker_reach", "parameters": { "reach": 1 } }
+    { "skill_id": "entry_reach", "parameters": { "reach": 1 } }
   ],
 
   "on_apply_effects": [],

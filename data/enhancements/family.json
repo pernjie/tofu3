@@ -1,0 +1,14 @@
+{
+  "id": "family",
+  "display_name_key": "ENHANCEMENT_FAMILY_NAME",
+  "description": "Serve: If the guest isn't alone here, fulfill {bonus} more.",
+  "rarity": "rare",
+  "shopable": true,
+  "hero_id": "",
+  "applicable_to": {
+    "operation_models": [],
+    "need_types": ["joy"]
+  },
+  "stat_modifiers": [],
+  "added_skills": ["family_fulfill_more"]
+}

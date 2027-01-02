@@ -50,8 +50,9 @@ func get_max_stacks_text() -> String:
 
 
 func get_description() -> String:
-	## Its own text if it sets one, else the text of the skills it grants (an Imp's status:
-	## the Barker's "Guests 1 tile away can enter its stall too." lives on its skill alone).
+	## Its own text if it sets one, else the text of the skills it grants. An Imp's status sets
+	## its own when its skill's text speaks as the stall (the Barker: "... its stall too."
+	## over the shared entry_reach skill's "... this stall too.").
 	var own := super.get_description()
 	if own:
 		return own

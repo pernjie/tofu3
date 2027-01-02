@@ -3,13 +3,16 @@ class_name EntryReach
 extends RefCounted
 
 ## Which stalls a guest may enter from the tile it stands on (STALL_ENTRY): the stall behind
-## its own tile, then every stall whose reach covers that tile (the Barker's "Guests 1 tile
-## away can enter its stall too.").
+## its own tile, then every stall whose reach covers that tile ("Guests 1 tile away can
+## enter this stall too.").
 ##
 ## A reach is not an area of effect (AreaOfEffect): it never crosses lanes, is counted in
 ## tiles along the guest path (the route) from the stall's own entry tile, and no area range
-## bonus (Conch) widens it. A stall's reach is the largest "entry_reach" effect on an active
-## passive skill it owns (EntryReachEffect, granted by an Imp's status); reaches don't add up.
+## bonus (Conch) widens it. A stall's reach is the sum of the "entry_reach" effects on the
+## active passive skills it owns (EntryReachEffect, on the shared "entry_reach" skill), from
+## whatever gave them: an enhancement's added skill (Fragrant), an Imp's status (the
+## Barker). Sources add up, like copies of any enhancement (two Fragrants Merged: 2 tiles);
+## each SkillInstance counts once, so a status's stacks don't multiply it.
 ##
 ## Order (get_enterable_stalls): the guest's own stall first, then reaching stalls ahead of it
 ## before those behind it, nearest first. "Ahead" is the way the guest last walked
@@ -18,14 +21,15 @@ extends RefCounted
 
 
 static func get_reach(stall: StallInstance) -> int:
-	## The stall's reach in tiles (0 = guests enter only from its own entry tile).
+	## The stall's reach in tiles (0 = guests enter only from its own entry tile): the sum of
+	## its active passive skills' entry_reach effects.
 	var reach := 0
 	for skill: SkillInstance in TriggerSystem.get_active_skills(SkillTriggers.PASSIVE):
 		if skill.owner != stall:
 			continue
 		for effect_data: Dictionary in skill.definition.effects:
 			if effect_data.get("type", "") == EntryReachEffect.TYPE:
-				reach = maxi(reach, EntryReachEffect.new(effect_data).get_reach(skill))
+				reach += EntryReachEffect.new(effect_data).get_reach(skill)
 	return reach
 
 

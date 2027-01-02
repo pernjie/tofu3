@@ -34,6 +34,7 @@ static var _types: Dictionary = {
 	"every_n_turns": EveryNTurnsCondition,
 	"fee_shortfall": FeeShortfallCondition,
 	"guest_in_area": GuestInAreaCondition,
+	"other_guests_in_stall": OtherGuestsInStallCondition,
 }
 
 

@@ -21,13 +21,14 @@ Three files, all existing shapes except the card itself:
 
 // data/status_effects/barker.json — the rule's carrier
 { "id": "barker", "display_name_key": "IMP_BARKER_NAME",
+  "description_key": "STATUS_BARKER_DESC",  // "Guests 1 tile away can enter its stall too."
   "effect_type": "buff", "stack_type": "passive", "max_stacks": "unlimited",
   "cleansable": false, "applicable_to": ["stall"],
-  "granted_skills": [{ "skill_id": "barker_reach", "parameters": { "reach": 1 } }] }
+  "granted_skills": [{ "skill_id": "entry_reach", "parameters": { "reach": 1 } }] }
 
-// data/skills/barker_reach.json — the rule
-{ "id": "barker_reach", "owner_types": ["stall"], "trigger_type": "passive",
-  "description": "Guests {reach} {reach|tile|tiles} away can enter its stall too.",
+// data/skills/entry_reach.json — the rule (shared: the Fragrant enhancement adds it too)
+{ "id": "entry_reach", "owner_types": ["stall"], "trigger_type": "passive",
+  "description": "Guests {reach} {reach|tile|tiles} away can enter this stall too.",
   "parameters": { "reach": { "type": "int", "default": 1, "min": 1, "max": 3 } },
   "effects": [{ "type": "entry_reach", "reach": "{reach}" }] }
 ```
@@ -53,7 +54,7 @@ Text: an Imp is its own entity, so its card text says **its stall** ("…enter i
 ## Writing an Imp's rule
 
 - **Prefer existing triggers, conditions and effects** in the status's granted skills. The skill's owner is the stall.
-- **A new kind of rule is one generic `SkillEffect` class**, registered in `SkillEffectFactory`, never a check on an Imp's id. The Barker's `entry_reach` (`EntryReachEffect`) is a marker effect on a `passive` skill, read by `EntryReach` (`src/skills/entry_reach.gd`); follow that pattern for "while this stall has it" rules.
+- **A new kind of rule is one generic `SkillEffect` class**, registered in `SkillEffectFactory`, never a check on an Imp's id. The Barker's `entry_reach` (`EntryReachEffect`) is a marker effect on a `passive` skill, read by `EntryReach` (`src/skills/entry_reach.gd`); follow that pattern for "while this stall has it" rules. A rule an enhancement can grant too is one shared skill (`entry_reach`: Fragrant adds it, the Barker's status grants it), written as the stall ("this stall"); the Imp's status then gives its own text in the Imp's voice ("its stall", a `STATUS_<ID>_DESC` locale row).
 - **Keep effects synchronous** (no `await` / `call_deferred`), like every skill effect.
 - **Reach is not an area.** "N tiles away" on an entry rule means `EntryReach`: same lane only, counted along the guest path from the stall's entry tile, and no area range bonus (Conch) widens it. "Within N tiles" (areas and auras, `AreaOfEffect`) is a different rule.
 

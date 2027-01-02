@@ -73,6 +73,8 @@ ENHANCEMENT_LIVELY_NAME,Lively
 ENHANCEMENT_FUSION_NAME,Fusion
 ENHANCEMENT_POP_UP_NAME,Pop-up
 ENHANCEMENT_FLAGSHIP_NAME,Flagship
+ENHANCEMENT_FRAGRANT_NAME,Fragrant
+ENHANCEMENT_FAMILY_NAME,Family
 STATUS_BRIGHT_STAR_DESC,+1 Fulfillment.
 STATUS_DARK_STAR_DESC,-1 Fulfillment.
 STATUS_BEWITCHED_DESC,Each serve has a 25% chance to fulfill nothing. Spends 1 stack per serve either way.
@@ -88,6 +90,7 @@ STATUS_SPOOKED_DESC,"Whenever this has Joy fulfilled, fulfill 1 less. Spends 1 s
 STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons on this are doubled.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."
 STATUS_WARM_DESC,"Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time."
+STATUS_BARKER_DESC,Guests 1 tile away can enter its stall too.
 GUEST_TENGU_DESC,"After this has Joy fulfilled, its remaining Joy becomes Food.\nAfter this has Food fulfilled, its remaining Food becomes Joy."
 GUEST_MONKEY_KING_DESC,"After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses)."
 GUEST_TENGU_NOTICE,"Mind the mountain winds: the Tengu descends on Night {night}"

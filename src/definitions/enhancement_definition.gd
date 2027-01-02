@@ -9,9 +9,13 @@ var stat_modifiers: Array[Dictionary]
 ## uses no play) and "place_tier" (Flagship: placed 1 Tier higher). They act when the card
 ## is played; on the stall afterwards (a Merge stacks the enhancement) they do nothing.
 var card_modifiers: Array[Dictionary]
-## { "operation_models": Array[String], "min_stats": { stat_name: int }, "min_tiers": int }
+## { "operation_models": Array[String], "need_types": Array[String],
+##   "min_stats": { stat_name: int }, "min_tiers": int }
 ## operation_models: the stall types it fits (empty = every stall), e.g. Grand
 ## ["service"] leaves out Crowds, where a bigger Crowd fills more slowly.
+## need_types: the printed need types it fits ("food", "joy", "any"; empty = every need),
+## e.g. Fragrant ["food"], Family ["joy"]. A need shifted at runtime (Silk Market's Midnight
+## shift) doesn't change the fit: the enhancement stays on the card for every Night.
 ## min_stats: the stall's printed stat must be at least this value at every
 ## tier (enhancements carry through Merges), e.g. Bargain needs a Fee to lower.
 ## min_tiers: the stall must have at least this many Tiers, e.g. Flagship needs a Tier
@@ -38,13 +42,16 @@ func get_description() -> String:
 
 func can_apply_to(stall_def: StallDefinition) -> bool:
 	## Whether this enhancement is a valid target for the stall: the operation
-	## model is allowed, the stall has min_tiers Tiers and every min_stats floor holds
-	## at every tier. The single eligibility rule for shop targets, pre-enhanced rolls
-	## and CardInstance.
+	## model and the printed need type are allowed, the stall has min_tiers Tiers and every
+	## min_stats floor holds at every tier. The single eligibility rule for shop targets,
+	## pre-enhanced rolls and CardInstance.
 	if not stall_def:
 		return false
 	var allowed_models: Array = applicable_to.get("operation_models", [])
 	if not allowed_models.is_empty() and stall_def.operation_model not in allowed_models:
+		return false
+	var allowed_needs: Array = applicable_to.get("need_types", [])
+	if not allowed_needs.is_empty() and stall_def.need_type not in allowed_needs:
 		return false
 	if stall_def.tiers.size() < int(applicable_to.get("min_tiers", 0)):
 		return false

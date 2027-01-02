@@ -47,6 +47,14 @@
           },
           "description": "Which operation models this enhancement can be applied to. Empty array = applies to all."
         },
+        "need_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["food", "joy", "any"]
+          },
+          "description": "Which printed need types (the stall's need_type) this enhancement can be applied to, e.g. Fragrant [\"food\"]. \"any\" is a stall that serves any need (Paper Offerings). Empty array or missing = applies to all."
+        },
         "min_stats": {
           "type": "object",
           "description": "Stat floors the stall must meet at every tier to be a valid target (e.g. Bargain: cost_to_guest >= 1 so the -1 Fee does something).",

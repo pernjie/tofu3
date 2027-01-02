@@ -5,7 +5,7 @@ class_name ImpDefinition extends CardDefinition
 ## card comes back next Night. It takes no slot and is neither a stall nor a relic.
 ##
 ## What the Imp does is its status ("status"): a stall status whose granted skills carry the
-## Imp's rule (the Barker: a passive "entry_reach" skill). ImpSystem is the only way the
+## Imp's rule (the Barker: the shared passive "entry_reach" skill). ImpSystem is the only way the
 ## status is put on or taken off a stall, so an Imp's status never appears anywhere else
 ## (tools/validate_data.py checks it). The card text is the status's text
 ## (StatusEffectDefinition.get_description), so both read the same.

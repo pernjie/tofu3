@@ -312,8 +312,8 @@ class TestShopOffersEnhancements:
 					assert_eq(extra.get_price(), extra.enhancement.get_price(), "enhancements have no price offset")
 			var ids: Array = offered.keys()
 			ids.sort()
-			assert_eq(ids, ["bargain", "cozy", "express", "flagship", "fusion", "grand", "lively", "pop_up",
-					"premium", "wholesale"], "%s's shop offers all ten" % hero_id)
+			assert_eq(ids, ["bargain", "cozy", "express", "family", "flagship", "fragrant", "fusion", "grand",
+					"lively", "pop_up", "premium", "wholesale"], "%s's shop offers all twelve" % hero_id)
 
 
 class TestPreEnhancedStalls:
@@ -495,3 +495,10 @@ class TestEnhancementTileAppliesText:
 		assert_eq(_applies("grand"), "(Service Stalls only, not Crowds)")
 		assert_eq(_applies("bargain"), "", "any stall type (its Fee floor is checked on the target)")
 		assert_eq(_applies("cozy"), "")
+		assert_eq(_applies("fragrant"), "(Food stalls only)", "a need type alone")
+		assert_eq(_applies("family"), "(Joy stalls only)")
+
+	func test_need_types_lead_the_stall_types():
+		var def := EnhancementDefinition.from_dict({"id": "test_joy_service", "description": "x",
+				"applicable_to": {"operation_models": ["service"], "need_types": ["joy"]}})
+		assert_eq(Tile.applies_text(def), "(Joy Service Stalls only, not Crowds)")

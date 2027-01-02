@@ -2,9 +2,10 @@
 extends "res://test/helpers/enhancement_test_base.gd"
 
 ## Stall enhancements (the 2027-01-02 set: pass 1 the five Commons, pass 2 the three Rares,
-## pass 3 the two Epics). Pure upside (Premium and Lively are the Rare trade-offs), neutral,
-## one per application, stacked by Merges. See docs/content-catalog.md "Enhancements". The
-## Rares' serving behaviour is in test_rare_enhancements.gd, the Epics' play rules in
+## pass 3 the two Epics, then the Rares Fragrant and Family). Pure upside (Premium and Lively
+## are the Rare trade-offs), neutral, one per application, stacked by Merges. See
+## docs/content-catalog.md "Enhancements". The Rares' serving behaviour is in
+## test_rare_enhancements.gd and test_fragrant_family.gd, the Epics' play rules in
 ## test_epic_enhancements.gd.
 
 
@@ -13,7 +14,7 @@ class TestShippedSet:
 
 	const RARITIES: Dictionary = {
 		"bargain": "common", "cozy": "common", "express": "common", "grand": "common", "wholesale": "common",
-		"fusion": "rare", "lively": "rare", "premium": "rare",
+		"family": "rare", "fragrant": "rare", "fusion": "rare", "lively": "rare", "premium": "rare",
 		"flagship": "epic", "pop_up": "epic",
 	}
 
@@ -24,7 +25,7 @@ class TestShippedSet:
 		ids.sort()
 		var expected: Array = RARITIES.keys()
 		expected.sort()
-		assert_eq(ids, expected, "the whole set: five Commons, three Rares, two Epics")
+		assert_eq(ids, expected, "the whole set: five Commons, five Rares, two Epics")
 		for id: String in RARITIES:
 			var def := ContentRegistry.get_definition("enhancements", id) as EnhancementDefinition
 			assert_eq(def.rarity, RARITIES[id], "%s is %s" % [id, RARITIES[id]])
@@ -42,6 +43,8 @@ class TestShippedSet:
 			"premium": "+2 Fulfillment. +1 Fee.",
 			"lively": "-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within 1 tile.",
 			"fusion": "Serve: Fulfill 1 of the guest's other needs at random.",
+			"fragrant": "Guests 1 tile away can enter this stall too.",
+			"family": "Serve: If the guest isn't alone here, fulfill 1 more.",
 			"pop_up": "You can place this without using your play.",
 			"flagship": "Placed 1 Tier higher.",
 		}
@@ -108,6 +111,28 @@ class TestEligibility:
 			assert_false(_fits("lively", id), "%s has Fulfillment 1 at T1" % id)
 		for id in ["sushi", "teahouse", "festival_drum", "shadow_puppets", "roasted_chestnuts", "parade_deck"]:
 			assert_false(_fits("lively", id), "%s has less than 2 Fulfillment" % id)
+
+	func test_fragrant_fits_food_stalls_only_of_any_stall_type():
+		for id in ["barley_tea", "oden", "sushi", "hotpot", "mooncakes", "pufferfish"]:
+			assert_true(_fits("fragrant", id), "%s serves Food" % id)
+		for id in ["stone_stacking", "teahouse", "sumo_ring"]:
+			assert_false(_fits("fragrant", id), "%s serves Joy" % id)
+		assert_false(_fits("fragrant", "paper_offerings"), "an Any stall is not a Food stall")
+		assert_false(_fits("fragrant", "silk_market"), "printed Joy: its Midnight shift to Food doesn't count")
+
+	func test_family_fits_joy_stalls_only():
+		for id in ["stone_stacking", "teahouse", "footbath", "silk_market", "sumo_ring", "portraits"]:
+			assert_true(_fits("family", id), "%s serves Joy" % id)
+		for id in ["barley_tea", "hotpot", "sushi", "paper_offerings"]:
+			assert_false(_fits("family", id), "%s doesn't serve Joy" % id)
+
+	func test_need_types_and_operation_models_both_apply():
+		## A mod's "Joy Service Stalls only" enhancement: both lists must allow the stall.
+		var def := EnhancementDefinition.from_dict({"id": "test_joy_service", "description": "x",
+				"applicable_to": {"operation_models": ["service"], "need_types": ["joy"]}})
+		assert_true(def.can_apply_to(ContentRegistry.get_definition("stalls", "stone_stacking")))
+		assert_false(def.can_apply_to(ContentRegistry.get_definition("stalls", "sumo_ring")), "a Crowd")
+		assert_false(def.can_apply_to(ContentRegistry.get_definition("stalls", "hotpot")), "Food")
 
 	func test_reject_enhancement_on_non_stall():
 		var card = CardInstance.new(ContentRegistry.get_definition("spells", "delivery"))
