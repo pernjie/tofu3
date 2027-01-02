@@ -450,6 +450,7 @@ EFFECT_REFS = [
     ("spawn_next_from_queue", "status_id", "status_effects", True),
     ("modify_reputation", "per_stack_of", "status_effects", True),
     ("consume_status_stacks", "status_id", "status_effects", True),
+    ("entry_wait", "status_id", "status_effects", True),
     ("summon_guest", "guest_id", "guests", True),
     ("add_to_beast_queue", "guest_id", "guests", True),
     ("discover", "pool", "guests", True),

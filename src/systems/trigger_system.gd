@@ -372,6 +372,25 @@ func trigger_entity_skills(
 	return results
 
 
+func get_skills_that_would_fire(
+		trigger_type: String, context: TriggerContext, entities: Array, include_global: bool = true
+) -> Array[SkillInstance]:
+	## The skills trigger_entity_skills(trigger_type, context, entities, include_global) would
+	## run right now, in firing order: active, owned by one of `entities` (or global), not
+	## resolving, conditions met. Runs nothing: no effect, no state change, no draw (conditions
+	## are pure reads). For a rule that must know what a trigger would do without doing it
+	## (EntryWait.would_refuse_entry: would an entry refusal turn the guest away).
+	var result: Array[SkillInstance] = []
+	for skill: SkillInstance in _skills_by_trigger.get(trigger_type, []):
+		if not skill.is_active or _pending_unregister.has(skill) or is_resolving(skill):
+			continue
+		if skill.owner not in entities and (not include_global or not skill.definition.global):
+			continue
+		if SkillConditionFactory.evaluate_all(skill.definition.get_condition_objects(), context, skill):
+			result.append(skill)
+	return result
+
+
 func _report_max_depth(trigger_type: String) -> void:
 	## A trigger chain nested MAX_TRIGGER_DEPTH calls deep (skills triggering each other in
 	## a loop) is a content bug: the call is skipped and the error makes the simulator

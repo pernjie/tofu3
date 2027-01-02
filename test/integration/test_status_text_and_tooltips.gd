@@ -26,7 +26,7 @@ func _row(rows: Array, header: String) -> Array:
 func test_every_shown_status_has_a_description():
 	## Hidden statuses (Hopscotch) are never shown, so they have no text at all.
 	var statuses: Dictionary = ContentRegistry.status_effects
-	assert_eq(statuses.size(), 19, "19 status files")
+	assert_eq(statuses.size(), 20, "20 status files")
 	for id: String in statuses:
 		var status := statuses[id] as StatusEffectDefinition
 		if status.hidden:
@@ -50,6 +50,7 @@ func test_status_descriptions_explain_their_mechanics():
 		"moonlit_1": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
 		"moonlit_3": "+1/+2/+3 Fulfillment, by Moon Terrace tier.",
 		"snacking": "Whenever this has Joy fulfilled, also fulfill 1 Food per stack.",
+		"waiting": "Doesn't move. Lasts 1 turn per stack.",
 	}
 	for id: String in expected:
 		var status := ContentRegistry.get_definition("status_effects", id) as StatusEffectDefinition

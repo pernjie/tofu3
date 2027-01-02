@@ -33,7 +33,7 @@ Rules for each starter guest:
 
 ## Current state (verified)
 
-Checked against `data/` and the code on 2027-01-01, after the data part of the [Night 1 package](#night-1-package-decided) landed. Of the [Starter guest abilities](#starter-guest-abilities-decided), all three are built (2027-01-01): the Hungry Traveler's (`pass_restocking_food_need`), the Playful Child's (`served_skip_next_tile`, the hidden Hopscotch status) and the Pilgrim's (`served_new_stall_bonus`).
+Checked against `data/` and the code on 2027-01-01 (the Hustler's deck rechecked 2027-01-02, with the Usher), after the data part of the [Night 1 package](#night-1-package-decided) landed. Of the [Starter guest abilities](#starter-guest-abilities-decided), all three are built (2027-01-01): the Hungry Traveler's (`pass_restocking_food_need`), the Playful Child's (`served_skip_next_tile`, the hidden Hopscotch status) and the Pilgrim's (`served_new_stall_bonus`).
 
 ### Run flow
 
@@ -43,7 +43,7 @@ Hero Select → the Hub (the first shop) → Night 1 (`level_flow_manager.gd`: `
 
 | Hero | Jade · Reputation | Opening hand | Starter deck |
 |---|---|---|---|
-| Hustler (`hustler`, Hero Select #1, default) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3 (6 cards) |
+| Hustler (`hustler`, Hero Select #1, default) | 10 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3, Usher ×1 (7 cards; this row listed 6 cards until 2027-01-02, missing the Imp) |
 | Tamer (`tamer`, #2) | 8 · 10 | 3 | Barley Tea ×3, Stone Stacking ×3, Roof Raising ×1, Beast Call ×1 (8 cards) |
 
 ### Hand and plays (`src/systems/deck_system.gd`, `src/systems/turn_system.gd`)
@@ -182,7 +182,7 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 | Hungry Traveler, Playful Child | Unchanged: Food 3 / Joy 3, 3 Coins | Unchanged |
 | Pilgrim | Food 3, Joy 3, 5 Coins | **Built** (`pilgrim.json`) |
 | Night 1 groups | As in [Night 1 guests](#night-1-guests-datalevelslevel_1json-dataguests) above | **Built** (`level_1.json`) |
-| Reach card | The **Barker**, an Imp played onto a stall: "Guests 1 tile away can enter its stall too." The 7th card of the Hustler's Night 1 deck (Barley Tea ×3, Stone Stacking ×3, Barker ×1). Reach is same lane only, along the path, not an area (Conch doesn't widen it); own stall first, then ahead before behind, nearest first; the guest walks to the stall it enters. "Once each" is the core one-visit rule | **Built** (`data/imps/barker.json`, 2027-01-01; [guide-creating-imps.md](guide-creating-imps.md)) |
+| Entry card (was the reach card) | The **Usher**, an Imp played onto a stall: "When a guest can't enter its stall because it's full or out of Stock, the guest waits there for up to 2 turns. It enters if the stall can take it. While waiting, the guest doesn't pass its stall." The 7th card of the Hustler's Night 1 deck (Barley Tea ×3, Stone Stacking ×3, Usher ×1). It replaced the Barker (the reach, built 2027-01-01), whose reach now lives only in the Fragrant enhancement. Rules: [game-loop.md](game-loop.md), "Waiting at a full stall" | **Built** (`data/imps/usher.json`, 2027-01-02; [guide-creating-imps.md](guide-creating-imps.md)) |
 | Feng shui good / bad spot | +1 / −1 Fulfillment to the stall on it, moves every Night ([The Hustler](#the-hustler)) | **Built** for the Hustler (Bright Star / Dark Star, 2027-01-01) |
 | Starter guest abilities | Traveler's +1 Food need, skip, First offering ([above](#starter-guest-abilities-decided)) | Traveler's **built** (`pass_restocking_food_need`, 2027-01-01, every pass counts, fed or not); Child's skip **built** (`served_skip_next_tile` + Hopscotch, 2027-01-01); First offering **built** (`served_new_stall_bonus`, 2027-01-01) |
 
@@ -192,7 +192,9 @@ With the old numbers, all tier-1 stalls were usually optimal on Night 1: a Merge
 - A stall on the bad spot may serve 0. It still uses Stock, and a Tea emptied that way still triggers the Traveler's +1 Food need. There is no minimum: placing it there is the player's own mistake.
 - **Dropped:** a test of the package without feng shui and without the reach card. Each hero will have its own modification to help it; it is enough that the package works for the Hustler.
 
-**The reach card landed (2027-01-01)** as the Barker, the Hustler's starter Imp, so Night 1 now runs the study's full Hustler package. The built rules differ from the study's model in two ways: a reached guest walks to the stall's tile and leaves from there (the study kept it on its own tile), and the Traveler's ability has no once-limit (below). Pern Jie chose not to rerun the study.
+**The reach card landed (2027-01-01)** as the Barker, the Hustler's starter Imp, so Night 1 ran the study's full Hustler package. The built rules differed from the study's model in two ways: a reached guest walks to the stall's tile and leaves from there (the study kept it on its own tile), and the Traveler's ability has no once-limit (below). Pern Jie chose not to rerun the study.
+
+**The Usher replaced the Barker (2027-01-02, Pern Jie).** Night 1's 7th card is now a wait, not a reach: guests at a full or empty stall wait up to 2 turns instead of walking past. The study modeled the reach, so its Night 1 numbers no longer describe the built package; not rerun. How it meets the Traveler's Stock lesson: the Tea's Restock 3 is longer than the 2-turn wait, so a guest that reaches a Tea the turn it runs dry still passes it (after waiting, with the Traveler's +1 Food on that final try), while one that arrives a turn later gets in on the Restock. Sim (greedy, 500 seeds): Night 1 stays 100%.
 
 **The study modeled the once-per-Traveler version** of the Traveler's ability ("hangry", once). The built ability has no once-limit (every pass counts, [ruling 1](#hungry-traveler-food)), so a Traveler can now gain more than +1 Food need and the study's Night 1 numbers may shift. Pern Jie chose not to rerun the study (2027-01-01).
 
@@ -248,7 +250,7 @@ Each hero is defined by what it changes. **Decided (Pern Jie, 2027-01-02, 4:31 P
 
 **Decided: identity.** A superstitious merchant. A "ruthless" angle was considered and dropped as a weak gameplay theme. Its pieces:
 - **Feng shui**, with omens folded in, as the core.
-- An **Imp** as its starter action: the **Barker** (built 2027-01-01), a card played onto a stall that stays there for the Night ([guide-creating-imps.md](guide-creating-imps.md)). Imps replace the old working name "Staff".
+- An **Imp** as its starter action: the **Usher** (built 2027-01-02, replacing the first Imp, the Barker), a card played onto a stall that stays there for the Night ([guide-creating-imps.md](guide-creating-imps.md)). Imps replace the old working name "Staff".
 - Charms (an unbuilt card from the old backlog) was thought to fit the Hustler's superstition theme. **Settled (Pern Jie 2027-01-02): Charms is a Tamer card**, confirmed for later (see [content-backlog.md](content-backlog.md#charms)).
 
 **Decided: the core.** The feng shui reading marks a good spot and a bad spot on the street. A stall on the good spot gets a bonus; one on the bad spot gets a penalty. Chosen because it's simple and suits a starter hero.
@@ -265,7 +267,7 @@ Each hero is defined by what it changes. **Decided (Pern Jie, 2027-01-02, 4:31 P
 
 Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 
-1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Barker, the reach card, in its Night 1 deck ([Night 1 package](#night-1-package-decided), built 2027-01-01). Where Charms belongs is **settled: Tamer** (Pern Jie 2027-01-02, see [content-backlog.md](content-backlog.md#charms)). Heroes 2 and 3 are **the Tamer and the Monk** (Pern Jie 2027-01-02, 4:31 PM). Still open: their strengths and deliberate weaknesses under the split. Each hero's signature starter card should interact with the three starter puzzles in its own way.
+1. **Open: Heroes.** The Hustler's core, its cadence (every Night) and its bonus (+1 / −1 to what the stall serves) are decided ([Hero redesign](#hero-redesign-from-scratch)). The Hustler's starter Imp is the Usher (the entry wait, 2027-01-02; it replaced the Barker, the reach card), in its Night 1 deck ([Night 1 package](#night-1-package-decided)). Where Charms belongs is **settled: Tamer** (Pern Jie 2027-01-02, see [content-backlog.md](content-backlog.md#charms)). Heroes 2 and 3 are **the Tamer and the Monk** (Pern Jie 2027-01-02, 4:31 PM). Still open: their strengths and deliberate weaknesses under the split. Each hero's signature starter card should interact with the three starter puzzles in its own way.
 2. **Open: The shop before Night 1.** Whether to keep it, now that heroes may have different starter cards. It was originally there for variety.
 3. **Open: Starting Jade.** 10 may be too much.
 4. **Open: A starter "rescue" action per hero.** A spell in the deck, or a hero power.
@@ -294,3 +296,4 @@ Pern Jie will settle these unhurriedly; settled ones are marked Decided.
 - 2027-01-02: **Charms settled: Tamer** (Pern Jie; open decision 1 and the Hustler note updated; see [content-backlog.md](content-backlog.md#charms)). The Hustler's future design space, future relic ideas and ideas considered but not core moved to [content-backlog.md](content-backlog.md), now the only list of unbuilt content. Docs only.
 - 2027-01-02: the Hustler's future design space line and its Charms note no longer restate the ideas; they point to [content-backlog.md](content-backlog.md), the only list of unbuilt content (Pern Jie reconfirmed 2027-01-02). Docs only.
 - 2027-01-02: **heroes 2 and 3 are the Tamer and the Monk** (Pern Jie, 4:31 PM), matching [archetypes-and-themes.md](archetypes-and-themes.md#heroes) and `data/heroes/` (the Monk has no hero file yet). [The split](#the-split-decided) table names them; its Works on and Scope columns are unchanged (the Tamer writes into the queue: demand; the Monk wins by doing less: restraint). Open decision 1 updated. This settles the content backlog's old Conflict 1. Docs only.
+- 2027-01-02: **the Usher replaces the Barker** as the Hustler's starter Imp (Pern Jie's approved design). "When a guest can't enter its stall because it's full or out of Stock, the guest waits there for up to 2 turns. It enters if the stall can take it. While waiting, the guest doesn't pass its stall." Deck: Barley Tea ×3, Stone Stacking ×3, Usher ×1 (the Current state row, which listed 6 cards, fixed). The reach stays in the game as the Fragrant enhancement. Night 1 package row, the reach-card note and open decision 1 updated; the Night 1 study (which modeled the reach) not rerun. Sim (greedy, seeds 1–500): Hustler avg Nights won 2.690 → 2.710 (Night 1 100% → 100%, Night 2 99.0% → 99.2%, Night 3 61.6% → 61.9%, Night 4 14.8% → 16.9%, Night 5 0% → 0%); Tamer 2.132 → 2.132 (unchanged, no Usher).

@@ -27,7 +27,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 - **the guest** / **the stall** is the other party of the trigger.
 - **it** / **its** refers back after the first mention. A line may open with **its** when the card itself is the only thing it can mean (`At the start of each turn, its Fulfillment becomes …`, Shadow Puppets). Never write "this's".
 - Guests are **it**, never "they" ("they" reads as plural next to "guests").
-- On an **Imp**, "this" would be the Imp, so its stall is **its stall** (`Guests 1 tile away can enter its stall too.`, the Barker). The same line is the stall's hover row under the Imp's name. An Imp whose status grants a shared stall skill written as the stall (`entry_reach`: "… this stall too.") gives its status its own text (`STATUS_BARKER_DESC`).
+- On an **Imp**, "this" would be the Imp, so its stall is **its stall** (`When a guest can't enter its stall because it's full or out of Stock, …`, the Usher). The same line is the stall's hover row under the Imp's name. An Imp whose status grants a shared stall skill written as the stall (`entry_wait`: "… can't enter this stall …") gives its status its own text (`STATUS_USHER_DESC`), with the skill's `{param}` tokens (`{turns}`), filled from the status's granted-skill entry.
 - Retired: `self`, `target` (except a spell's **the target tile** / **the target stall**), `this stall` on a guest card, and the scope suffixes `Any guest.` / `Any stall.` Scope goes into the sentence: `When any guest …`, `The first time a stall Restocks …`.
 
 ### R4. Stat deltas
@@ -52,7 +52,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 - Every area reads `within {range} {range|tile|tiles}`: `Other stalls within 1 tile are Smelly.`, `fulfill 1 Joy for guests within 1 tile`. Auras are areas too: no `Aura (N):` prefix, an aura is an always-on area sentence (`From Midnight on, other stalls within 1 tile are Moonlit.`).
 - "Within N tiles" always means the shared area rule: every board cell within grid radius N (Chebyshev distance) of the source's own cell (a stall's or relic's slot, a guest's tile), across lanes ([CLAUDE.md](../CLAUDE.md), Board System; `AreaOfEffect`). Don't promise "in this lane" or "the walkway in front": on a multi-lane street the area also reaches the lane behind. Never a bare "nearby".
 - **The reach is a `{range}` placeholder, never a literal.** Card text adds the live street-wide range bonus (Conch: `All areas reach +1 tile.`) to every area range parameter (an aura's `range`, each `{param}` an `adjacent_guests` effect reads as its `range`; `SkillDefinition.get_area_range_parameters`), so with Conch placed `within {range} tiles` reads "within 2 tiles". A literal `"range": 1` in an effect cannot show that, so give the skill a `range` parameter (`test_conch.gd` checks every area skill).
-- **A reach is not an area.** "N tiles away" (the shared `entry_reach` skill: Fragrant, the Barker) counts tiles along the guest path in the same lane and never takes the area bonus, so it reads `{reach} {reach|tile|tiles} away`, never "within" (the `reach` parameter is not an area range parameter).
+- **A reach is not an area.** "N tiles away" (the shared `entry_reach` skill: Fragrant) counts tiles along the guest path in the same lane and never takes the area bonus, so it reads `{reach} {reach|tile|tiles} away`, never "within" (the `reach` parameter is not an area range parameter).
 - Say "next to" (or "adjacent") only for same-lane left/right stalls, which is adjacency, not an area (Shadow Puppets: `the stalls next to it`).
 
 ### R8. Fulfillment is only the stat
@@ -86,7 +86,8 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `closed_block_entry` | `Guests can't enter this.` |
 | `closed_block_service` | `Serves no one.` |
 | `cozy_apply_warm` | `Serve: Apply {stacks} Warm.` (granted by the Cozy enhancement) |
-| `entry_reach` | `Guests {reach} {reach\|tile\|tiles} away can enter this stall too.` (added by the Fragrant enhancement; granted by the Barker Imp's status, whose own text says "its stall") |
+| `entry_reach` | `Guests {reach} {reach\|tile\|tiles} away can enter this stall too.` (added by the Fragrant enhancement) |
+| `entry_wait` | `When a guest can't enter this stall because it's full or out of Stock, the guest waits there for up to {turns} {turns\|turn\|turns}. It enters if this stall can take it. While waiting, the guest doesn't pass this stall.` (granted by the Usher Imp's status, whose own text says "its stall") |
 | `family_fulfill_more` | `Serve: If the guest isn't alone here, fulfill {bonus} more.` (added by the Family enhancement) |
 | `festival_drum_area_coins` | `Serve: Give other guests within {range} {range\|tile\|tiles} +{coins} {coins\|Coin\|Coins}.` |
 | `footbath_cleanse` | `Serve: Remove all debuffs.` |
@@ -134,6 +135,7 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `encounter_fulfill_need` | `Encounter: If the guest has the need, fulfill {amount} of it.` |
 | `encounter_give_money` | `Encounter: Give the guest {amount} {amount\|Coin\|Coins}.` |
 | `high_hopes_extra_penalty` | `If this Drifts back, -1 Reputation per stack of High Hopes.` |
+| `hold` | `Doesn't move.` (granted by the Waiting status an entry wait puts on its guest) |
 | `hopscotch_hop` | _(internal: granted by the hidden Hopscotch status, no description)_ |
 | `lantern_summon` | `When this arrives, Summon {count} copies of a random guest from Arriving (not a boss or Lantern Bearer), each with 1 need and 1 Coin. Arriving is unchanged.` |
 | `lost_reverse_movement` | `25% chance to walk backwards on each move. Spends 1 stack per move, backwards or not.` |
@@ -204,7 +206,8 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Fusion (enhancement) | `Serve: Fulfill 1 of the guest's other needs at random.` |
 | Fragrant (enhancement) | `Guests {reach} {reach\|tile\|tiles} away can enter this stall too.` (filled from `entry_reach`: "1 tile"; a reach, so Conch never changes it) |
 | Family (enhancement) | `Serve: If the guest isn't alone here, fulfill {bonus} more.` (filled from `family_fulfill_more`: "fulfill 1 more") |
-| Barker (Imp, status locale) | `Guests 1 tile away can enter its stall too.` |
+| Usher (Imp, status locale) | `When a guest can't enter its stall because it's full or out of Stock, the guest waits there for up to {turns} {turns\|turn\|turns}. It enters if the stall can take it. While waiting, the guest doesn't pass its stall.` (filled from `entry_wait`: "2 turns") |
+| Waiting (status locale) | `Doesn't move. Lasts 1 turn per stack.` (the hold an entry wait puts on its guest) |
 | Pop-up (enhancement) | `You can place this without using your play.` ("place" is an empty slot, so a Merge still uses the play: [glossary](glossary.md)) |
 | Flagship (enhancement) | `Placed 1 Tier higher.` (a sentence fragment, like `Serves 1 turn faster.`; a Merge is still 1 Tier, and nothing past the top Tier) |
 
@@ -225,7 +228,9 @@ Notes (what the short text leaves to the rules, the hover rows and the code):
 - `warm_add_fulfillment` (Warm): the buff twin of Numb's text. "add 1 to the amount" mirrors Refreshed's "double the amount" because R4 bans "more" and "extra". Spent only when there is something to add to (an amount above 0 on a need not yet met), and added after Refreshed's doubling.
 - `lively_fulfill_nearby` (Lively): "the same need" is the need this serve fulfilled (an Any stall's pick for the visit). "another guest" is one guest who still has that need: the nearest (grid distance from the stall's slot), then the earliest on the route, then the first to arrive; never the served guest or a Beast; a seat-mate counts. At range 1 every guest in reach is 1 tile away, so the route order decides. Nobody with the need in reach: nothing. It is a fulfillment, not a serve, so no Serve: fires from it.
 - `fusion_fulfill_other_need` (Fusion): "other needs" are the served guest's unmet needs except the one this serve fulfilled; "at random" is a `GameRng.EFFECTS` pick among them (today's guests have at most one). None: nothing. A guest this stall's own Serve: Banished (Pufferfish) gets nothing.
-- `entry_reach` (Fragrant, the Barker): "N tiles away" is along the guest path from the stall's entry tile, same lane only; a reach, not an area (no Conch). A stall's reaches add up (two Fragrants Merged: 2 tiles; Fragrant and a Barker: 2). The order a guest tries its stalls (its own first, then ahead before behind, nearest first) is learned, never printed.
+- `entry_reach` (Fragrant): "N tiles away" is along the guest path from the stall's entry tile, same lane only; a reach, not an area (no Conch). A stall's reaches add up (two Fragrants Merged: 2 tiles).
+- `entry_wait` (the Usher): "its stall" is the stall behind the guest's own tile: a guest a reach lets try it from another tile doesn't wait. "because it's full or out of Stock" is the whole condition: a guest that can't pay the Fee or is refused (Wet, Closed, a Noble at a Free stall…) passes as usual, and one that already visited the stall or doesn't need what it serves has no reason to wait. "It enters if the stall can take it": it tries again each waiting turn, before other guests (earliest wait first). "doesn't pass its stall" while waiting, so its final failed try is its one pass. Core rules it leaves out: a waiting turn counts even when an Encounter stops its try; a wait that ran out can't restart until the guest walks; the wait ends without a pass if its stall loses the wait (another Imp) or the guest stops needing it. Several Ushers on one stall add up. See [game-loop.md](game-loop.md), "Waiting at a full stall".
+- `hold` (granted by the Waiting status): `Doesn't move.` The status row adds the duration. The order a guest tries its stalls (its own first, then ahead before behind, nearest first) is learned, never printed.
 - `family_fulfill_more` (Family): "here" is inside this stall; "isn't alone" is at least one other guest inside as the serve resolves (a seat-mate, one finishing the same turn, the rest of a Crowd). "fulfill 1 more" is the act (R8, like Numb's "fulfill 1 less"), once per serve: a course's first hit only, each Hotpot-style round checks again. It doesn't count heads: +1 with one other guest or three. Unlike `+1 Fulfillment` (Zen Garden, every hit of a course), it is not a stat delta.
 - Serve: order: a stall's Serve: that applies a status to the served guest (Cozy, Teahouse, Spicy Skewers, Ghost Stories, Paper Boats, Roasted Chestnuts, Spirit Medium) resolves after its other Serve: lines (`"trigger_order": 1`), so the status pays off after this serve. No text says so: "Serve: Apply …" already reads as being for later.
 - Enhancement texts: an enhancement's `{param}` tokens are filled from its added skills' parameters, area ranges live (R7), so Lively writes `within {range} {range|tile|tiles}`. Premium's `+2 Fulfillment. +1 Fee.` is two stat deltas (R4), one sentence each. Express's `Serves 1 turn faster.` reads like Sushi's stat line (R2); its 1-turn floor is a core rule (`StallInstance.MIN_SERVICE_DURATION`), not printed, like every stat's floor at 0. Grand's "seat" is lowercase (an everyday noun, R5). Which stalls an enhancement fits is printed on its shop tile, not in its text.

@@ -1,17 +1,17 @@
 {
   "$schema": "./_schema.json",
-  "id": "barker",
-  "display_name_key": "IMP_BARKER_NAME",
+  "id": "usher",
+  "display_name_key": "IMP_USHER_NAME",
   "rarity": "common",
 
   "card_type": "imp",
   "hero_id": "hustler",
   "shopable": false,
 
-  "status": "barker",
+  "status": "usher",
   "target_filter": {},
 
-  "visual": { "body_color": "#f2a93b", "prop": "pellet_drum" },
+  "visual": { "body_color": "#d8643a" },
 
   "tags": ["imp", "entry"]
 }

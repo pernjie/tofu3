@@ -42,7 +42,7 @@ class TestPlayCost:
 	extends "res://test/helpers/enhancement_test_base.gd"
 
 	func test_a_plain_card_uses_one_play_for_every_kind():
-		for card_id: String in ["barley_tea", "gourd", "delivery", "barker"]:
+		for card_id: String in ["barley_tea", "gourd", "delivery", "usher"]:
 			var card := CardInstance.new(ContentRegistry.get_card_definition(card_id))
 			for kind: String in card.get_play_kinds():
 				assert_eq(card.get_play_cost(kind), 1, "%s %s" % [card_id, kind])

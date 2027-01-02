@@ -74,9 +74,20 @@ func test_every_imp_names_a_prop_with_a_model():
 	for def: ImpDefinition in imps:
 		if not def.prop.is_empty():
 			assert_true(StreetModels.IMP_PROPS.has(def.prop), "%s holds a prop with a model (%s)" % [def.id, def.prop])
-	var barker := ContentRegistry.get_definition("imps", "barker") as ImpDefinition
-	assert_eq(barker.prop, "pellet_drum", "the Barker twirls a pellet drum")
-	assert_eq(barker.body_color, Color("#f2a93b"), "in its own body colour")
+	var usher := ContentRegistry.get_definition("imps", "usher") as ImpDefinition
+	assert_eq(usher.prop, "", "the Usher has no prop yet: empty-handed")
+	assert_eq(usher.body_color, Color("#d8643a"), "in its own body colour")
+
+
+func test_the_usher_floats_empty_handed():
+	var def := ContentRegistry.get_definition("imps", "usher") as ImpDefinition
+	var stall := _stall(StreetModels.PRODUCT_STALL, "tofu", "food")
+	var imp := StreetImp.new(stall, _mats, def.body_color, def.prop, 0, 1, 0.0)
+	stall.root.add_child(imp)
+	imp.update(IDLE_T, PackedVector3Array())
+	assert_null(imp.find_child("Prop", true, false), "no prop in its hand")
+	var body := imp.find_child("Body", true, false) as MeshInstance3D
+	assert_eq((body.material_override as ShaderMaterial).get_shader_parameter("col_mid"), def.body_color)
 
 
 func test_every_prop_model_has_its_moving_parts():

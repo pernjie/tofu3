@@ -63,6 +63,8 @@ static var _types: Dictionary = {
 	"multi_hit_serve": MultiHitServeEffect,
 	"spread_money": SpreadMoneyEffect,
 	"entry_reach": EntryReachEffect,
+	"entry_wait": EntryWaitEffect,
+	"hold": HoldEffect,
 }
 
 

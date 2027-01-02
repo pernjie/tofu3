@@ -2,7 +2,7 @@
 
 ## Overview
 
-An **Imp** is a card played onto one of your stalls. It uses that turn's play and costs nothing else. It stays on that stall until the Night ends, and the card comes back next Night. It takes no slot and is neither a stall nor a relic (nor a Spell: nothing that reacts to Spells sees it). A Merge or upgrade keeps it; it leaves with its stall. An Imp changes **how** a stall meets guests, not its numbers. The Barker (Hustler starter) is the first: "Guests 1 tile away can enter its stall too."
+An **Imp** is a card played onto one of your stalls. It uses that turn's play and costs nothing else. It stays on that stall until the Night ends, and the card comes back next Night. It takes no slot and is neither a stall nor a relic (nor a Spell: nothing that reacts to Spells sees it). A Merge or upgrade keeps it; it leaves with its stall. An Imp changes **how** a stall meets guests, not its numbers. The Usher (Hustler starter, 2027-01-02; it replaced the first Imp, the Barker) is the one built: "When a guest can't enter its stall because it's full or out of Stock, the guest waits there for up to 2 turns. It enters if the stall can take it. While waiting, the guest doesn't pass its stall."
 
 The type is generic: any hero can have Imps, and a mod adds one with data only (plus one `SkillEffect` class if its rule is new). No core system names an Imp.
 
@@ -13,24 +13,25 @@ The type is generic: any hero can have Imps, and a mod adds one with data only (
 Three files, all existing shapes except the card itself:
 
 ```jsonc
-// data/imps/barker.json — the card
-{ "id": "barker", "display_name_key": "IMP_BARKER_NAME", "rarity": "common",
+// data/imps/usher.json — the card
+{ "id": "usher", "display_name_key": "IMP_USHER_NAME", "rarity": "common",
   "card_type": "imp", "hero_id": "hustler", "shopable": false,
-  "status": "barker",          // the stall status that carries its rule
-  "target_filter": {} }        // which of your stalls it may go on; {} = any
+  "status": "usher",           // the stall status that carries its rule
+  "target_filter": {},         // which of your stalls it may go on; {} = any
+  "visual": { "body_color": "#d8643a" } }   // no prop yet: empty-handed
 
-// data/status_effects/barker.json — the rule's carrier
-{ "id": "barker", "display_name_key": "IMP_BARKER_NAME",
-  "description_key": "STATUS_BARKER_DESC",  // "Guests 1 tile away can enter its stall too."
+// data/status_effects/usher.json — the rule's carrier
+{ "id": "usher", "display_name_key": "IMP_USHER_NAME",
+  "description_key": "STATUS_USHER_DESC",  // "When a guest can't enter its stall ... up to {turns} {turns|turn|turns} ..."
   "effect_type": "buff", "stack_type": "passive", "max_stacks": "unlimited",
   "cleansable": false, "applicable_to": ["stall"],
-  "granted_skills": [{ "skill_id": "entry_reach", "parameters": { "reach": 1 } }] }
+  "granted_skills": [{ "skill_id": "entry_wait", "parameters": { "turns": 2 } }] }
 
-// data/skills/entry_reach.json — the rule (shared: the Fragrant enhancement adds it too)
-{ "id": "entry_reach", "owner_types": ["stall"], "trigger_type": "passive",
-  "description": "Guests {reach} {reach|tile|tiles} away can enter this stall too.",
-  "parameters": { "reach": { "type": "int", "default": 1, "min": 1, "max": 3 } },
-  "effects": [{ "type": "entry_reach", "reach": "{reach}" }] }
+// data/skills/entry_wait.json — the rule (shared, in the stall's voice: an enhancement could add it)
+{ "id": "entry_wait", "owner_types": ["stall"], "trigger_type": "passive",
+  "description": "When a guest can't enter this stall because it's full or out of Stock, the guest waits there for up to {turns} {turns|turn|turns}. ...",
+  "parameters": { "turns": { "type": "int", "default": 2, "min": 1, "max": 3 } },
+  "effects": [{ "type": "entry_wait", "turns": "{turns}", "status_id": "waiting" }] }
 ```
 
 | Card field | Meaning |
@@ -38,7 +39,7 @@ Three files, all existing shapes except the card itself:
 | `status` | The Imp's status (required). Its rules are checked by `tools/validate_data.py`: stall-only, `"cleansable": false`, not hidden, `"stack_type": "passive"`, `"max_stacks": "unlimited"` (one stack per Imp on the stall), used by this Imp alone, and named by nothing else in the data (no effect, aura or hero mechanic may apply it; conditions may check for it) |
 | `target_filter` | `StallTargetFilter` keys (`src/targeting/stall_target_filter.gd`, shared with stall-target Spells): `need_type`, `operation_model`, `has_tag`, `can_upgrade`. Empty = any stall |
 | `shopable` | Must be `false` for now: the shop has no Imp offerings, so Imps come from starter decks (the schema enforces it) |
-| `description` / `description_key` | Optional. Without one the card shows its status's text, which (without its own) is its granted skills' text. So one string serves the card and the stall's hover row ("Barker · Guests 1 tile away can enter its stall too.") |
+| `description` / `description_key` | Optional. Without one the card shows its status's text, which (without its own) is its granted skills' text. So one string serves the card and the stall's hover row ("Usher · When a guest can't enter its stall …"). A status's own text fills its `{param}` tokens from its granted skills' entries (`StatusEffectDefinition.get_description`), so the Usher's row reads "2 turns" from `"turns": 2` |
 
 Text: an Imp is its own entity, so its card text says **its stall** ("…enter its stall too."), never "this stall".
 
@@ -54,13 +55,22 @@ Text: an Imp is its own entity, so its card text says **its stall** ("…enter i
 ## Writing an Imp's rule
 
 - **Prefer existing triggers, conditions and effects** in the status's granted skills. The skill's owner is the stall.
-- **A new kind of rule is one generic `SkillEffect` class**, registered in `SkillEffectFactory`, never a check on an Imp's id. The Barker's `entry_reach` (`EntryReachEffect`) is a marker effect on a `passive` skill, read by `EntryReach` (`src/skills/entry_reach.gd`); follow that pattern for "while this stall has it" rules. A rule an enhancement can grant too is one shared skill (`entry_reach`: Fragrant adds it, the Barker's status grants it), written as the stall ("this stall"); the Imp's status then gives its own text in the Imp's voice ("its stall", a `STATUS_<ID>_DESC` locale row).
+- **A new kind of rule is one generic `SkillEffect` class**, registered in `SkillEffectFactory`, never a check on an Imp's id. The Usher's `entry_wait` (`EntryWaitEffect`) is a marker effect on a `passive` skill, read by `EntryWait` (`src/skills/entry_wait.gd`), like the reach's `entry_reach` (`EntryReachEffect`, read by `EntryReach`, `src/skills/entry_reach.gd`: the Fragrant enhancement's); follow that pattern for "while this stall has it" rules. A rule an enhancement can grant too is one shared skill written as the stall ("this stall"); the Imp's status then gives its own text in the Imp's voice ("its stall", a `STATUS_<ID>_DESC` locale row, its `{param}` tokens filled from the granted skill).
+- **Copies add up per Imp.** Two of the same Imp on one stall (`max_imps` above 1) are one status with two stacks, granting its skills once; a marker reader counts each skill `SkillInstance.get_copies()` times (once per stack of a status-granted skill), so two Ushers wait 2 + 2 turns and reaches add up the same way.
+- **Detect a rule, never an Imp.** "Does this stall still have a wait?" is `EntryWait.get_turns(stall) > 0`, read from whatever skills the stall owns now: a replacement Usher keeps the waiters, a different Imp releases them.
 - **Keep effects synchronous** (no `await` / `call_deferred`), like every skill effect.
 - **Reach is not an area.** "N tiles away" on an entry rule means `EntryReach`: same lane only, counted along the guest path from the stall's entry tile, and no area range bonus (Conch) widens it. "Within N tiles" (areas and auras, `AreaOfEffect`) is a different rule.
 
-### The Barker's rule in the engine
+### The Usher's rule in the engine
 
-STALL_ENTRY (`TurnSystem._execute_stall_entry`) asks `EntryReach.get_enterable_stalls(guest)`: the stall behind the guest's tile first, then the stalls whose reach covers its tile, ahead before behind (in `GuestInstance.facing`, the way it last walked; Lost flips it), nearest first. A guest with reaching stalls, or at a stall such a guest may also try, resolves one at a time in arrival order (`_resolve_entry_in_turn`), so Stock and seats are live. It enters the first stall that lets it in (one entry per turn; the one-visit rule holds). A reached guest walks to the stall's entry tile first (`GuestInstance.step_to`, then `BoardView.queue_guest_move`) and leaves the stall from there; it keeps its facing, passes nothing on the way and emits no Moved. Only the stall behind its own tile can be passed. The order is a rule to be learned: nothing prints it and there is no hover preview.
+The rules are in `EntryWait`'s header; `TurnSystem`'s STALL_ENTRY runs them ([game-loop.md](game-loop.md), "Waiting at a full stall"):
+
+- **Who waits.** In the one-at-a-time pass (`_resolve_entry_in_turn`; every guest at a stall with a wait goes there, like a Stocked stall's), a guest whose try at the stall behind its own tile fails only for room (`EntryWait.lacks_only_room`: not visited, needs what it serves, can pay the Fee read plainly, no entry refusal would fire, full or out of Stock) doesn't pass it; if no reaching stall lets it in either, it starts waiting (`_start_entry_wait`). Nothing fires to decide: no `on_pre_fee_check` (Money Toad), no Wet spent; refusals are previewed with `TriggerSystem.get_skills_that_would_fire` (conditions only) and a `block_entry` effect. A guest a reach lets try a stall from another tile never waits.
+- **The hold pattern.** The wait holds its guest with a guest status (the effect's `status_id`: `waiting`, a `time` status with one stack per turn of the wait, granting the generic `hold` skill). `GuestHold.is_held` reads the `hold` marker (`HoldEffect`); the movement phases skip a held guest before anything of its move resolves (no `on_pre_move`, so Lost rolls nothing and spends no stack; no step; no Moved, so a pending Hopscotch skip is kept). It is inflicted, so a status immunity (the Samurai) refuses it and that guest passes instead. Reuse `hold` for any "stops for N turns" rule (the backlog's Windchimes): a status granting it, with its own duration.
+- **Each turn.** `_tick_entry_waits` (first in STALL_ENTRY) releases broken waits, then counts the turn for every waiter, tried or not (an Encounter that stops it on its last turn ends the wait with no try and no pass). Waiters then resolve first, earliest wait first, then arrival order. A failed try keeps it waiting while turns are left and it lacks only room; otherwise the wait ends (spent) and it passes (`on_pass_stall` fires then, not on waiting turns). The view shows each continuing wait with `queue_wait_tick` (the Crowd's "Waiting N" popup) and the hold's own status badge and hover row.
+- **Ending.** Entering any stall ends it. `EntryWait.is_broken` (checked before guests move, at STALL_ENTRY and at TURN_END) ends it without a pass: the stall lost its wait (a different Imp), the guest no longer needs it (Silk Market at Midnight), has entered it, or stands elsewhere. A spent wait can't restart on that tile until the guest walks (`GuestInstance.entry_wait_spent_at`).
+
+The reach (`EntryReach`, now the Fragrant enhancement's) keeps its engine: STALL_ENTRY asks `EntryReach.get_enterable_stalls(guest)` (own stall first, then reaching stalls ahead before behind by `GuestInstance.facing`, nearest first); a reached guest walks to the stall's entry tile (`GuestInstance.step_to`, then `BoardView.queue_guest_move`), passes nothing on the way and emits no Moved; only the stall behind its own tile can be passed.
 
 ## Visuals
 
@@ -71,7 +81,7 @@ STALL_ENTRY (`TurnSystem._execute_stall_entry`) asks `EntryReach.get_enterable_s
 - **Its look is data**, the optional `visual` block of the Imp's JSON (parsed into `ImpDefinition.body_color` / `prop`). Imps differ only by body colour and prop; a new Imp with an existing prop needs no code and no model:
 
   ```jsonc
-  "visual": { "body_color": "#f2a93b", "prop": "pellet_drum" }   // the Barker: saffron, pellet drum
+  "visual": { "body_color": "#d8643a" }   // the Usher: vermilion, no prop yet (empty-handed)
   ```
 
   | Field | Meaning |
@@ -106,7 +116,7 @@ None of these exist yet, on purpose: they are added with the first card that use
 ## Testing
 
 - `test/integration/test_imps.gd` is the **generic contract** for every Imp in `data/imps/`: the data rules, the card face, targets (your stalls only, none before a stall stands), the play (uses the play, no other cost, PLAYED, no slot, not a Spell), Merges, replacement and `max_imps`, the silent Night end with the card back next Night, immunities, and the view calls. A new Imp gets all of it for free.
-- Add a test file for the Imp's own rule. `test/integration/test_barker_reach.gd` covers the reach shape (same lane, 1 tile, not Conch), the entry order and Lost, live Stock and seats in turn order, one visit, the walk (no pass, no Moved, the view's walk then entry), arrivals and Encounters, the Hungry Traveler's pass rule, the Child's skip, the Pilgrim, Bright / Dark Star, Sushi, Crowds and Merges.
+- Add a test file for the Imp's own rule. `test/integration/test_usher_wait.gd` covers the wait: the card text, 2 turns counted from the failed try, entering when Stock returns or a seat frees (the last try included), the final pass and Hungry Traveler, who doesn't wait (Fee, Money Toad, Wet, Trance, Closed, Noble, visited, no need, arrivals, status immunity), sold-out stalls, own tile only (not Fragrant's reach), several waiters, Crowds, multi-seat stalls, a mid-entry Restock, Lost and Hopscotch while held, Encounters, Midnight, replacement and other Imps, two Ushers, Merges, a spent wait, Dawn, the snapshot, the view and a full Night. The reach's own coverage is `test/integration/test_entry_reach.gd` (driven by Fragrant).
 - The 3D figure: `test/integration/test_street_imp.gd` (every data Imp's prop has a model with its `Spin`, the body colour and finish, the roof anchor on every body × roof × tier, moods and the face shells each shows, the twirl, the glance) and `test_street_3d_view.gd` (a real reach call and serve reach the stall's Imp). A new Imp with an existing prop needs nothing more.
 
 ## Checklist

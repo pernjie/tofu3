@@ -11,6 +11,8 @@ extends SkillEffect
 ## Effect data:
 ##   type: "block_entry"
 
+const TYPE: String = "block_entry"
+
 
 func execute(context: TriggerContext, skill: SkillInstance) -> SkillEffectResult:
 	context.entry_result[InterceptResult.BLOCKED] = true

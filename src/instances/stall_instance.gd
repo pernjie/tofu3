@@ -207,41 +207,39 @@ func can_serve_guest(guest: GuestInstance) -> bool:
 
 func can_serve_guest_ignoring_fee(guest: GuestInstance) -> bool:
 	## Whether this stall could serve the guest if the Fee were no object: the guest
-	## needs what it serves, and it has Stock (Stocked) or a seat (Service, Crowd not
-	## mid-serve). Read-only.
+	## needs what it serves (serves_need_of), and it has room (has_room_for: Stock, a seat).
+	## Read-only.
+	return serves_need_of(guest) and has_room_for(guest)
+
+
+func serves_need_of(guest: GuestInstance) -> bool:
+	## Whether the guest has a need left that this stall serves ("any" matches any unfulfilled
+	## need). Read-only.
+	if not get_stall_definition():
+		return false
+	var need_type = get_need_type()
+	if need_type == "any":
+		for type in guest.current_needs:
+			if guest.get_remaining_need(type) > 0:
+				return true
+		return false
+	return guest.get_remaining_need(need_type) > 0
+
+
+func has_room_for(guest: GuestInstance) -> bool:
+	## Whether this stall can take the guest in now, its need and Fee aside: Stock (Stocked), a
+	## seat (Service), a seat while not mid-serve (Crowd). "Full or out of Stock" when false
+	## (the entry wait, EntryWait). Read-only.
 	var stall_def = get_stall_definition()
 	if not stall_def:
 		return false
-
-	# Check if guest has the need type ("any" matches any unfulfilled need)
-	var need_type = get_need_type()
-	if need_type == "any":
-		var has_any_need = false
-		for type in guest.current_needs:
-			if guest.get_remaining_need(type) > 0:
-				has_any_need = true
-				break
-		if not has_any_need:
-			return false
-	elif guest.get_remaining_need(need_type) <= 0:
-		return false
-
-	# For product stalls, check stock
-	if stall_def.operation_model == "product" and current_stock <= 0:
-		return false
-
-	# For service stalls, check capacity
-	if stall_def.operation_model == "service":
-		if not has_seat_for(guest):
-			return false
-
-	# For bulk_service stalls, check capacity and phase
-	if stall_def.operation_model == "bulk_service":
-		if not has_seat_for(guest):
-			return false
-		if bulk_phase == BulkPhase.SERVING:
-			return false
-
+	match stall_def.operation_model:
+		"product":
+			return current_stock > 0
+		"service":
+			return has_seat_for(guest)
+		"bulk_service":
+			return has_seat_for(guest) and bulk_phase != BulkPhase.SERVING
 	return true
 
 

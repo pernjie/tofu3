@@ -50,13 +50,18 @@ func get_max_stacks_text() -> String:
 
 
 func get_description() -> String:
-	## Its own text if it sets one, else the text of the skills it grants. An Imp's status sets
-	## its own when its skill's text speaks as the stall (the Barker: "... its stall too."
-	## over the shared entry_reach skill's "... this stall too.").
+	## Its own text if it sets one, with each "{param}" token filled from its granted skills'
+	## entries (SkillDefinition.fill_parameters), else the text of the skills it grants. An
+	## Imp's status sets its own when its skill's text speaks as the stall (the Usher: "... its
+	## stall ... up to {turns} turns" over the shared entry_wait skill's "... this stall ...").
 	var own := super.get_description()
-	if own:
-		return own
-	return SkillDefinition.describe_entries(granted_skills)
+	if own.is_empty():
+		return SkillDefinition.describe_entries(granted_skills)
+	for entry: Dictionary in granted_skills:
+		var skill_def := ContentRegistry.get_definition("skills", entry.get("skill_id", "")) as SkillDefinition
+		if skill_def:
+			own = skill_def.fill_parameters(own, entry.get("parameters", {}))
+	return own
 
 
 static func _parse_max_stacks(raw: Variant, status_id: String) -> int:

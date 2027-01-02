@@ -32,15 +32,17 @@ class TestStackLimit:
 		assert_true(def.can_stack())
 		assert_eq(def.get_max_stacks_text(), "unlimited")
 
-	func test_only_snacking_hopscotch_and_imp_statuses_are_unlimited():
+	func test_only_snacking_hopscotch_waiting_and_imp_statuses_are_unlimited():
 		## Every other status keeps its numeric cap. An Imp's status holds one stack per Imp
-		## on the stall (ImpSystem), so it has none.
+		## on the stall (ImpSystem), so it has none. Waiting holds one stack per turn of an entry
+		## wait, which adds up over the stall's Ushers (EntryWait.get_turns): a cap would let
+		## the hold run out before the wait.
 		var imp_statuses: Array[String] = []
 		for imp: ImpDefinition in ContentRegistry.imps.values():
 			imp_statuses.append(imp.status)
 		for id: String in ContentRegistry.status_effects:
 			var def := ContentRegistry.status_effects[id] as StatusEffectDefinition
-			var unlimited := id in ["snacking", "hopscotch"] or id in imp_statuses
+			var unlimited := id in ["snacking", "hopscotch", "waiting"] or id in imp_statuses
 			assert_eq(def.has_stack_limit(), not unlimited, "%s stack limit" % id)
 			if def.has_stack_limit():
 				assert_gt(def.max_stacks, 0, "%s has a positive cap" % id)

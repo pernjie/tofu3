@@ -63,6 +63,7 @@ STATUS_SNACKING_NAME,Snacking
 STATUS_SPOOKED_NAME,Spooked
 STATUS_WET_NAME,Wet
 STATUS_WARM_NAME,Warm
+STATUS_WAITING_NAME,Waiting
 ENHANCEMENT_BARGAIN_NAME,Bargain
 ENHANCEMENT_EXPRESS_NAME,Express
 ENHANCEMENT_GRAND_NAME,Grand
@@ -90,7 +91,8 @@ STATUS_SPOOKED_DESC,"Whenever this has Joy fulfilled, fulfill 1 less. Spends 1 s
 STATUS_TRANCE_DESC,Can't enter stalls. Encounter boons on this are doubled.
 STATUS_WET_DESC,"Skips the next stall it would enter. Spends 1 stack per stall skipped."
 STATUS_WARM_DESC,"Whenever this has a need fulfilled, add 1 to the amount. Spends 1 stack each time."
-STATUS_BARKER_DESC,Guests 1 tile away can enter its stall too.
+STATUS_USHER_DESC,"When a guest can't enter its stall because it's full or out of Stock, the guest waits there for up to {turns} {turns|turn|turns}. It enters if the stall can take it. While waiting, the guest doesn't pass its stall."
+STATUS_WAITING_DESC,Doesn't move. Lasts 1 turn per stack.
 GUEST_TENGU_DESC,"After this has Joy fulfilled, its remaining Joy becomes Food.\nAfter this has Food fulfilled, its remaining Food becomes Joy."
 GUEST_MONKEY_KING_DESC,"After this has a need fulfilled, if it still has needs, it clones itself (needs, Coins and statuses)."
 GUEST_TENGU_NOTICE,"Mind the mountain winds: the Tengu descends on Night {night}"
@@ -203,4 +205,4 @@ UI_RUN_END_FINAL_DECK,Final Deck ({count} cards)
 UI_RUN_END_DECK_ENTRY,{name} ×{count}
 UI_RUN_END_NEW_RUN,New Run
 UI_RUN_END_TITLE,Title
-IMP_BARKER_NAME,Barker
+IMP_USHER_NAME,Usher

@@ -1,0 +1,21 @@
+{
+  "$schema": "./_schema.json",
+  "id": "hold",
+  "display_name_key": "SKILL_HOLD_NAME",
+  "description_key": "SKILL_HOLD_DESC",
+  "description": "Doesn't move.",
+  "icon_path": "",
+
+  "owner_types": ["guest"],
+  "trigger_type": "passive",
+
+  "parameters": {},
+
+  "conditions": [],
+
+  "effects": [
+    { "type": "hold" }
+  ],
+
+  "tags": ["movement", "passive"]
+}

@@ -186,14 +186,18 @@ func test_spider_lady_changes_form_at_midnight_in_the_live_view():
 
 
 func test_an_imp_floats_over_its_stall_and_calls_the_guest_its_reach_lets_in():
-	## The real path: the Barker's reach lets a guest one tile away in (TurnSystem STALL_ENTRY),
-	## the guest walks over and the stall serves it; the stall's Imp calls, then gloats.
+	## The real path: a Fragrant Tea's reach lets a guest one tile away in (TurnSystem
+	## STALL_ENTRY), the guest walks over and the stall serves it; the Usher on the stall calls,
+	## then gloats.
 	await start_session(true, view)
-	assert_true(await session.play_card(give_card("barley_tea"), Vector2i(3, 1)))
+	var card := give_card("barley_tea")
+	assert_true(card.apply_enhancement(ContentRegistry.get_definition("enhancements", "fragrant")))
+	assert_true(await session.play_card(card, Vector2i(3, 1)))
 	var tea: StallInstance = BoardSystem.stalls[Vector2i(3, 1)]
-	assert_true(session.imp_system.attach(CardInstance.new(ContentRegistry.get_card_definition("barker")), tea))
+	assert_eq(EntryReach.get_reach(tea), 1, "Fragrant")
+	assert_true(session.imp_system.attach(CardInstance.new(ContentRegistry.get_card_definition("usher")), tea))
 	var imps: Array = view._imps_on(tea)
-	assert_eq(imps.size(), 1, "the Barker is on the street")
+	assert_eq(imps.size(), 1, "the Usher is on the street")
 	var imp: Node3D = imps[0]
 	var visual := view.get_stall_visual(tea.board_position)
 	assert_eq(imp.get_parent(), visual.root, "it leaves with the stall's visuals")

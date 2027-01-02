@@ -670,7 +670,7 @@ func _execute_beast_movement() -> void:
 	var beasts: Array[GuestInstance] = []
 	for guest in board_system.active_guests:
 		if guest.is_mythical_beast() and not guest.is_in_stall and not guest.is_exiting \
-				and guest.can_act():
+				and guest.can_act() and not GuestHold.is_held(guest):
 			beasts.append(guest)
 
 	if beasts.is_empty():
@@ -760,8 +760,13 @@ func _execute_guest_movement() -> void:
 	if not board_system or not board_system.board:
 		return
 
+	# A wait that no longer holds ends first, so its guest walks on now (EntryWait.is_broken)
+	_release_broken_waits()
+
 	# Collect guests that will move (skip beasts — they moved in BEAST_MOVEMENT, guests
-	# that interacted with a beast this turn, and guests that arrived this turn)
+	# that interacted with a beast this turn, guests that arrived this turn, and held guests:
+	# GuestHold, e.g. waiting at a stall; a held guest resolves nothing of a move, so no
+	# on_pre_move (Lost), no step and no Moved)
 	var moving_guests: Array[GuestInstance] = []
 	for guest in board_system.active_guests:
 		if guest.is_in_stall:
@@ -773,6 +778,8 @@ func _execute_guest_movement() -> void:
 		if guest.interacted_this_turn:
 			continue
 		if not guest.can_act():
+			continue
+		if GuestHold.is_held(guest):
 			continue
 		moving_guests.append(guest)
 
@@ -800,6 +807,8 @@ func _execute_guest_movement() -> void:
 				"reached_end": reached_end
 			})
 
+			if from_tile != to_tile:
+				guest.entry_wait_spent_at = null  # walked: it may wait again (EntryWait)
 			if reached_end:
 				guests_to_exit.append(guest)
 			elif from_tile != to_tile:
@@ -1002,34 +1011,44 @@ func _resolve_beast_interactions(beast: GuestInstance) -> Array:
 func _execute_stall_entry() -> void:
 	## STALL_ENTRY: each guest that may act tries the stalls it can enter from its tile, in
 	## order (EntryReach.get_enterable_stalls: the stall behind its tile, then stalls whose
-	## reach covers it, e.g. a Barker's), and enters the first that lets it in: at most one
-	## entry per guest per turn. Guests go in arrival order wherever they may compete for a
-	## stall, in two passes:
-	##   1. Seating: a guest in front of a Service or Crowd stall that no stall reaches it
-	##      from, and that no earlier pass-2 guest may try, is seated with the others (seats
-	##      are taken on entry); a guest it refuses passes it right after the seating.
-	##   2. One at a time (_resolve_entry_in_turn), in arrival order: every other guest (at
-	##      a Stocked stall, covered by a reach, or at a stall an earlier pass-2 guest may
-	##      try) fully resolves before the next one's entry checks, so Stock and seats are
-	##      checked live. A guest a reach calls in walks to that stall's entry tile first.
+	## reach covers it, e.g. a Fragrant one's), and enters the first that lets it in: at most
+	## one entry per guest per turn. Waits tick first (_tick_entry_waits). Guests go in arrival
+	## order wherever they may compete for a stall, in two passes:
+	##   1. Seating: a guest in front of a Service or Crowd stall that has no entry wait, that
+	##      no stall reaches it from, and that no earlier pass-2 guest may try, is seated with
+	##      the others (seats are taken on entry); a guest it refuses passes it right after the
+	##      seating.
+	##   2. One at a time (_resolve_entry_in_turn): waiting guests first (EntryWait: earliest
+	##      wait first, then arrival order), then every other guest (at a Stocked stall or a
+	##      stall with an entry wait, covered by a reach, or at a stall an earlier pass-2 guest
+	##      may try) in arrival order; each fully resolves before the next one's entry checks,
+	##      so Stock and seats are checked live. A guest a reach calls in walks to that stall's
+	##      entry tile first.
 	## Only the stall behind a guest's own tile can be passed (EventBus.guest_passed_stall,
-	## on_pass_stall), wherever it then gets in; a reaching stall that refuses it is not.
+	## on_pass_stall), wherever it then gets in; a reaching stall that refuses it is not, nor
+	## is a stall the guest waits at.
 	_set_phase(Phase.STALL_ENTRY)
 
 	if not board_system:
 		return
 
-	var in_turn: Array[GuestInstance] = []  # pass 2, in arrival order
+	_tick_entry_waits()
+	var in_turn: Array[GuestInstance] = _waiting_guests_in_order()  # pass 2
 	var contested: Array[StallInstance] = []  # stalls a pass-2 guest may try
+	for guest in in_turn:
+		for stall in EntryReach.get_enterable_stalls(guest, board_system):
+			if stall not in contested:
+				contested.append(stall)
 	var entries: Array = []  # [{guest, stall}] Service / Crowd entrants, seated
 	var passes: Array = []  # [{guest, stall}] Service / Crowd stalls a guest didn't get into
 	for guest in board_system.active_guests:
-		if not _may_enter_a_stall(guest):
+		if guest in in_turn or not _may_enter_a_stall(guest):
 			continue
 		var own: Array[StallInstance] = board_system.get_stalls_behind(guest.current_tile.position)
 		var candidates := EntryReach.get_enterable_stalls(guest, board_system)
 		if candidates.size() > own.size() or own.any(func(stall: StallInstance) -> bool:
-				return stall.get_operation_model() == "product" or stall in contested):
+				return stall.get_operation_model() == "product" or EntryWait.get_turns(stall) > 0 \
+					or stall in contested):
 			in_turn.append(guest)
 			for stall in candidates:
 				if stall not in contested:
@@ -1119,16 +1138,21 @@ func _resolve_entry_in_turn(guest: GuestInstance) -> void:
 	## One guest's whole entry step, before the next guest's (pass 2 of STALL_ENTRY): it tries
 	## each stall it can enter from its tile, read live (EntryReach.get_enterable_stalls), and
 	## enters the first whose entry check passes (_try_enter_stall: one visit per Night, Stock
-	## or a seat, a need it serves, the Fee, refusals). Failing the check at the stall behind
-	## its own tile passes that stall: its on_pass_stall skills (Hungry Traveler) resolve
-	## before it tries the reaching stalls.
+	## or a seat, a need it serves, the Fee, refusals); entering ends any wait. Failing the
+	## check at the stall behind its own tile passes that stall, its on_pass_stall skills
+	## (Hungry Traveler) resolving before it tries the reaching stalls, unless the guest waits
+	## there instead (_keeps_waiting): then it passes nothing, and once no reaching stall let
+	## it in either it starts or goes on waiting (_wait_at).
 	if not _may_enter_a_stall(guest):
 		return
 	var own: Array[StallInstance] = board_system.get_stalls_behind(guest.current_tile.position)
+	var waits_at: StallInstance = null
 	for stall in EntryReach.get_enterable_stalls(guest, board_system):
 		if not _may_enter_a_stall(guest):
 			return
 		if _try_enter_stall(guest, stall):
+			if guest.is_waiting():
+				_end_entry_wait(guest, false)
 			await _walk_to_entry_tile(guest, stall)
 			if stall.get_operation_model() == "product":
 				await _serve_stocked_entrant(guest, stall)
@@ -1136,8 +1160,112 @@ func _resolve_entry_in_turn(guest: GuestInstance) -> void:
 				await _seat_service_entrants([{"guest": guest, "stall": stall}])
 			return
 		if stall in own:
+			if _keeps_waiting(guest, stall):
+				waits_at = stall
+				continue
 			EventBus.guest_passed_stall.emit(guest, stall)
 			await flush_and_sweep()
+	if waits_at != null and _may_enter_a_stall(guest):
+		await _wait_at(guest, waits_at)
+
+
+# =============================================================================
+# The entry wait (EntryWait: the rules; docs/game-loop.md "Waiting at a full stall")
+# =============================================================================
+
+func _tick_entry_waits() -> void:
+	## First thing in STALL_ENTRY: every wait that no longer holds ends (no pass), then each
+	## waiting guest's wait counts this turn, whether it gets to try or not. A guest that can't
+	## try this turn (stopped by an Encounter) on its last waiting turn stops waiting without a
+	## try, so without a pass; its wait is spent on this tile.
+	_release_broken_waits()
+	for guest in board_system.active_guests.duplicate():
+		if not guest.is_waiting():
+			continue
+		guest.entry_wait_turns_left -= 1
+		if guest.entry_wait_turns_left <= 0 and not _may_enter_a_stall(guest):
+			_end_entry_wait(guest, true)
+
+
+func _waiting_guests_in_order() -> Array[GuestInstance]:
+	## The waiting guests that may try their stall this turn: the earliest wait first, then
+	## arrival order (first come, first served).
+	var ranked: Array = []  # [[started turn, arrival index, guest]]
+	for i in board_system.active_guests.size():
+		var guest: GuestInstance = board_system.active_guests[i]
+		if guest.is_waiting() and _may_enter_a_stall(guest):
+			ranked.append([guest.entry_wait_started_turn, i, guest])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var result: Array[GuestInstance] = []
+	for entry: Array in ranked:
+		result.append(entry[2])
+	return result
+
+
+func _keeps_waiting(guest: GuestInstance, stall: StallInstance) -> bool:
+	## Whether a failed try at the stall behind the guest's own tile leaves it waiting there
+	## instead of passing it. A guest waiting at it keeps waiting while it has turns left and
+	## lacks only room; otherwise its wait ends here, spent, and it passes (its final try, or it
+	## was refused or can't pay now there is room). A guest not waiting may start
+	## (EntryWait.can_start); its wait starts once no reaching stall lets it in (_wait_at).
+	if guest.entry_wait_stall == stall:
+		if guest.entry_wait_turns_left > 0 and EntryWait.lacks_only_room(guest, stall):
+			return true
+		_end_entry_wait(guest, true)
+		return false
+	return EntryWait.can_start(guest, stall)
+
+
+func _wait_at(guest: GuestInstance, stall: StallInstance) -> void:
+	## The guest waits at `stall` this turn: a waiter shows the turns it has left (the
+	## Crowd's "Waiting N" popup); a new waiter starts (_start_entry_wait). A guest whose hold
+	## is refused (a status immunity) can't wait: it passes the stall after all.
+	if guest.entry_wait_stall == stall:
+		if board_view:
+			board_view.queue_wait_tick(guest, guest.entry_wait_turns_left)
+		return
+	if not _start_entry_wait(guest, stall):
+		EventBus.guest_passed_stall.emit(guest, stall)
+		await flush_and_sweep()
+
+
+func _start_entry_wait(guest: GuestInstance, stall: StallInstance) -> bool:
+	## Start the guest's wait at `stall`: EntryWait.get_turns(stall) turns, held in place by the
+	## wait's status with one stack per turn (inflicted, so status immunities apply). Returns
+	## false, changing nothing, if the hold doesn't take.
+	var turns := EntryWait.get_turns(stall)
+	var status_id := EntryWait.get_hold_status_id(stall)
+	if board_system.inflict_status(guest, status_id, turns) == null:
+		return false
+	guest.entry_wait_stall = stall
+	guest.entry_wait_status_id = status_id
+	guest.entry_wait_turns_left = turns
+	guest.entry_wait_started_turn = current_turn
+	return true
+
+
+func _end_entry_wait(guest: GuestInstance, spent: bool) -> void:
+	## End the guest's wait: its hold goes (state, view, status_removed). `spent`: the wait ran
+	## out (its final try, or its last turn without a try), so it can't wait again on this tile
+	## until it walks (GuestInstance.entry_wait_spent_at).
+	board_system.revoke_status(guest, guest.entry_wait_status_id)
+	guest.entry_wait_stall = null
+	guest.entry_wait_status_id = ""
+	guest.entry_wait_turns_left = 0
+	guest.entry_wait_started_turn = 0
+	if spent:
+		guest.entry_wait_spent_at = guest.current_tile
+
+
+func _release_broken_waits() -> void:
+	## End, without a pass, every wait that no longer holds (EntryWait.is_broken: no wait on
+	## its stall any more, the guest doesn't need it or has entered it, or stands elsewhere).
+	## Checked before guests move, at STALL_ENTRY and at TURN_END.
+	if not board_system:
+		return
+	for guest in board_system.active_guests.duplicate():
+		if guest.is_waiting() and EntryWait.is_broken(guest, board_system):
+			_end_entry_wait(guest, false)
 
 
 func _walk_to_entry_tile(guest: GuestInstance, stall: StallInstance) -> void:
@@ -1225,6 +1353,9 @@ func _execute_player_action() -> void:
 func _execute_turn_end() -> void:
 	## TURN_END: Trigger on_turn_end skills.
 	_set_phase(Phase.TURN_END)
+	# The turn's plays may have ended a wait (a different Imp on its stall): its guest's hold
+	# goes before the statuses tick
+	_release_broken_waits()
 	EventBus.turn_ended.emit(current_turn)
 
 	# Flush & sweep: play skill-effect animations, ascend newly-satisfied guests

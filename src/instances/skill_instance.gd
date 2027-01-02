@@ -83,6 +83,16 @@ func get_granting_status_stacks() -> int:
 	return status.stacks if status else 0
 
 
+func get_copies() -> int:
+	## How many times this skill counts where copies of a rule add up (EntryReach.get_reach,
+	## EntryWait.get_turns): once, or, for a skill a status granted, once per stack of that
+	## status, read live (an Imp's status holds one stack per Imp on its stall, so two Ushers on
+	## one stall wait 2 + 2 turns); 0 once that status is gone.
+	if granted_by_status_id.is_empty():
+		return 1
+	return get_granting_status_stacks()
+
+
 func get_state(key: String, default_value: Variant = null) -> Variant:
 	return state.get(key, default_value)
 

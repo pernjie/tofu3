@@ -5,10 +5,10 @@ extends "res://test/helpers/enhancement_test_base.gd"
 ## test_enhancements.gd, the shop line in test_shop_enhancements.gd).
 ##
 ## Fragrant (Food stalls): "Guests 1 tile away can enter this stall too." The shared reach
-## (EntryReach, the entry_reach skill the Barker's status grants too): same lane, tiles along
-## the path, not an area (Conch doesn't widen it). Reaches add up: copies and other sources
-## (a Barker) give the stall their sum. The reach's shape and entry order are covered by
-## test_barker_reach.gd; these tests pin that an enhancement grants the same rule.
+## (EntryReach, the shared entry_reach skill): same lane, tiles along the path, not an area
+## (Conch doesn't widen it). Reaches add up: copies give the stall their sum. The reach's shape
+## and entry order are covered by test_entry_reach.gd; these tests pin that the enhancement
+## grants the rule.
 ##
 ## Family (Joy stalls): "Serve: If the guest isn't alone here, fulfill 1 more." On each serve
 ## (on_pre_serve), +1 to that serve when another guest is inside the stall: a seat-mate, one
@@ -61,25 +61,13 @@ class EnhancedStreetBase:
 class TestFragrant:
 	extends EnhancedStreetBase
 
-	var imps: ImpSystem
-
-	func before_each():
-		super.before_each()
-		imps = ImpSystem.new()
-		add_child(imps)
-
-	func after_each():
-		remove_child(imps)
-		imps.free()
-		await super.after_each()
-
 	func test_the_enhancement_grants_the_shared_reach_without_any_imp():
 		var plain := stall_with("barley_tea", [""], Vector2i(1, 1))
 		var tea := stall_with("barley_tea", ["fragrant"])
 		assert_eq(EntryReach.get_reach(plain), 0)
 		assert_eq(EntryReach.get_reach(tea), 1, "Fragrant: 1 tile")
 		var skill_ids: Array = tea.skill_instances.map(func(s: SkillInstance) -> String: return s.definition.id)
-		assert_has(skill_ids, "entry_reach", "the same skill the Barker's status grants")
+		assert_has(skill_ids, "entry_reach", "the shared reach skill")
 
 	func test_a_guest_1_tile_away_enters_and_walks_to_the_stall():
 		var tea := stall_with("barley_tea", ["fragrant"])
@@ -117,13 +105,12 @@ class TestFragrant:
 		await stall_entry()
 		assert_eq(guest.current_stall, tea, "2 tiles away is in reach now")
 
-	func test_a_barker_adds_to_it():
-		var tea := stall_with("barley_tea", ["fragrant"])
-		var barker := CardInstance.new(ContentRegistry.get_card_definition("barker"))
-		assert_true(imps.attach(barker, tea))
-		assert_eq(EntryReach.get_reach(tea), 2, "Fragrant 1 + Barker 1")
-		imps.remove(tea, barker, "test")
-		assert_eq(EntryReach.get_reach(tea), 1, "the Barker leaves, Fragrant stays")
+	func test_each_copy_is_its_own_skill_and_a_merge_without_it_keeps_the_sum():
+		var tea := stall_with("barley_tea", ["fragrant", "fragrant", ""])
+		var reaches := tea.skill_instances.filter(func(s: SkillInstance) -> bool:
+				return s.definition.id == "entry_reach")
+		assert_eq(reaches.size(), 2, "one entry_reach per Fragrant card")
+		assert_eq(EntryReach.get_reach(tea), 2, "Fragrant 1 + Fragrant 1, kept by a plain Merge")
 
 	func test_the_stall_hover_row():
 		var tea := stall_with("barley_tea", ["fragrant"])

@@ -35,6 +35,19 @@ var wait_turns_remaining: int = 0  # Bulk service: countdown to timeout exit
 # never needs resetting.
 var entered_stalls: Array[StallInstance] = []
 
+# The entry wait (EntryWait; docs/game-loop.md "Waiting at a full stall"): the stall this
+# guest waits in front of (null = not waiting), the status holding it there, the waiting turns it has left after the
+# current one, and the turn it started waiting (waiters try first, earliest first). Set and
+# cleared only by TurnSystem (STALL_ENTRY starts, ticks and ends a wait).
+var entry_wait_stall: StallInstance = null
+var entry_wait_status_id: String = ""  # the status holding it in place (EntryWait.get_hold_status_id)
+var entry_wait_turns_left: int = 0
+var entry_wait_started_turn: int = 0
+# The tile this guest's last entry wait ran out on (null = none): it can't start another wait
+# while it stands there. Cleared when it walks (TurnSystem GUEST_MOVEMENT); a step to another
+# tile leaves it behind.
+var entry_wait_spent_at = null  # Tile
+
 # Exit state
 var is_exiting: bool = false
 var is_banished: bool = false
@@ -181,6 +194,11 @@ func has_entered_stall(stall: StallInstance) -> bool:
 	## Whether this guest has entered `stall` this Night (entered_stalls): that stall no
 	## longer takes it.
 	return stall in entered_stalls
+
+
+func is_waiting() -> bool:
+	## Whether this guest is waiting in front of a stall (the entry wait, entry_wait_stall).
+	return entry_wait_stall != null
 
 
 func record_stall_entry(stall: StallInstance) -> void:
