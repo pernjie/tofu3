@@ -170,7 +170,7 @@ Statuses in code: bewitched, spooked, wet, lost, high hopes, trance, refreshed, 
 
 ### Stall enhancements
 
-**History (the v1 table).** The current design is the **2027-01-02 set** (approved 2027-01-02): 10 neutral, pure-upside enhancements (Common: Bargain, Express, Grand, Wholesale, Cozy, built; Rare: Premium, Lively, Fusion; Epic: Pop-up, Flagship, not built). Spec: [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed); rules and authoring: [guide-creating-enhancements.md](guide-creating-enhancements.md). The v1 table below is kept for the record: its trade-off idea was dropped (enhancements are pure upside; Premium and Lively are the written exceptions), and Economical and Healthy, built from it, were retired on 2027-01-02.
+**History (the v1 table).** The current design is the **2027-01-02 set** (approved 2027-01-02): 10 neutral, pure-upside enhancements (Common: Bargain, Express, Grand, Wholesale, Cozy, and Rare: Premium, Lively, Fusion, built; Epic: Pop-up, Flagship, not built). Spec: [content-catalog.md](content-catalog.md#enhancements-8-built-10-designed); rules and authoring: [guide-creating-enhancements.md](guide-creating-enhancements.md). The v1 table below is kept for the record: its trade-off idea was dropped (enhancements are pure upside; Premium and Lively are the written exceptions), and Economical and Healthy, built from it, were retired on 2027-01-02.
 
 In v1, each enhancement traded one stat for another.
 
@@ -840,7 +840,8 @@ Of 40 items, 18 are built, 5 partly built, 17 not started and none clash. Angry 
 | --- | --- | --- | --- |
 | Enhancement system (apply 1, Merges stack) | Built | src/instances/card_instance.gd, src/autoload/board_system.gd | Data-driven fit rules; a Merge keeps both cards' sets |
 | The 2027-01-02 Commons (Bargain, Express, Grand, Wholesale, Cozy) | Built | data/enhancements/ | Pass 1, 2027-01-02 |
-| The 2027-01-02 Rares and Epics (Premium, Lively, Fusion, Pop-up, Flagship) | Not started | — | Passes 2 and 3 |
+| The 2027-01-02 Rares (Premium, Lively, Fusion) | Built | data/enhancements/, src/skill_effects/fulfill_need_effect.gd | Pass 2, 2027-01-02. Serve: statuses fire late (`trigger_order`, src/systems/trigger_system.gd) |
+| The 2027-01-02 Epics (Pop-up, Flagship) | Not started | — | Pass 3 |
 | Artisan, Modest, Roomy, Snappy, Trendy, Bountiful, Exotic, Fresh (v1) | Superseded | — | Replaced by the 2027-01-02 set |
 | Economical, Healthy | Retired | — | Retired 2027-01-02 |
 | Celestial enhancements, need swap, most-money restores rep | Not started | — | — |

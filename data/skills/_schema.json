@@ -87,6 +87,11 @@
       "default": false,
       "description": "If true, this skill fires on any matching event regardless of entity involvement. Used for observer skills (e.g., a relic reacting to any stall restock). If false (default), the skill only fires when its owner is a participant in the event."
     },
+    "trigger_order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Where this skill fires among the skills of its trigger: ascending, then registration order (TriggerSystem). A stall's Serve: skill that applies a status to the served guest uses 1 (SkillDefinition.LATE_TRIGGER_ORDER), so the status lands after the serve's own fulfillments (Cozy's Warm, Teahouse's Refreshed)."
+    },
     "parameters": {
       "type": "object",
       "additionalProperties": {

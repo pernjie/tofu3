@@ -521,7 +521,7 @@ class TestMoneyToadTurns:
 			"coins": guest.current_money})
 		_coins_at_entry[guest] = guest.current_money
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		serves.append({"id": guest.definition.id, "stall": stall, "turn": TurnSystem.current_turn,
 			"coins_before": _coins_at_entry.get(guest, -1), "coins_after": guest.current_money,
 			"food_after": guest.get_remaining_need("food")})

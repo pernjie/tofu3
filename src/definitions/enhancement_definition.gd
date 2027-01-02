@@ -16,6 +16,18 @@ func get_price() -> int:
 	return RARITY_PRICES.get(rarity, 0)
 
 
+func get_description() -> String:
+	## The card text: description with each "{param}" token filled from its added skills'
+	## parameters (SkillDefinition.fill_parameters), area ranges at their live reach
+	## (AreaOfEffect.get_range_bonus), so Lively's "within {range} tiles" follows Conch.
+	var text := super.get_description()
+	for skill_id in added_skills:
+		var skill_def := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
+		if skill_def:
+			text = skill_def.fill_parameters(text, {}, AreaOfEffect.get_range_bonus())
+	return text
+
+
 func can_apply_to(stall_def: StallDefinition) -> bool:
 	## Whether this enhancement is a valid target for the stall: the operation
 	## model is allowed and every min_stats floor holds at every tier. The single

@@ -347,7 +347,7 @@ class TestFestivalDrumTurns:
 		if drum and source == drum:
 			fulfilled[need_type] = fulfilled.get(need_type, 0) + amount
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		# Connected after TriggerSystem, so the drum's Serve skill has already run.
 		served.append({"guest": guest.definition.id, "stall": stall.definition.id, "money_after": guest.current_money})
 		if stall != drum:

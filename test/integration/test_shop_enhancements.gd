@@ -284,7 +284,7 @@ class TestEligibleCards:
 
 class TestShopOffersEnhancements:
 	## The extra slot offers enhancements (equal odds with spells and relics, then by rarity;
-	## every shipped enhancement is Common, so any rarity roll falls back to the Commons).
+	## the Commons and the Rares ship, so an Epic or Legendary roll falls back to the Rares).
 	extends "res://test/helpers/test_base.gd"
 
 	var _saved_run
@@ -312,7 +312,8 @@ class TestShopOffersEnhancements:
 					assert_eq(extra.get_price(), extra.enhancement.get_price(), "enhancements have no price offset")
 			var ids: Array = offered.keys()
 			ids.sort()
-			assert_eq(ids, ["bargain", "cozy", "express", "grand", "wholesale"], "%s's shop offers all five" % hero_id)
+			assert_eq(ids, ["bargain", "cozy", "express", "fusion", "grand", "lively", "premium", "wholesale"],
+					"%s's shop offers all eight" % hero_id)
 
 
 class TestPreEnhancedStalls:

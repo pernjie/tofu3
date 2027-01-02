@@ -20,7 +20,7 @@ class TestNobleTurns:
 		EventBus.guest_served.disconnect(_on_guest_served)
 		await super.after_each()
 
-	func _on_guest_served(guest, stall) -> void:
+	func _on_guest_served(guest, stall, _need_type) -> void:
 		served.append({"guest": guest.definition.id, "stall": stall.definition.id,
 			"money_after": guest.current_money})
 
@@ -84,7 +84,7 @@ class TestTasterTurns:
 		aura_system.free()
 		aura_system = null
 
-	func _on_guest_served(_guest, stall) -> void:
+	func _on_guest_served(_guest, stall, _need_type) -> void:
 		served.append(stall.definition.id)
 
 	func _on_need_fulfilled(_guest, need_type, amount, _source = null) -> void:

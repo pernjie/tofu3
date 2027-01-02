@@ -1,8 +1,15 @@
 class_name SkillDefinition extends BaseDefinition
 
+## trigger_order of a skill that resolves after the other skills of its trigger (Cozy's Warm).
+const LATE_TRIGGER_ORDER: int = 1
+
 var trigger_type: String  # passive, on_serve, on_turn_end, on_spawn, etc.
 var owner_types: Array[String]  # ["guest", "stall", "relic"]
 var global: bool  # If true, fires on any matching event regardless of entity involvement
+## Where this skill fires among the skills of its trigger: ascending, then registration order
+## (TriggerSystem). 0 by default; Serve: skills that apply a status to the served guest use
+## LATE_TRIGGER_ORDER, so the status lands after everything else the serve does.
+var trigger_order: int
 var effects: Array[Dictionary]
 var conditions: Array[Dictionary]
 var parameters: Dictionary  # Parameter definitions with type, default, min, max
@@ -57,7 +64,13 @@ func format_description(parameter_overrides: Dictionary = {}, range_bonus: int =
 	## parameter (get_area_range_parameters), so "within {range} tiles" shows the
 	## reach the area really has, auras included (0 = the printed text;
 	## card text passes AreaOfEffect.get_range_bonus(), see describe_entries).
-	var text := description
+	return fill_parameters(description, parameter_overrides, range_bonus)
+
+
+func fill_parameters(text: String, parameter_overrides: Dictionary = {}, range_bonus: int = 0) -> String:
+	## text with this skill's "{param}" and "{param|singular|plural}" tokens filled in, as
+	## format_description fills its own description. Also fills the text of an entity that
+	## grants this skill and writes its own (an enhancement's, EnhancementDefinition).
 	if text.find("{") < 0:
 		return text
 	var names: Array = parameters.keys()
@@ -173,6 +186,7 @@ static func from_dict(data: Dictionary) -> SkillDefinition:
 	def.trigger_type = data.get("trigger_type", SkillTriggers.PASSIVE)
 	def.owner_types = Array(data.get("owner_types", []), TYPE_STRING, "", null)
 	def.global = data.get("global", false)
+	def.trigger_order = int(data.get("trigger_order", 0))
 	def.parameters = data.get("parameters", {})
 	def.state_template = data.get("state_template", {})
 

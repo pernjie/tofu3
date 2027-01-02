@@ -1,27 +1,34 @@
 # test/integration/test_enhancements.gd
 extends "res://test/helpers/enhancement_test_base.gd"
 
-## Stall enhancements (the 2027-01-02 set, pass 1: the five Commons). Pure upside, neutral,
-## one per application, stacked by Merges. See docs/content-catalog.md "Enhancements".
+## Stall enhancements (the 2027-01-02 set: pass 1 the five Commons, pass 2 the three Rares).
+## Pure upside (Premium and Lively are the Rare trade-offs), neutral, one per application,
+## stacked by Merges. See docs/content-catalog.md "Enhancements". The Rares' serving
+## behaviour is in test_rare_enhancements.gd.
 
 
 class TestShippedSet:
 	extends "res://test/helpers/enhancement_test_base.gd"
 
-	const COMMONS: Array[String] = ["bargain", "cozy", "express", "grand", "wholesale"]
+	const RARITIES: Dictionary = {
+		"bargain": "common", "cozy": "common", "express": "common", "grand": "common", "wholesale": "common",
+		"fusion": "rare", "lively": "rare", "premium": "rare",
+	}
 
-	func test_the_five_commons_ship_neutral_and_shopable():
-		var ids: Array[String] = []
+	func test_the_commons_and_rares_ship_neutral_and_shopable():
+		var ids: Array = []
 		for def in ContentRegistry.get_all_of_type("enhancements"):
 			ids.append(def.id)
 		ids.sort()
-		assert_eq(ids, COMMONS, "pass 1 ships exactly the five Commons")
-		for id: String in COMMONS:
+		var expected: Array = RARITIES.keys()
+		expected.sort()
+		assert_eq(ids, expected, "passes 1 and 2: the five Commons and the three Rares (no Epic yet)")
+		for id: String in RARITIES:
 			var def := ContentRegistry.get_definition("enhancements", id) as EnhancementDefinition
-			assert_eq(def.rarity, "common", "%s is Common" % id)
+			assert_eq(def.rarity, RARITIES[id], "%s is %s" % [id, RARITIES[id]])
 			assert_eq(def.hero_id, "", "%s is neutral" % id)
 			assert_true(def.shopable, "%s is in the shop" % id)
-			assert_eq(def.get_price(), BaseDefinition.RARITY_PRICES["common"])
+			assert_eq(def.get_price(), BaseDefinition.RARITY_PRICES[RARITIES[id]])
 
 	func test_card_text():
 		var expected := {
@@ -30,6 +37,9 @@ class TestShippedSet:
 			"grand": "+1 seat.",
 			"wholesale": "+1 Stock.",
 			"cozy": "Serve: Apply 1 Warm.",
+			"premium": "+2 Fulfillment. +1 Fee.",
+			"lively": "-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within 1 tile.",
+			"fusion": "Serve: Fulfill 1 of the guest's other needs at random.",
 		}
 		for id: String in expected:
 			var def := ContentRegistry.get_definition("enhancements", id) as EnhancementDefinition
@@ -80,6 +90,20 @@ class TestEligibility:
 		for id in ["barley_tea", "stone_stacking", "sumo_ring", "paper_offerings", "shadow_puppets"]:
 			assert_true(_fits("cozy", id), id)
 
+	func test_premium_and_fusion_fit_every_stall_type():
+		for id in ["barley_tea", "stone_stacking", "sumo_ring", "paper_offerings", "shadow_puppets", "sushi"]:
+			assert_true(_fits("premium", id), id)
+			assert_true(_fits("fusion", id), id)
+
+	func test_lively_needs_2_fulfillment_at_every_tier_on_any_stall_type():
+		## -1 Fulfillment never takes one copy's stall to 0 (min_stats fulfillment 2).
+		for id in ["oden", "smelly_tofu", "paper_offerings", "stone_stacking", "ghost_stories", "hotpot", "sumo_ring"]:
+			assert_true(_fits("lively", id), "%s has 2+ Fulfillment at every tier" % id)
+		for id in ["barley_tea", "spirit_medium"]:
+			assert_false(_fits("lively", id), "%s has Fulfillment 1 at T1" % id)
+		for id in ["sushi", "teahouse", "festival_drum", "shadow_puppets", "roasted_chestnuts", "parade_deck"]:
+			assert_false(_fits("lively", id), "%s has less than 2 Fulfillment" % id)
+
 	func test_reject_enhancement_on_non_stall():
 		var card = CardInstance.new(ContentRegistry.get_definition("spells", "delivery"))
 		assert_false(card.apply_enhancement(enhancement("cozy")))
@@ -116,6 +140,11 @@ class TestCardLimit:
 		var tier: StallTierData = stall_def("spicy_skewers").tiers[0]
 		assert_eq(card.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest), tier.cost_to_guest - 1)
 		assert_eq(card.get_enhanced_stat_preview("fulfillment", tier.fulfillment), tier.fulfillment)
+		var premium := enhanced_card("spicy_skewers", "premium")
+		assert_eq(premium.get_enhanced_stat_preview("fulfillment", tier.fulfillment), tier.fulfillment + 2)
+		assert_eq(premium.get_enhanced_stat_preview("cost_to_guest", tier.cost_to_guest), tier.cost_to_guest + 1)
+		var lively := enhanced_card("spicy_skewers", "lively")
+		assert_eq(lively.get_enhanced_stat_preview("fulfillment", tier.fulfillment), tier.fulfillment - 1)
 
 
 class TestPlacementAndMerge:

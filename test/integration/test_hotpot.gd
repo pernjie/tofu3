@@ -269,7 +269,7 @@ class TestHotpotTurns:
 		if hotpot:
 			max_occupants = maxi(max_occupants, hotpot.current_occupants.size())
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		if stall != hotpot:
 			return
 		var before: int = _coins_before_serve.get(guest, -1)

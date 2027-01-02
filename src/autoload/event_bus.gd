@@ -14,7 +14,9 @@ signal guest_entered_stall(guest, stall)
 # a refusal).
 signal guest_passed_stall(guest, stall)
 signal guest_exited_stall(guest, stall)
-signal guest_served(guest, stall)
+# A stall finished serving a guest (ServeResolver.emit_serve_events): need_type is the need
+# the serve fulfilled, resolved once per visit ("" if an Any stall found none).
+signal guest_served(guest, stall, need_type)
 signal guest_need_fulfilled(guest, need_type, amount, source)
 signal guest_ascended(guest)
 signal guest_descended(guest)

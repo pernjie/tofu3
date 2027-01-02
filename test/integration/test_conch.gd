@@ -541,6 +541,17 @@ class TestLiveText:
 					assert_true(condition.get("range") is String,
 						"%s: an area condition's range is a parameter, so its text shows the live reach" % skill_id)
 
+	func test_every_enhancement_with_an_area_skill_shows_its_reach():
+		## An enhancement's own text replaces its skills' text, so it names the reach too
+		## (EnhancementDefinition.get_description fills it, Lively).
+		for def in ContentRegistry.get_all_of_type("enhancements"):
+			var enhancement := def as EnhancementDefinition
+			for skill_id in enhancement.added_skills:
+				var skill := ContentRegistry.get_definition("skills", skill_id) as SkillDefinition
+				for param_name in skill.get_area_range_parameters():
+					assert_true(enhancement.description.contains("{%s}" % param_name),
+						"%s text shows {%s}" % [enhancement.id, param_name])
+
 	func _gourd_text() -> String:
 		var gourd := ContentRegistry.get_definition("relics", "gourd") as RelicDefinition
 		return SkillDefinition.describe_entries(gourd.skill_data, 0)

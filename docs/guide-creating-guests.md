@@ -216,7 +216,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 |------|-------------|----------|
 | `grant_tokens` | Awards tokens to the player | `amount` |
 | `modify_stat` | Applies a stat modifier to an entity | `target`, `stat`, `operation`, `value` |
-| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` for an area (below). Single and area targets share one per-guest routine: `"need_type": "random"` picks one of each guest's unfulfilled needs, `"amount": "remaining"` is read per guest, and an encounter's `benefit_multiplier` scales the amount (`SkillEffect.scale_encounter_benefit`) | `target`, `need_type`, `amount`, `range` |
+| `fulfill_need` | Fulfills a guest need (via `BoardSystem.fulfill_and_notify`). Use `"target": "adjacent_guests"` for an area (below). Single and area targets share one per-guest routine: `"need_type": "random"` picks one of each guest's unfulfilled needs (`GameRng.EFFECTS`), `"need_type": "context"` is the trigger's need (the need being fulfilled; on a Serve: the need the serve fulfilled, Lively), `"exclude_need_type"` (`"context"` or a need) is never picked (Fusion: random except the served need), `"amount": "remaining"` is read per guest, and an encounter's `benefit_multiplier` scales the amount (`SkillEffect.scale_encounter_benefit`). A guest with nothing to fulfill, or leaving this sweep (`is_exiting`: Banished, Ascending), is skipped | `target`, `need_type`, `exclude_need_type`, `amount`, `range`, `max_targets` |
 | `apply_status` | Applies a status effect (via `BoardSystem.inflict_status`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `status_id`, `stacks`, `range` |
 | `give_money` | Gives Coins to a guest (scaled by an Encounter's `benefit_multiplier`). Use `"target": "adjacent_guests"` for an area (below) | `target`, `amount`, `range` |
 | `increment_state` | Increments a skill state counter | `state_key`, `amount` |
@@ -242,7 +242,7 @@ Numeric values can be parameter references: `"value": "{my_param}"`.
 | `block_banish` | Blocks a guest from being banished (sets banish_result.blocked) | — |
 | `block_entry` | Blocks a guest from entering a stall (sets entry_result.blocked and appends the skill to entry_result.blocked_by; use with `on_pre_enter_stall`) | — |
 
-**Area effects (`"target": "adjacent_guests"`, shared by `fulfill_need`, `apply_status` and `give_money`; `SkillEffect.resolve_area_guests`).** `range` (int or `"{param}"`, default 1) is a grid radius (Chebyshev, across lanes; the shared `AreaOfEffect` rule) read only through `SkillEffect.resolve_area_range` -> `AreaOfEffect.get_range`, the one place a range bonus applies (Conch's +1 widens guest areas too). Make it a `"{range}"` parameter and write the text as `guests within {range} {range|tile|tiles}` so card text shows the live reach (a literal number can't). A stall's or relic's area is centred on its own slot (range 1: the 3 walkway tiles in front of it and, on a multi-lane street, the 3 walkway tiles of the next lane behind it); a guest's own skill is centred on its tile, and guests on that tile are skipped. `exclude_guest` (default true) skips the context guest (a Serve's served guest), `include_beasts` (default false) lets Beasts in (Cat and Dancer set it), and guests leaving this sweep (`is_exiting`) are never hit. Summoned guests count
+**Area effects (`"target": "adjacent_guests"`, shared by `fulfill_need`, `apply_status` and `give_money`; `SkillEffect.resolve_area_guests`).** `range` (int or `"{param}"`, default 1) is a grid radius (Chebyshev, across lanes; the shared `AreaOfEffect` rule) read only through `SkillEffect.resolve_area_range` -> `AreaOfEffect.get_range`, the one place a range bonus applies (Conch's +1 widens guest areas too). Make it a `"{range}"` parameter and write the text as `guests within {range} {range|tile|tiles}` so card text shows the live reach (a literal number can't). A stall's or relic's area is centred on its own slot (range 1: the 3 walkway tiles in front of it and, on a multi-lane street, the 3 walkway tiles of the next lane behind it); a guest's own skill is centred on its tile, and guests on that tile are skipped. `exclude_guest` (default true) skips the context guest (a Serve's served guest), `include_beasts` (default false) lets Beasts in (Cat and Dancer set it), and guests leaving this sweep (`is_exiting`) are never hit. `max_targets` (int or `"{param}"`, default 0 = all) hits only that many: the nearest first (`Board.get_distance` from the source cell), ties in route order then arrival order, chosen among the guests the effect can act on (`fulfill_need`: those with the need), so the pick is never wasted (Lively: 1). Summoned guests count
 
 ### Guest stats read by systems
 
@@ -308,9 +308,10 @@ func _on_guest_spawned(guest) -> void:
     trigger_entity_skills("on_spawn", context, [guest])
 
 # Multi-entity: both the guest's and stall's skills fire
-func _on_guest_served(guest, stall) -> void:
+func _on_guest_served(guest, stall, need_type) -> void:
     var context = TriggerContext.create("on_serve")
     context.with_guest(guest).with_stall(stall).with_source(stall).with_target(guest)
+    context.with_need_type(need_type)  # the need the serve fulfilled
     trigger_entity_skills("on_serve", context, [guest, stall])
 ```
 

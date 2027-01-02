@@ -89,6 +89,56 @@ class TestFulfillNeedPaths:
 			"amount": 1}).execute(context, _skill)
 		assert_false(result.success, "no guest in context fails (on_encounter reads result.success)")
 
+	func test_context_need_is_the_triggers_need():
+		var guest := _guest_at(Vector2i(3, 0), 3, 3)
+		var context := TriggerContext.create("on_serve").with_guest(guest).with_need_type("joy")
+		FulfillNeedEffect.new({"type": "fulfill_need", "target": "guest", "need_type": "context",
+			"amount": 1}).execute(context, _skill)
+		assert_eq(guest.current_needs, {"food": 3, "joy": 2})
+
+	func test_random_except_the_context_need():
+		var guest := _guest_at(Vector2i(3, 0), 3, 3)
+		var context := TriggerContext.create("on_serve").with_guest(guest).with_need_type("food")
+		var effect := FulfillNeedEffect.new({"type": "fulfill_need", "target": "guest", "need_type": "random",
+			"exclude_need_type": "context", "amount": 1})
+		effect.execute(context, _skill)
+		assert_eq(guest.current_needs, {"food": 3, "joy": 2}, "the only other need")
+		guest.current_needs["joy"] = 0
+		var result := effect.execute(context, _skill)
+		assert_true(result.success, "no other need left: a no-op")
+		assert_eq(guest.current_needs, {"food": 3, "joy": 0})
+
+	func test_a_guest_leaving_the_sweep_is_skipped():
+		var guest := _guest_at(Vector2i(3, 0), 3, 3)
+		guest.is_exiting = true
+		var context := TriggerContext.create("on_serve").with_guest(guest)
+		FulfillNeedEffect.new({"type": "fulfill_need", "target": "guest", "need_type": "joy",
+			"amount": 1}).execute(context, _skill)
+		assert_eq(guest.get_remaining_need("joy"), 3, "Banished or Ascending: never fulfilled")
+
+	func test_max_targets_picks_the_first_guest_with_the_need():
+		var fed := _guest_at(Vector2i(2, 0), 3, 0)
+		var a := _guest_at(Vector2i(3, 0), 0, 3)
+		var b := _guest_at(Vector2i(4, 0), 0, 3)
+		var data := {"need_type": "joy", "amount": 1, "max_targets": 1}
+		var result := _area(data).execute(TriggerContext.create("on_serve"), _skill)
+		assert_eq(result.modified_targets, [a] as Array[BaseInstance], "a guest without Joy is never the pick")
+		assert_eq(fed.get_remaining_need("food"), 3)
+		assert_eq(b.get_remaining_need("joy"), 3, "one guest only")
+
+	func test_max_targets_prefers_the_nearest():
+		var far := _guest_at(Vector2i(1, 0), 0, 3)  # 2 tiles from the slot, first in route order
+		var near := _guest_at(Vector2i(5, 0), 0, 3)  # 2 tiles too
+		var nearest := _guest_at(Vector2i(4, 0), 0, 3)  # 1 tile
+		var data := {"need_type": "joy", "amount": 1, "max_targets": 2}
+		data["type"] = "fulfill_need"
+		data["target"] = SkillEffect.AREA_TARGET
+		data["range"] = 2
+		FulfillNeedEffect.new(data).execute(TriggerContext.create("on_serve"), _skill)
+		assert_eq(nearest.get_remaining_need("joy"), 2, "nearest first")
+		assert_eq(far.get_remaining_need("joy"), 2, "then route order among equals")
+		assert_eq(near.get_remaining_need("joy"), 3)
+
 	func test_area_without_board_fails():
 		BoardSystem.board = null
 		var result := _area({"need_type": "joy", "amount": 1}).execute(TriggerContext.create("on_turn_end"), _skill)

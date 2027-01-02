@@ -6,7 +6,7 @@ extends GutTest
 class FakeBus:
 	extends Node
 	signal tokens_changed(old_value: int, new_value: int)
-	signal guest_served(guest, stall)
+	signal guest_served(guest, stall, need_type)
 
 
 var bus: FakeBus
@@ -56,13 +56,13 @@ func test_best_stall_first_to_top_count_keeps_ties() -> void:
 	var ids := _any_stall_ids(2)
 	var a := _stall(ids[0])
 	var b := _stall(ids[1])
-	bus.guest_served.emit(null, b)
-	bus.guest_served.emit(null, a)
+	bus.guest_served.emit(null, b, "")
+	bus.guest_served.emit(null, a, "")
 	assert_eq(stats.best_stall_id, ids[1], "b reached 1 serve first")
-	bus.guest_served.emit(null, a)
+	bus.guest_served.emit(null, a, "")
 	assert_eq(stats.best_stall_id, ids[0])
 	assert_eq(stats.best_stall_serves, 2)
-	bus.guest_served.emit(null, null)
+	bus.guest_served.emit(null, null, "")
 	assert_eq(stats.serves_by_stall.size(), 2, "non-stall sources are ignored")
 
 

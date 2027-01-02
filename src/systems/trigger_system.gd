@@ -24,6 +24,14 @@ extends Node
 ##   returned: each guest's on_banish / on_ascend is an engine event (once per guest,
 ##   so cascades through the sweep end), like the serve loop's fulfillments.
 ## MAX_TRIGGER_DEPTH stays as the error backstop for chains of distinct skills.
+##
+## Firing order: the skills of one trigger fire in ascending trigger_order (SkillDefinition,
+## 0 by default), then in registration order. So the order two skills fire in never depends
+## on which card was placed or Merged first when their data says which goes first: a Serve:
+## skill that applies a status to the served guest is late (Cozy's Warm, Teahouse's
+## Refreshed), so the status lands after the serve's own fulfillments (Fusion's). A skill
+## registered during a trigger call is appended (the lists being iterated never shift) and
+## moved to its place once the outermost call returns.
 
 const MAX_TRIGGER_DEPTH: int = 10
 
@@ -38,6 +46,9 @@ var _pending_unregister: Dictionary = {}  # SkillInstance -> true
 # Actions queued by effects with after_trigger(), keyed by the trigger depth
 # they were queued at; each runs when that trigger call finishes.
 var _after_trigger_actions: Dictionary = {}  # int depth -> Array[Callable]
+# Trigger types whose list got a skill out of trigger_order during a trigger call; sorted
+# back into order once the outermost call returns.
+var _pending_reorder: Dictionary = {}  # trigger_type -> true
 # Skill instances whose effects are resolving right now, outermost first. A skill on
 # it can't fire (see the header). Bounded by the trigger depth: one skill resolves per
 # nested trigger call.
@@ -113,9 +124,42 @@ func register_skill(skill: SkillInstance) -> void:
 	var was_active := is_registered(skill)
 	_pending_unregister.erase(skill)
 	if skill not in _skills_by_trigger[trigger_type]:
-		_skills_by_trigger[trigger_type].append(skill)
+		_add_in_order(trigger_type, skill)
 	if not was_active:
 		_notify_if_passive(skill)
+
+
+func _add_in_order(trigger_type: String, skill: SkillInstance) -> void:
+	## Add a skill to its trigger's list after every skill of a lower or equal trigger_order
+	## (see the header). During a trigger call it is appended, so a list being iterated never
+	## shifts, and the list is put back in order when the outermost call returns.
+	var list: Array = _skills_by_trigger[trigger_type]
+	var order := skill.definition.trigger_order
+	if list.is_empty() or list.back().definition.trigger_order <= order:
+		list.append(skill)
+	elif _trigger_depth > 0:
+		list.append(skill)
+		_pending_reorder[trigger_type] = true
+	else:
+		var index := list.size()
+		while index > 0 and list[index - 1].definition.trigger_order > order:
+			index -= 1
+		list.insert(index, skill)
+
+
+func _restore_order(list: Array) -> void:
+	## Stable sort by trigger_order: registration order within each order.
+	var by_order: Dictionary = {}  # trigger_order -> Array[SkillInstance]
+	for skill: SkillInstance in list:
+		var order := skill.definition.trigger_order
+		if not by_order.has(order):
+			by_order[order] = []
+		by_order[order].append(skill)
+	var orders: Array = by_order.keys()
+	orders.sort()
+	list.clear()
+	for order in orders:
+		list.append_array(by_order[order])
 
 
 func unregister_skill(skill: SkillInstance) -> void:
@@ -159,6 +203,7 @@ func clear_all() -> void:
 	pending_deferred_requests.clear()
 	_pending_unregister.clear()
 	_after_trigger_actions.clear()
+	_pending_reorder.clear()
 	_resolving.clear()
 	if had_passive:
 		EventBus.passive_skills_changed.emit()
@@ -238,12 +283,17 @@ func _finish_trigger_call() -> void:
 		for action in actions:
 			action.call()
 	_trigger_depth -= 1
-	if _trigger_depth == 0 and not _pending_unregister.is_empty():
+	if _trigger_depth > 0:
+		return
+	if not _pending_unregister.is_empty():
 		for skill in _pending_unregister:
 			var trigger_type = skill.definition.trigger_type
 			if _skills_by_trigger.has(trigger_type):
 				_skills_by_trigger[trigger_type].erase(skill)
 		_pending_unregister.clear()
+	for trigger_type in _pending_reorder:
+		_restore_order(_skills_by_trigger[trigger_type])
+	_pending_reorder.clear()
 
 
 # =============================================================================
@@ -397,10 +447,11 @@ func _on_guest_moved(guest, from_tile, to_tile) -> void:
 	trigger_entity_skills(SkillTriggers.ON_MOVE, context, [guest])
 
 
-func _on_guest_served(guest, stall) -> void:
+func _on_guest_served(guest, stall, need_type) -> void:
 	var context = TriggerContext.create(SkillTriggers.ON_SERVE)
 	context.with_guest(guest)
 	context.with_stall(stall)
+	context.with_need_type(need_type)
 	context.with_source(stall)
 	context.with_target(guest)
 	trigger_entity_skills(SkillTriggers.ON_SERVE, context, [guest, stall])

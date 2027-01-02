@@ -169,7 +169,7 @@ class TestOdenTurns:
 		EventBus.card_drawn.disconnect(_on_card_drawn)
 		await super.after_each()
 
-	func _on_guest_served(guest, stall) -> void:
+	func _on_guest_served(guest, stall, _need_type) -> void:
 		served.append({"guest": guest.definition.id, "stall": stall.definition.id,
 			"money_after": guest.current_money, "stock_after": stall.current_stock,
 			"cooldown_after": stall.restock_cooldown})

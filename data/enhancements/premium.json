@@ -1,0 +1,16 @@
+{
+  "id": "premium",
+  "display_name_key": "ENHANCEMENT_PREMIUM_NAME",
+  "description": "+2 Fulfillment. +1 Fee.",
+  "rarity": "rare",
+  "shopable": true,
+  "hero_id": "",
+  "applicable_to": {
+    "operation_models": []
+  },
+  "stat_modifiers": [
+    { "stat": "fulfillment", "operation": "add_final", "value": 2 },
+    { "stat": "cost_to_guest", "operation": "add", "value": 1 }
+  ],
+  "added_skills": []
+}

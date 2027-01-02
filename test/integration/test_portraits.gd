@@ -442,7 +442,7 @@ class TestPortraitsTurns:
 	func _on_ascended(guest) -> void:
 		ascended.append(guest.definition.id)
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		if stall != portraits:
 			return
 		var before: int = _coins_at_entry.get(guest, -1)

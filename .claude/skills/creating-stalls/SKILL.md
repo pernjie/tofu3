@@ -55,7 +55,7 @@ Stalls are structures players place to serve guests. Each stall has an operation
 - [ ] `price` appropriate for power level (see game-balance.md)
 - [ ] Efficiency baseline makes sense for the archetype (see game-balance.md)
 - [ ] Skill IDs in tier `skills` arrays exist in `data/skills/`
-- [ ] If new skill JSON: `owner_types` includes `"stall"`, trigger and effects valid
+- [ ] If new skill JSON: `owner_types` includes `"stall"`, trigger and effects valid; a `Serve:` skill that applies a status to the served guest sets `"trigger_order": 1` (it fires after the stall's other Serve: skills)
 - [ ] Card text follows `docs/skill-descriptions.md`: only `Serve:` and `Encounter:` are labels, every other trigger is a When / After / At / If sentence, "this" for the card itself, "+N Stat" deltas, `{param}` placeholders for overridable numbers
 - [ ] If new condition/effect code: registered in corresponding factory
 - [ ] Checked against the enhancement set (`docs/guide-creating-enhancements.md`): which enhancements its operation model and printed stats let it take (`applicable_to`), and that each still does something on it

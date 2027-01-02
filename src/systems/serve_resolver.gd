@@ -139,7 +139,7 @@ func emit_serve_events(event: Dictionary) -> int:
 	if event.fulfilled > 0:
 		EventBus.guest_need_fulfilled.emit(event.guest, event.need_type, event.fulfilled, event.stall)
 	var fulfilled: int = event.fulfilled + _serve_follow_up_hits(event)
-	EventBus.guest_served.emit(event.guest, event.stall)
+	EventBus.guest_served.emit(event.guest, event.stall, event.need_type)
 	if event.get("stall_depleted", false):
 		EventBus.stall_depleted.emit(event.stall)
 	return fulfilled

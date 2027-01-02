@@ -89,8 +89,10 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `cozy_apply_warm` | `Serve: Apply {stacks} Warm.` (granted by the Cozy enhancement) |
 | `festival_drum_area_coins` | `Serve: Give other guests within {range} {range\|tile\|tiles} +{coins} {coins\|Coin\|Coins}.` |
 | `footbath_cleanse` | `Serve: Remove all debuffs.` |
+| `fusion_fulfill_other_need` | `Serve: Fulfill 1 of the guest's other needs at random.` (granted by the Fusion enhancement) |
 | `ghost_stories_apply_spooked` | `Serve: Apply {stacks} Spooked.` |
 | `hotpot_another_round` | `Serve: If this fed the guest, it still needs Food and it can pay the Fee, serve it another round.` |
+| `lively_fulfill_nearby` | `Serve: Fulfill 1 of the same need for another guest within {range} {range\|tile\|tiles}.` (granted by the Lively enhancement) |
 | `midnight_feast` | `At Midnight, this becomes Free and doubles its Fulfillment.` |
 | `mochi_bonus_fulfillment` | `Serve: +1 Fulfillment for each Mochi Restock after Midnight this run.` |
 | `mochi_permanent_growth` | `When this Restocks after Midnight, every Mochi gets +1 Fulfillment for the rest of the run.` |
@@ -196,7 +198,10 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | Grand (enhancement) | `+1 seat.` |
 | Wholesale (enhancement) | `+1 Stock.` |
 | Cozy (enhancement) | `Serve: Apply 1 Warm.` |
-| Premium, Lively, Fusion, Pop-up, Flagship (enhancements, not built) | Draft text in [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed) |
+| Premium (enhancement) | `+2 Fulfillment. +1 Fee.` |
+| Lively (enhancement) | `-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within {range} {range\|tile\|tiles}.` (filled from `lively_fulfill_nearby`: "within 1 tile", "within 2 tiles" with Conch) |
+| Fusion (enhancement) | `Serve: Fulfill 1 of the guest's other needs at random.` |
+| Pop-up, Flagship (enhancements, not built) | Draft text in [content-catalog.md](content-catalog.md#enhancements-8-built-10-designed) |
 
 Notes (what the short text leaves to the rules, the hover rows and the code):
 - `pass_restocking_food_need`: every pass counts (no once-limit), fed or not: a Traveler whose Food need is met gets +{amount} Food need again. Tiles walked over at speed 2+ are not passed.
@@ -213,4 +218,7 @@ Notes (what the short text leaves to the rules, the hover rows and the code):
 - `midnight_bell_early_midnight`: without it, Midnight strikes once every guest has arrived; with it, once half of the Night's guests (core guests, not Summons or Beasts) have.
 - `money_toad_top_up`: only a guest exactly {shortfall} Coin short gets the Coin; the area is measured from the relic.
 - `warm_add_fulfillment` (Warm): the buff twin of Numb's text. "add 1 to the amount" mirrors Refreshed's "double the amount" because R4 bans "more" and "extra". Spent only when there is something to add to (an amount above 0 on a need not yet met), and added after Refreshed's doubling.
-- Enhancement texts: Express's `Serves 1 turn faster.` reads like Sushi's stat line (R2); its 1-turn floor is a core rule (`StallInstance.MIN_SERVICE_DURATION`), not printed, like every stat's floor at 0. Grand's "seat" is lowercase (an everyday noun, R5). Which stalls an enhancement fits is printed on its shop tile, not in its text.
+- `lively_fulfill_nearby` (Lively): "the same need" is the need this serve fulfilled (an Any stall's pick for the visit). "another guest" is one guest who still has that need: the nearest (grid distance from the stall's slot), then the earliest on the route, then the first to arrive; never the served guest or a Beast; a seat-mate counts. At range 1 every guest in reach is 1 tile away, so the route order decides. Nobody with the need in reach: nothing. It is a fulfillment, not a serve, so no Serve: fires from it.
+- `fusion_fulfill_other_need` (Fusion): "other needs" are the served guest's unmet needs except the one this serve fulfilled; "at random" is a `GameRng.EFFECTS` pick among them (today's guests have at most one). None: nothing. A guest this stall's own Serve: Banished (Pufferfish) gets nothing.
+- Serve: order: a stall's Serve: that applies a status to the served guest (Cozy, Teahouse, Spicy Skewers, Ghost Stories, Paper Boats, Roasted Chestnuts, Spirit Medium) resolves after its other Serve: lines (`"trigger_order": 1`), so the status pays off after this serve. No text says so: "Serve: Apply …" already reads as being for later.
+- Enhancement texts: an enhancement's `{param}` tokens are filled from its added skills' parameters, area ranges live (R7), so Lively writes `within {range} {range|tile|tiles}`. Premium's `+2 Fulfillment. +1 Fee.` is two stat deltas (R4), one sentence each. Express's `Serves 1 turn faster.` reads like Sushi's stat line (R2); its 1-turn floor is a core rule (`StallInstance.MIN_SERVICE_DURATION`), not printed, like every stat's floor at 0. Grand's "seat" is lowercase (an everyday noun, R5). Which stalls an enhancement fits is printed on its shop tile, not in its text.

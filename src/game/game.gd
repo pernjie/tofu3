@@ -439,7 +439,7 @@ func _on_beast_interacted(beast: GuestInstance, guest: GuestInstance) -> void:
 	board_view.refresh(guest)
 
 
-func _on_guest_served(guest: GuestInstance, stall: StallInstance) -> void:
+func _on_guest_served(guest: GuestInstance, stall: StallInstance, _need_type: String) -> void:
 	# Refresh guest visual after being served
 	board_view.refresh(guest)
 

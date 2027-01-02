@@ -630,7 +630,7 @@ func _step_spirits_served() -> void:
 	## been served, capturing the street mid-turn (spirits walking) and once a
 	## turn with a service settles.
 	var served := {"count": 0}
-	var on_served := func(_guest: Variant, _stall: Variant) -> void: served["count"] += 1
+	var on_served := func(_guest: Variant, _stall: Variant, _need_type: Variant) -> void: served["count"] += 1
 	EventBus.guest_served.connect(on_served)
 	var walking_shot := false
 	for i in MAX_TURNS_FOR_SERVICE:

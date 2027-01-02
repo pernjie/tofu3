@@ -119,7 +119,7 @@ func _on_tokens_changed(old_value: int, new_value: int) -> void:
 		total_jade_earned += new_value - old_value
 
 
-func _on_guest_served(_guest: Variant, stall: Variant) -> void:
+func _on_guest_served(_guest: Variant, stall: Variant, _need_type: Variant) -> void:
 	if not is_active() or not (stall is StallInstance):
 		return
 	var stall_id: String = (stall as StallInstance).definition.id

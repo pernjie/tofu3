@@ -341,7 +341,7 @@ class TestRedEnvelopeTurns:
 		EventBus.guest_ascended.disconnect(_on_guest_ascended)
 		await super.after_each()
 
-	func _on_guest_served(guest, _stall) -> void:
+	func _on_guest_served(guest, _stall, _need_type) -> void:
 		served.append({"guest": guest.instance_id, "money_after": guest.current_money})
 
 	func _on_guest_ascended(guest) -> void:

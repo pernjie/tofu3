@@ -7,13 +7,10 @@ extends SkillCondition
 ## Condition data:
 ##   type: "need_threshold"
 ##   target: "self", "target", "guest" (must be a guest)
-##   need_type: string (food, joy), or "context": the need the trigger is about
-##     (TriggerContext.need_type; on on_pre_fulfill the need being fulfilled, Warm)
+##   need_type: string (food, joy), or "context" (TriggerContext.CONTEXT_NEED): the need
+##     the trigger is about (on on_pre_fulfill the need being fulfilled, Warm)
 ##   comparison: "greater_than", "less_than", "equal", "greater_or_equal", "less_or_equal"
 ##   value: int or "{parameter_name}"
-
-## need_type value that reads the trigger's own need (TriggerContext.need_type).
-const CONTEXT_NEED: String = "context"
 
 
 func evaluate(context: TriggerContext, skill: SkillInstance) -> bool:
@@ -28,9 +25,7 @@ func evaluate(context: TriggerContext, skill: SkillInstance) -> bool:
 		return false
 
 	var guest = target_entity as GuestInstance
-	var need_type = resolve_string_parameter("need_type", skill, "")
-	if need_type == CONTEXT_NEED:
-		need_type = context.need_type
+	var need_type := context.resolve_need(resolve_string_parameter("need_type", skill, ""))
 	if need_type.is_empty():
 		push_warning("NeedThresholdCondition: missing need_type")
 		return false

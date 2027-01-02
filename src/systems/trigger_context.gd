@@ -5,6 +5,11 @@ extends RefCounted
 ## Context object passed during skill execution.
 ## Contains all relevant information about the triggering event.
 
+## A need_type value in skill data that reads the trigger's own need (need_type below:
+## the need being fulfilled on on_pre_fulfill / on_need_fulfilled, the served need on
+## on_serve). Resolved by resolve_need().
+const CONTEXT_NEED: String = "context"
+
 var trigger_type: String = ""
 var source: BaseInstance = null  # Entity whose skill triggered
 var target: BaseInstance = null  # Primary target of the event
@@ -14,7 +19,7 @@ var tile: Tile = null            # Tile involved (if any)
 var from_tile: Tile = null       # Origin tile for movement
 var to_tile: Tile = null         # Destination tile for movement
 var amount: int = 0              # Numeric value (damage, tokens, etc.)
-var need_type: String = ""       # Need type for service events
+var need_type: String = ""       # The trigger's need (see CONTEXT_NEED)
 var extra: Dictionary = {}       # Additional context data
 var service_result: Dictionary = {}  # Mutable service outcome for on_pre_serve effects
 var movement_result: Dictionary = {}  # Mutable movement outcome for on_pre_move effects
@@ -179,6 +184,12 @@ func with_amount(p_amount: int) -> TriggerContext:
 func with_need_type(p_need_type: String) -> TriggerContext:
 	need_type = p_need_type
 	return self
+
+
+func resolve_need(p_need_type: String) -> String:
+	## A need_type from skill data: CONTEXT_NEED -> this trigger's need ("" if it has none),
+	## any other value as is.
+	return need_type if p_need_type == CONTEXT_NEED else p_need_type
 
 
 func with_extra(key: String, value: Variant) -> TriggerContext:

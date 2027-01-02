@@ -333,7 +333,7 @@ class TestRoastedChestnutsTurns:
 	func _on_need_fulfilled(guest, need_type, amount, source = null) -> void:
 		events.append([guest, need_type, amount, source])
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		# Connected after TriggerSystem, so the Serve: skill has applied Snacking.
 		if stall in chestnuts:
 			var status = guest.get_status(STATUS_ID)

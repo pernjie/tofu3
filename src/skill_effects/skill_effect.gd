@@ -65,6 +65,11 @@ func scale_encounter_benefit(amount: int, context: TriggerContext) -> int:
 ##                  for a stall's Serve)
 ##   include_beasts: bool (default false): whether Beasts are hit (Beasts are not
 ##                   guests, as for spread_money)
+##   max_targets: int or "{parameter_name}" (default 0 = every guest): hit only this many,
+##                the nearest first (Board.get_distance from the source cell), ties in
+##                the order below. Chosen among the guests the effect can act on (the
+##                effect's accepts filter: fulfill_need skips guests without the need), so
+##                a pick never lands on a guest it would do nothing for (Lively)
 ##
 ## The source cell (AreaOfEffect.get_source_cell) depends on the skill's owner:
 ##   - a placed card (stall or relic): its own slot, so range 1 reaches the guests
@@ -75,7 +80,7 @@ func scale_encounter_benefit(amount: int, context: TriggerContext) -> int:
 ##     skipped: "nearby guests" means the tiles around the owner, not its own tile
 ## Guests leaving this sweep (is_exiting: ascending, banished, off the route) are
 ## never hit. Order: tile by tile in route order (Board.get_tiles_in_range), then
-## arrival order.
+## arrival order; with max_targets, nearest first, then that order.
 
 const AREA_TARGET: String = "adjacent_guests"
 
@@ -90,9 +95,11 @@ func resolve_area_range(skill: SkillInstance) -> int:
 	return AreaOfEffect.get_range(resolve_int_parameter("range", skill, AreaOfEffect.DEFAULT_RANGE), skill)
 
 
-func resolve_area_guests(context: TriggerContext, skill: SkillInstance) -> Array[GuestInstance]:
-	## The guests an area effect reaches (see "Area targeting" above). Empty when
-	## there is no board or no source cell.
+func resolve_area_guests(context: TriggerContext, skill: SkillInstance,
+		accepts: Callable = Callable()) -> Array[GuestInstance]:
+	## The guests an area effect reaches (see "Area targeting" above), only those accepts
+	## returns true for when given (a guest the effect can act on). Empty when there is no
+	## board or no source cell.
 	var result: Array[GuestInstance] = []
 	var board: Board = BoardSystem.board
 	if not board:
@@ -117,7 +124,24 @@ func resolve_area_guests(context: TriggerContext, skill: SkillInstance) -> Array
 				continue
 			if guest.is_mythical_beast() and not include_beasts:
 				continue
+			if accepts.is_valid() and not accepts.call(guest):
+				continue
 			result.append(guest)
+	var max_targets := resolve_int_parameter("max_targets", skill, 0)
+	if max_targets > 0 and result.size() > max_targets:
+		result = _nearest(result, center, board).slice(0, max_targets)
+	return result
+
+
+static func _nearest(guests: Array[GuestInstance], center: Vector2i, board: Board) -> Array[GuestInstance]:
+	## guests sorted nearest first (grid distance from center), keeping their order on ties.
+	var keyed: Array = []
+	for i in guests.size():
+		keyed.append([board.get_distance(center, guests[i].current_tile.position), i, guests[i]])
+	keyed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var result: Array[GuestInstance] = []
+	for entry: Array in keyed:
+		result.append(entry[2])
 	return result
 
 

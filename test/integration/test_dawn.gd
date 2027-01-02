@@ -435,7 +435,7 @@ class TestNearRepeats:
 		setup_custom_queue(["hungry_traveler", "elder"])
 		var stall := await place_stall("stone_stacking", slot_behind_path(1))
 		var served_turns: Array = []
-		var on_served := func(_guest, served_at) -> void:
+		var on_served := func(_guest, served_at, _need_type) -> void:
 			if served_at == stall:
 				served_turns.append(TurnSystem.current_turn)
 		EventBus.guest_served.connect(on_served)
@@ -489,7 +489,7 @@ class TestCrowdStalls:
 		if stall == ring:
 			exits[guest] = TurnSystem.current_turn
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		if stall == ring:
 			serves.append([TurnSystem.current_turn, guest])
 

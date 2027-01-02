@@ -254,7 +254,7 @@ Stall-owned skills use `"owner_types": ["stall"]` in their skill JSON. They fire
 }
 ```
 
-This fires after any guest is served at the stall that owns this skill. The stall in JSON would reference it as `{ "skill_id": "profitable_stall", "parameters": { "bonus": 2 } }`.
+This fires after any guest is served at the stall that owns this skill. The stall in JSON would reference it as `{ "skill_id": "profitable_stall", "parameters": { "bonus": 2 } }`. The context's `need_type` is the need the serve fulfilled (`"need_type": "context"` reads it). A `Serve:` skill that applies a status to the served guest sets `"trigger_order": 1`, so it fires after the stall's other `Serve:` skills (its enhancements' included) and the status pays off after this serve (see the TriggerSystem header; `test_rare_enhancements.gd` pins the rule).
 
 **Example — Apply status to guests on entry:**
 ```json
@@ -471,7 +471,7 @@ StallInstance routes stat lookups through a `ModifierStack`, which means status 
 
 ## Enhancements
 
-Enhancements are data (`data/enhancements/`) that add stat modifiers and skills to a stall card; a placed stall gets its card's, and a Merge adds the played card's. Your stall needs nothing special to take them, but its data decides which ones fit (`applicable_to`: its operation model and its printed stats at every tier, e.g. Bargain needs a Fee). See [guide-creating-enhancements.md](guide-creating-enhancements.md), and check a new stall against the current set's rows in [content-catalog.md](content-catalog.md#enhancements-5-built-10-designed).
+Enhancements are data (`data/enhancements/`) that add stat modifiers and skills to a stall card; a placed stall gets its card's, and a Merge adds the played card's. Your stall needs nothing special to take them, but its data decides which ones fit (`applicable_to`: its operation model and its printed stats at every tier, e.g. Bargain needs a Fee). See [guide-creating-enhancements.md](guide-creating-enhancements.md), and check a new stall against the current set's rows in [content-catalog.md](content-catalog.md#enhancements-8-built-10-designed).
 
 ## Testing
 

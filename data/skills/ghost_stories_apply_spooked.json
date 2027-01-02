@@ -8,6 +8,7 @@
 
   "owner_types": ["stall"],
   "trigger_type": "on_serve",
+  "trigger_order": 1,
 
   "parameters": {
     "stacks": {

@@ -269,7 +269,7 @@ class TestSushiTurns:
 		if on_piece.is_valid():
 			on_piece.call(guest, _pieces[guest].size())
 
-	func _on_served(guest, stall) -> void:
+	func _on_served(guest, stall, _need_type) -> void:
 		if stall != sushi:
 			return
 		if not _pieces.has(guest):
@@ -393,7 +393,7 @@ class TestSushiTurns:
 		sushi.skill_instances.append(skill)
 		TriggerSystem.register_skill(skill)
 		var served_at: Array = []
-		var count_serves := func(guest, stall) -> void:
+		var count_serves := func(guest, stall, _need_type) -> void:
 			if stall == sushi:
 				served_at.append(guest.get_status("numb").stacks if guest.has_status("numb") else 0)
 		EventBus.guest_served.connect(count_serves)
@@ -614,7 +614,7 @@ class TestSushiTurns:
 		var record_hit := func(_guest, need_type, amount, source = null) -> void:
 			if source == footbath:
 				hits.append([need_type, amount])
-		var record_serve := func(guest, stall) -> void:
+		var record_serve := func(guest, stall, _need_type) -> void:
 			if stall == footbath:
 				coins_at_serve.append(guest.current_money)
 		EventBus.guest_need_fulfilled.connect(record_hit)

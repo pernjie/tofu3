@@ -595,7 +595,7 @@ class TestPlayfulChildServedSkip:
 
 	func _serve_event(guest: GuestInstance, stall: StallInstance) -> void:
 		## One completed serve, as ServeResolver.emit_serve_events reports it.
-		EventBus.guest_served.emit(guest, stall)
+		EventBus.guest_served.emit(guest, stall, stall.resolve_need_type_for_guest(guest))
 		await TurnSystem.flush_and_sweep()
 
 

@@ -43,7 +43,7 @@ func after_each():
 	await super.after_each()
 
 
-func _on_served(guest, _stall) -> void:
+func _on_served(guest, _stall, _need_type) -> void:
 	served.append(guest)
 
 

@@ -1,0 +1,16 @@
+{
+  "id": "lively",
+  "display_name_key": "ENHANCEMENT_LIVELY_NAME",
+  "description": "-1 Fulfillment. Serve: Fulfill 1 of the same need for another guest within {range} {range|tile|tiles}.",
+  "rarity": "rare",
+  "shopable": true,
+  "hero_id": "",
+  "applicable_to": {
+    "operation_models": [],
+    "min_stats": { "fulfillment": 2 }
+  },
+  "stat_modifiers": [
+    { "stat": "fulfillment", "operation": "add_final", "value": -1 }
+  ],
+  "added_skills": ["lively_fulfill_nearby"]
+}

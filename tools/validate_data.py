@@ -762,6 +762,19 @@ def check_types(report: Report, defs: dict[str, list[Definition]], known: dict[s
             if block.get("once_per_serve") and d.data.get("trigger_type") != "on_pre_serve":
                 report.add(ERROR, "types", d.path,
                            f"{loc}: once_per_serve only applies to on_pre_serve (service_result.serve_bonus)")
+    # An enhancement's own text is filled from its added skills' parameters
+    # (EnhancementDefinition.get_description): each placeholder must name one of them.
+    for d in defs.get("enhancements", []):
+        skill_params: set[str] = set()
+        for skill_id in d.data.get("added_skills", []) or []:
+            skill = index_skills.get(skill_id)
+            if skill:
+                skill_params.update((skill.data.get("parameters", {}) or {}).keys())
+        for token in DESCRIPTION_TOKEN.findall(d.data.get("description", "") or ""):
+            checked += 1
+            if token not in skill_params:
+                report.add(ERROR, "types", d.path,
+                           f'description: placeholder "{{{token}}}" names no parameter of its added skills')
     for d in defs.get("spells", []):
         check_blocks(d, "effects")
     for d in defs.get("status_effects", []):

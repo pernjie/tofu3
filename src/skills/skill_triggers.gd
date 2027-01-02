@@ -69,7 +69,8 @@ const ON_ENTER_STALL := "on_enter_stall"
 ## Conditions say which passes count (Hungry Traveler: a restocking Food stall,
 ## stall_restocking).
 const ON_PASS_STALL := "on_pass_stall"
-## Entity-scoped [guest, stall], on EventBus.guest_served.
+## Entity-scoped [guest, stall], on EventBus.guest_served. The context's need_type is the
+## need the serve fulfilled (an Any stall's pick for this visit), so "context" needs read it.
 const ON_SERVE := "on_serve"
 ## Entity-scoped [guest, source], on EventBus.guest_need_fulfilled.
 const ON_NEED_FULFILLED := "on_need_fulfilled"
