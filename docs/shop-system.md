@@ -37,18 +37,22 @@ Built by `ShopSystem._build_pool(hero_id)`:
 - Pool is fixed for the duration of the visit (rerolls draw from the same pool)
 - **Unique relics** (2026-12-30): every roll and reroll offers only cards the run can gain (`ShopSystem._gainable` → `GameManager.RunState.can_gain_card`). Relics are unique (`RelicDefinition.is_unique()`), so a relic the run already owns (its card anywhere in `RunState.deck`, a placed relic's card included, or in `relics_on_board`) is never offered; a relic bought earlier in the same visit drops out at the next reroll. An owned relic's odds go to the other relics of its rarity; if none is left the rarity roll falls back (`WeightedRandom.select_by_rarity`), and with every relic owned the extra slot rolls spells and enhancements only. Stalls and spells are never unique, so their pools are unchanged. Any future offer source (rewards, events) filters through `can_gain_card` the same way
 
-**Enhancements** (the 2027-01-02 set, [guide-creating-enhancements.md](guide-creating-enhancements.md)): `_build_pool` also keeps the hero's enhancements (neutral or its own `hero_id`); the `shopable` ones can fill the extra slot. The extra slot picks spell, relic or enhancement with equal odds, then an item by rarity (`WeightedRandom.select_by_rarity`, weights 60 / 30 / 8 / 2, falling back to lower rarities when a rarity is empty: with five Commons, three Rares, two Epics and no Legendary, a Legendary roll falls back to the Epics, so each Common is 12% of enhancement rolls, each Rare 10% and each Epic 5%). An enhancement costs its rarity's Price (`BaseDefinition.RARITY_PRICES`, 3 Jade for a Common, 4 for a Rare, 6 for an Epic) with no random offset. Buying one opens the deck picker with only the cards it fits (`ShopSystem.get_eligible_cards`: `EnhancementDefinition.can_apply_to` and the card's enhancement limit, 1); the Jade is spent only when a card is picked. A stall offer has a 5% chance to come pre-enhanced with a random enhancement that fits it.
+**Enhancements** (the 2027-01-02 set, [guide-creating-enhancements.md](guide-creating-enhancements.md)): `_build_pool` also keeps the hero's enhancements (neutral or its own `hero_id`); the `shopable` ones can fill the extra slot. The extra slot picks spell, relic or enhancement with equal odds, then an item by rarity (`WeightedRandom.select_by_rarity`, weights 60 / 30 / 8 / 2, falling back to lower rarities when a rarity is empty: with five Commons, three Rares, two Epics and no Legendary, a Legendary roll falls back to the Epics, so each Common is 12% of enhancement rolls, each Rare 10% and each Epic 5%). An enhancement costs its rarity's Price (`BaseDefinition.RARITY_PRICES`, 3 Jade for a Common, 4 for a Rare, 6 for an Epic) with no random offset. Buying one opens the deck picker with only the cards it fits (`ShopSystem.get_eligible_cards`: `EnhancementDefinition.can_apply_to` and the card's enhancement limit, 1); the Jade is spent only when a card is picked. A stall offer can come pre-enhanced (see [Pre-enhanced stalls](#pre-enhanced-stalls)).
 
 ## Offerings
 
-- 3 card slots (`NUM_OFFERINGS = 3`)
-- At least 2 stall cards are guaranteed in every set of offerings (both initial and rerolls)
-- Guaranteed stalls are selected via rarity-weighted random from the stall-only subset of the pool
-- If fewer than 2 stall cards exist in the pool, as many as available are guaranteed
-- Remaining slots are selected from the full pool (any card type, including more stalls)
-- Slot order is shuffled so guaranteed stalls have no fixed position
-- Falls back to normal selection (no guarantee) if no stall cards exist in the pool
-- Each card gets a random `price_offset` from `PRICE_OFFSETS` array
+- 3 stall slots (`NUM_STALL_OFFERINGS`), picked by rarity (`WeightedRandom.select_multiple`) from the gainable stall pool; `_ensure_need_coverage` swaps one in so the set serves both Food and Joy (a `need_type: "any"` stall covers either) when the pool allows. A slot stays empty if the pool is too small
+- 1 extra slot: spell, relic or enhancement with equal odds (only types with something to offer), then an item by rarity
+- Every stall, spell and relic offer gets a random `CardInstance.price_offset` from `PRICE_OFFSETS`; enhancement offers get none
+- Each stall offer can come pre-enhanced (below)
+
+### Pre-enhanced stalls
+
+`ShopSystem._try_pre_enhance` runs on each stall offer as it is rolled (setup and every reroll):
+- `PRE_ENHANCED_CHANCE` (5%) to come with one enhancement already on the card
+- The enhancement is drawn from the hero's shop pool (`_shopable_enhancements`: `shopable`, neutral or the hero's own, the same pool as the extra slot) among those that fit the stall (`EnhancementDefinition.can_apply_to`), picked by rarity (`WeightedRandom.select_by_rarity` with `RARITY_WEIGHTS`, the same fallback to lower rarities), never uniformly. If nothing fits, the stall stays plain
+- The enhancement shows on the card before purchase and stays on it when bought (it uses the card's one enhancement slot, so a bought enhancement can't be added on top)
+- It costs `PRE_ENHANCED_SURCHARGE` (1) Jade more; see [Pricing](#pricing)
 
 ### Rarity Weights
 
@@ -61,22 +65,27 @@ Built by `ShopSystem._build_pool(hero_id)`:
 
 ### Pricing
 
-Base prices are defined in `CardDefinition.RARITY_PRICES`:
+Base prices are `BaseDefinition.RARITY_PRICES` (cards and enhancements alike):
 
 | Rarity    | Base Price |
 |-----------|------------|
 | common    | 3          |
-| rare      | 5          |
-| epic      | 8          |
-| legendary | 12         |
+| rare      | 4          |
+| epic      | 6          |
+| legendary | 8          |
 
-Effective price = base + `price_offset` (from `PRICE_OFFSETS: [-2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1]`). The distribution is heavily weighted toward 0 offset.
+An offering's Price is `ShopOffering.get_price()`, the one number the Price seal shows and that affordability (`can_afford_offering`, `begin_enhancement_purchase`), purchase (`purchase_card`, `complete_enhancement_purchase`) and the sim bots read:
+
+- **Card** (stall, spell, relic): `max(base + "price" modifiers + price_offset, 1)` (`CardInstance.get_effective_price`), then `+ PRE_ENHANCED_SURCHARGE` if the card comes pre-enhanced (`ShopOffering.is_pre_enhanced`). The surcharge lands after the floor of 1, so a pre-enhanced stall always costs at least 2
+- **Enhancement**: its base Price, no offset, no surcharge
+
+`PRICE_OFFSETS: [-2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1]` is heavily weighted toward 0. Example: a Common stall (3) with a -1 offset costs 2, or 3 pre-enhanced. The shop keeps no saved state (it is rebuilt each visit), so there is no other copy of the Price to keep in step.
 
 ## Actions
 
 ### Buy Card
 
-- Cost: card's effective price (base + offset + modifiers)
+- Cost: the offering's Price (`ShopOffering.get_price()`, see [Pricing](#pricing))
 - Calls `GameManager.spend_tokens(price)`
 - Card added to `GameManager.current_run.deck` with `location = DECK`
 - Slot marked as sold via `_sold_indices`; card stays in `_offerings` for display
@@ -158,11 +167,12 @@ All token spending goes through `GameManager.spend_tokens(amount)`:
 ## Constants Reference
 
 ```gdscript
-NUM_OFFERINGS = 3
-MIN_STALL_OFFERINGS = 2
+NUM_STALL_OFFERINGS = 3
 RARITY_WEIGHTS = { "common": 60, "rare": 30, "epic": 8, "legendary": 2 }
 REROLL_BASE_COST = 1
 REROLL_COST_MULTIPLIER = 2
 REMOVE_CARD_COST = 2
 PRICE_OFFSETS = [-2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+PRE_ENHANCED_CHANCE = 0.05
+PRE_ENHANCED_SURCHARGE = 1
 ```

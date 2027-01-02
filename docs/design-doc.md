@@ -757,7 +757,7 @@ The code (Godot 4.7, titled Patrons of the Night) is a turn-based deckbuilder wh
 | Card types | Stall (24), spell (4), relic (7), Imp (1). Relics take a permanent board slot. An Imp (2027-01-01, Pern Jie) is played onto one of your stalls with the turn's play and no other cost, stays there until the Night ends (the card comes back next Night), takes no slot, is kept by a Merge and leaves with its stall; a stall holds one (stall data `max_imps`, default 1) and a new Imp replaces the old one. Its rule is a stall status only ImpSystem applies (docs/guide-creating-imps.md). The Barker (Hustler starter): "Guests 1 tile away can enter its stall too." Rarities: common, rare, epic, legendary | data/ |
 | Stalls | Product (stock and restock, 11), service (duration and capacity, 12), bulk service (1). Tiers T1–T3, about +50% per tier on one stat. Place a copy onto a stall to upgrade it. Each guest enters each stall at most once per Night (Pern Jie, 2027-01-01): a successful entry, served or not, is its visit (being turned away isn't); a Merged stall stays visited, clones start fresh, and a Lost guest walking back past a stall it used passes it. The guest's hover lists its Visited stalls. A product stall serves the guests in front of it one at a time, each seeing the Stock the previous one left, so it serves at most its Stock per turn (plus restocks that happen meanwhile). A stall with a reach (the Barker) also lets in guests that many tiles along the path from its entry tile, same lane only (not an area: Conch doesn't widen it). Each guest tries the stall in front of it, then reaching stalls ahead before behind (Lost flips it), nearest first, in turn order with live Stock and seats, and enters the first that takes it: it walks to that stall's tile (passing nothing) and leaves from there. Only the stall in front of it can be passed | docs/game-balance.md |
 | Enhancements | Permanent stall-card upgrades, pure upside, 1 per application; a Merge stacks both cards' sets on the stall. The 2027-01-02 set has 10 (5 Commons built: Bargain, Express, Grand, Wholesale, Cozy; Rares and Epics designed). Fit rules are data (`applicable_to`); docs/guide-creating-enhancements.md | data/enhancements/ |
-| Shop | Between levels: 3 stall slots + 1 extra (spell, relic or enhancement). Rarity weights 60/30/8/2, prices 3/5/8/12 tokens with a random -2 to +1 offset. Reroll 1, 2, 4, 8… Remove a card for 2 tokens, once per visit. 5% of stalls come pre-enhanced | src/systems/shop_system.gd |
+| Shop | Between levels: 3 stall slots + 1 extra (spell, relic or enhancement). Rarity weights 60/30/8/2, prices 3/4/6/8 tokens with a random -2 to +1 offset on cards (at least 1). Reroll 1, 2, 4, 8… Remove a card for 2 tokens, once per visit. 5% of stalls come pre-enhanced: one enhancement from the hero's shop pool that fits, picked by rarity, for +1 Jade (`PRE_ENHANCED_SURCHARGE`, docs/shop-system.md "Pricing") | src/systems/shop_system.gd |
 | Heroes | Angry Bull (10 reputation, 8 tokens) and Fat Cat (10, 10). No exclusive cards yet. A hero's own rule is a hero mechanic (`mechanics` in the hero JSON: one script on the generic `HeroMechanic` hook, docs/guide-creating-hero-mechanics.md). The Hustler's feng shui is the first (2027-01-01): each Night the stall on the Bright Star spot gets +1 Fulfillment and the one on the Dark Star −1, and the spots move every Night. The Hustler starts with Barley Tea ×3, Stone Stacking ×3 and the Barker ×1 | data/heroes/ src/hero_mechanics/ |
 
 docs/shop-system.md is out of date: it still describes the old “2 of 3 stalls guaranteed” rule.
@@ -854,7 +854,7 @@ Of 40 items, 19 are built, 5 partly built, 16 not started and none clash. Angry 
 | Shop: buy 3 vendors | Built | src/systems/shop_system.gd | 3 stall slots, at least 1 food and 1 joy |
 | Shop: buy relic or spell | Built | src/systems/shop_system.gd | 1 extra slot: spell, relic or enhancement |
 | Shop: remove a card | Built | src/systems/shop_system.gd | 2 tokens, once per visit |
-| Shop: enhance | Built | src/systems/shop_system.gd | Buy, then pick a card; 5% pre-enhanced |
+| Shop: enhance | Built | src/systems/shop_system.gd | Buy, then pick a card; 5% of stalls pre-enhanced for +1 Jade |
 | Shop: combine or merge cards | Not started | src/autoload/board_system.gd | Merging only on the board |
 | Shop: adjacent item free; stock-market rondel | Not started | — | — |
 | Breeder (auto restock) | Not started | data/skills/restock_on_deplete.json | Skill exists; no stall uses it |
@@ -1010,7 +1010,7 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Card draw | Mechanic | Effects can draw cards (Vine Basket); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |
-| Pre-enhanced offers | Shop | 5% of stalls come with a free enhancement | shop_system.gd |
+| Pre-enhanced offers | Shop | 5% of stalls come with an enhancement (hero's shop pool, by rarity) for +1 Jade | shop_system.gd |
 | Stock colours, tier preview | UI | Stock label colour by level; right-click tier preview | src/ui/overlays/ |
 | Data browser | Tool | Local web editor for the JSON data | tools/server.py |
 

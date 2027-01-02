@@ -11,6 +11,11 @@ extends RefCounted
 ## (RunState.can_gain_card, _gainable()), so a relic already owned (deck, hand or
 ## placed) is never offered. Stalls and spells are never unique, so their pools are
 ## unchanged.
+##
+## Pre-enhanced stalls: each stall offer has PRE_ENHANCED_CHANCE to come with one
+## enhancement from the hero's shop pool that fits it, picked by RARITY_WEIGHTS like the
+## extra slot's (_try_pre_enhance). It costs PRE_ENHANCED_SURCHARGE more: every price
+## reader (the seal, affordability, purchase, bots) goes through ShopOffering.get_price().
 
 const RARITY_WEIGHTS: Dictionary = {
 	"common": 60,
@@ -24,13 +29,14 @@ const NUM_STALL_OFFERINGS: int = 3
 const PRICE_OFFSETS: Array[int] = [-2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1]
 const REMOVE_CARD_COST: int = 2
 const PRE_ENHANCED_CHANCE: float = 0.05
+## Jade added to a pre-enhanced stall offer's Price (ShopOffering.get_price).
+const PRE_ENHANCED_SURCHARGE: int = 1
 
 var _hero_id: String
 var _stall_pool: Array[CardDefinition]
 var _spell_pool: Array[CardDefinition]
 var _relic_pool: Array[CardDefinition]
-var _shopable_enhancements: Array[EnhancementDefinition]
-var _enhancement_defs: Array[EnhancementDefinition]  # Full list for pre-enhanced rolls
+var _shopable_enhancements: Array[EnhancementDefinition]  # Extra slot and pre-enhanced rolls
 var _reroll_count: int = 0
 var _offerings: Array  # ShopOffering per slot, null = empty
 var _sold_indices: Array[int] = []
@@ -199,7 +205,6 @@ func _build_pool(hero_id: String) -> void:
 	_spell_pool = []
 	_relic_pool = []
 	_shopable_enhancements = []
-	_enhancement_defs = []
 	for type in ["stalls", "spells", "relics"]:
 		for def in ContentRegistry.get_all_of_type(type):
 			var card_def := def as CardDefinition
@@ -212,10 +217,7 @@ func _build_pool(hero_id: String) -> void:
 
 	for def in ContentRegistry.get_all_of_type("enhancements"):
 		var enh_def := def as EnhancementDefinition
-		if not is_in_hero_pool(enh_def.hero_id, hero_id):
-			continue
-		_enhancement_defs.append(enh_def)
-		if enh_def.shopable:
+		if enh_def.shopable and is_in_hero_pool(enh_def.hero_id, hero_id):
 			_shopable_enhancements.append(enh_def)
 
 
@@ -255,7 +257,7 @@ func _generate_offerings() -> void:
 		card.location = CardInstance.Location.SHOP
 		card.price_offset = GameRng.pick_random(GameRng.SHOP, PRICE_OFFSETS)
 		_try_pre_enhance(card)
-		_offerings.append(ShopOffering.from_card(card, card.price_offset))
+		_offerings.append(ShopOffering.from_card(card))
 	# Fill remaining stall slots with null if pool was too small
 	while _offerings.size() < NUM_STALL_OFFERINGS:
 		_offerings.append(null)
@@ -281,7 +283,7 @@ func _generate_offerings() -> void:
 				var card := CardInstance.new(selected)
 				card.location = CardInstance.Location.SHOP
 				card.price_offset = GameRng.pick_random(GameRng.SHOP, PRICE_OFFSETS)
-				_offerings.append(ShopOffering.from_card(card, card.price_offset))
+				_offerings.append(ShopOffering.from_card(card))
 
 
 func _gainable(pool: Array[CardDefinition]) -> Array[CardDefinition]:
@@ -298,22 +300,22 @@ func _gainable(pool: Array[CardDefinition]) -> Array[CardDefinition]:
 
 
 func _try_pre_enhance(card: CardInstance) -> void:
+	## On a PRE_ENHANCED_CHANCE roll, applies one enhancement of the hero's shop pool that
+	## fits card's stall, picked by rarity (RARITY_WEIGHTS). Nothing when none fits.
 	if not GameRng.chance(GameRng.SHOP, PRE_ENHANCED_CHANCE):
 		return
-	if _enhancement_defs.is_empty():
-		return
-
 	var stall_def := card.definition as StallDefinition
 	if not stall_def:
 		return
 
 	var compatible: Array[EnhancementDefinition] = []
-	for enh in _enhancement_defs:
+	for enh in _shopable_enhancements:
 		if enh.can_apply_to(stall_def):
 			compatible.append(enh)
 
-	if not compatible.is_empty():
-		card.apply_enhancement(GameRng.pick_random(GameRng.SHOP, compatible))
+	var picked = WeightedRandom.select_by_rarity(compatible, RARITY_WEIGHTS, GameRng.SHOP)
+	if picked:
+		card.apply_enhancement(picked)
 
 
 func _ensure_need_coverage(selected: Array, stall_pool: Array[CardDefinition]) -> Array:

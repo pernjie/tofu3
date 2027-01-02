@@ -39,7 +39,7 @@ class TestShopOffering:
 		var stall_def = ContentRegistry.get_definition("stalls", "barley_tea")
 		var card = CardInstance.new(stall_def)
 		card.price_offset = -1
-		var offering = ShopOffering.from_card(card, -1)
+		var offering = ShopOffering.from_card(card)
 		assert_false(offering.is_enhancement(), "Card offering should not be enhancement")
 		assert_eq(offering.card, card)
 		assert_eq(offering.get_price(), card.get_effective_price())
@@ -317,9 +317,15 @@ class TestShopOffersEnhancements:
 
 
 class TestPreEnhancedStalls:
+	## A stall offer can come pre-enhanced (ShopSystem.PRE_ENHANCED_CHANCE): one enhancement
+	## of the hero's shop pool that fits it, picked by rarity, for PRE_ENHANCED_SURCHARGE more.
 	extends "res://test/helpers/test_base.gd"
 
+	## Fresh stall cards rolled through _try_pre_enhance (about 5% come enhanced).
+	const ROLLS: int = 6000
+
 	var _saved_run
+	var _fakes: Array[String] = []
 
 	func before_each():
 		super.before_each()
@@ -328,10 +334,39 @@ class TestPreEnhancedStalls:
 		_saved_run = GameManager.current_run
 		GameManager.current_run = GameManager.RunState.new(run_def, hero_def)
 		GameManager.current_run.deck = []
+		GameRng.seed_run(31)
 
 	func after_each():
+		for id in _fakes:
+			ContentRegistry._type_to_dict["enhancements"].erase(id)
+		_fakes.clear()
 		GameManager.current_run = _saved_run
 		super.after_each()
+
+	func _stall_card(enhancement_id: String = "") -> CardInstance:
+		var card := CardInstance.new(ContentRegistry.get_card_definition("barley_tea"))
+		card.location = CardInstance.Location.SHOP
+		if not enhancement_id.is_empty():
+			assert_true(card.apply_enhancement(ContentRegistry.get_definition("enhancements", enhancement_id)))
+		return card
+
+	func _pre_enhanced_picks(shop: ShopSystem) -> Array[String]:
+		## The enhancement ids _try_pre_enhance put on ROLLS fresh Barley Tea cards.
+		var picks: Array[String] = []
+		for _i in ROLLS:
+			var card := _stall_card()
+			shop._try_pre_enhance(card)
+			for enh: EnhancementDefinition in card.enhancements:
+				picks.append(enh.id)
+		return picks
+
+	func _register_fake(id: String, hero_id: String, shopable: bool) -> void:
+		var def := EnhancementDefinition.from_dict({
+			"id": id, "rarity": "common", "shopable": shopable, "hero_id": hero_id,
+			"applicable_to": {"operation_models": []}, "stat_modifiers": [], "added_skills": [],
+		})
+		ContentRegistry._type_to_dict["enhancements"][id] = def
+		_fakes.append(id)
 
 	func test_pre_enhanced_stall_has_enhancement_on_card():
 		# Run many iterations to catch at least one pre-enhanced stall
@@ -346,6 +381,10 @@ class TestPreEnhancedStalls:
 				if offering and not offering.is_enhancement() and offering.card:
 					if not offering.card.enhancements.is_empty():
 						found_enhanced = true
+						assert_true(offering.is_pre_enhanced())
+						assert_eq(offering.get_price(),
+								offering.card.get_effective_price() + ShopSystem.PRE_ENHANCED_SURCHARGE,
+								"the shop's own pre-enhanced offers carry the surcharge")
 						break
 			if found_enhanced:
 				break
@@ -367,6 +406,77 @@ class TestPreEnhancedStalls:
 					assert_true(enh.can_apply_to(offering.card.definition as StallDefinition),
 						"%s pre-enhanced with invalid %s" % [offering.card.definition.id, enh.id])
 		assert_gt(checked, 0, "Some pre-enhanced stalls were rolled")
+
+	func test_pre_enhanced_price_adds_the_surcharge():
+		var plain := ShopOffering.from_card(_stall_card())
+		assert_false(plain.is_pre_enhanced())
+		assert_eq(plain.get_price(), plain.card.get_effective_price(), "a plain stall costs its Price")
+		var enhanced := ShopOffering.from_card(_stall_card("cozy"))
+		assert_true(enhanced.is_pre_enhanced())
+		assert_eq(enhanced.get_price(), enhanced.card.get_effective_price() + ShopSystem.PRE_ENHANCED_SURCHARGE)
+
+	func test_surcharge_is_added_after_the_price_floor():
+		# The random offset can't push a Price below 1; the surcharge lands on top of that floor.
+		var card := _stall_card("cozy")
+		card.price_offset = -100
+		assert_eq(ShopOffering.from_card(card).get_price(), 1 + ShopSystem.PRE_ENHANCED_SURCHARGE)
+
+	func test_purchase_and_affordability_use_the_surcharged_price():
+		var shop := ShopSystem.new()
+		shop.setup("hustler")
+		var card := _stall_card("cozy")
+		var offering := ShopOffering.from_card(card)
+		shop.get_offerings()[0] = offering
+		var price := offering.get_price()
+		GameManager.tokens = price - 1
+		assert_false(shop.can_afford_offering(0), "the base Price alone is not enough")
+		assert_false(shop.purchase_card(0))
+		assert_eq(GameManager.tokens, price - 1, "nothing spent")
+		GameManager.tokens = price
+		assert_true(shop.can_afford_offering(0))
+		assert_true(shop.purchase_card(0))
+		assert_eq(GameManager.tokens, 0, "spent base Price + surcharge")
+		assert_has(GameManager.current_run.deck, card, "bought with its enhancement")
+		assert_eq(card.enhancements.size(), 1)
+
+	func test_pick_is_rarity_weighted():
+		# With one Common and one Epic that fit, a uniform pick would be 50/50; the rarity
+		# weights give the Common 90% (60 + the Rare roll's fallback 30) and the Epic 10%.
+		var stall_def := ContentRegistry.get_card_definition("barley_tea") as StallDefinition
+		var common := ContentRegistry.get_definition("enhancements", "cozy") as EnhancementDefinition
+		var epic := ContentRegistry.get_definition("enhancements", "pop_up") as EnhancementDefinition
+		assert_eq(common.rarity, "common")
+		assert_eq(epic.rarity, "epic")
+		assert_true(common.can_apply_to(stall_def) and epic.can_apply_to(stall_def))
+		var shop := ShopSystem.new()
+		shop.setup("hustler")
+		shop._shopable_enhancements.assign([common, epic])
+		var picks := _pre_enhanced_picks(shop)
+		assert_gt(picks.size(), 100, "enough pre-enhanced rolls to compare")
+		var epic_share := float(picks.count(epic.id)) / picks.size()
+		assert_between(epic_share, 0.03, 0.2, "the Epic is picked by its rarity weight, not 1 in 2")
+
+	func test_pick_draws_from_the_heros_shop_pool():
+		# Another hero's enhancement and a non-shopable one fit every stall but are never used.
+		_register_fake("test_tamer_only", "tamer", true)
+		_register_fake("test_not_shopable", "", false)
+		var shop := ShopSystem.new()
+		shop.setup("hustler")
+		var pool: Array[String] = []
+		for enh in shop._shopable_enhancements:
+			pool.append(enh.id)
+		assert_does_not_have(pool, "test_tamer_only")
+		assert_does_not_have(pool, "test_not_shopable")
+		var picks := _pre_enhanced_picks(shop)
+		assert_gt(picks.size(), 100)
+		for id in picks:
+			assert_has(pool, id, "pre-enhanced with %s from the hero's shop pool" % id)
+
+	func test_no_fitting_enhancement_leaves_the_stall_plain():
+		var shop := ShopSystem.new()
+		shop.setup("hustler")
+		shop._shopable_enhancements.clear()
+		assert_eq(_pre_enhanced_picks(shop).size(), 0)
 
 
 class TestEnhancementTileAppliesText:

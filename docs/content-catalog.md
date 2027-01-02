@@ -79,7 +79,7 @@ These are verified engine rules. Most dominance calls below depend on them.
   - each common relic 20%; each rare relic 6.7% in the Hustler shop (6 rares) and 10% in the Tamer shop (4 rares), with none owned. An owned relic leaves the roll (relics are unique), so the others of its rarity share its odds
   - each Common enhancement 12% of enhancement rolls (5 Commons), each Rare 10% (3), each Epic 5% (2; a legendary roll falls back to the Epics, `WeightedRandom.select_by_rarity`). Enhancements take no price offset: 3 / 4 / 6 Jade
 
-  Base Price is 3 / 4 / 6 Jade for common / rare / epic (`base_definition.gd:3-8`), shifted by −2…+1 (`PRICE_OFFSETS`).
+  Base Price is 3 / 4 / 6 Jade for common / rare / epic (`base_definition.gd:3-8`), shifted by −2…+1 (`PRICE_OFFSETS`, at least 1). A stall offer comes pre-enhanced 5% of the time (one enhancement from the same hero pool that fits it, by the same rarity weights) and then costs +1 Jade (`ShopSystem.PRE_ENHANCED_SURCHARGE`, docs/shop-system.md "Pricing").
 
 ---
 
