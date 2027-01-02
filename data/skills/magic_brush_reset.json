@@ -1,0 +1,15 @@
+{
+  "$schema": "./_schema.json",
+  "id": "magic_brush_reset",
+  "display_name_key": "SKILL_MAGIC_BRUSH_RESET_NAME",
+  "description_key": "SKILL_MAGIC_BRUSH_RESET_DESC",
+  "description": "",
+  "owner_types": ["relic"],
+  "trigger_type": "on_turn_start",
+  "parameters": {},
+  "conditions": [],
+  "effects": [
+    { "type": "set_state", "state_key": "restocks_this_turn", "value": 0, "target_skill_id": "magic_brush_draw" }
+  ],
+  "tags": ["deck"]
+}

@@ -482,7 +482,7 @@ func test_doubles_first_restock():
 - `register_relic` creates a standalone `Tile` (not from the board) since relics sit on placement slots, not path tiles
 - Test relic effects by setting up the relic, then triggering the event from another entity
 - Relics can have skill state (e.g. `gourd_double_restock` tracks `restock_count`) — access via `relic.skill_instances[0].get_state(key)`
-- Card-draw relics (Vine Basket's `draw_cards`) need cards in `deck_system.draw_pile` (test_base's DeckSystem starts empty). `deck_system.start_turn()` + `fire("on_turn_start", ...)` mirrors TurnSystem's turn start (draw, then the once-per-turn reset)
+- Card-draw relics (Magic Brush's `draw_cards`) need cards in `deck_system.draw_pile` (test_base's DeckSystem starts empty). `deck_system.start_turn()` + `fire("on_turn_start", ...)` mirrors TurnSystem's turn start (draw, then the once-per-turn reset)
 
 ### Status effect granted skills
 

@@ -112,6 +112,6 @@ class TestHeroSelectScreen:
 		assert_eq(HeroSelectScreen.deck_size(tamer), 8)
 		assert_eq(HeroSelectScreen.hero_card_names("hustler"), [
 			"Festival Drum", "Hotpot", "Oden", "Portraits", "Sushi", "Unagi",
-			"Beckoning Cat", "Fireworks", "Red Envelope", "Vine Basket",
+			"Beckoning Cat", "Fireworks", "Magic Brush", "Red Envelope",
 		] as Array[String])
 		assert_true(HeroSelectScreen.hero_card_names("").is_empty())

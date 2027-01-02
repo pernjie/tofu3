@@ -7,7 +7,7 @@ extends "res://test/helpers/test_base.gd"
 
 const HUSTLER_CARDS: Array[String] = [
 	"festival_drum", "hotpot", "oden", "portraits", "sushi", "unagi",
-	"beckoning_cat", "fireworks", "red_envelope", "vine_basket",
+	"beckoning_cat", "fireworks", "magic_brush", "red_envelope",
 ]
 const TAMER_CARDS: Array[String] = [
 	"footbath", "mooncakes", "paper_boats", "pickles", "red_bean", "smelly_tofu", "spicy_skewers",
@@ -108,7 +108,7 @@ func test_tamer_cards_never_appear_in_the_hustler_shop():
 	var seen := _sample_offered_ids("hustler")
 	for id: String in TAMER_CARDS:
 		assert_false(seen.has(id), "Hustler shop offered Tamer card %s" % id)
-	assert_true(seen.has("unagi") or seen.has("vine_basket"), "Hustler cards do appear")
+	assert_true(seen.has("unagi") or seen.has("magic_brush"), "Hustler cards do appear")
 
 
 func test_hustler_cards_never_appear_in_the_tamer_shop():

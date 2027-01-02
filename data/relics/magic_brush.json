@@ -1,0 +1,16 @@
+{
+  "$schema": "./_schema.json",
+  "id": "magic_brush",
+  "display_name_key": "RELIC_MAGIC_BRUSH_NAME",
+  "description_key": "RELIC_MAGIC_BRUSH_DESC",
+  "rarity": "rare",
+  "card_type": "relic",
+  "hero_id": "hustler",
+  "skills": [
+    { "skill_id": "magic_brush_draw" },
+    { "skill_id": "magic_brush_reset" }
+  ],
+  "sprite_sheet": "",
+  "animations": {},
+  "tags": ["deck"]
+}

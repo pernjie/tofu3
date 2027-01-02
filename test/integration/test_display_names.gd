@@ -38,6 +38,7 @@ const RENAMED: Array = [
 	["stalls", "moon_terrace", "Moon Terrace"],
 	["stalls", "parade_deck", "Parade Deck"],
 	["relics", "parade_scroll", "Parade Scroll"],
+	["relics", "magic_brush", "Magic Brush"],
 	["relics", "weavers_shuttle", "Weaver's Shuttle"],
 	["relics", "parade_offering", "Parade Offering"],
 	["relics", "midnight_bell", "Midnight Bell"],
@@ -80,7 +81,6 @@ const UNRENAMED: Array = [
 	["stalls", "stone_stacking", "Stone Stacking"],
 	["stalls", "blacksmith", "Blacksmith"],
 	["relics", "gourd", "Gourd"],
-	["relics", "vine_basket", "Vine Basket"],
 	["spells", "beast_call", "Beast Call"],
 	["guests", "ninja", "Ninja"],
 	["guests", "spider_lady", "Spider Lady"],
@@ -107,7 +107,7 @@ const RETIRED_NAMES: Array[String] = [
 	"Herbal Footbath", "Zazen Garden", "Parade Viewing Stand", "Paper Offering Stall", "Medium's Tent",
 	"Moon Viewing Platform", "Silk Weaving Tent", "Mooncake Stand", "Pickle Stand", "Red Bean Stand",
 	"Smelly Tofu Stand", "Spicy Skewer Stand", "Pufferfish Stand", "Unagi Stand", "Hungry Ghost",
-	"Pinwheel Child", "Lucky Frog",
+	"Pinwheel Child", "Lucky Frog", "Vine Basket",
 ]
 
 ## Old status names that shipped card text must no longer use.

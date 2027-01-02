@@ -43,7 +43,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 
 ### R6. Limits and "first time"
 
-- **Lead with the limit** when it is "the first X each Y": `The first time a stall Restocks each turn, draw 1 card.` (Vine Basket), `The first time a stall Restocks each Night, it Restocks twice.` (Gourd).
+- **Lead with the limit** when it is "the first X each Y": `The first time a stall Restocks each turn, draw 1 card.` (Magic Brush), `The first time a stall Restocks each Night, it Restocks twice.` (Gourd).
 - Other limits are a trailing sentence: `Always spends 1 Encounter.` (Hanzaki).
 - Exclusions fold into the subject (`Beasts arrive with …`) or a parenthetical (`(not Summons)`, `(not a boss or Lantern Bearer)`).
 
@@ -65,7 +65,7 @@ Skill descriptions are functional, not flavorful. Players should be able to read
 1. **Write a `{param}` placeholder for any value a skill entry can override**: `Apply {stacks} Numb`. Card text fills it from the entry's `parameters` (a stall tier, guest or relic), falling back to the skill's default (`SkillDefinition.format_description`), so Spicy Skewers reads "Apply 4 Numb" and Zen Garden reads +1 / +2 / +3 by tier. Hard-coded numbers drift from data; `tools/validate_data.py` rejects placeholders that name no parameter
    - **Plural tokens:** when the number beside a counted noun changes in shipped data (by tier, or a range a skill entry or range bonus can raise), write `{param|singular|plural}` after it so the noun agrees ([glossary](glossary.md): "1 coin" / "3 coins"): `+{coins} {coins|Coin|Coins}` reads "+1 Coin" at T1 and "+2 Coins" at T2 (Festival Drum); `for every {coins_per_bonus} {coins_per_bonus|Coin|Coins}` reads "for every 3 Coins" at T1 and "for every 1 Coin" at T3 (Portraits). The singular is used only for exactly 1. A value fixed at 1 keeps the plain word: `+{coins} Coin` (Oden, Beckoning Cat). `validate_data.py` checks the token's parameter like any placeholder
 2. **No flavor**: just mechanics
-3. **Internal bookkeeping skills** (state resets, trackers): leave the description blank. They are left out of card text (`vine_basket_reset`, `hopscotch_hop`)
+3. **Internal bookkeeping skills** (state resets, trackers): leave the description blank. They are left out of card text (`magic_brush_reset`, `hopscotch_hop`)
 4. **Periodic skills lead with `Every {period} turns,`** (the `every_n_turns` condition on `on_turn_end`, Fireworks). The count is the Night's own turns (turns N, 2N...), restarting each Night, so it needs no "each Night". The countdown is shown on the hover row ("next in 2 turns"), not in card text
 5. **Say when an Encounter is spent if it isn't obvious.** An Encounter counts only when one of the Beast's `Encounter:` effects succeeds; a skill that always spends one (Hanzaki) ends with `Always spends 1 Encounter.` A Beast's after-Encounter skill (`on_interact`, Nine-Tailed Fox's Bewitched) runs only after an Encounter that counted, so it reads as part of the same line (`If the guest needs Joy, fulfill 2 Joy, then apply 8 Bewitched.`)
 6. **Status texts** (`STATUS_*_DESC` in `locales/en.csv`) are hover rows, written from the status holder's side: `Whenever this has Food fulfilled, fulfill 1 less. Spends 1 stack each time.` The skills a status grants mirror its text (no card shows them). Numbers the status row already explains stay off the card that applies it (Moon Terrace: `… are Moonlit.`; the Moonlit row gives +1 / +2 / +3 by tier)
@@ -177,8 +177,8 @@ Card text at tier 1 fills the placeholders from the stall tier's, guest's or rel
 | `parade_scroll_discover` | `When you place this, choose 1 of {count} Beasts.` |
 | `parade_scroll_summon` | `At the start of each Night, add the chosen Beast to the Parade.` |
 | `red_envelope_spread_coins` | `When a guest Ascends, hand out its leftover Coins to other guests, {coins_per_step} at a time, poorest first.` |
-| `vine_basket_draw` | `The first time a stall Restocks each turn, draw 1 card.` |
-| `vine_basket_reset` | _(internal bookkeeping, no description)_ |
+| `magic_brush_draw` | `The first time a stall Restocks each turn, draw 1 card.` |
+| `magic_brush_reset` | _(internal bookkeeping, no description)_ |
 | `weavers_shuttle_bonus_action` | `On turn 1 of each Night, you can play +1 card.` |
 
 ### Entity texts that replace their skills' text

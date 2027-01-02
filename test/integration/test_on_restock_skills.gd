@@ -247,20 +247,20 @@ class TestUnagiEscalatingRestock:
 			"Unagi skill should not fire for other stalls")
 
 
-class TestVineBasketDraw:
-	## Vine Basket: "The first time a stall Restocks each turn, draw 1 card." The draw
+class TestMagicBrushDraw:
+	## Magic Brush: "The first time a stall Restocks each turn, draw 1 card." The draw
 	## goes through DeckSystem.draw_cards, so the hand limit and an empty draw
 	## pile behave as the turn-start draw does.
 	extends "res://test/helpers/test_base.gd"
 
-	var vine_basket: RelicInstance
+	var magic_brush: RelicInstance
 	var stall_a: StallInstance
 	var stall_b: StallInstance
 
 	func before_each():
 		super.before_each()
-		vine_basket = create_relic("vine_basket")
-		register_relic(vine_basket, Vector2i(1, 1))
+		magic_brush = create_relic("magic_brush")
+		register_relic(magic_brush, Vector2i(1, 1))
 		stall_a = create_stall("barley_tea")
 		register_stall(stall_a, Vector2i(2, 1))
 		stall_b = create_stall("barley_tea")
@@ -296,7 +296,7 @@ class TestVineBasketDraw:
 
 	func test_no_bonus_play_any_more():
 		_restock(stall_a)
-		assert_eq(deck_system.max_plays_per_turn, 1, "Vine Basket no longer grants a card play")
+		assert_eq(deck_system.max_plays_per_turn, 1, "Magic Brush no longer grants a card play")
 
 	func test_second_restock_same_turn_does_not_draw():
 		_restock(stall_a)
@@ -304,7 +304,7 @@ class TestVineBasketDraw:
 		_restock(stall_a)
 
 		assert_eq(deck_system.get_hand_size(), 1, "Only the first Restock of the turn draws")
-		assert_eq(vine_basket.skill_instances[0].get_state("restocks_this_turn", -1), 1,
+		assert_eq(magic_brush.skill_instances[0].get_state("restocks_this_turn", -1), 1,
 			"The once-per-turn gate stays closed until the next turn")
 
 	func test_resets_on_the_next_turn():
@@ -313,7 +313,7 @@ class TestVineBasketDraw:
 
 		_new_turn()
 		assert_eq(deck_system.get_hand_size(), 2, "The turn-start draw")
-		assert_eq(vine_basket.skill_instances[0].get_state("restocks_this_turn", -1), 0,
+		assert_eq(magic_brush.skill_instances[0].get_state("restocks_this_turn", -1), 0,
 			"on_turn_start resets the once-per-turn counter")
 
 		_restock(stall_b)
@@ -439,8 +439,8 @@ class TestGourdFiresRestockSkills:
 	func test_no_infinite_loop_gourd_fires_once():
 		var gourd = create_relic("gourd")
 		register_relic(gourd, Vector2i(1, 1))
-		var vine = create_relic("vine_basket")
-		register_relic(vine, Vector2i(3, 1))
+		var brush = create_relic("magic_brush")
+		register_relic(brush, Vector2i(3, 1))
 		var stall = create_stall("barley_tea")
 		register_stall(stall, Vector2i(2, 1))
 		var amount = stall.get_restock_amount()
@@ -454,7 +454,7 @@ class TestGourdFiresRestockSkills:
 		assert_eq(gourd.skill_instances[0].get_state("restock_count", -1), 1,
 			"Gourd is spent after one bonus")
 		assert_eq(deck_system.get_hand_size(), 1,
-			"Vine Basket still draws only its once-per-turn card")
+			"Magic Brush still draws only its once-per-turn card")
 
 		# A later restock the same night is not doubled again
 		stall.current_stock = 0

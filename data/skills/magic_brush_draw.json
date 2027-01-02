@@ -1,8 +1,8 @@
 {
   "$schema": "./_schema.json",
-  "id": "vine_basket_draw",
-  "display_name_key": "SKILL_VINE_BASKET_DRAW_NAME",
-  "description_key": "SKILL_VINE_BASKET_DRAW_DESC",
+  "id": "magic_brush_draw",
+  "display_name_key": "SKILL_MAGIC_BRUSH_DRAW_NAME",
+  "description_key": "SKILL_MAGIC_BRUSH_DRAW_DESC",
   "description": "The first time a stall Restocks each turn, draw 1 card.",
   "owner_types": ["relic"],
   "trigger_type": "on_restock",

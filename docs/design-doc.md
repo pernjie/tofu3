@@ -672,14 +672,14 @@ These 40 items exist in tofu3 with no matching entry in the Design tab. Add the 
 | Moonlit 1–3 | Stall status | +1 to +3 Fulfillment | data/status_effects/ |
 | Weaver's Shuttle (`weavers_shuttle`) | Relic | +1 card play on turn 1 | data/relics/ |
 | Money Toad (`money_toad`) | Relic | Guests within 1 tile who are 1 Coin short of a Fee get 1 Coin (the Jin Chan; replaced Lucky Frog 2026-12-31) | data/relics/ |
-| Vine basket | Relic | First Restock each turn draws 1 card | data/relics/ |
+| Magic Brush (`magic_brush`) | Relic | First Restock each turn draws 1 card (was Vine Basket; renamed 2027-01-02) | data/relics/ |
 | Parade Offering (`parade_offering`) | Relic | Beasts spawn with +2 interact need | data/relics/ |
 | Parade Scroll (`parade_scroll`) | Relic | Pick 1 of 3 beasts; queued each level | data/relics/ |
 | Delivery (`delivery`) | Spell | Restocks a product stall | data/spells/ |
 | Blessing (`blessing`) | Spell | Fulfils 1 random need of a guest | data/spells/ |
 | Bonus plays | Mechanic | Effects can raise plays per turn (Weaver's Shuttle) | grant_bonus_play effect |
 | Fee check hook | Mechanic | Skills can change a guest's Coins right before a stall's Fee is checked (entry, another round; Fees only, never Oden's extra Coin; Money Toad) | on_pre_fee_check trigger |
-| Card draw | Mechanic | Effects can draw cards (Vine Basket); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
+| Card draw | Mechanic | Effects can draw cards (Magic Brush); hand limit and empty draw pile as the turn-start draw | draw_cards effect |
 | Discover | Mechanic | Choose 1 of N | src/ui/overlays/discover_overlay.gd |
 | Need-coverage guarantee | Shop | At least 1 food and 1 joy stall offered | shop_system.gd |
 | Pre-enhanced offers | Shop | 5% of stalls come with an enhancement (hero's shop pool, by rarity) for +1 Jade | shop_system.gd |

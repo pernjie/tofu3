@@ -134,7 +134,7 @@ class TestOdenTurns:
 	var fulfilled: Dictionary = {}  # need_type -> total fulfilled
 	var depleted: int = 0
 	var restocked: Array = []  # turn numbers of Oden restocks
-	var vine_draws: int = 0
+	var brush_draws: int = 0
 	var spawn_money: Array = []  # Coins to give each spawned guest, in spawn order (empty: base)
 	var oden: StallInstance = null
 	var _restock_window: bool = false
@@ -146,7 +146,7 @@ class TestOdenTurns:
 		restocked.clear()
 		spawn_money.clear()
 		depleted = 0
-		vine_draws = 0
+		brush_draws = 0
 		oden = null
 		_restock_window = false
 		EventBus.guest_served.connect(_on_guest_served)
@@ -189,7 +189,7 @@ class TestOdenTurns:
 		if not spawn_money.is_empty():
 			guest.current_money = spawn_money.pop_front()
 
-	# Vine Basket draws inside stall_restocked, which TURN_START emits right after
+	# Magic Brush draws inside stall_restocked, which TURN_START emits right after
 	# turn_started (and after the turn's own draw); count draws in that window.
 	func _on_turn_started(_turn: int) -> void:
 		_restock_window = true
@@ -199,10 +199,10 @@ class TestOdenTurns:
 
 	func _on_card_drawn(_card) -> void:
 		if _restock_window:
-			vine_draws += 1
+			brush_draws += 1
 
-	func _with_vine_basket() -> void:
-		register_relic(create_relic("vine_basket"), slot_behind_path(6))
+	func _with_magic_brush() -> void:
+		register_relic(create_relic("magic_brush"), slot_behind_path(6))
 		var card_def = ContentRegistry.get_card_definition("barley_tea")
 		for i in 40:
 			var card := CardInstance.new(card_def)
@@ -222,7 +222,7 @@ class TestOdenTurns:
 	# --- Rich and poor guests ------------------------------------------------
 
 	func test_rich_guest_pays_the_extra_coin_and_oden_keeps_its_stock():
-		_with_vine_basket()
+		_with_magic_brush()
 		setup_custom_queue(["hungry_traveler"])  # F3, 3 Coins
 		oden = await place_stall("oden", slot_behind_path(1))
 		await run_level(_empty_hand)
@@ -234,12 +234,12 @@ class TestOdenTurns:
 		assert_eq(fulfilled.get("food", 0), 2, "T1 Fulfillment 2; the extra Coin buys no Fulfillment")
 		assert_eq(depleted, 0)
 		assert_eq(restocked, [], "never Restocks")
-		assert_eq(vine_draws, 0, "so Vine Basket never draws")
+		assert_eq(brush_draws, 0, "so Magic Brush never draws")
 		assert_eq(oden.current_stock, 1)
 		assert_no_violations()
 
 	func test_poor_guest_spends_the_stock_and_oden_restocks_in_3_turns():
-		_with_vine_basket()
+		_with_magic_brush()
 		spawn_money = [1]
 		setup_custom_queue(["hungry_traveler"])  # F3, given 1 Coin
 		oden = await place_stall("oden", slot_behind_path(1))
@@ -252,7 +252,7 @@ class TestOdenTurns:
 		assert_eq(fulfilled.get("food", 0), 2, "Fulfillment 2 all the same")
 		assert_eq(depleted, 1)
 		assert_eq(restocked, [5], "served on turn 2, restocked at the start of turn 5")
-		assert_eq(vine_draws, 1, "Vine Basket draws on that Restock")
+		assert_eq(brush_draws, 1, "Magic Brush draws on that Restock")
 		assert_eq(oden.current_stock, 1)
 		assert_no_violations()
 

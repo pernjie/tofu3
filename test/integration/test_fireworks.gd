@@ -177,12 +177,12 @@ class TestEveryNTurnsCondition:
 		assert_eq(countdown, [3, 2, 1, 0, 2, 1, 0, 2] as Array[int])
 
 	func test_no_countdown_without_a_periodic_condition():
-		var def := ContentRegistry.get_definition("skills", "vine_basket_draw") as SkillDefinition
+		var def := ContentRegistry.get_definition("skills", "magic_brush_draw") as SkillDefinition
 		assert_eq(SkillInstance.new(def, null).get_turns_until_trigger(), -1)
 		assert_eq(SkillCondition.new({}).get_turns_until_met(null), -1, "base conditions are not countdowns")
 
 	func test_countdown_text():
-		var relic := RelicInstance.new(ContentRegistry.get_definition("relics", "vine_basket"))
+		var relic := RelicInstance.new(ContentRegistry.get_definition("relics", "magic_brush"))
 		assert_eq(HanafudaCardAdapter.countdown_text(relic), "", "no periodic skill")
 		relic.skill_instances = [_skill("on_turn_end", 3, relic)]
 		var texts: Array[String] = []
@@ -193,7 +193,7 @@ class TestEveryNTurnsCondition:
 
 	func test_works_on_any_turn_trigger():
 		## Not tied to on_turn_end or to Fireworks: the same condition on on_turn_start.
-		var relic := create_relic("vine_basket")
+		var relic := create_relic("magic_brush")
 		register_relic(relic, Vector2i(2, 1))
 		TriggerSystem.unregister_entity_skills(relic)
 		var skill := _skill("on_turn_start", "{period}", relic)

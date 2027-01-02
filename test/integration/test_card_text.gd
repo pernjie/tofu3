@@ -92,8 +92,8 @@ class TestShippedCardText:
 		assert_eq(_guest("akashita").get_description(),
 			"When this arrives, Restock every Stocked Stall that isn't full.\nEncounter: Apply 1 Wet.")
 
-	func test_vine_basket_text():
-		var relic := ContentRegistry.get_definition("relics", "vine_basket") as RelicDefinition
+	func test_magic_brush_text():
+		var relic := ContentRegistry.get_definition("relics", "magic_brush") as RelicDefinition
 		assert_eq(relic.get_description(), "The first time a stall Restocks each turn, draw 1 card.",
 			"The reset skill has no text, so only the draw line shows")
 
@@ -109,9 +109,9 @@ class TestShippedCardText:
 
 	func test_reworked_text_matches_the_data():
 		# Guard the hard-coded numbers in the three reworked texts against their effects.
-		var vine := ContentRegistry.get_definition("skills", "vine_basket_draw") as SkillDefinition
-		assert_eq(vine.effects[0].get("type"), "draw_cards")
-		assert_eq(int(vine.effects[0].get("amount")), 1)
+		var brush := ContentRegistry.get_definition("skills", "magic_brush_draw") as SkillDefinition
+		assert_eq(brush.effects[0].get("type"), "draw_cards")
+		assert_eq(int(brush.effects[0].get("amount")), 1)
 		var banish := ContentRegistry.get_definition("skills", "encounter_banish") as SkillDefinition
 		var fallback: Dictionary = banish.effects[0].get("fallback_effects")[0]
 		assert_eq([fallback.get("status_id"), int(fallback.get("stacks"))], ["wet", 1])
